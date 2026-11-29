@@ -227,10 +227,6 @@ func (j *importJob) loadTarget() error {
 			if err := os.MkdirAll(filepath.Dir(j.cfgPath), 0o700); err != nil {
 				return fmt.Errorf("data directory: %w", err)
 			}
-			if err := os.WriteFile(j.cfgPath, src, 0o600); err != nil {
-				return err
-			}
-			fmt.Fprintf(os.Stderr, "Created a new installation in %s.\n", j.data)
 		}
 	case err != nil:
 		return err
@@ -423,10 +419,15 @@ func (j *importJob) write(res *importer.Result, changed bool, ro *importer.Repor
 		// edit past the monitor limit.
 		if j.st != nil {
 			h := sha256.Sum256(j.file.Bytes())
-			_ = j.st.SetSetting(app.ImportSHAKey, hex.EncodeToString(h[:]))
+			if err := j.st.SetSetting(app.ImportSHAKey, hex.EncodeToString(h[:])); err != nil {
+				return fmt.Errorf("record imported configuration: %w", err)
+			}
 		}
 		if err := replaceFile(j.cfgPath, j.file.Bytes()); err != nil {
 			return err
+		}
+		if j.fresh {
+			fmt.Fprintf(os.Stderr, "Created a new installation in %s.\n", j.data)
 		}
 	}
 	var areas []string
