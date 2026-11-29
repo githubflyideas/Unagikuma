@@ -259,7 +259,7 @@ export function Monitors({ query }) {
     </div>
     ${picked.length > 0 && html`<div class="row mon-bulk">
       <span class="muted small">${fmtNum(picked.length)}</span> <button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.mon.delete')} (${fmtNum(picked.length)})</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
           ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
       <form class="form" onSubmit=${move}>
         <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
