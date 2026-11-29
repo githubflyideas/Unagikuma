@@ -39,7 +39,7 @@ func TestUsersAndRoles(t *testing.T) {
 	if err := s.DeleteUser(admin); !errors.Is(err, ErrLastAdmin) {
 		t.Fatalf("deleting the last admin: %v", err)
 	}
-	s.CreateToken(op, "ci", []string{"read"})
+	s.CreateToken(op, "ci", []string{"read"}, nil)
 	if err := s.DeleteUser(op); err != nil {
 		t.Fatal(err)
 	}

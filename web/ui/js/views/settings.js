@@ -5,7 +5,7 @@ import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import { DELIVERY_KEYS } from './alerts.js';
 import { Branding, MyStyle } from './branding.js';
-import { useFetch, Loading, ErrorBox, Empty, Field, Card, Modal, Copy, Ago, bytes, toast, toastError, errText, confirmDialog, useDocTitle, regionTitle, msText } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Empty, Field, Card, Modal, Copy, Ago, bytes, toast, toastError, errText, confirmDialog, Pick, useDocTitle, regionTitle, msText } from '../ui.js';
 
 const EXIT_KEY = 'localnet.exit-target';
 const DNS_KEY = 'probe.dns-servers';
@@ -276,12 +276,15 @@ function Regions() {
 
 function Tokens() {
   const list = useFetch(() => listOf('/tokens'), []);
+  // The groups monitors are in (group= on a monitor): a token may be limited to some, as an account.
+  const mons = useFetch(() => get('/monitors').catch(() => ({ items: [] })), []);
+  const groupNames = [...new Set(((mons.data && mons.data.items) || []).map(m => m.group).filter(Boolean))].sort();
   const [form, setForm] = useState(null);
   const [created, setCreated] = useState(null);
   const create = async (e) => {
     e.preventDefault();
     try {
-      const r = await post('/tokens', { name: form.name, scopes: [form.scope] });
+      const r = await post('/tokens', { name: form.name, scopes: [form.scope], groups: form.scope === 'admin' ? [] : form.groups });
       setCreated(r.token);
       setForm(null);
       list.reload();
@@ -293,14 +296,14 @@ function Tokens() {
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
   return html`<div class="col" style=${{ gap: '12px' }}>
-    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read' })}>${t('ui.tok.add')}</button></div>
+    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [] })}>${t('ui.tok.add')}</button></div>
     ${created && html`<div class="banner ok"><div class="col spacer"><b>${t('ui.tok.created')}</b><div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${created}</code><${Copy} text=${created} /></div></div></div>`}
     <div class="card"><div class="bd flush tbl-wrap">
       ${!list.data.length ? html`<${Empty}>${t('ui.tok.none')}<//>` : html`<table class="tbl">
         <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th></th></tr></thead>
         <tbody>${list.data.map(tk => html`<tr>
           <td><div class="name">${tk.name}</div><div class="sub mono ltr">${tk.prefix}…${tk.username ? ' · ' + tk.username : ''}</div></td>
-          <td>${tk.scopes.map(s => html`<span class="tag">${t('ui.scope.' + s)}</span> `)}</td>
+          <td>${tk.scopes.map(s => html`<span class="tag">${t('ui.scope.' + s)}</span> `)}${(tk.groups || []).map(g => html`<span class="tag">${g}</span> `)}</td>
           <td class="small">${fmtTime(tk.created_at)}</td>
           <td class="small"><${Ago} at=${tk.last_used} /></td>
           <td class="right"><button class="btn sm danger" onClick=${() => remove(tk)}>${t('ui.delete')}</button></td>
@@ -312,6 +315,8 @@ function Tokens() {
         <${Field} label=${t('ui.tok.scope')}>
           <div class="col">${SCOPES.map(s => html`<label class="switch"><input type="radio" name="scope" checked=${form.scope === s} onChange=${() => setForm({ ...form, scope: s })} />
             <b>${t('ui.scope.' + s)}</b> <span class="small muted">${t('ui.scope.' + s + '_hint')}</span></label>`)}</div><//>
+        ${form.scope !== 'admin' && groupNames.length > 0 && html`<${Field} label=${t('ui.user.groups')}>
+          <${Pick} options=${groupNames.map(g => ({ value: g, label: g }))} value=${form.groups} onChange=${(v) => setForm({ ...form, groups: v })} none=${t('ui.user.no_groups')} /><//>`}
         <div class="row"><div class="spacer"></div><button class="btn primary">${t('ui.tok.create')}</button></div>
       </form>
     <//>`}

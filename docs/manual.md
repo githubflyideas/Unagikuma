@@ -485,7 +485,7 @@ An account limited to groups:
 - sees only the monitors in its groups, with their incidents, events, reports, hosts, expiry dates and maintenance windows; the live updates leave out the rest. Any other monitor answers as if it did not exist; only the state of a monitor its own ones depend on (`parent=`) is shown, next to the dependant.
 - puts a new monitor into its group (it chooses when it has several), and cannot move a monitor out of its groups.
 - has the menu Overview, Monitors, Problems and Events. Channels, contacts, regions, status pages and settings stay with administrators. An incident report lists only the configuration changes that touched that monitor.
-- API tokens are made by administrators and are not limited to groups.
+- API tokens are made by administrators and are not limited to groups unless the administrator limits them: a token created with `groups` (the Monitor groups field under **Advanced › API tokens**) is held to those groups like an account — it sees only their monitors and, with the `write` scope, changes only them; it cannot have the `admin` scope and gets no global figures (`/metrics`).
 
 To keep two departments entirely apart (their own channels, people and settings), run a second installation: see [Several installations on one machine](#command-line).
 
@@ -653,6 +653,10 @@ unagikuma restore --passphrase-file pass.txt unagikuma-20261101-0300.ukbackup
 ```
 
 With a passphrase the archive is encrypted (argon2id, AES-256-GCM) and a restored master keeps its secrets and its cluster. Without one, keep `unagikuma.key` (or `UNAGIKUMA_SECRET_KEY`) separately. Restore into a stopped installation; `--force` replaces an existing one.
+
+### Many monitors on a slow disk
+
+Every change of a monitor's state is written to `core.db` at once, so a crash loses nothing. On an installation with many monitors on a slow disk (a network share, an SD card) these small writes and the merging of other sites' records share one write lock, and the checking loop waits for it. Set `storage.state-snapshot` (for example `1m`) to write the states at that interval instead of on every change: incidents and queued notifications are still written at once, and after a crash the states are at most that old. The small hardware profile already does this (5 minutes).
 
 ## API
 

@@ -719,6 +719,9 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) (any, error
 	var req struct {
 		Name   string   `json:"name"`
 		Scopes []string `json:"scopes"`
+		// Groups limits the token to the monitors in these groups, as an
+		// account's groups do. Not with the admin scope.
+		Groups []string `json:"groups"`
 	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
@@ -733,11 +736,15 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) (any, error
 	if req.Name == "" || len(req.Scopes) == 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "name and scopes are required")
 	}
-	plain, err := s.app.Store().CreateToken(authOf(r).userID, req.Name, req.Scopes)
+	groups := cleanList(req.Groups)
+	if len(groups) > 0 && slices.Contains(req.Scopes, "admin") {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "a token limited to groups cannot have the admin scope")
+	}
+	plain, err := s.app.Store().CreateToken(authOf(r).userID, req.Name, req.Scopes, groups)
 	if err != nil {
 		return nil, err
 	}
-	auditOf(r).note("scopes", req.Scopes).target = req.Name
+	auditOf(r).note("scopes", req.Scopes).note("groups", groups).target = req.Name
 	return map[string]any{"token": plain}, nil
 }
 

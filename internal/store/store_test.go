@@ -299,7 +299,7 @@ func TestAuth(t *testing.T) {
 	if _, err := s.SessionByID(sid); err != ErrNotFound {
 		t.Fatal("expired session accepted")
 	}
-	plain, err := s.CreateToken(id, "ci", []string{"read", "write"})
+	plain, err := s.CreateToken(id, "ci", []string{"read", "write"}, nil)
 	if err != nil || len(plain) < 20 {
 		t.Fatal(err)
 	}
@@ -325,8 +325,8 @@ func TestAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 	// reset-password --revoke-tokens
-	p1, _ := s.CreateToken(id, "a", []string{"read"})
-	s.CreateToken(id, "b", []string{"read"})
+	p1, _ := s.CreateToken(id, "a", []string{"read"}, nil)
+	s.CreateToken(id, "b", []string{"read"}, nil)
 	if len(p1) < 3 || p1[:3] != "uk_" {
 		t.Fatalf("token prefix: %.3s", p1)
 	}

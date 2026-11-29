@@ -28664,6 +28664,12 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "groups": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -28697,7 +28703,8 @@
                           "scopes",
                           "user_id",
                           "username",
-                          "created_at"
+                          "created_at",
+                          "groups"
                         ],
                         "type": "object"
                       },
@@ -28826,6 +28833,13 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "groups": {
+                    "description": "Monitor groups the token is limited to, as an account's groups limit it; empty: not limited. Not with the admin scope.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "name": {
                     "type": "string"
                   },

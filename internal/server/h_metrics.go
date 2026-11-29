@@ -50,6 +50,11 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 			writeError(w, Errorf(http.StatusForbidden, CodeForbidden, "the read scope is needed"))
 			return
 		}
+		// The figures cover every monitor: not for a caller limited to groups.
+		if ai.group != nil {
+			writeError(w, errGroupOnly)
+			return
+		}
 	}
 	var b strings.Builder
 	help := func(name, typ, text string) { fmt.Fprintf(&b, "# HELP %s %s\n# TYPE %s %s\n", name, text, name, typ) }

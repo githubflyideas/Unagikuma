@@ -20,6 +20,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/ratelimit"
+	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
 // Options configure the server.
@@ -423,6 +424,18 @@ func (s *Server) authenticate(r *http.Request) (*authInfo, error) {
 		}
 		if ai.scopes["ack"] || ai.scopes["write"] {
 			ai.scopes["read"] = true
+		}
+		if len(tok.Groups) > 0 {
+			// Limited to groups, like an account: it sees only their
+			// monitors, and changes them only with the write scope. It
+			// never reaches what is not listed for such callers.
+			role := store.RoleViewer
+			if ai.scopes["write"] {
+				role = store.RoleOperator
+			}
+			ai.groups, ai.role = tok.Groups, role
+			ai.group = groupScopeFor(s.app.EffectiveConfig(), role, tok.Groups)
+			delete(ai.scopes, "admin")
 		}
 		return ai, nil
 	}

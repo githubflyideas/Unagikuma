@@ -7,7 +7,6 @@ import (
 
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/cluster"
-	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
 func (s *Server) routes() {
@@ -232,7 +231,7 @@ func (s *Server) streamRoute() {
 		// Every account but an administrator's goes through the group
 		// filter, which follows configuration changes: one added to a
 		// group while connected starts seeing only that group's events at once.
-		if ai.session && ai.role != store.RoleAdmin {
+		if ai.group != nil {
 			s.hub.ServeFiltered(w, r, s.groupStream(ai.role, ai.groups))
 			return
 		}

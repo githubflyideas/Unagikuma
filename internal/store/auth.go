@@ -452,10 +452,13 @@ func (s *Store) SetPrefs(userID int64, prefs string) error {
 
 // Token is an API token (the plaintext is shown once at creation).
 type Token struct {
-	ID        int64      `json:"id"`
-	Name      string     `json:"name"`
-	Prefix    string     `json:"prefix"`
-	Scopes    []string   `json:"scopes"`
+	ID     int64    `json:"id"`
+	Name   string   `json:"name"`
+	Prefix string   `json:"prefix"`
+	Scopes []string `json:"scopes"`
+	// Groups limits the token to the monitors in these groups, as an
+	// account's groups do; empty: not limited.
+	Groups    []string   `json:"groups"`
 	UserID    int64      `json:"user_id"`
 	Username  string     `json:"username"` // the administrator who made it ("" once that account is gone)
 	CreatedAt time.Time  `json:"created_at"`
@@ -463,12 +466,12 @@ type Token struct {
 }
 
 // CreateToken returns the plaintext token "uk_...".
-func (s *Store) CreateToken(userID int64, name string, scopes []string) (string, error) {
+func (s *Store) CreateToken(userID int64, name string, scopes, groups []string) (string, error) {
 	plain := "uk_" + randomString(30)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	_, err := s.core.Exec(`INSERT INTO tokens(name,prefix,hash,scopes,user_id,created_at) VALUES(?,?,?,?,?,?)`,
-		name, plain[:10], sha(plain), strings.Join(scopes, ","), userID, ms(s.now()))
+	_, err := s.core.Exec(`INSERT INTO tokens(name,prefix,hash,scopes,groups,user_id,created_at) VALUES(?,?,?,?,?,?,?)`,
+		name, plain[:10], sha(plain), strings.Join(scopes, ","), strings.Join(groups, "\n"), userID, ms(s.now()))
 	return plain, err
 }
 
@@ -478,18 +481,18 @@ func (s *Store) CreateToken(userID int64, name string, scopes []string) (string,
 // disabled) must not keep an administrator's reach through them.
 func (s *Store) TokenByPlain(plain string) (*Token, error) {
 	var t Token
-	var scopes string
+	var scopes, groups string
 	var created int64
-	err := s.core.QueryRow(`SELECT id,name,prefix,scopes,user_id,created_at FROM tokens t WHERE hash=?
+	err := s.core.QueryRow(`SELECT id,name,prefix,scopes,groups,user_id,created_at FROM tokens t WHERE hash=?
 		AND EXISTS (SELECT 1 FROM users u WHERE u.id=t.user_id AND u.disabled=0 AND u.role='admin')`, sha(plain)).
-		Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &t.UserID, &created)
+		Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &groups, &t.UserID, &created)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	t.Scopes, t.CreatedAt = strings.Split(scopes, ","), fromMS(created)
+	t.Scopes, t.Groups, t.CreatedAt = strings.Split(scopes, ","), splitAreas(groups), fromMS(created)
 	s.wmu.Lock()
 	_, _ = s.core.Exec(`UPDATE tokens SET last_used=? WHERE id=?`, ms(s.now()), t.ID)
 	s.wmu.Unlock()
@@ -498,7 +501,7 @@ func (s *Store) TokenByPlain(plain string) (*Token, error) {
 
 // Tokens lists API tokens.
 func (s *Store) Tokens() ([]Token, error) {
-	rows, err := s.core.Query(`SELECT t.id,t.name,t.prefix,t.scopes,COALESCE(t.user_id,0),COALESCE(u.username,''),t.created_at,t.last_used
+	rows, err := s.core.Query(`SELECT t.id,t.name,t.prefix,t.scopes,t.groups,COALESCE(t.user_id,0),COALESCE(u.username,''),t.created_at,t.last_used
 		FROM tokens t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.id`)
 	if err != nil {
 		return nil, err
@@ -507,13 +510,13 @@ func (s *Store) Tokens() ([]Token, error) {
 	out := []Token{}
 	for rows.Next() {
 		var t Token
-		var scopes string
+		var scopes, groups string
 		var created int64
 		var last sql.NullInt64
-		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &t.UserID, &t.Username, &created, &last); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &groups, &t.UserID, &t.Username, &created, &last); err != nil {
 			return nil, err
 		}
-		t.Scopes, t.CreatedAt = strings.Split(scopes, ","), fromMS(created)
+		t.Scopes, t.Groups, t.CreatedAt = strings.Split(scopes, ","), splitAreas(groups), fromMS(created)
 		if last.Valid {
 			lu := fromMS(last.Int64)
 			t.LastUsed = &lu

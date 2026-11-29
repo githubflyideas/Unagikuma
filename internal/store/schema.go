@@ -119,6 +119,8 @@ var coreMigrations = []string{
 	CREATE INDEX saved_alerts_at ON saved_alerts(at);
 	CREATE TABLE value_samples (monitor TEXT NOT NULL, at INTEGER NOT NULL, v REAL NOT NULL, def_hash TEXT NOT NULL DEFAULT '');
 	CREATE INDEX value_samples_monitor_at ON value_samples(monitor, at);`,
+	// 1002: a token may be limited to some monitor groups, as an account is.
+	`ALTER TABLE tokens ADD COLUMN groups TEXT NOT NULL DEFAULT '';`,
 }
 
 // historyMigrations is the history.db schema. The first entry is the

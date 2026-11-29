@@ -43,7 +43,7 @@ var wantCoreCols = map[string][]string{
 	"site_observation_cursors": {"node", "epoch", "seq"},
 	"site_observations":        {"node", "monitor", "epoch", "seq", "data"},
 	"subscribers":              {"id", "page", "email", "token", "created_at", "confirmed_at"},
-	"tokens":                   {"id", "name", "prefix", "hash", "scopes", "user_id", "created_at", "last_used"},
+	"tokens":                   {"id", "name", "prefix", "hash", "scopes", "user_id", "created_at", "last_used", "groups"},
 	"users":                    {"id", "username", "password", "created_at", "prefs", "role", "areas", "disabled", "groups"},
 	"value_samples":            {"monitor", "at", "v", "def_hash"},
 }
@@ -57,7 +57,7 @@ var wantHistoryCols = map[string][]string{
 
 func TestFreshSchema(t *testing.T) {
 	s, _, _ := open(t)
-	assertVersion(t, s.core, schemaEpoch)
+	assertVersion(t, s.core, schemaEpoch+len(coreMigrations)-1)
 	assertVersion(t, s.hist, schemaEpoch)
 	assertCols(t, s.core, "core", wantCoreCols)
 	assertCols(t, s.hist, "history", wantHistoryCols)
