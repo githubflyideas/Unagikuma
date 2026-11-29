@@ -1,5 +1,8 @@
 # Changelog
-
+## v3.1.5 — 2026-11-29
+**UI**
+- Compact monitor list and fix 4 theme layouts (#41).
+  
 ## v3.1.4 — 2026-11-28
 
 **Free limits**
