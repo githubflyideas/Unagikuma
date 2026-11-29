@@ -9,12 +9,6 @@
 **Stability**
 - A check that crashes now ends its round without a vote and is run again next time; it no longer takes the process down. Periodic background tasks log a crash and carry on.
 
-**Alerts**
-- In a cluster, PagerDuty, Opsgenie and Datadog get one key per problem (`unagikuma-` and the monitor name) from every site, so they show one alert, not one per site. PagerDuty and Opsgenie are not closed by the first site to recover while another still sees the problem; the last one closes them. Alone, nothing changes. New `dedup_key` in the default webhook payload, `{{.DedupKey}}` and `{{.OthersDown}}` in templates.
-
-**API**
-- An API token can be limited to monitor groups (`groups` when creating it, and in `GET /api/v1/tokens`; the Monitor groups field in the form), as an account can: it sees and changes only the monitors in them, never has the `admin` scope, and is refused `/metrics`. This is a schema change (core.db 1002): an older release cannot open the data directory afterwards. `/metrics` and the live stream also hold back what a group-limited caller may not see.
-
 **Docs**
 - The manual says that a monitor limited to some sites is not taken over when those sites are down.
 
