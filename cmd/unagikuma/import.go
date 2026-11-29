@@ -217,7 +217,7 @@ func (j *importJob) loadTarget() error {
 	src, err := os.ReadFile(j.cfgPath)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		if _, cerr := os.Stat(filepath.Join(j.data, "core.db")); cerr == nil {
+		if _, cerr := os.Stat(filepath.Join(j.data, "core.db")); cerr == nil && !neverStarted(j.data) {
 			return fmt.Errorf("%s does not exist: start Unagikuma once so it restores it, or pass --config FILE", j.cfgPath)
 		}
 		// Never started: import into a new installation, so moving over
@@ -238,6 +238,19 @@ func (j *importJob) loadTarget() error {
 		return fmt.Errorf("%s has errors, fix them first: %v", j.cfgPath, firstError(diags))
 	}
 	return nil
+}
+
+// neverStarted reports whether the databases in dir were made by an
+// import that stopped before writing monitors.conf, and no server has
+// started on them since: a new installation, not a lost configuration.
+func neverStarted(dir string) bool {
+	st, err := store.Open(dir, store.Options{Tool: true})
+	if err != nil {
+		return false
+	}
+	defer st.Close()
+	v, _ := st.Setting("never_started")
+	return v == "1"
 }
 
 // openStore opens the accounts and secrets. A dry run only reads them.
