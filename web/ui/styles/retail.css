@@ -79,3 +79,7 @@
 :root[data-style="retail"] .tbl td { padding-block: 16px; border-bottom: 2px dotted var(--border); } :root[data-style="retail"] .tbl tr.click:hover td { background: var(--accent-soft); } :root[data-style="retail"] .tbl tbody tr.critical td { background: var(--critical-soft); } :root[data-style="retail"] .tbl tbody tr.critical td:first-child { box-shadow: inset 5px 0 0 var(--critical); }
 :root[data-style="retail"] .pill, :root[data-style="retail"] .pill.ok, :root[data-style="retail"] .pill.degraded, :root[data-style="retail"] .pill.critical, :root[data-style="retail"] .pill.unknown, :root[data-style="retail"] .pill.maintenance { border-radius: 12px; font-size: 13px; padding: 4px 12px; font-weight: 800; }
 :root[data-style="retail"] .card.scroll .tbl th { position: sticky; top: 0; }
+[data-style="retail"] .page.list .tbl th, [data-style="retail"] .page.list .tbl td { padding-block: 8px; padding-inline: 10px; font-size: 13.5px; }
+[data-style="retail"] .page.list .tbl th .th-sort { color: inherit; }
+[data-style="retail"] .page.list .btn.sm, [data-style="retail"] .mon-bulk .btn.sm { min-height: 28px; padding: 3px 9px; font-size: 12.5px; }
+[data-style="retail"] .mon-bulk { border: 2px dashed var(--line); background: var(--panel); }

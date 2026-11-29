@@ -122,3 +122,8 @@
    (the blur makes it the dialog's frame); drop the blur while one is open. */
 :root[data-style="starbridge"] .card:has(.modal-bg) { backdrop-filter: none; }
 :root[data-style="starbridge"] .modal { background: var(--panel); backdrop-filter: none; }
+[data-style="starbridge"] .page.list { padding-bottom: 140px; }
+[data-style="starbridge"] .page.list .tbl th, [data-style="starbridge"] .page.list .tbl td { padding: 7px 10px; }
+[data-style="starbridge"] .page.list .btn.sm { padding: 3px 10px; }
+[data-style="starbridge"] .mon-bulk { border-radius: 999px; padding: 6px 14px; }
+@media (max-width: 1100px) { [data-style="starbridge"] .top { padding-inline-start: 160px; } }

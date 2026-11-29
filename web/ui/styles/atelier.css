@@ -56,3 +56,8 @@
 :root[data-style="atelier"] .card.scroll { padding-inline-start: 46px; }
 :root[data-style="atelier"] .tile { border-radius: 6px 6px 18px 18px; }
 :root[data-style="atelier"] .tbl td, :root[data-style="atelier"] .tbl th { background: transparent; }
+[data-style="atelier"] .page.list { gap: 16px; }
+[data-style="atelier"] .page.list .card.scroll { padding-inline-start: 28px; }
+[data-style="atelier"] .page.list .tbl th, [data-style="atelier"] .page.list .tbl td { padding: 7px 10px; }
+[data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 3px 8px 8px 3px; }
+@media (max-width: 1360px) { [data-style="atelier"] .main { padding-inline: 44px 80px; } }
