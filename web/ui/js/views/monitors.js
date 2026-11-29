@@ -1,7 +1,7 @@
 // Monitor list: dense table with heartbeat bars, or the honeycomb, with
 // search and status chips. A row opens the monitor's page; ticked rows can
 // be checked now, paused, resumed or deleted together.
-import { html, Fragment, useState, useEffect, useMemo, useRef } from '../lib.js';
+import { html, useState, useEffect, useMemo, useRef } from '../lib.js';
 import { t, tn, fmtNum } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
@@ -216,7 +216,7 @@ export function Monitors({ query }) {
             <td class="sel" onClick=${(e) => e.stopPropagation()}><input type="checkbox" checked=${sel.has(r.name)} onChange=${() => toggle(r.name)} aria-label=${r.title} /></td>
             <td class="nowrap"><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
               ${r.state_type === 'soft' && r.attempt > 0 && r.status !== 'ok' && html` <span class="small muted">${r.attempt}/${r.max_attempts}</span>`}</td>
-            <td style=${{ maxWidth: '420px' }}>
+            <td class="mon-name">
               <div class="row nowrap"><a class="name ellipsis" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
                 ${r.flags.includes('weak') && html`<span class="tag weak" title=${t('ui.flag.weak_hint')}>${t('ui.flag.weak')}</span>`}
                 ${r.flags.includes('held') && html`<span class="tag" title=${t('ui.flag.held_hint')}>${t('ui.flag.held')}</span>`}
@@ -225,23 +225,16 @@ export function Monitors({ query }) {
               <div class="sub ellipsis">${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<${ObservationMarks} snapshot=${r.observations} /> `}<span class="tag">${r.written_type}</span>${r.group ? html` <span class="tag" title=${t('ui.group')}>${r.group}</span>` : ''} <span class="ltr">${r.target}</span>
                 ${r.status !== 'ok' && r.reason ? html` · <span class=${r.status === 'critical' ? 'err-text' : ''}>${reasonText(r.reason, r.detail)}</span>` : ''}</div>
             </td>
-            <td class="hide-sm" style=${{ minWidth: '180px' }}><${Beats} cells=${beats.data && beats.data.items[r.name]} /></td>
+            <td class="hide-sm mon-beats"><${Beats} cells=${beats.data && beats.data.items[r.name]} /></td>
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
             <td class="right nowrap" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
             <td class="nowrap small muted hide-sm"><${Ago} at=${r.last_change} /></td>
-            <td class="right nowrap"><a class="btn sm" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()}>${t('ui.edit')}</a></td>
+            <td class="right nowrap act"><a class="btn sm" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()}>${t('ui.edit')}</a></td>
           </tr>`), [visible, beats.data, sel]);
   return html`<div class="page list">
-    <${MonitorTabs} tab="list" />
-    <div class="row" style=${{ flexWrap: 'wrap' }}>
+    <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
+      <${MonitorTabs} tab="list" />
       <div class="spacer"></div>
-      ${picked.length > 0 && html`<${Fragment}>
-      <button class="btn" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused} title=${picked.length ? '' : t('ui.mon.select_first')}>${t('ui.mon.pause')}${picked.length > nPaused ? ' (' + fmtNum(picked.length - nPaused) + ')' : ''}</button>
-      <button class="btn" onClick=${() => pauseAll(false)} disabled=${!nPaused} title=${picked.length ? '' : t('ui.mon.select_first')}>${t('ui.mon.resume')}${nPaused ? ' (' + fmtNum(nPaused) + ')' : ''}</button>
-      <button class="btn" onClick=${checkNow} disabled=${!picked.length} title=${picked.length ? '' : t('ui.mon.select_first')}>${t('ui.mon.check_all')}${picked.length ? ' (' + fmtNum(picked.length) + ')' : ''}</button>
-      ${me.role === 'admin' && html`<button class="btn" onClick=${() => setMoving({ group: '', region: '' })} disabled=${!picked.length} title=${picked.length ? '' : t('ui.mon.select_first')}>${t('ui.mon.move')}${picked.length ? ' (' + fmtNum(picked.length) + ')' : ''}</button>`}
-      <button class="btn danger" onClick=${remove} disabled=${!picked.length} title=${picked.length ? '' : t('ui.mon.select_first')}>${t('ui.delete')}${picked.length ? ' (' + fmtNum(picked.length) + ')' : ''}</button>
-      <//>`}
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
@@ -264,7 +257,10 @@ export function Monitors({ query }) {
         <option value="">${t('ui.mon.all_tags')}</option>
         ${tagKeys.map(k => html`<option value=${k.toLowerCase()}>${k}</option>`)}</select>`}
     </div>
-    ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
+    ${picked.length > 0 && html`<div class="row mon-bulk">
+      <span class="muted small">${fmtNum(picked.length)}</span> <button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
+          ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
       <form class="form" onSubmit=${move}>
         <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
           <datalist id="move-groups">${groupNames.map(g => html`<option value=${g} />`)}</datalist><//>
