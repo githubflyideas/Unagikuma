@@ -2,8 +2,8 @@
    blueprint grid, a slim icon rail that opens over the page, panels with
    bracketed corners like a radar screen, monospaced figures, and failures
    that pulse until someone looks. Layout only; colours come from the shared palettes. Registered. */
-@font-face { font-family: "NOC Mono"; src: url("fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
-@font-face { font-family: "NOC Mono"; src: url("fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "NOC Mono"; src: url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "NOC Mono"; src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root[data-style="noc"] {
   --noc-mono: "NOC Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --noc-glow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 12%, transparent);

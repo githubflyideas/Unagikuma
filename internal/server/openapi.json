@@ -2691,11 +2691,11 @@
   "info": {
     "description": "The REST API of the Unagikuma monitoring server. Authenticate with the session cookie (unagikuma_session_<installation id>, from POST /api/v1/session) or an API token sent as a Bearer token. Tokens carry scopes: read, ack, write, admin (write implies ack implies read); each operation lists the scope it needs in x-token-scope. Session-authenticated writes must send the session's CSRF token in the X-Unagikuma-CSRF header. Every failure uses the same JSON error body (see the Error schema); error codes are stable strings. Lists come as {\"items\": [...]} and are never null; a DELETE answers 204 with no body; times are RFC 3339 with milliseconds. The cluster protocol under /api/v1/agent/ is between the machines of a cluster (mutual TLS) and is not part of this API.",
     "license": {
-      "name": "Business Source License 1.1",
+      "name": "Unagikuma Source-Available License 1.0",
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.1.5"
+    "version": "3.2.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5216,8 +5216,24 @@
                           "allowed": {
                             "type": "boolean"
                           },
+                          "chrome": {
+                            "description": "Where the style puts the menu.",
+                            "enum": [
+                              "side",
+                              "top",
+                              "bottom"
+                            ],
+                            "type": "string"
+                          },
                           "id": {
                             "type": "string"
+                          },
+                          "names": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "The style's name by language code.",
+                            "type": "object"
                           }
                         },
                         "required": [

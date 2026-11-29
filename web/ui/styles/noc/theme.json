@@ -1,0 +1,24 @@
+{
+  "id": "noc",
+  "registered": true,
+  "order": 10,
+  "chrome": "top",
+  "names": {
+    "ar": "Modern Dashboard",
+    "bn": "Modern Dashboard",
+    "de": "Modern Dashboard",
+    "en": "Modern Dashboard",
+    "es": "Modern Dashboard",
+    "fr": "Modern Dashboard",
+    "hi": "Modern Dashboard",
+    "id": "Modern Dashboard",
+    "ja": "Modern Dashboard",
+    "ko": "Modern Dashboard",
+    "pt": "Modern Dashboard",
+    "ru": "Modern Dashboard",
+    "ur": "Modern Dashboard",
+    "vi": "Modern Dashboard",
+    "zh": "现代仪表盘",
+    "zh-TW": "現代儀表盤"
+  }
+}

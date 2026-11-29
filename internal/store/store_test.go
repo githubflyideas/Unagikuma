@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -549,7 +550,12 @@ func TestKeyCreatedOnce(t *testing.T) {
 			t.Fatalf("key %d differs: %x vs %x", i, keys[i], keys[0])
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(dir, "unagikuma.key")); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Fatalf("key file: %v %v", fi, err)
+	fi, err := os.Stat(filepath.Join(dir, "unagikuma.key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Windows has no Unix permission bits to check.
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Fatalf("key file mode %v, want 0600", fi.Mode().Perm())
 	}
 }

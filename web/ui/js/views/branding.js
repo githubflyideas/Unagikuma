@@ -1,13 +1,18 @@
 // Styles and branding: the default style, each account's own style, and
 // the installation's name, logo and browser icon.
 import { html, useState } from '../lib.js';
-import { t } from '../i18n.js';
+import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
 import { brand, myStyle, setMyStyle, defaultChanged } from '../styles.js';
 import { SupportFooter } from './notices.js';
 
+// A style is named by its theme pack (theme.json) in the console's
+// language, in English where it has no name there; Classic is named by the
+// console's own texts.
 function styleName(id) {
+  const s = brand.styles.find(x => x.id === id);
+  if (s && s.names) return s.names[currentLang()] || s.names.en || id;
   const k = 'ui.style.' + id;
   const v = t(k);
   return v === k ? id : v;

@@ -44,12 +44,13 @@ func (e *env) raw(method, path string, body []byte, ctype string) (int, []byte) 
 }
 
 var brandUI = fstest.MapFS{
-	"index.html":         {Data: []byte("<html></html>")},
-	"logo.png":           {Data: []byte("product logo")},
-	"favicon.png":        {Data: []byte("product icon")},
-	"styles/styles.json": {Data: []byte(`[{"id": "plain"}, {"id": "harbour"}]`)},
-	"styles/plain.css":   {Data: []byte(":root[data-style=plain] {}")},
-	"styles/harbour.css": {Data: []byte(":root[data-style=harbour] {}")},
+	"index.html":                {Data: []byte("<html></html>")},
+	"logo.png":                  {Data: []byte("product logo")},
+	"favicon.png":               {Data: []byte("product icon")},
+	"styles/plain/theme.json":   {Data: []byte(`{"id": "plain", "order": 1, "chrome": "top", "names": {"en": "Plain"}}`)},
+	"styles/plain/style.css":    {Data: []byte(":root[data-style=plain] {}")},
+	"styles/harbour/theme.json": {Data: []byte(`{"id": "harbour", "order": 2}`)},
+	"styles/harbour/style.css":  {Data: []byte(":root[data-style=harbour] {}")},
 }
 
 // Branding changes need a registered installation: an unregistered
@@ -108,7 +109,7 @@ func TestBranding(t *testing.T) {
 		t.Fatalf("name before registering: %q", pub.Name)
 	}
 	for _, id := range []string{"plain", "harbour"} {
-		if c, _ := e.raw("GET", "/styles/"+id+".css", nil, ""); c != 200 {
+		if c, _ := e.raw("GET", "/styles/"+id+"/style.css", nil, ""); c != 200 {
 			t.Fatalf("style %s unregistered: %d", id, c)
 		}
 	}
@@ -157,7 +158,7 @@ func TestBranding(t *testing.T) {
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "harbour"}, nil); c != 200 {
 		t.Fatalf("default style: %d", c)
 	}
-	if c, _ := e.raw("GET", "/styles/harbour.css", nil, ""); c != 200 {
+	if c, _ := e.raw("GET", "/styles/harbour/style.css", nil, ""); c != 200 {
 		t.Fatalf("registered style: %d", c)
 	}
 	if name := e.app.BrandName(); name != "Harbour Ops" {
@@ -172,13 +173,13 @@ func TestBranding(t *testing.T) {
 }
 
 var finalUI = fstest.MapFS{
-	"index.html":            {Data: []byte("<html></html>")},
-	"logo.png":              {Data: []byte("product logo")},
-	"favicon.png":           {Data: []byte("product icon")},
-	"status.html":           {Data: []byte("<!doctype html>\n<html lang=\"en\">\n<head><title>Status</title>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"public\">\n<div id=\"app\"><div class=\"boot\"></div></div>\n</body>\n</html>")},
-	"wall.html":             {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
-	"styles/styles.json":    {Data: []byte(`[{"id": "datacenter", "registered": true}]`)},
-	"styles/datacenter.css": {Data: []byte(":root[data-style=datacenter] {}")},
+	"index.html":                   {Data: []byte("<html></html>")},
+	"logo.png":                     {Data: []byte("product logo")},
+	"favicon.png":                  {Data: []byte("product icon")},
+	"status.html":                  {Data: []byte("<!doctype html>\n<html lang=\"en\">\n<head><title>Status</title>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"public\">\n<div id=\"app\"><div class=\"boot\"></div></div>\n</body>\n</html>")},
+	"wall.html":                    {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
+	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter", "registered": true}`)},
+	"styles/datacenter/style.css":  {Data: []byte(":root[data-style=datacenter] {}")},
 }
 
 // A stored style that is not shipped any more — an installation or an
@@ -218,7 +219,7 @@ func TestDeletedStyleFallsBack(t *testing.T) {
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "sakura"}, &er); c != 400 || er.Code != CodeInvalid {
 		t.Fatalf("deleted style as default: %d %+v", c, er)
 	}
-	if c, _ := e.raw("GET", "/styles/sakura.css", nil, ""); c != 404 {
+	if c, _ := e.raw("GET", "/styles/sakura/style.css", nil, ""); c != 404 {
 		t.Fatalf("deleted sheet: %d", c)
 	}
 	// An account's stored choice is kept verbatim, but the brand list
@@ -234,13 +235,14 @@ func TestDeletedStyleFallsBack(t *testing.T) {
 }
 
 var packUI = fstest.MapFS{
-	"index.html":            {Data: []byte("<html></html>")},
-	"logo.png":              {Data: []byte("product logo")},
-	"favicon.png":           {Data: []byte("product icon")},
-	"wall.html":             {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
-	"styles/styles.json":    {Data: []byte(`[{"id": "plain"}, {"id": "datacenter", "registered": true}]`)},
-	"styles/plain.css":      {Data: []byte(":root[data-style=plain] {}")},
-	"styles/datacenter.css": {Data: []byte(":root[data-style=datacenter] {}")},
+	"index.html":                   {Data: []byte("<html></html>")},
+	"logo.png":                     {Data: []byte("product logo")},
+	"favicon.png":                  {Data: []byte("product icon")},
+	"wall.html":                    {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
+	"styles/plain/theme.json":      {Data: []byte(`{"id": "plain"}`)},
+	"styles/plain/style.css":       {Data: []byte(":root[data-style=plain] {}")},
+	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter", "registered": true}`)},
+	"styles/datacenter/style.css":  {Data: []byte(":root[data-style=datacenter] {}")},
 }
 
 // The scenario styles are registered, with a seven-day free trial: an
@@ -278,10 +280,10 @@ func TestRegisteredStyles(t *testing.T) {
 		t.Fatalf("trial before activation: %+v", pub.StyleTrial)
 	}
 	// Not switched on yet: the sheet is not served.
-	if c, _ := e.raw("GET", "/styles/datacenter.css", nil, ""); c != 404 {
+	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 404 {
 		t.Fatalf("registered sheet before the trial starts: %d", c)
 	}
-	if c, _ := e.raw("GET", "/styles/plain.css", nil, ""); c != 200 {
+	if c, _ := e.raw("GET", "/styles/plain/style.css", nil, ""); c != 200 {
 		t.Fatalf("free sheet unregistered: %d", c)
 	}
 	// Switching it on starts the trial; then it applies everywhere.
@@ -292,16 +294,16 @@ func TestRegisteredStyles(t *testing.T) {
 	if pub.StyleTrial.State != "active" || pub.StyleTrial.DaysLeft != 7 {
 		t.Fatalf("trial after activation: %+v", pub.StyleTrial)
 	}
-	if c, _ := e.raw("GET", "/styles/datacenter.css", nil, ""); c != 200 {
+	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 200 {
 		t.Fatalf("registered sheet during the trial: %d", c)
 	}
-	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="datacenter"`) || !strings.Contains(string(b), "styles/datacenter.css") {
+	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="datacenter"`) || !strings.Contains(string(b), "styles/datacenter/style.css") {
 		t.Fatalf("wall shell during the trial: %d %s", c, b)
 	}
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "plain"}, nil); c != 200 {
 		t.Fatalf("free style as default, unregistered: %d", c)
 	}
-	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="plain"`) || !strings.Contains(string(b), "styles/plain.css") {
+	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="plain"`) || !strings.Contains(string(b), "styles/plain/style.css") {
 		t.Fatalf("wall shell with a free default: %d %s", c, b)
 	}
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "datacenter"}, nil); c != 200 {
@@ -317,7 +319,7 @@ func TestRegisteredStyles(t *testing.T) {
 	if pub.StyleTrial.State != "ended" || pub.Style != "classic" {
 		t.Fatalf("after the trial: %+v style=%s", pub.StyleTrial, pub.Style)
 	}
-	if c, _ := e.raw("GET", "/styles/datacenter.css", nil, ""); c != 404 {
+	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 404 {
 		t.Fatalf("registered sheet after the trial: %d", c)
 	}
 	var er struct{ Code string }
@@ -337,13 +339,13 @@ func TestRegisteredStyles(t *testing.T) {
 	if !allowed["datacenter"] {
 		t.Fatalf("allowed after registering: %v", allowed)
 	}
-	if c, _ := e.raw("GET", "/styles/datacenter.css", nil, ""); c != 200 {
+	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 200 {
 		t.Fatalf("registered sheet registered: %d", c)
 	}
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "datacenter"}, nil); c != 200 {
 		t.Fatalf("registered style as default, registered: %d", c)
 	}
-	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="datacenter"`) || !strings.Contains(string(b), "styles/datacenter.css") {
+	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="datacenter"`) || !strings.Contains(string(b), "styles/datacenter/style.css") {
 		t.Fatalf("wall shell with a registered default: %d %s", c, b)
 	}
 }

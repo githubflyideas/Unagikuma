@@ -45,7 +45,7 @@ func (s *Server) serveStatusHTML(w http.ResponseWriter, r *http.Request, name st
 	if st := s.defaultStyle(); st != styleClassic {
 		// The public pages follow the installation's default style.
 		style = ` data-style="` + st + `"`
-		page = strings.Replace(page, `<link rel="stylesheet" href="app.css">`, `<link rel="stylesheet" href="app.css">`+"\n"+`<link rel="stylesheet" href="styles/`+st+`.css">`, 1)
+		page = strings.Replace(page, `<link rel="stylesheet" href="app.css">`, `<link rel="stylesheet" href="app.css">`+"\n"+`<link rel="stylesheet" href="styles/`+st+`/style.css">`, 1)
 	}
 	page = strings.Replace(page, `<html lang="en">`, `<html lang="`+lang+`"`+dirAttr(lang)+style+`>`, 1)
 	page = strings.Replace(page, "<title>Status</title>", "<title>"+html.EscapeString(sp.Title)+"</title>", 1)

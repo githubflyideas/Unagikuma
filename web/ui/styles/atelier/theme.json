@@ -1,0 +1,24 @@
+{
+  "id": "atelier",
+  "registered": true,
+  "order": 40,
+  "chrome": "side",
+  "names": {
+    "ar": "Craftsman Workshop",
+    "bn": "Craftsman Workshop",
+    "de": "Craftsman Workshop",
+    "en": "Craftsman Workshop",
+    "es": "Craftsman Workshop",
+    "fr": "Craftsman Workshop",
+    "hi": "Craftsman Workshop",
+    "id": "Craftsman Workshop",
+    "ja": "Craftsman Workshop",
+    "ko": "Craftsman Workshop",
+    "pt": "Craftsman Workshop",
+    "ru": "Craftsman Workshop",
+    "ur": "Craftsman Workshop",
+    "vi": "Craftsman Workshop",
+    "zh": "匠心工坊",
+    "zh-TW": "匠心工坊"
+  }
+}

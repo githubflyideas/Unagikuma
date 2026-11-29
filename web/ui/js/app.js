@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, CHROME, setPhone } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
@@ -207,7 +207,7 @@ function Shell({ user, onLogout, onLang }) {
   const [palette, setPalette] = useState(paletteOf(storage('unagikuma.palette') || storage('unagikuma.theme')));
   const [styleRev, setStyleRev] = useState(0);
   const styleId = currentStyle();
-  const chrome = phone ? 'side' : CHROME[styleId] || 'side';
+  const chrome = phone ? 'side' : chromeOf(styleId);
   useEffect(() => {
     const v = storage('unagikuma.palette') || storage('unagikuma.theme');
     if (v && paletteOf(v) && v !== paletteOf(v)) storage('unagikuma.palette', paletteOf(v));

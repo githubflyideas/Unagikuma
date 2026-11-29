@@ -1,0 +1,24 @@
+{
+  "id": "retail",
+  "registered": true,
+  "order": 20,
+  "chrome": "side",
+  "names": {
+    "ar": "Chain Store",
+    "bn": "Chain Store",
+    "de": "Chain Store",
+    "en": "Chain Store",
+    "es": "Chain Store",
+    "fr": "Chain Store",
+    "hi": "Chain Store",
+    "id": "Chain Store",
+    "ja": "Chain Store",
+    "ko": "Chain Store",
+    "pt": "Chain Store",
+    "ru": "Chain Store",
+    "ur": "Chain Store",
+    "vi": "Chain Store",
+    "zh": "连锁店",
+    "zh-TW": "連鎖店"
+  }
+}

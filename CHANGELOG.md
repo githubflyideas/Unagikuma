@@ -1,5 +1,11 @@
 # Changelog
-## Unreleased
+## v3.2.0 — 2026-11-29
+
+**License**
+- Unagikuma is now under the Unagikuma Source-Available License 1.0 (see LICENSE), not the Business Source License 1.1. It never becomes open source: there is no change date and no change license. The free limits and the rules against getting around them are the same; the license now also says plainly that offering Unagikuma to others as a hosted, managed, embedded, OEM or white-label product, or a theme or branding pack of your own, needs a written agreement. Releases up to v2.6.37 (Apache License 2.0) and v2.7.0 to v3.1.5 (Business Source License 1.1) stay under the license they were published with.
+
+**Themes**
+- A style is now a theme pack: one folder `web/ui/styles/<id>/` with `theme.json` (id, registered, order, menu position, names by language) and `style.css`. The program no longer names any style: the list, the menu position and the names come from the packs, and a new style touches nothing else. The four shipped styles moved into the format with the same look and the same free trial. The style names left the locale files. `GET /api/v1/brand` lists each style's `chrome` and `names`; a style's sheet is now `styles/<id>/style.css`. See docs/styles.md.
 
 **Data safety**
 - If `unagikuma.key` is missing but the data directory holds saved secrets, the server and the import command now stop with a message instead of making a new key that cannot open them. A data directory without secrets still gets a new key, and two programs starting together get the same one (the file is written whole and never replaced).

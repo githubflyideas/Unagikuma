@@ -21,10 +21,14 @@ function storage(v) {
 // breakpoints may need adjusting to it).
 export function onStyleLoaded(f) { loaded = f; }
 
-// Where each style puts the menu: Classic a sidebar on the left, Chain
-// Store two columns of tiles on the left, Modern Dashboard a bar on top,
-// Craftsman Workshop index tabs on the right, Starship a dock at the bottom.
-export const CHROME = { classic: 'side', retail: 'side', noc: 'top', starbridge: 'bottom', atelier: 'side' };
+// Where a style puts the menu (side, top or bottom) is in its theme pack's
+// theme.json, which /brand passes on. The last one used is remembered with
+// the style, so the next visit opens with the menu in place.
+const CHROME_CACHE = 'unagikuma.chrome';
+export function chromeOf(id) {
+  const s = brand.styles.find(x => x.id === id);
+  return (s && s.chrome) || 'side';
+}
 
 // applyStyle shows the page in a style; the last one used is remembered so
 // the next visit opens in it without a flash of the other.
@@ -40,7 +44,7 @@ export function applyStyle(id) {
     if (link) link.remove();
     setTimeout(() => loaded(), 0);
   } else {
-    const href = 'styles/' + id + '.css';
+    const href = 'styles/' + id + '/style.css';
     if (!link) {
       link = document.createElement('link');
       link.id = 'ui-style';
@@ -53,14 +57,15 @@ export function applyStyle(id) {
     }
   }
   root.dataset.style = id;
-  root.dataset.chrome = CHROME[id] || 'side';
+  root.dataset.chrome = chromeOf(id);
+  storageSet(CHROME_CACHE, chromeOf(id));
 }
 
 // The style last used in this browser, until the server says otherwise.
 export function applyCachedStyle() {
   const v = storage();
   if (v && v !== 'classic') {
-    brand.styles = [...brand.styles, { id: v, allowed: true }];
+    brand.styles = [...brand.styles, { id: v, allowed: true, chrome: storageGet(CHROME_CACHE) || 'side' }];
     applyStyle(v);
   }
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/app"
@@ -14,8 +15,9 @@ import (
 
 // Styles are built-in layouts of the console: how pages are laid out
 // (cards, tables, spacing, type), independent of the colour theme. They
-// are listed in styles/styles.json of the web files; every style but
-// "classic" has its own styles/<id>.css. The only styles are noc,
+// are theme packs of the web files: every style but "classic" is a folder
+// styles/<id>/ holding theme.json (see docs/styles.md) and style.css. The
+// shipped packs are noc,
 // retail, starbridge and atelier, and they are
 // registered — with a free trial: an unregistered installation may use
 // them for seven days from the first time one is switched on (see
@@ -30,9 +32,17 @@ const (
 	styleDefaultKey = "ui.style"
 )
 
+// styleInfo is a theme pack's theme.json.
 type styleInfo struct {
 	ID         string `json:"id"`
 	Registered bool   `json:"registered,omitempty"`
+	// Order places the style in the lists (lower first; then by id).
+	Order int `json:"order,omitempty"`
+	// Chrome is where the menu goes: side (the default), top or bottom.
+	Chrome string `json:"chrome,omitempty"`
+	// Names is the style's name by language code; the console shows the
+	// English one where the language has none.
+	Names map[string]string `json:"names,omitempty"`
 }
 
 func (s *Server) styles() []styleInfo {
@@ -40,20 +50,37 @@ func (s *Server) styles() []styleInfo {
 	if s.opts.Web == nil {
 		return list
 	}
-	b, err := fs.ReadFile(s.opts.Web, "styles/styles.json")
+	dirs, err := fs.ReadDir(s.opts.Web, "styles")
 	if err != nil {
 		return list
 	}
-	var all []styleInfo
-	if json.Unmarshal(b, &all) != nil {
-		return list
+	for _, d := range dirs { // sorted by name: a stable list
+		if !d.IsDir() || !validStyleID(d.Name()) || d.Name() == styleClassic {
+			continue
+		}
+		b, err := fs.ReadFile(s.opts.Web, "styles/"+d.Name()+"/theme.json")
+		if err != nil {
+			continue
+		}
+		var st styleInfo
+		if json.Unmarshal(b, &st) != nil || st.ID != d.Name() {
+			continue
+		}
+		list = append(list, st)
 	}
-	for _, st := range all {
-		if st.ID != "" && st.ID != styleClassic && validStyleID(st.ID) {
-			list = append(list, st)
+	sort.SliceStable(list[1:], func(i, j int) bool { return list[1+i].Order < list[1+j].Order })
+	return list
+}
+
+// isStyle reports whether id is a theme pack of this build (the folder
+// styles/fonts, for one, is not).
+func (s *Server) isStyle(id string) bool {
+	for _, st := range s.styles() {
+		if st.ID == id {
+			return true
 		}
 	}
-	return list
+	return false
 }
 
 func validStyleID(id string) bool {
@@ -128,7 +155,14 @@ func (s *Server) defaultStyle() string {
 func (s *Server) brandPublic(w http.ResponseWriter, r *http.Request) {
 	list := []map[string]any{}
 	for _, st := range s.styles() {
-		list = append(list, map[string]any{"id": st.ID, "allowed": s.styleAllowed(st.ID)})
+		e := map[string]any{"id": st.ID, "allowed": s.styleAllowed(st.ID)}
+		if st.Chrome != "" {
+			e["chrome"] = st.Chrome
+		}
+		if len(st.Names) > 0 {
+			e["names"] = st.Names
+		}
+		list = append(list, e)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "styles": list, "style_trial": s.styleTrialJSON()})
 }
@@ -200,7 +234,7 @@ func (s *Server) serveStyledShell(w http.ResponseWriter, r *http.Request, name s
 		// the wall and the summary use the absolute form.
 		for _, link := range []string{`<link rel="stylesheet" href="app.css">`, `<link rel="stylesheet" href="/app.css">`} {
 			if bytes.Contains(page, []byte(link)) {
-				sheet := strings.Replace(link, "app.css", "styles/"+st+".css", 1)
+				sheet := strings.Replace(link, "app.css", "styles/"+st+"/style.css", 1)
 				page = bytes.Replace(page, []byte(link), []byte(link+"\n"+sheet), 1)
 				break
 			}
@@ -334,8 +368,10 @@ func (s *Server) serveBranded(w http.ResponseWriter, r *http.Request, p string) 
 			return true
 		}
 	}
-	if id, ok := strings.CutPrefix(p, "styles/"); ok && strings.HasSuffix(id, ".css") {
-		if !s.styleApplies(strings.TrimSuffix(id, ".css")) {
+	// Everything in a theme pack (styles/<id>/…) is served only where the
+	// style applies.
+	if rest, ok := strings.CutPrefix(p, "styles/"); ok {
+		if id, _, found := strings.Cut(rest, "/"); found && s.isStyle(id) && !s.styleApplies(id) {
 			writeError(w, notFound("style"))
 			return true
 		}
