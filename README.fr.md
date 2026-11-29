@@ -47,6 +47,7 @@ Sous Windows, lancez `unagikuma.exe`.
 - **Une machine :** lancez le fichier, ajoutez un moniteur, c'est fini. Ni base de données, ni agents.
 - **Deux machines :** collez un code d'adhésion dans **Mode de fonctionnement**. Chaque machine vérifie et alerte de son côté ; si l'une tombe, les alertes continuent.
 - **Un cluster :** ajoutez autant de sites que vous voulez. Chaque alerte montre ce que voit chaque site, pour distinguer « en panne partout » de « en panne d'ici ».
+- **Comptes :** les comptes de connexion appartiennent à une machine et ne sont pas copiés d'une machine à l'autre. Avant qu'un standby puisse reprendre, créez-y les comptes dont vous avez besoin (**Paramètres › Utilisateurs**).
 
 ![Un moniteur en panne avec le résultat de chaque site](docs/images/screen-site-view.png)
 

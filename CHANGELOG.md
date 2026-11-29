@@ -4,6 +4,9 @@
 **Cluster**
 - A standby whose copy of the master's state is older than `cluster.standby-stale` (15 minutes by default, 1 minute to 24 hours) opens a system incident, and it ends when the copy is fresh again. Until now a standby that failed to refresh its copy said so only on its own page, and the master and the notices did not; it was found when a takeover started from the old copy. A standby reports the age of its copy with its status (-1 while it has none yet, judged by how long it has been connected); a standby on an older release does not report it and is not judged, so a rolling upgrade raises nothing.
 
+**Docs**
+- Sign-in accounts and API tokens belong to one machine and are not copied between the machines of a cluster, and a takeover brings the people, contacts, node tokens, secrets and CA but not the accounts. The manual said that users came along, which was wrong; it now says what is copied and that the accounts a standby will need have to be made on it first. The README says the same in the cluster section.
+
 ## v3.2.0 — 2026-11-29
 
 **License**

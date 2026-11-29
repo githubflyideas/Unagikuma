@@ -47,6 +47,7 @@ Unter Windows starten Sie `unagikuma.exe`.
 - **Ein Rechner:** Datei starten, Monitor anlegen, fertig. Keine Datenbank, keine Agenten.
 - **Zwei Rechner:** einen Beitrittscode unter **Betriebsart** einfügen. Jeder Rechner prüft und alarmiert selbst; fällt einer aus, gehen die Alarme trotzdem raus.
 - **Ein Cluster:** beliebig viele Standorte. Jeder Alarm zeigt, was jeder Standort sieht, damit du „überall down" von „nur von hier down" unterscheidest.
+- **Konten:** Anmeldekonten gehören zu einem Rechner und werden nicht zwischen Rechnern kopiert. Legen Sie die Konten, die Sie brauchen, auf dem Standby an, bevor er übernehmen soll (**Einstellungen › Benutzer**).
 
 ![Ein ausgefallener Monitor mit dem Ergebnis jedes Standorts](docs/images/screen-site-view.png)
 

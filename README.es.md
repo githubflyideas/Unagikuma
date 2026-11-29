@@ -47,6 +47,7 @@ En Windows, ejecuta `unagikuma.exe`.
 - **Una máquina:** ejecuta el archivo, añade un monitor y listo. Sin base de datos ni agentes.
 - **Dos máquinas:** pega un código de unión en **Modo de funcionamiento**. Cada máquina comprueba y alerta por su cuenta; si una cae, las alertas siguen llegando.
 - **Un clúster:** añade tantos sitios como quieras. Cada alerta muestra lo que ve cada sitio, para distinguir «caído en todas partes» de «caído desde aquí».
+- **Cuentas:** las cuentas de acceso pertenecen a una máquina y no se copian entre máquinas. Antes de que un standby pueda tomar el control, cree en él las cuentas que necesite (**Ajustes › Usuarios**).
 
 ![Un monitor caído con el resultado de cada sitio](docs/images/screen-site-view.png)
 

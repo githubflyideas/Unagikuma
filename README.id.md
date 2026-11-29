@@ -47,6 +47,7 @@ Di Windows, jalankan `unagikuma.exe`.
 - **Satu mesin:** jalankan file, tambahkan monitor, selesai. Tanpa basis data, tanpa agen.
 - **Dua mesin:** tempel kode bergabung di **Mode operasi**. Setiap mesin memeriksa dan memberi peringatan sendiri, jadi jika satu mati peringatan tetap jalan.
 - **Klaster:** tambahkan situs sebanyak yang Anda mau. Setiap peringatan menampilkan apa yang dilihat tiap situs, sehingga "mati di mana-mana" bisa dibedakan dari "mati dari sini saja".
+- **Akun:** akun masuk milik satu mesin dan tidak disalin antarmesin. Sebelum standby dapat mengambil alih, buat akun yang Anda perlukan di sana (**Pengaturan › Pengguna**).
 
 ![Monitor yang gagal beserta hasil dari setiap situs](docs/images/screen-site-view.png)
 

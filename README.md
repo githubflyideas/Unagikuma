@@ -75,6 +75,7 @@ modules the binary was built from; its checksum is part of the signed
 - **One machine:** run the file, add a monitor, done. No database, no agents.
 - **Two machines:** paste a join code under **Run mode**. Each machine checks and alerts on its own, so either one can go down without silencing your alerts.
 - **A cluster:** add as many sites as you like. Every alert shows what each site sees, so you can tell "down everywhere" from "down from here".
+- **Accounts:** sign-in accounts belong to one machine and are not copied between machines. Before a standby can take over, create the accounts you need on it (**Settings › Users**).
 
 ![A failing monitor with each site's result](docs/images/screen-site-view.png)
 

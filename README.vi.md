@@ -47,6 +47,7 @@ Trên Windows, chạy `unagikuma.exe`.
 - **Một máy:** chạy tệp, thêm một mục giám sát là xong. Không cần cơ sở dữ liệu, không cần agent.
 - **Hai máy:** dán mã tham gia ở **Chế độ vận hành**. Mỗi máy tự kiểm tra và cảnh báo, nên một máy ngừng thì cảnh báo vẫn không gián đoạn.
 - **Một cụm:** thêm bao nhiêu địa điểm tùy ý. Mỗi cảnh báo đều cho thấy từng địa điểm đang thấy gì, để phân biệt "sập ở mọi nơi" với "chỉ sập khi nhìn từ đây".
+- **Tài khoản:** tài khoản đăng nhập thuộc về từng máy và không được sao chép giữa các máy. Trước khi standby tiếp quản, hãy tạo sẵn trên đó các tài khoản bạn cần (**Cài đặt › Người dùng**).
 
 ![Một mục giám sát đang lỗi cùng kết quả của từng địa điểm](docs/images/screen-site-view.png)
 

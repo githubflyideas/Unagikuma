@@ -455,8 +455,10 @@ Under **Nodes › Site-local configuration** (`<data>/local.monitors.conf`, same
 There is no election: which machine is the master is your decision, and moving it is one click.
 
 1. Give the machine that should be able to take over a **standby address** under **Nodes › Edit** (`bj IN NODE standby=https://10.0.0.2:8077`). It then keeps a copy of the master's state — databases, `monitors.conf`, the secret key and the cluster CA — refreshed every `cluster.standby-sync` (5 minutes) and after each configuration change. Every machine learns the standby's address.
-2. **Planned** (maintenance, new hardware): **Nodes › Make master** on the standby. It takes the current state and restarts as master; the other machines move over by themselves. Users, tokens, secrets and the CA come along, so nothing has to be joined again.
+2. **Planned** (maintenance, new hardware): **Nodes › Make master** on the standby. It takes the current state and restarts as master; the other machines move over by themselves. The people and their contacts, the node tokens, the secrets and the CA come along, so nothing has to be joined again. Sign-in accounts do not (below).
 3. **Master lost**: on the standby, **Run mode › Take over as master** (or stop it and run `unagikuma promote`). While the master still answers, taking over is refused, since it would make two masters: move the role with a handover from the master instead. Only for a master that runs but is broken can the take-over be forced. A member cut off from the master by the network cannot tell that it still runs, so treat the administrator accounts of members like the master's own. The other machines move to it once the old master is unreachable.
+
+**Sign-in accounts belong to one machine.** They are not copied between the machines of a cluster, and neither are API tokens: each machine keeps the accounts and tokens made on it. After a takeover the standby has the accounts it had before, not the master's. So before you rely on a standby, create on it the administrator and operator accounts you will need (**Settings › Users**); the account made when it was installed is there already. The one thing the copy does is for people marked as having left in the contact directory: their sign-in on the standby is disabled after each copy.
 
 A standby whose copy of the master's state is older than `cluster.standby-stale` (15 minutes) opens a system incident, **Standby … has an old copy of the master's state**, so a copy that stopped refreshing is found now and not when the master is lost. It ends when the copy is fresh again. A standby that is away is reported as offline instead, and a node that is not a standby is not judged by this.
 
@@ -464,7 +466,7 @@ Every handover raises a **term**. Machines follow the highest term they have see
 
 ## Users
 
-**Settings › Users** manages accounts. There are three roles:
+**Settings › Users** manages the accounts of this machine; in a cluster each machine has its own (see [Moving the master role](#moving-the-master-role)). There are three roles:
 
 - **Administrator**: everything — all monitors, users, contacts, channels, regions and nodes.
 - **Operator**: adds, changes, pauses, resumes and deletes monitors, acknowledges and silences problems, and sets maintenance windows.

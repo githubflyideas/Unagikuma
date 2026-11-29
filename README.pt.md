@@ -47,6 +47,7 @@ No Windows, execute `unagikuma.exe`.
 - **Uma máquina:** execute o arquivo, adicione um monitor e pronto. Sem banco de dados, sem agentes.
 - **Duas máquinas:** cole um código de adesão em **Modo de operação**. Cada máquina verifica e alerta por conta própria; se uma cair, os alertas continuam.
 - **Um cluster:** adicione quantos sites quiser. Cada alerta mostra o que cada site vê, para distinguir "fora do ar em todo lugar" de "fora do ar daqui".
+- **Contas:** as contas de início de sessão pertencem a uma máquina e não são copiadas entre máquinas. Antes de um standby poder assumir, crie nele as contas de que precisa (**Definições › Utilizadores**).
 
 ![Um monitor com falha e o resultado de cada site](docs/images/screen-site-view.png)
 
