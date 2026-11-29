@@ -644,6 +644,7 @@ func (p *peer) reader(r *bufio.Reader, maxMsg int) error {
 			p.mu.Lock()
 			p.status.Serial, p.status.Health, p.status.Scripts = st.Serial, st.Health, st.Scripts
 			p.status.Reach, p.status.Gateway = st.Reach, st.Gateway
+			p.status.StateAgeS = st.StateAgeS
 			if st.Synced != nil && *st.Synced && !p.status.Online {
 				// The new member has the state and checks from now on.
 				p.status.Online, p.status.Since = true, now

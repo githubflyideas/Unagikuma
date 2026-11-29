@@ -308,6 +308,16 @@ func (a *App) runReplica(ctx context.Context) {
 
 // replicaSynced reports whether this server has its copy of the master's
 // state, without which it checks nothing.
+// stateAge is how long ago this node last copied the master's state; false
+// when it has never had a copy.
+func (a *App) stateAge() (time.Duration, bool) {
+	m := a.Standby()
+	if m.Key == "" || m.Fetched.IsZero() {
+		return 0, false
+	}
+	return a.now().Sub(m.Fetched), true
+}
+
 func (a *App) replicaSynced() bool {
 	a.replica.mu.Lock()
 	defer a.replica.mu.Unlock()

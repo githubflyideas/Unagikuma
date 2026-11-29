@@ -75,6 +75,9 @@ type AgentOptions struct {
 	// Synced reports whether this node has its copy of the master's
 	// state; nil means it keeps none and is ready as soon as it connects.
 	Synced func() bool
+	// StateAge is how long ago this node last copied the master's state;
+	// false when it has no copy.
+	StateAge func() (time.Duration, bool)
 	// Local reports this site's own configuration: how many monitors it
 	// runs, a hash of it and its text.
 	Local func() (count int, hash, text string)
@@ -604,6 +607,13 @@ func (a *Agent) status() Status {
 	}
 	if a.o.Gateway != nil {
 		st.Gateway = a.o.Gateway()
+	}
+	if a.o.StateAge != nil {
+		s := int64(-1) // -1: no copy yet; absent: this release does not say
+		if d, ok := a.o.StateAge(); ok {
+			s = int64(d.Seconds())
+		}
+		st.StateAgeS = &s
 	}
 	if a.o.Local != nil {
 		n, hash, text := a.o.Local()

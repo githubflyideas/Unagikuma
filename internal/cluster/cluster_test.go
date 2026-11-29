@@ -528,3 +528,27 @@ func TestEmergencyWhenMasterIsAway(t *testing.T) {
 		t.Fatal("unknown kind accepted")
 	}
 }
+
+// What a node says about the age of its copy of the master's state reaches
+// the master unchanged (-1: no copy yet), and a release that does not say
+// leaves it out.
+func TestStatusCarriesStateAge(t *testing.T) {
+	age := int64(95)
+	b, err := json.Marshal(Status{StateAgeS: &age})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got Status
+	if err := json.Unmarshal(b, &got); err != nil || got.StateAgeS == nil || *got.StateAgeS != 95 {
+		t.Fatalf("%s: %+v %v", b, got, err)
+	}
+	none := int64(-1)
+	b, _ = json.Marshal(Status{StateAgeS: &none})
+	if err := json.Unmarshal(b, &got); err != nil || got.StateAgeS == nil || *got.StateAgeS != -1 {
+		t.Fatalf("no copy yet: %s %+v %v", b, got, err)
+	}
+	b, _ = json.Marshal(Status{})
+	if strings.Contains(string(b), "state_age_s") {
+		t.Fatalf("a node with no copy reported an age: %s", b)
+	}
+}

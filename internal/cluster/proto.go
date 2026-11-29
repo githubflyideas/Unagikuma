@@ -258,6 +258,11 @@ type Status struct {
 	// Synced tells whether the node has its copy of the master's state
 	// (nil: the node does not keep one, or predates this field).
 	Synced *bool `json:"synced,omitempty"`
+	// StateAgeS is how many seconds ago this node last copied the master's
+	// state, -1 when it has no copy yet, and absent from a release that
+	// does not say. A standby that stops copying is a takeover that would
+	// start from an old state.
+	StateAgeS *int64 `json:"state_age_s,omitempty"`
 	// LocalMonitors is how many monitors this site's own configuration
 	// runs, LocalHash identifies that configuration, and LocalText is its
 	// text, sent when it changed: the master keeps a copy (never applied,

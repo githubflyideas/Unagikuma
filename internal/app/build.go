@@ -400,6 +400,7 @@ func clusterNodes(cfg *config.Config, ec *engine.Config) (bool, []string) {
 		}
 		ec.Nodes = append(ec.Nodes, engine.NodeSpec{
 			Name: n.Name, Title: n.Description, Region: n.Region, Probe: n.Probe, Policy: n.Policy, Timeout: n.NodeTimeout,
+			Standby: n.Standby != "",
 		})
 		if n.Probe {
 			probers = append(probers, n.Name)

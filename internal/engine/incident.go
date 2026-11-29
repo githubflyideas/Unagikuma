@@ -370,6 +370,9 @@ func (e *Engine) resolvedTitle(inc *Incident) string {
 	if node, ok := strings.CutPrefix(inc.System, SystemNodeOffline+":"); ok {
 		return e.text("node_back", e.nodeLabel(node))
 	}
+	if node, ok := strings.CutPrefix(inc.System, SystemStandbyStale+":"); ok {
+		return e.text("standby_fresh", e.nodeLabel(node))
+	}
 	switch inc.System {
 	case SystemLocalNetwork, SystemOverload, SystemAllFailed, SystemStorage:
 		return e.text("system_resolved_" + inc.System)

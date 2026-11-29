@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
@@ -17,6 +18,7 @@ type NodeSpec struct {
 	Probe   bool          // takes part in rounds
 	Policy  string        // policy of its system incidents ("" = system)
 	Timeout time.Duration // disconnected this long opens an offline incident
+	Standby bool          // keeps a copy of the master's state to take over with
 }
 
 // Remote sends probe requests to agents. Probe must not block; it reports
@@ -56,8 +58,12 @@ type NodeStatus struct {
 	Version  string        `json:"version,omitempty"`
 	Platform string        `json:"platform,omitempty"`
 	Serial   uint32        `json:"serial"` // configuration serial the agent runs
-	Addr     string        `json:"addr,omitempty"`
-	Health   *Health       `json:"health,omitempty"` // the agent's view of its own network
+	// StateAgeS is how many seconds ago the node last copied the master's
+	// state, as it last reported: -1 for no copy yet, nil when its release
+	// does not report it.
+	StateAgeS *int64  `json:"state_age_s,omitempty"`
+	Addr      string  `json:"addr,omitempty"`
+	Health    *Health `json:"health,omitempty"` // the agent's view of its own network
 	// Scripts are the node's check scripts, for EXEC monitors.
 	Scripts []probe.Script `json:"scripts,omitempty"`
 	// Unsupported are monitors this node is meant to check but cannot:
@@ -180,8 +186,47 @@ func (e *Engine) applyNodes(specs []NodeSpec, now time.Time) {
 		if !keep[name] {
 			delete(e.nodes, name)
 			e.resolveSystem(nodeOfflineKey(name), now, "")
+			e.resolveSystem(standbyStaleKey(name), now, "")
 		}
 	}
+}
+
+func standbyStaleKey(node string) string { return SystemStandbyStale + ":" + node }
+
+// SystemStandbyStale is the system incident of a standby whose copy of the
+// master's state is old: a takeover now would start from it.
+const SystemStandbyStale = "standby_stale"
+
+// checkStandby opens an incident for a connected standby whose copy of the
+// master's state is older than cluster.standby-stale, and resolves it when
+// the copy is fresh again, the node is away (the offline incident says so)
+// or it is no longer a standby. A standby that reports no copy yet is
+// judged by how long it has been connected; one whose release does not
+// report the age at all cannot be judged.
+func (e *Engine) checkStandby(n NodeSpec, nr *nodeRuntime, now time.Time) {
+	key := standbyStaleKey(n.Name)
+	if !n.Standby || !nr.status.Online || nr.status.StateAgeS == nil {
+		e.resolveSystem(key, now, "")
+		return
+	}
+	limit := e.cfg.Tunables.Duration("cluster.standby-stale")
+	age := time.Duration(*nr.status.StateAgeS) * time.Second
+	if *nr.status.StateAgeS < 0 {
+		age = now.Sub(nr.status.Since)
+	}
+	if age <= limit {
+		e.resolveSystem(key, now, e.text("standby_fresh", e.nodeLabel(n.Name)))
+		return
+	}
+	if inc := e.system[key]; inc != nil && inc.State.Open() {
+		return
+	}
+	pol := n.Policy
+	if pol == "" {
+		pol = "system"
+	}
+	e.openSystemAs(key, pol, e.text("standby_stale_title", e.nodeLabel(n.Name)),
+		e.text("standby_stale_detail", e.nodeLabel(n.Name), i18n.Duration(age.Round(time.Second), e.cfg.Lang)), now)
 }
 
 // SystemMinority is the system incident of a node that cannot reach more
@@ -201,6 +246,7 @@ func (e *Engine) checkNodes(now time.Time) {
 		if nr == nil {
 			continue
 		}
+		e.checkStandby(n, nr, now)
 		if nr.status.Online || nr.offlineSince.IsZero() {
 			nr.status.Verdict = NodeOK
 			continue
@@ -240,7 +286,7 @@ func (e *Engine) ClearClusterRoleIncidents() {
 		now := e.now()
 		e.resolveSystem(SystemMinority, now, "")
 		for key := range e.system {
-			if key == SystemMinority || strings.HasPrefix(key, SystemNodeOffline+":") {
+			if key == SystemMinority || strings.HasPrefix(key, SystemNodeOffline+":") || strings.HasPrefix(key, SystemStandbyStale+":") {
 				e.resolveSystem(key, now, "")
 			}
 		}

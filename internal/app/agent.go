@@ -83,6 +83,7 @@ func (a *App) startAgent() error {
 		OnMasters: func(l []string) { a.updateMembership(func(m *Membership) { m.Server, m.Servers = l[0], l[1:] }) },
 		OnState:   a.onStateNotice,
 		Synced:    a.replicaSynced,
+		StateAge:  a.stateAge,
 		Local:     a.localReport,
 		OnPromote: func(t uint64) {
 			if _, err := a.Promote(context.Background(), t, "handover"); err != nil {
