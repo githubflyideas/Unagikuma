@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.1 — 2026-11-29
 
 **Cluster**
 - A standby whose copy of the master's state is older than `cluster.standby-stale` (15 minutes by default, 1 minute to 24 hours) opens a system incident, and it ends when the copy is fresh again. Until now a standby that failed to refresh its copy said so only on its own page, and the master and the notices did not; it was found when a takeover started from the old copy. A standby reports the age of its copy with its status (-1 while it has none yet, judged by how long it has been connected); a standby on an older release does not report it and is not judged, so a rolling upgrade raises nothing.
