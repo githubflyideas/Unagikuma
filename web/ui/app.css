@@ -1005,3 +1005,17 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* Under a top or bottom menu the page is centred under it (the layouts
    with a sidebar keep the page at the menu's side). */
 :root[data-chrome="top"] .page, :root[data-chrome="bottom"] .page { margin-inline: auto; }
+/* Classic monitor list density and toolbar styles */
+.mon-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.mon-head .tabs { margin-bottom: 0; flex-wrap: nowrap; }
+.mon-bulk { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 10px; border-radius: var(--r, 8px); background: var(--panel-2, rgba(127, 127, 127, .08)); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
+.page.list .tbl th, .page.list .tbl td { padding: 7px 10px; }
+.page.list .tbl th.sel, .page.list .tbl td.sel { padding-inline: 10px 4px; width: 28px; }
+.mon-name { max-width: 360px; min-width: 160px; }
+.mon-name .sub { line-height: 1.3; margin-top: 1px; }
+.mon-beats { min-width: 112px; width: 128px; }
+.page.list .tbl td.act { padding-inline: 6px 10px; }
+@media (max-width: 1120px) {
+  .mon-name { max-width: 240px; }
+  .page.list .tbl th, .page.list .tbl td { padding: 6px 8px; }
+}
