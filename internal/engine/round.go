@@ -2,7 +2,9 @@ package engine
 
 import (
 	"context"
+	"fmt"
 	"net/netip"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -159,6 +161,21 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 			defer wg.Done()
 			defer func() { <-e.sem }()
 			start := e.now()
+			// A panic in one check must cost that check, not the process:
+			// the round ends as an abstention (no vote) and the monitor is
+			// checked again next time. Without a result the monitor would
+			// stay "running" and never be scheduled again.
+			defer func() {
+				if v := recover(); v != nil {
+					e.deps.Log.Error("check crashed", "monitor", name, "panic", v, "stack", string(debug.Stack()))
+					rr := roundResult{name: name, defHash: defHash, start: start, end: e.now(), due: due,
+						res: probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonInternal, Detail: fmt.Sprintf("check crashed: %v", v)}}
+					select {
+					case e.results <- rr:
+					case <-ctx.Done():
+					}
+				}
+			}()
 			var res probe.Result
 			if secretErr != "" {
 				res = probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonSecretUnavailable, Detail: secretErr}

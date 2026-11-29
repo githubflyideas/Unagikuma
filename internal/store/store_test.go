@@ -3,6 +3,9 @@ package store
 import (
 	"bytes"
 	"math"
+	"os"
+	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -500,5 +503,53 @@ func TestNonFiniteValueSkipped(t *testing.T) {
 	}
 	if err := s.core.QueryRow(`SELECT count(*) FROM value_samples WHERE monitor='bad'`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("bad samples stored: %d %v", n, err)
+	}
+}
+
+// A missing key file next to saved secrets must stop the start, not make a
+// new key that cannot open them.
+func TestLostKeyFileIsNotReplaced(t *testing.T) {
+	s, _, dir := open(t)
+	t.Setenv("UNAGIKUMA_SECRET_KEY", "")
+	kek, err := LoadOrCreateKey(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Secrets(kek).Put("tg_token", "123:ABC", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dir, "unagikuma.key")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadOrCreateKey(dir); err == nil {
+		t.Fatal("a new key was made beside secrets the old one sealed")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "unagikuma.key")); err == nil {
+		t.Fatal("a key file was written anyway")
+	}
+}
+
+// Two starts creating the key at once end up with the same one.
+func TestKeyCreatedOnce(t *testing.T) {
+	t.Setenv("UNAGIKUMA_SECRET_KEY", "")
+	dir := t.TempDir()
+	const n = 8
+	keys := make([][]byte, n)
+	var wg sync.WaitGroup
+	for i := range keys {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			keys[i], _ = LoadOrCreateKey(dir)
+		}()
+	}
+	wg.Wait()
+	for i := range keys {
+		if len(keys[i]) != 32 || !bytes.Equal(keys[i], keys[0]) {
+			t.Fatalf("key %d differs: %x vs %x", i, keys[i], keys[0])
+		}
+	}
+	if fi, err := os.Stat(filepath.Join(dir, "unagikuma.key")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("key file: %v %v", fi, err)
 	}
 }

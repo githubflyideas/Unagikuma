@@ -39,6 +39,12 @@ func LoadOrCreateKey(dir string) ([]byte, error) {
 		}
 		return k, nil
 	}
+	// No key file. A new key is only right for a directory with nothing
+	// sealed in it: with secrets already there it would make every one of
+	// them unreadable, and the server would start as if nothing were wrong.
+	if hasSecrets(dir) {
+		return nil, fmt.Errorf("%s is missing, but the data directory holds saved secrets that only it can open: put the key file back (or set UNAGIKUMA_SECRET_KEY), or restore from a backup", path)
+	}
 	k := make([]byte, 32)
 	if _, err := rand.Read(k); err != nil {
 		return nil, err
@@ -46,10 +52,74 @@ func LoadOrCreateKey(dir string) ([]byte, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(path, []byte(base64.StdEncoding.EncodeToString(k)+"\n"), 0o600); err != nil {
+	if err := createKeyFile(path, k); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			// Another process made the key first (the server and an import
+			// starting together): use theirs.
+			return LoadOrCreateKey(dir)
+		}
 		return nil, err
 	}
 	return k, nil
+}
+
+// createKeyFile writes the key under a temporary name and links it into
+// place, so the file never exists half written and an existing one is never
+// replaced (os.ErrExist). A file system without links gets an exclusive
+// create instead.
+func createKeyFile(path string, k []byte) error {
+	data := []byte(base64.StdEncoding.EncodeToString(k) + "\n")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".unagikuma.key.*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
+		tmp.Close()
+		return err
+	}
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Link(tmp.Name(), path); err == nil || errors.Is(err, os.ErrExist) {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
+}
+
+// hasSecrets reports whether the databases in dir already hold a saved
+// secret. A missing or unreadable database holds none.
+func hasSecrets(dir string) bool {
+	path := filepath.Join(dir, "core.db")
+	if _, err := os.Stat(path); err != nil {
+		return false
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return false
+	}
+	defer db.Close()
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM secrets`).Scan(&n); err != nil {
+		return false
+	}
+	return n > 0
 }
 
 func keyID(kek []byte) string {

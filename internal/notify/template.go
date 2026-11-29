@@ -36,7 +36,7 @@ func messageData(m *Message, o map[string]string) map[string]any {
 		"Status": m.Status, "Reason": m.Reason, "Detail": sanitize(m.Detail, detailCap),
 		"Count": m.Count, "Max": m.Max, "IncidentID": m.IncidentID, "GlobalIncidentID": m.GlobalIncidentID, "Duration": m.Duration, "DetailURL": m.DetailURL,
 		"Tags": m.Tags, "Time": m.Time, "Delayed": m.Delayed, "DryRun": m.DryRun,
-		"Instance": m.Instance, "Site": m.Site, "DeliveryID": m.DeliveryID, "Class": m.Class, "Lang": m.Lang,
+		"Instance": m.Instance, "Site": m.Site, "DeliveryID": m.DeliveryID, "DedupKey": m.DedupKey(), "OthersDown": m.OthersDown(), "Class": m.Class, "Lang": m.Lang,
 		// The same values in words, in the message language.
 		"StatusText": statusText(m), "KindText": i18n.T(m.Lang, "msg.kind."+m.Kind), "ReasonText": reason,
 		"DurationText": i18n.Duration(m.Duration, m.Lang), "Started": started, "Icon": kindIcon(m),

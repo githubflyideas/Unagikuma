@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -630,9 +631,20 @@ func (a *App) every(ctx context.Context, d time.Duration, f func()) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			f()
+			a.guard("periodic task", f)
 		}
 	}
+}
+
+// guard runs f and logs a panic instead of letting it end the process: a
+// periodic task that fails once is tried again at its next tick.
+func (a *App) guard(what string, f func()) {
+	defer func() {
+		if v := recover(); v != nil {
+			a.log.Error(what+" crashed", "panic", v, "stack", string(debug.Stack()))
+		}
+	}()
+	f()
 }
 
 // Accessors for the HTTP layer.

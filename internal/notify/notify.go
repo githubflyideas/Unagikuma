@@ -2,6 +2,7 @@ package notify
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -90,6 +91,10 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 		return a
 	}
 	req, check, err := s.build(ctx, ch, m)
+	if errors.Is(err, errHeld) {
+		a.OK, a.Response = true, err.Error()
+		return a
+	}
 	if err != nil {
 		a.Error = err.Error()
 		return a

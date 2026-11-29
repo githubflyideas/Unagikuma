@@ -163,6 +163,12 @@ func replaceFile(path string, b []byte) error {
 		tmp.Close()
 		return err
 	}
+	// On disk before it takes the old file's place: a power cut must not
+	// leave an empty monitors.conf.
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return err
+	}
 	if err := tmp.Close(); err != nil {
 		return err
 	}

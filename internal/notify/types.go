@@ -120,3 +120,37 @@ func (a *Attempt) UnmarshalJSON(b []byte) error {
 	}
 	return nil
 }
+
+// DedupKey is the key a service that merges alerts (PagerDuty, Opsgenie,
+// Datadog) should file this message under. Alone it is the incident's own
+// key. In a cluster every site that sees the same problem on a monitor
+// uses one key for it, so the service shows one alert, not one per site;
+// the messages themselves are still sent by every site.
+func (m *Message) DedupKey() string {
+	switch m.Kind {
+	case "PROBLEM", "REPEAT", "REOPEN", "RECOVERY", "ESCALATE":
+		if m.Site != "" && m.Monitor != "" {
+			return "unagikuma-" + m.Monitor
+		}
+	}
+	if m.GlobalIncidentID != "" {
+		return "unagikuma-" + m.GlobalIncidentID
+	}
+	return "unagikuma-" + m.DeliveryID
+}
+
+// OthersDown reports whether another site still sees the monitor failing,
+// by the last fresh word of each. It lets a service's alert stay open
+// until the last site has recovered: the site that recovers first does
+// not close an alert the others still stand behind.
+func (m *Message) OthersDown() bool {
+	if m.Site == "" || m.Observations == nil {
+		return false
+	}
+	for _, r := range m.Observations.Rows {
+		if r.NodeID != m.Site && !r.Stale && r.Status == "down" {
+			return true
+		}
+	}
+	return false
+}

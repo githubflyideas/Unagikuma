@@ -263,6 +263,8 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 
 **Alerts & notifications › Channels** has a form for each, and **Test** sends a message through it. Two services accept any key and only refuse it later, so their test cannot tell a wrong key: PagerDuty and Datadog.
 
+**In a cluster, PagerDuty, Opsgenie and Datadog show one alert per problem.** Every site still sends its own message, but they all file it under one key (`unagikuma-` and the monitor's name), so the service merges them instead of opening one alert per site. A site that recovers while another still sees the problem does not close the alert (the delivery log says "held"); the site that recovers last does. A site that cannot say (its last word about the others is old, marked `~`) does not hold it back. Other services keep one alert per site. Use one routing key (service) per cluster: two clusters sending the same monitor name to one PagerDuty service would merge. In a custom webhook the key is `dedup_key` in the default payload and `{{.DedupKey}}` in a template; `{{.OthersDown}}` says whether another site still sees the failure.
+
 ### What is sent, and changing it
 
 Every message has a title and a body in the language set under **Settings**. A channel can replace the text of problems and recoveries with `template=` (the **Message template** field). The first line of the result is the title:
@@ -435,6 +437,8 @@ $SCOPE *                               ; back to every site
 ```
 
 Only the sites named check these monitors. `nodes=bj,sh` (or `nodes=region:north`) on a single monitor does the same and wins over the section.
+
+A monitor limited to some sites is checked only there: when such a site is down, nobody else takes it over. The cluster reports the site as offline, but the monitor itself is not checked until the site is back. Leave the sites out (the default) for targets that must be watched while any machine is up, or name at least two sites.
 
 `quorum=` and `partial-escalate=` are still accepted so that older files load, but they no longer do anything: no site waits for the others before alerting.
 

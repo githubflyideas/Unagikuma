@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -22,6 +23,10 @@ type Preset struct {
 	Headers     map[string]string `json:"headers"`
 	Body        string            `json:"body"`
 	ContentType string            `json:"content_type"` // json | form | text
+	// HoldResolve keeps the service's alert open while another site of a
+	// cluster still sees the problem: the recovery of the site that
+	// recovers first is not sent. The site that recovers last sends it.
+	HoldResolve bool `json:"hold_resolve"`
 	Success     struct {
 		Field  string `json:"field"`
 		Equals string `json:"equals"`
@@ -52,6 +57,9 @@ func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[st
 	}
 	return d
 }
+
+// errHeld means a message was deliberately not sent (see HoldResolve).
+var errHeld = errors.New("held: another site still sees the problem; its recovery closes the alert")
 
 //go:embed presets.json
 var presetsJSON []byte
@@ -111,6 +119,9 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 		if f.Type == "url" && o[f.Key] != "" {
 			o[f.Key] = strings.TrimRight(o[f.Key], "/")
 		}
+	}
+	if p.HoldResolve && m.Kind == "RECOVERY" && m.OthersDown() {
+		return nil, nil, errHeld
 	}
 	plain := p.fitted(m, o, false)
 	u, err := renderTemplate(p.URL, plain)

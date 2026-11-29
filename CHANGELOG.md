@@ -1,4 +1,20 @@
 # Changelog
+## Unreleased
+
+**Data safety**
+- If `unagikuma.key` is missing but the data directory holds saved secrets, the server and the import command now stop with a message instead of making a new key that cannot open them. A data directory without secrets still gets a new key, and two programs starting together get the same one (the file is written whole and never replaced).
+- The import command syncs `monitors.conf` to disk before it replaces the old file, as the server already did.
+- A failed import into a new data directory can be retried once the input is fixed.
+
+**Stability**
+- A check that crashes now ends its round without a vote and is run again next time; it no longer takes the process down. Periodic background tasks log a crash and carry on.
+
+**Alerts**
+- In a cluster, PagerDuty, Opsgenie and Datadog get one key per problem (`unagikuma-` and the monitor name) from every site, so they show one alert, not one per site. PagerDuty and Opsgenie are not closed by the first site to recover while another still sees the problem; the last one closes them. Alone, nothing changes. New `dedup_key` in the default webhook payload, `{{.DedupKey}}` and `{{.OthersDown}}` in templates.
+
+**Docs**
+- The manual says that a monitor limited to some sites is not taken over when those sites are down.
+
 ## v3.1.5 — 2026-11-29
 **UI**
 - Compact monitor list and fix 4 theme layouts (#41).
