@@ -6,11 +6,11 @@
 - What can be done to the picked monitors (pause, resume, check now, move, delete) now sits in the empty space of the top row, against the Quick add button, and no longer as a row of its own that pushes the list down (on a phone it is under the tabs).
 - The **Starship** theme is removed. An account or installation that had chosen it falls back to Classic.
 - Bulk bar: it never wraps (it scrolls inside itself when short of room), "Certificate expiry" and "Quick add" have shorter names, and the counts next to Pause and Delete are gone. The query help line under the list is gone.
-- Search: the order ("by status") stays in the search bar, one click away, as it was; the Filter menu holds the group and the attempts and interval pickers. The old retry-interval and failure-count text filters are replaced by them.
+- Search is back to its first form: one box, the order ("by status") beside it, Ctrl K. The Filter menu and the retry-interval and failure-count boxes are gone; `attempts:` and `interval:` are typed in the box like `group:` and `tag:`.
 - Sidebar foot: language, zoom, account and Sign out are four equal cells in a grid.
 - Modern Dashboard: the logo stays in the top-left corner; title and search share its row, the menu sits below.
 - Craftsman Workshop: the title shares the masthead's row, so the list starts about 150px higher; the index tabs have dark stock with white lettering. Chain Store: deeper tile colours, white lettering and readable buttons in every palette.
-- Monitor list: find monitors by attempts and by interval: pick = , ≥ or ≤ and one of the values the monitors really have, in the search box's one menu, or type it (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
+- Monitor list: find monitors by attempts and by interval by typing in the search box (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
 - The Calm palette is a bright ocean blue instead of grey-teal. In Classic the sidebar has its own tint and a clear edge, and a rule under the logo.
 - Craftsman Workshop: plain paper, without ruled lines, binder holes or margin rule.
 

@@ -349,79 +349,20 @@ function RunMode({ ov, live }) {
 // Search filters the monitor list, with the list's own query syntax
 // (name, address, type:http, tag:, -group:, status:) and order; typing
 // on another page opens the list. Ctrl+K still opens the command palette.
-function termOf(q, k) {
-  const m = q.match(new RegExp('(?:^|\\s)' + k + ':(\\S+)'));
-  return m ? m[1] : '';
-}
-function setTerm(q, k, val) {
-  return (q.replace(new RegExp('(?:^|\\s)' + k + ':\\S+', 'g'), ' ') + (val ? ' ' + k + ':' + val : '')).replace(/\s+/g, ' ').trim();
-}
-
-// NumFilter picks a number the monitors really have (their attempts, their
-// interval) from a list, with =, >= or <=: it writes attempts:>=3.
-function NumFilter({ k, label, values, fmt, q, onSet }) {
-  const cur = termOf(q, k);
-  const m = /^(<=|>=|<|>|=)?(\d*)/.exec(cur) || [];
-  const [op, setOp] = useState(m[1] || '=');
-  const num = m[2] || '';
-  const o = m[1] || op;
-  const put = (oo, n) => onSet(k, n === '' ? '' : (oo === '=' ? '' : oo) + n);
-  const list = [...new Set([...values, ...(num ? [Number(num)] : [])])].sort((x, y) => x - y);
-  return html`<label>${label}<span class="numfilter">
-    <select value=${o} aria-label=${label} onChange=${(e) => { setOp(e.target.value); put(e.target.value, num); }}>
-      <option value="=">=</option><option value=">=">≥</option><option value="<=">≤</option>
-    </select>
-    <select value=${num} onChange=${(e) => put(o, e.target.value)}>
-      <option value="">${t('ui.all')}</option>
-      ${list.map(n => html`<option value=${String(n)}>${fmt(n)}</option>`)}
-    </select></span></label>`;
-}
-const fmtSeconds = (n) => (n % 3600 === 0 ? n / 3600 + 'h' : n % 60 === 0 ? n / 60 + 'm' : n + 's');
-
 function Search({ route }) {
   const onList = route.parts[0] === 'monitors' && !route.parts[1];
   const q = onList ? route.query.get('q') || '' : '';
   const sort = onList ? route.query.get('sort') || 'status' : 'status';
   const [v, setV] = useState(q);
-  const [groups, setGroups] = useState([]);
-  const [nums, setNums] = useState({ attempts: [], interval: [] });
   useEffect(() => setV(q), [q]);
-  useEffect(() => { get('/monitors?sort=name').then(d => {
-    const g = [...new Set((d.items || []).map(r => r.group).filter(Boolean))].sort();
-    setGroups(g);
-    const uniq = (f) => [...new Set((d.items || []).map(f).filter(n => n > 0))];
-    setNums({ attempts: uniq(r => r.max_attempts), interval: uniq(r => r.interval_s) });
-  }).catch(() => {}); }, []);
   const show = (nq, ns) => {
     const path = monitorsPath(nq.trim(), ns);
     if (onList) replaceRoute(path);
     else location.hash = '#' + path;
   };
-  const setFilter = (k, val) => { const next = setTerm(v, k, val); setV(next); show(next, sort); };
-  // The order is chosen in the bar; the group, the attempts and the interval
-  // are in a panel behind the Filter button.
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const box = useRef(null);
-  useEffect(() => {
-    if (!filtersOpen) return undefined;
-    const close = (e) => { if (box.current && !box.current.contains(e.target)) setFiltersOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, [filtersOpen]);
-  // The order stays in the bar, one click away; the menu holds the group and the numbers.
-  const active = [termOf(v, 'group'), termOf(v, 'attempts'), termOf(v, 'interval')].filter(Boolean).length;
-  return html`<div class="search" role="search" ref=${box}><span aria-hidden="true">⌕</span>
+  return html`<div class="search" role="search"><span aria-hidden="true">⌕</span>
     <input type="search" class="spacer" placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />
-    <button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${String(filtersOpen)} onClick=${() => setFiltersOpen(!filtersOpen)}>${t('ui.mon.filter.button')}${active ? ' ' + active : ''} ▾</button>
-    ${filtersOpen && html`<div class="search-filters">
-      ${groups.length > 0 && html`<label>${t('ui.mon.filter.group')}<select value=${termOf(v, 'group')} onChange=${(e) => setFilter('group', e.target.value)}>
-        <option value="">${t('ui.mon.all_groups')}</option>
-        ${groups.map(g => html`<option value=${g}>${g}</option>`)}
-      </select></label>`}
-      <${NumFilter} k="attempts" label=${t('ui.attempts')} values=${nums.attempts} fmt=${String} q=${v} onSet=${setFilter} />
-      <${NumFilter} k="interval" label=${t('ui.interval')} values=${nums.interval} fmt=${fmtSeconds} q=${v} onSet=${setFilter} />
-    </div>`}
     <select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
       ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
     </select>
