@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.5 — 2026-11-30
 
 **Limits**
 - Free limits in a cluster: the shared configuration may have up to 300 monitors (it was 100), the same as a single installation, so going from one machine to a cluster never runs into a limit; each site's own configuration may have up to 30 (it was 100). Nothing already running is switched off: a site that has more than 30 of its own monitors keeps them and cannot add more. Accounts (5), a single installation (300) and nodes (3) are unchanged. The code, LICENSE, manual and every README say the same.
