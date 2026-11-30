@@ -82,7 +82,7 @@ await step('monitor list and detail open', async () => {
 
 await step('ticked monitors are deleted together', async () => {
   await page.goto(base + '/#/monitors');
-  await page.click('button:has-text("Quick add monitors")');
+  await page.click('button:has-text("Quick add")');
   await page.fill('.modal textarea', '127.0.0.1:2\n127.0.0.1:3');
   await page.click('.modal button:has-text("Preview")');
   await page.click('.modal .btn.primary:has-text("Add")');
