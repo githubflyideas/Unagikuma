@@ -8,11 +8,13 @@ export function observationSummary(snapshot) {
 }
 // ObservationMarks is the compact form for a list row: each site with
 // ✓ (normal), ✗ (failing) or ⊘ (no recent word), coloured.
-// A long site name is cut short (the full one is in the tooltip). With
-// more than MARKS_MAX sites the row names the sites that fail or are silent
-// (up to NAMED_MAX of them: which sites see a failure is what a row is read
-// for) and counts the rest; with more of those it counts what each mark has.
-const MARKS_MAX = 4;
+// A long site name is cut short (the full one is in the tooltip). The
+// console is laid out for up to five sites: every one of them is shown with
+// its mark. With more than MARKS_MAX sites the row names the sites that fail
+// or are silent (up to NAMED_MAX of them: which sites see a failure is what
+// a row is read for) and counts the rest; with more of those it counts what
+// each mark has.
+const MARKS_MAX = 5;
 const NAMED_MAX = 3;
 const markOf = (r) => r.stale ? '⊘' : r.status === 'up' ? '✓' : r.status === 'down' ? '✗' : '?';
 const clsOf = (r) => r.stale ? 'muted' : r.status === 'up' ? 'ok-text' : r.status === 'down' ? 'err-text' : 'muted';

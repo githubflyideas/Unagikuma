@@ -2,7 +2,7 @@
 ## Unreleased
 
 **UI**
-- In the monitor list, a cluster of more than four sites showed only how many sites see a monitor up or down (✓3 ✗2), not which. It now names the sites that fail or are silent (up to three) and counts the rest: `sin ✗ tyo ✗ ✓3`. Four sites or fewer, and a monitor that every site sees alike, show as before.
+- In the monitor list, a cluster of more than four sites showed only how many sites see a monitor up or down (✓3 ✗2), not which. The list is now laid out for five sites: each of them is shown with its result, as it was for up to four. Beyond five it names the sites that fail or are silent (up to three) and counts the rest: `sin ✗ tyo ✗ ✓3`.
 - On a phone the banner of a node of a cluster ("This server is a node of the cluster …") no longer squeezes its text into a narrow column and pushes its buttons off the screen, which made the whole page scroll sideways. A banner's text now takes a line of its own and its buttons wrap below it.
 
 **Docs**
