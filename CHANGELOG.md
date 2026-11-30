@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+
+**Docs**
+- The manual has an **Upgrading** section (back up, then upgrade the standbys and members first and the master last, with the commands) and a **Going back to an earlier release** section (not supported; what the upgrade's own backup allows in an emergency, with the commands). A standby on the old release cannot open the state of a newer master, so the order matters.
+
 ## v3.2.1 — 2026-11-29
 
 **Cluster**

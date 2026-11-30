@@ -635,6 +635,21 @@ The name shown in notifications, when you do not pass `--instance` and have not 
 
 The port can also be changed under **Settings › System › Port**: the new one is checked to be free and takes effect at the next start (a **Restart now** button is offered where the program comes back by itself: always on Linux and macOS, as a service on Windows). If the new port is taken by then, the program stays on the one before and the page says so, so the console never ends up out of reach. A port given with `--listen` is changed where the program is started, and so is the port of a cluster's master, whose nodes keep its address.
 
+### Upgrading
+
+Upgrade every machine with the new release's file. A new release brings its own data layout and upgrades the data directory the first time it starts, after keeping a copy of the old database as `core.db.bak-<schema>` beside it. **Upgrade the machines of a cluster in this order: the standbys and the other members first, the master last.** A standby that still runs the old release cannot open the state a newer master sends it, so a takeover would fail.
+
+On each machine (the data directory is `/var/lib/unagikuma` in the examples):
+
+1. Back it up while it runs: `unagikuma backup --data /var/lib/unagikuma --passphrase-file pass.txt`
+2. See the machines of a cluster, on the master: `unagikuma node list --data /var/lib/unagikuma`
+3. Stop it: `systemctl stop unagikuma`
+4. Put the new file in place: `install -m 0755 unagikuma /usr/local/bin/unagikuma`
+5. Start it: `systemctl start unagikuma`
+6. Check the release: `unagikuma --version`. In a cluster, **Run mode** shows the machine online again before you go on to the next one.
+
+A single machine is steps 1 and 3 to 6.
+
 ## Data and backups
 
 The data directory holds `monitors.conf`, `core.db` (users, incidents, notification log, configuration history, encrypted secrets), `history.db` (check results and uptime) and `unagikuma.key`, the key that encrypts the secrets. A data directory created by a release before 3.0.1 cannot be opened; start with a fresh directory. `cluster-ca.*` and `cluster.*` are the certificate authority the other machines of a cluster pin; keep them with the key so they keep trusting a restored master.
@@ -659,6 +674,19 @@ With a passphrase the archive is encrypted (argon2id, AES-256-GCM) and a restore
 ### Many monitors on a slow disk
 
 Every change of a monitor's state is written to `core.db` at once, so a crash loses nothing. On an installation with many monitors on a slow disk (a network share, an SD card) these small writes and the merging of other sites' records share one write lock, and the checking loop waits for it. Set `storage.state-snapshot` (for example `1m`) to write the states at that interval instead of on every change: incidents and queued notifications are still written at once, and after a crash the states are at most that old. The small hardware profile already does this (5 minutes).
+
+### Going back to an earlier release
+
+Going back is not supported: a data directory that a newer release has upgraded is refused by an older one (`core.db was written by a newer unagikuma`). What makes it possible in an emergency is the copy the upgrade kept. Everything written since the upgrade — incidents, acknowledgements, notification log, account and token changes — is lost; `monitors.conf` is not touched.
+
+1. Stop it: `systemctl stop unagikuma`
+2. Go to the data directory and keep the new files aside: `cd /var/lib/unagikuma && mv core.db core.db.new && rm -f core.db-wal core.db-shm`
+3. See which copies the upgrade kept: `ls core.db.bak-* history.db.bak-*` (the number is the schema version before the upgrade)
+4. Put the copy back: `cp core.db.bak-1001 core.db` (and, if there is a `history.db.bak-<n>`, the same for `history.db`)
+5. Put the earlier release's file in place: `install -m 0755 unagikuma-3.1.5 /usr/local/bin/unagikuma`
+6. Start it: `systemctl start unagikuma`
+
+In a cluster, go back on every machine the same way, the master first and the members after, so that the master is never newer than a member it sends its state to.
 
 ## API
 
