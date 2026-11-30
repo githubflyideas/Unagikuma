@@ -90,7 +90,7 @@ await step('ticked monitors are deleted together', async () => {
   const names = (await api('/monitors')).items.filter((m) => /^127\.0\.0\.1:[23]$/.test(m.target)).map((m) => m.name);
   await page.goto(base + '/#/monitors?q=' + encodeURIComponent('127.0.0.1:'));
   for (const n of names) await page.check(`tr:has(a.name[href="#/monitors/${encodeURIComponent(n)}"]) td.sel input`);
-  await page.click('button.danger:has-text("Delete (2)")');
+  await page.click('.mon-bulk button.danger:has-text("Delete")');
   await page.click('.modal .btn.danger');
   await until('both monitors deleted', async () => !(await api('/monitors')).items.some((m) => names.includes(m.name)));
   if (!(await api('/monitors')).items.some((m) => m.target === '127.0.0.1:1')) throw new Error('an unticked monitor was deleted');
@@ -158,7 +158,7 @@ await step('an account limited to a group sees only it', async () => {
   const nav = await tp.$$eval('nav.nav a', (as) => as.map((a) => a.getAttribute('href')));
   // Their own password is changed from their name in the sidebar.
   if (nav.join(' ') !== '#/ #/monitors #/problems #/events') throw new Error('menu: ' + nav.join(' '));
-  await tp.click('.side .linkish');
+  await tp.click('.side .acct-user');
   await tp.waitForSelector('.modal input[autocomplete=current-password]');
   await tp.keyboard.press('Escape');
   const mons = await tp.evaluate(async () => (await (await fetch('/api/v1/monitors')).json()).items.map((m) => m.name));
