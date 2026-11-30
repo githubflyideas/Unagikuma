@@ -378,7 +378,7 @@ unagikuma report incident 42 --format md|html|json [--lang zh] [-o report.md]
 public IN STATUSPAGE "Example Inc. status" select="group:public" subscribe=mailer domain=status.example.com
 ```
 
-- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown.
+- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown. With no `STATUSPAGE` record there is still a public page at `/status`: the announcement board and the monitors tagged `public`; the first record you define takes its place.
 - **Announcements** are written under **Notices & status › Status pages**: a title, a message and a severity (notice, minor, major, maintenance); open ones are shown on top, resolved ones under *Past notices* for `statuspage.resolved-shown` (7 days). Maintenance windows of the page's monitors within the next week are listed too.
 - **Subscriptions.** With `subscribe=CHANNEL` (an e-mail channel) visitors can subscribe by e-mail. They confirm with a link first, and every message has an unsubscribe link. When you publish or update an announcement, tick *E-mail subscribers*. Requests are limited per address (`statuspage.subscribe-rate`) and unconfirmed subscriptions are capped (`statuspage.max-pending`). Every page also has an Atom feed at `/status/NAME/feed.atom`.
 - **Own host name.** With `domain=status.example.com`, requests for that name get the page at `/` (and `/feed.atom`); the console and its API are not reachable under it. Point the name at the server and put a TLS proxy in front, or give the server a certificate for it.

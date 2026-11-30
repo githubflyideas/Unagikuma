@@ -27,7 +27,9 @@ func (s *Server) serveStatusHTML(w http.ResponseWriter, r *http.Request, name st
 	}
 	var sp *config.StatusPage
 	if name == "" || name == "-" {
-		sp = s.domainPage(r)
+		if sp = s.domainPage(r); sp == nil {
+			sp = s.defaultPage()
+		}
 	} else {
 		sp = s.statusPage(name)
 	}

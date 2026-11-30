@@ -156,9 +156,8 @@ export function SupportFooter() {
 }
 
 // PublicPages says where the board can be read: each public status page
-// with its address to open and copy, and the on-duty wall screen. With no
-// status page yet it shows the record to add and where to add it.
-const PAGE_EXAMPLE = 'public IN STATUSPAGE "Service status" select="tag:public"';
+// (the default one is /status) and the on-duty wall screen, with their
+// addresses to open and copy.
 function PublicPages() {
   const pages = useFetch(() => listOf('/status_pages'), []);
   if (!pages.data) return null;
@@ -171,11 +170,7 @@ function PublicPages() {
   return html`<div class="card"><div class="hd"><h3>${t('ui.notice.pages_title')}</h3></div>
     <div class="bd col" style=${{ gap: '10px' }}>
       ${pages.data.map(p => html`<${Line} title=${p.title} url=${p.url} />`)}
-      ${!pages.data.length && html`<div class="col" style=${{ gap: '8px' }}>
-        <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.no_pages_hint')}</p>
-        <div class="row"><code class="ltr mono small spacer">${PAGE_EXAMPLE}</code><${Copy} text=${PAGE_EXAMPLE} />
-          ${me.role === 'admin' && html`<a class="btn sm" href="#/config/edit">${t('ui.notice.edit_conf')}</a>`}</div>
-        <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.after_save')}</p></div>`}
+      <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.pages_hint')}</p>
       <${Line} title=${t('ui.look.wall')} url=${wall} />
     </div></div>`;
 }

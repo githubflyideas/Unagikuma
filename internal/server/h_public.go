@@ -45,7 +45,27 @@ func (s *Server) statusPage(name string) *config.StatusPage {
 			return sp
 		}
 	}
+	if name == defaultPageName {
+		return s.defaultPage()
+	}
 	return nil
+}
+
+const defaultPageName = "status"
+
+// defaultPage is the public page at /status for an installation that has
+// defined no status page of its own: the announcement board, and the
+// monitors tagged public (none until some are). Defining a STATUSPAGE
+// record takes its place.
+func (s *Server) defaultPage() *config.StatusPage {
+	if len(s.app.EffectiveConfig().StatusPages) > 0 {
+		return nil
+	}
+	title := strings.TrimSpace(s.app.Instance())
+	if title == "" {
+		title = "Status"
+	}
+	return &config.StatusPage{Name: defaultPageName, Title: title, Select: "tag:public", Path: "/status", Windows: []string{"24h", "7d", "30d", "90d"}}
 }
 
 // statusPageJSON is public: only titles, statuses and uptime of the

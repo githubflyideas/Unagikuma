@@ -286,8 +286,8 @@ func (s *Server) uiRoutes() {
 // summary, and the UI's files.
 func (s *Server) serveUI(files http.Handler, w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/")
-	if strings.HasPrefix(p, "status/") && !strings.Contains(strings.TrimPrefix(p, "status/"), ".") {
-		if s.serveStatusHTML(w, r, strings.Trim(strings.TrimPrefix(p, "status/"), "/")) {
+	if p == "status" || strings.HasPrefix(p, "status/") && !strings.Contains(strings.TrimPrefix(p, "status/"), ".") {
+		if s.serveStatusHTML(w, r, strings.Trim(strings.TrimPrefix(strings.TrimPrefix(p, "status"), "/"), "/")) {
 			return
 		}
 		r2 := r.Clone(r.Context())

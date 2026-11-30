@@ -38,7 +38,11 @@ func (s *Server) statusPages(w http.ResponseWriter, r *http.Request) (any, error
 		return nil, err
 	}
 	out := []pageJSON{}
-	for _, sp := range s.app.EffectiveConfig().StatusPages {
+	pages := s.app.EffectiveConfig().StatusPages
+	if len(pages) == 0 {
+		pages = []*config.StatusPage{s.defaultPage()}
+	}
+	for _, sp := range pages {
 		c := counts[sp.Name]
 		out = append(out, pageJSON{sp.Name, sp.Title, s.pageURL(sp), sp.Domain, sp.Subscribe, len(s.published(sp)), c[0], c[1], sp.Select})
 	}
@@ -369,7 +373,10 @@ func (s *Server) pageFor(r *http.Request) *config.StatusPage {
 	if name := r.PathValue("name"); name != "" && name != "-" {
 		return s.statusPage(strings.TrimSuffix(name, ".json"))
 	}
-	return s.domainPage(r)
+	if sp := s.domainPage(r); sp != nil {
+		return sp
+	}
+	return s.defaultPage()
 }
 
 func (s *Server) domainPage(r *http.Request) *config.StatusPage {
