@@ -93,3 +93,4 @@
 :root[data-style="retail"] .btn.primary, :root[data-style="retail"] .side .foot .btn { color: var(--accent-text); }
 :root[data-style="retail"] .nav .count { background: color-mix(in srgb, var(--critical) 62%, #000); }
 :root[data-style="retail"] .side .foot .acct-out { height: 34px; min-height: 0; }
+:root[data-style="retail"] .search select.sort { border: 0; background: none; box-shadow: none; min-height: 0; height: auto; padding: 0 2px; font-size: 13px; width: auto; }

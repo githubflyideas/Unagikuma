@@ -1030,3 +1030,13 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 [data-style="classic"] .shell.chrome-side > .side { border-inline-end: 1px solid var(--border-strong); box-shadow: 2px 0 10px rgba(20, 40, 74, .06); }
 [data-style="classic"] .shell.chrome-side > .side .brand { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
 .search select.sort { width: auto; border: 0; background: none; padding: 0 2px; color: var(--muted); font-size: 13px; }
+
+/* Sidebar foot, again: the language and the zoom each get a full row, so no name is cut. */
+.zoom-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; gap: 2px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--border); }
+.zoom-seg button { border: 0; background: none; border-radius: calc(var(--radius) - 2px); padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.zoom-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+.side .foot .account-dock { grid-template-columns: 1fr 1fr; }
+.side .foot .lang-zoom > * { grid-column: 1 / -1; }
+.side .foot .zoom-seg { height: 34px; padding: 2px; }
+.side .foot .zoom-seg button { height: 100%; }
+.page-foot .zoom-seg { height: 26px; }

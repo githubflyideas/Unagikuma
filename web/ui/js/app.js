@@ -75,9 +75,9 @@ function applyZoom(v) {
 function ZoomSelect() {
   const [z, setZ] = useState(zoomOf(storage('unagikuma.zoom')));
   const change = (v) => { setZ(zoomOf(v)); storage('unagikuma.zoom', String(v)); applyZoom(v); };
-  return html`<select class="zoom" aria-label=${t('ui.zoom')} title=${t('ui.zoom')} value=${String(z)} onChange=${(e) => change(e.target.value)}>
-    ${ZOOMS.map(n => html`<option value=${String(n)}>${n}%</option>`)}
-  </select>`;
+  return html`<div class="zoom-seg" role="group" aria-label=${t('ui.zoom')} title=${t('ui.zoom')}>
+    ${ZOOMS.map(n => html`<button type="button" aria-pressed=${String(z === n)} onClick=${() => change(n)}>${n}%</button>`)}
+  </div>`;
 }
 
 function storage(k, v) {
