@@ -33,12 +33,12 @@ func TestSiteLocalReachesMaster(t *testing.T) {
 	})
 	// Past the site's own limit, the node refuses its own additions.
 	var big strings.Builder
-	for i := 1; i <= 101; i++ {
+	for i := 1; i <= 31; i++ {
 		fmt.Fprintf(&big, "own%d IN TCP 127.0.0.1:%d\n", i, 20000+i)
 	}
 	var res struct{ OK bool }
 	b.call("PUT", "/api/v1/cluster/site_local", map[string]string{"text": big.String()}, &res)
 	if res.OK {
-		t.Fatal("the node accepted 101 of its own monitors")
+		t.Fatal("the node accepted 31 of its own monitors")
 	}
 }
