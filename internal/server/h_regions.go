@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/tunables"
 )
 
 // Regions group the nodes that check a monitor. A region is the region=
@@ -198,6 +200,69 @@ func (s *Server) monitorsMove(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, s.configError(err)
 	}
 	return map[string]any{"serial": st.Serial, "etag": st.ETag(), "moved": len(list)}, nil
+}
+
+// monitorsSet changes the attempts and the interval of the named monitors
+// together, so a list found by a search can be put right in one step. A
+// field that is left out keeps each monitor's own value.
+func (s *Server) monitorsSet(w http.ResponseWriter, r *http.Request) (any, error) {
+	var req struct {
+		Names    []string `json:"names"`
+		Attempts *int     `json:"attempts"`
+		Interval string   `json:"interval"`
+	}
+	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
+		return nil, err
+	}
+	req.Interval = strings.TrimSpace(req.Interval)
+	if req.Attempts == nil && req.Interval == "" {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "give the attempts or the interval")
+	}
+	if req.Attempts != nil && (*req.Attempts < 1 || *req.Attempts > 100) {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "attempts must be an integer between 1 and 100")
+	}
+	if req.Interval != "" {
+		if d, err := tunables.ParseDuration(req.Interval); err != nil || d <= 0 {
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "invalid interval %q", req.Interval)
+		}
+	}
+	cfg := s.app.EffectiveConfig()
+	names := cleanList(req.Names)
+	if len(names) == 0 {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no monitors")
+	}
+	for _, n := range names {
+		if cfg.FindMonitor(n) == nil {
+			return nil, notFound("monitor " + n)
+		}
+	}
+	var what []string
+	if req.Attempts != nil {
+		what = append(what, fmt.Sprintf("attempts %d", *req.Attempts))
+	}
+	if req.Interval != "" {
+		what = append(what, "interval "+req.Interval)
+	}
+	msg := fmt.Sprintf("set %s on %d monitors", strings.Join(what, ", "), len(names))
+	st, err := s.editConfig(r, msg, func(f *config.File) error {
+		for _, n := range names {
+			if req.Attempts != nil {
+				if err := f.SetOpts(n, map[string]string{"attempts": strconv.Itoa(*req.Attempts)}); err != nil {
+					return err
+				}
+			}
+			if req.Interval != "" {
+				if err := f.SetInterval(n, req.Interval); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, s.configError(err)
+	}
+	return map[string]any{"serial": st.Serial, "etag": st.ETag(), "changed": len(names)}, nil
 }
 
 // cleanList trims names and drops empty and repeated ones.

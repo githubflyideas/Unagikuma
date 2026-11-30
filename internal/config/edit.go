@@ -852,6 +852,15 @@ func (f *File) SetOpts(name string, set map[string]string) error {
 	return f.UpsertRecord(RecordSpec{Name: r.Name, Type: r.Type, Target: r.Target, Interval: r.Interval, Opts: opts})
 }
 
+// SetInterval changes the interval of a record ("" leaves the default).
+func (f *File) SetInterval(name, interval string) error {
+	r, ok := f.Record(name)
+	if !ok {
+		return fmt.Errorf("no record %s", name)
+	}
+	return f.UpsertRecord(RecordSpec{Name: r.Name, Type: r.Type, Target: r.Target, Interval: interval, Opts: r.Opts})
+}
+
 // RenameChannel renames a CHANNEL record and every place the file names
 // it: policies (chain=, network=, escalate=), group channels
 // (members=) and status pages (subscribe=).

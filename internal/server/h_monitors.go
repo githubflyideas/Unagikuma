@@ -369,7 +369,7 @@ func parseQuery(s string) query {
 		if k, v, ok := strings.Cut(f, ":"); ok && v != "" {
 			switch k {
 			case "status", "type", "tag", "group", "depth", "scope", "policy", "name", "flag", "area", "node", "host", "region",
-				"failures", "failed", "attempts", "retry", "retry_s":
+				"failures", "failed", "attempts", "interval", "interval_s", "retry", "retry_s":
 				t.key, t.val = k, v
 				q = append(q, t)
 				continue
@@ -411,6 +411,8 @@ func (t queryTerm) match(r rowJSON) bool {
 		return cmpNum(r.Attempt, t.val)
 	case "attempts":
 		return cmpNum(r.MaxAttempts, t.val)
+	case "interval", "interval_s":
+		return cmpNum(r.IntervalS, durSeconds(t.val))
 	case "retry", "retry_s":
 		return cmpNum(r.RetryS, strings.TrimSuffix(t.val, "s"))
 	case "flag":
@@ -1265,4 +1267,31 @@ func (s *Server) shownRatio(u store.Uptime) *float64 {
 		return nil
 	}
 	return u.Ratio
+}
+
+// durSeconds turns "15", "15s", ">=5m" or "<1h" into the same comparison
+// in whole seconds, so "interval:>5m" and "interval:>300" mean one thing.
+func durSeconds(v string) string {
+	v = strings.TrimSpace(v)
+	op := ""
+	for _, p := range []string{"<=", ">=", "<", ">", "="} {
+		if strings.HasPrefix(v, p) {
+			op, v = p, v[len(p):]
+			break
+		}
+	}
+	mult := 1
+	switch {
+	case strings.HasSuffix(v, "h"):
+		mult, v = 3600, strings.TrimSuffix(v, "h")
+	case strings.HasSuffix(v, "m"):
+		mult, v = 60, strings.TrimSuffix(v, "m")
+	case strings.HasSuffix(v, "s"):
+		v = strings.TrimSuffix(v, "s")
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		return "x"
+	}
+	return op + strconv.Itoa(n*mult)
 }

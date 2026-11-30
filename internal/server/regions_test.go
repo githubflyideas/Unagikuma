@@ -3,6 +3,7 @@ package server
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 const regionsBind = `$FILE revision=2026110901 interval=1h
@@ -108,5 +109,42 @@ func TestUserGroups(t *testing.T) {
 	}
 	if got := groupsOf("zhao"); len(got) != 0 {
 		t.Fatalf("groups after clearing: %v", got)
+	}
+}
+
+// A search finds the monitors by attempts and interval, and one call puts
+// them right (this node lists b; a is checked in the north region).
+func TestMonitorsSetAttemptsAndInterval(t *testing.T) {
+	e := newEnv(t, regionsBind, nil)
+	e.setup()
+	var res struct{ Changed int }
+	if c := e.do("POST", "/api/v1/monitors/set", map[string]any{"names": []string{"a", "b"}, "attempts": 2, "interval": "48s"}, &res); c != 200 || res.Changed != 2 {
+		t.Fatalf("set: %d %+v", c, res)
+	}
+	cfg := e.app.Config().Config
+	for _, n := range []string{"a", "b"} {
+		m := cfg.FindMonitor(n)
+		if m.Attempts != 2 || m.Interval != 48*time.Second {
+			t.Fatalf("%s: attempts %d, interval %v", n, m.Attempts, m.Interval)
+		}
+	}
+	if got := names(t, e, "/api/v1/monitors?q=attempts:2+interval:48", "name"); !same(got, "b") {
+		t.Fatalf("search: %v", got)
+	}
+	if got := names(t, e, "/api/v1/monitors?q=interval:>1m", "name"); len(got) != 0 {
+		t.Fatalf("interval:>1m: %v", got)
+	}
+	if got := names(t, e, "/api/v1/monitors?q=interval:<=1m+attempts:2", "name"); !same(got, "b") {
+		t.Fatalf("interval:<=1m: %v", got)
+	}
+	for _, body := range []map[string]any{
+		{"names": []string{"a"}},
+		{"names": []string{"a"}, "attempts": 0},
+		{"names": []string{"a"}, "interval": "soon"},
+		{"names": []string{"nope"}, "attempts": 2},
+	} {
+		if c := e.do("POST", "/api/v1/monitors/set", body, nil); c != 400 && c != 404 {
+			t.Fatalf("%v: %d", body, c)
+		}
 	}
 }

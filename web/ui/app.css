@@ -1023,3 +1023,4 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .page-foot .acct-av { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent); color: var(--accent-text); font-size: 11px; font-weight: 700; }
 .mon-bulkrow { display: flex; justify-content: flex-end; }
 .mon-bulkrow > .mon-bulk { max-width: 100%; }
+.numfilter { display: grid; grid-template-columns: 64px 1fr; gap: 6px; }

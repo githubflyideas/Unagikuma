@@ -32,6 +32,12 @@ function cmpNum(n, v) {
   return { '<': n < x, '<=': n <= x, '>': n > x, '>=': n >= x }[m[1]] ?? n === x;
 }
 
+// durSeconds turns 15, 15s, >=5m into the same comparison in seconds.
+function durSeconds(v) {
+  const m = /^(<=|>=|<|>|=)?(\d+)([smh]?)$/.exec(v);
+  return m ? (m[1] || '') + Number(m[2]) * ({ m: 60, h: 3600 }[m[3]] || 1) : '';
+}
+
 export function MonitorTabs({ tab }) {
   return html`<div class="tabs"><a href="#/monitors" class=${tab === 'list' ? 'on' : ''}>${t('ui.mon.tab_list')}</a><a href="#/expiry" class=${tab === 'expiry' ? 'on' : ''}>${t('ui.exp.title')}</a></div>`;
 }
@@ -121,6 +127,8 @@ export function Monitors({ query }) {
           // failed:2 / failed:>=2 — rounds that failed in a row so far (a hard failure shows the monitor's attempts).
           case 'failed':
           case 'failures': hit = cmpNum(r.attempt, v); break;
+          case 'interval':
+          case 'interval_s': hit = cmpNum(r.interval_s || 0, durSeconds(v)); break;
           case 'retry':
           case 'retry_s': hit = cmpNum(r.retry_s || 0, String(v).replace(/s$/, '')); break;
           default: hit = [r.name, r.title, r.target, r.group, r.keyword].join(' ').toLowerCase().includes(term);
@@ -140,6 +148,21 @@ export function Monitors({ query }) {
   const groupNames = useMemo(() => [...new Set(((list.data && list.data.items) || []).map(r => r.group).filter(Boolean))].sort(), [list.data]);
   const tagKeys = useMemo(() => [...new Set(((list.data && list.data.items) || []).flatMap(r => r.tags.map(tg => tg.k)))].sort(), [list.data]);
   const [moving, setMoving] = useState(null);
+  // Attempts and interval of the picked monitors, changed together.
+  const [editing, setEditing] = useState(null);
+  const change = async (e) => {
+    e.preventDefault();
+    try {
+      const body = { names: picked.map(r => r.name) };
+      if (editing.attempts !== '') body.attempts = Number(editing.attempts);
+      if (editing.interval.trim()) body.interval = editing.interval.trim();
+      const res = await post('/monitors/set', body);
+      toast(tn('ui.mon.changed_n', res.changed));
+      setEditing(null);
+      setSel(new Set());
+      list.reload();
+    } catch (e2) { toastError(e2); }
+  };
   const move = async (e) => {
     e.preventDefault();
     try {
@@ -240,6 +263,14 @@ export function Monitors({ query }) {
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
         : html`<button class="btn primary" onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
           <a class="btn" href="#/monitors/new">${t('ui.mon.add')}</a>`}
+      ${editing && html`<${Modal} title=${tn('ui.mon.edit_title', picked.length)} onClose=${() => setEditing(null)}>
+      <form class="form" onSubmit=${change}>
+        <p class="muted small">${t('ui.mon.edit_hint')}</p>
+        <${Field} label=${t('ui.opt.attempts')}><input type="number" min="1" max="100" value=${editing.attempts} placeholder=${t('ui.mon.move_keep')} onInput=${(e) => setEditing({ ...editing, attempts: e.target.value })} /><//>
+        <${Field} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><input type="text" value=${editing.interval} placeholder=${t('ui.mon.move_keep')} onInput=${(e) => setEditing({ ...editing, interval: e.target.value })} /><//>
+        <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${editing.attempts === '' && !editing.interval.trim()}>${t('ui.save')}</button></div>
+      </form>
+    <//>`}
       ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
       <form class="form" onSubmit=${move}>
         <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
@@ -252,7 +283,7 @@ export function Monitors({ query }) {
     <//>`}
     </div>
     ${picked.length > 0 && html`<div class="mon-bulkrow"><div class="row mon-bulk"><button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div></div>`}
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button> <button class="btn sm" onClick=${() => setEditing({ attempts: '', interval: '' })}>${t('ui.mon.edit')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div></div>`}
     <div class="row filters">
       <div class="chips">
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>

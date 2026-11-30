@@ -357,6 +357,21 @@ function setTerm(q, k, val) {
   return (q.replace(new RegExp('(?:^|\\s)' + k + ':\\S+', 'g'), ' ') + (val ? ' ' + k + ':' + val : '')).replace(/\s+/g, ' ').trim();
 }
 
+// NumFilter finds monitors whose number (the attempts, the interval in
+// seconds) is =, >=, <=, > or < a value: it writes the term attempts:>=3.
+function NumFilter({ k, label, unit, q, onSet }) {
+  const cur = termOf(q, k);
+  const m = /^(<=|>=|<|>|=)?(\d*)/.exec(cur) || [];
+  const [op, setOp] = useState(m[1] || '=');
+  const num = m[2] || '';
+  const put = (o, n) => onSet(k, n === '' ? '' : (o === '=' ? '' : o) + n);
+  return html`<label>${label}<span class="numfilter">
+    <select value=${m[1] || op} aria-label=${label} onChange=${(e) => { setOp(e.target.value); put(e.target.value, num); }}>
+      ${['=', '>=', '<=', '>', '<'].map(o => html`<option value=${o}>${o.replace('>=', '≥').replace('<=', '≤')}</option>`)}
+    </select>
+    <input type="number" min="0" inputmode="numeric" value=${num} placeholder=${unit} onInput=${(e) => put(m[1] || op, e.target.value.replace(/\D/g, ''))} /></span></label>`;
+}
+
 function Search({ route }) {
   const onList = route.parts[0] === 'monitors' && !route.parts[1];
   const q = onList ? route.query.get('q') || '' : '';
@@ -385,7 +400,7 @@ function Search({ route }) {
     return () => document.removeEventListener('mousedown', close);
   }, [filtersOpen]);
   // One menu holds how the list is ordered and which group it shows.
-  const active = [termOf(v, 'group'), sort.replace(/^-/, '') !== 'status' ? sort : ''].filter(Boolean).length;
+  const active = [termOf(v, 'group'), termOf(v, 'attempts'), termOf(v, 'interval'), sort.replace(/^-/, '') !== 'status' ? sort : ''].filter(Boolean).length;
   return html`<div class="search" role="search" ref=${box}><span aria-hidden="true">⌕</span>
     <input type="search" class="spacer" placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />
@@ -398,6 +413,8 @@ function Search({ route }) {
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groups.map(g => html`<option value=${g}>${g}</option>`)}
       </select></label>`}
+      <${NumFilter} k="attempts" label=${t('ui.attempts')} unit="1–100" q=${v} onSet=${setFilter} />
+      <${NumFilter} k="interval" label=${t('ui.interval')} unit=${t('ui.mon.filter.seconds')} q=${v} onSet=${setFilter} />
     </div>`}
     <button type="button" class="kbd" onClick=${openPalette} title=${t('ui.top.search')}><kbd>Ctrl K</kbd></button></div>`;
 }

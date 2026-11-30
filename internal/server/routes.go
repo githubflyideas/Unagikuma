@@ -107,6 +107,7 @@ func (s *Server) channelRoutes() {
 	s.handle("POST /api/v1/regions", "admin", s.regionSave)
 	s.handle("DELETE /api/v1/regions/{name}", "admin", s.regionDelete)
 	s.handle("POST /api/v1/monitors/move", "admin", s.monitorsMove)
+	s.handle("POST /api/v1/monitors/set", "admin", s.monitorsSet)
 	s.handle("GET /api/v1/policies", "read", s.policies)
 	s.handle("POST /api/v1/policies", "admin", global(s.policySave))
 	s.handle("POST /api/v1/policies/{name}/test", "admin", global(s.policyTest))
