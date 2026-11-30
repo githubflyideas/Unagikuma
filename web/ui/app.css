@@ -76,17 +76,17 @@
   color-scheme: dark;
 }
 :root[data-theme="calm"] {
-  /* Calm: sea mist, an ocean-blue accent, soft round shapes. */
-  --bg: #edf4fb; --side: #dce9f6; --panel: #fbfdff; --panel-2: #f1f6fc; --border: #d3e0ee; --border-strong: #a9bfd6;
-  --text: #1c2e44; --muted: #53657b; --faint: #5a6c82;
-  --accent: #1565c0; --accent-soft: #d9e8f8; --accent-text: #ffffff; --link: #0f55a0;
-  --ok: #2f7d4f; --ok-soft: #dcefe3; --degraded: #d9a441; --degraded-soft: #f6ead0;
-  --critical: #c0392b; --critical-soft: #f8dfdc; --unknown: #7f6aa8; --unknown-soft: #ebe6f3;
-  --pending: #6f8197; --pending-soft: #e1e9f2; --maint: #4f7fa8; --maint-soft: #dde8f1;
+  /* Calm: bright sky and white, an ocean-blue accent, soft round shapes. */
+  --bg: #f6faff; --side: #d7e9fc; --panel: #ffffff; --panel-2: #eef5fd; --border: #cfe0f3; --border-strong: #93b9e3;
+  --text: #14284a; --muted: #4b6283; --faint: #566d8c;
+  --accent: #0b64d8; --accent-soft: #d6e7fc; --accent-text: #ffffff; --link: #0a55b8;
+  --ok: #2a8049; --ok-soft: #dcf2e4; --degraded: #e0a020; --degraded-soft: #fbeccb;
+  --critical: #d63a2a; --critical-soft: #fde1de; --unknown: #7f6aa8; --unknown-soft: #ece7f5;
+  --pending: #6f8ba8; --pending-soft: #e1ebf6; --maint: #3f86c8; --maint-soft: #d9e9f7;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #e0e8f1; --stripe: rgba(28, 46, 68, .025);
-  --shadow: 0 1px 3px rgba(28, 46, 68, .07); --radius: 14px; --bg-image: none;
-  --side-text: #2f445c; --side-muted: #455a72; --side-hover: rgba(21, 101, 192, .07); --side-on: #f8fbff; --side-on-text: #1c2e44; --side-mark: #1565c0;
+  --empty: #e1ebf6; --stripe: rgba(20, 40, 74, .025);
+  --shadow: 0 1px 4px rgba(20, 60, 120, .09); --radius: 14px; --bg-image: none;
+  --side-text: #1f3a5f; --side-muted: #3f5878; --side-hover: rgba(11, 100, 216, .09); --side-on: #ffffff; --side-on-text: #0a3f8f; --side-mark: #0b64d8;
   color-scheme: light;
 }
 :root[data-theme="passion"] {
@@ -982,7 +982,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* The colour wheel on the logo says that clicking it changes the colours. */
 .logo-cycle { position: relative; }
 .logo-cycle::after { content: ""; position: absolute; inset-inline-end: -2px; inset-block-end: -2px; width: 12px; height: 12px; border-radius: 50%;
-  background: conic-gradient(#1565c0, #a8566b, #e0a526, #f28c28, #e0246f, #1565c0); border: 2px solid var(--panel); }
+  background: conic-gradient(#0b64d8, #a8566b, #e0a526, #f28c28, #e0246f, #1565c0); border: 2px solid var(--panel); }
 
 .verdict-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 
@@ -1024,3 +1024,8 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .mon-bulkrow { display: flex; justify-content: flex-end; }
 .mon-bulkrow > .mon-bulk { max-width: 100%; }
 .numfilter { display: grid; grid-template-columns: 64px 1fr; gap: 6px; }
+.numfilter select { width: 100%; }
+
+/* The sidebar stands apart from the page: its own tint, a clear edge, and a rule under the logo. */
+[data-style="classic"] .shell.chrome-side > .side { border-inline-end: 1px solid var(--border-strong); box-shadow: 2px 0 10px rgba(20, 40, 74, .06); }
+[data-style="classic"] .shell.chrome-side > .side .brand { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border-strong); }

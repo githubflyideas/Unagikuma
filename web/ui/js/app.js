@@ -357,20 +357,26 @@ function setTerm(q, k, val) {
   return (q.replace(new RegExp('(?:^|\\s)' + k + ':\\S+', 'g'), ' ') + (val ? ' ' + k + ':' + val : '')).replace(/\s+/g, ' ').trim();
 }
 
-// NumFilter finds monitors whose number (the attempts, the interval in
-// seconds) is =, >=, <=, > or < a value: it writes the term attempts:>=3.
-function NumFilter({ k, label, unit, q, onSet }) {
+// NumFilter picks a number the monitors really have (their attempts, their
+// interval) from a list, with =, >= or <=: it writes attempts:>=3.
+function NumFilter({ k, label, values, fmt, q, onSet }) {
   const cur = termOf(q, k);
   const m = /^(<=|>=|<|>|=)?(\d*)/.exec(cur) || [];
   const [op, setOp] = useState(m[1] || '=');
   const num = m[2] || '';
-  const put = (o, n) => onSet(k, n === '' ? '' : (o === '=' ? '' : o) + n);
+  const o = m[1] || op;
+  const put = (oo, n) => onSet(k, n === '' ? '' : (oo === '=' ? '' : oo) + n);
+  const list = [...new Set([...values, ...(num ? [Number(num)] : [])])].sort((x, y) => x - y);
   return html`<label>${label}<span class="numfilter">
-    <select value=${m[1] || op} aria-label=${label} onChange=${(e) => { setOp(e.target.value); put(e.target.value, num); }}>
-      ${['=', '>=', '<=', '>', '<'].map(o => html`<option value=${o}>${o.replace('>=', '≥').replace('<=', '≤')}</option>`)}
+    <select value=${o} aria-label=${label} onChange=${(e) => { setOp(e.target.value); put(e.target.value, num); }}>
+      <option value="=">=</option><option value=">=">≥</option><option value="<=">≤</option>
     </select>
-    <input type="number" min="0" inputmode="numeric" value=${num} placeholder=${unit} onInput=${(e) => put(m[1] || op, e.target.value.replace(/\D/g, ''))} /></span></label>`;
+    <select value=${num} onChange=${(e) => put(o, e.target.value)}>
+      <option value="">${t('ui.all')}</option>
+      ${list.map(n => html`<option value=${String(n)}>${fmt(n)}</option>`)}
+    </select></span></label>`;
 }
+const fmtSeconds = (n) => (n % 3600 === 0 ? n / 3600 + 'h' : n % 60 === 0 ? n / 60 + 'm' : n + 's');
 
 function Search({ route }) {
   const onList = route.parts[0] === 'monitors' && !route.parts[1];
@@ -378,10 +384,13 @@ function Search({ route }) {
   const sort = onList ? route.query.get('sort') || 'status' : 'status';
   const [v, setV] = useState(q);
   const [groups, setGroups] = useState([]);
+  const [nums, setNums] = useState({ attempts: [], interval: [] });
   useEffect(() => setV(q), [q]);
   useEffect(() => { get('/monitors?sort=name').then(d => {
     const g = [...new Set((d.items || []).map(r => r.group).filter(Boolean))].sort();
     setGroups(g);
+    const uniq = (f) => [...new Set((d.items || []).map(f).filter(n => n > 0))];
+    setNums({ attempts: uniq(r => r.max_attempts), interval: uniq(r => r.interval_s) });
   }).catch(() => {}); }, []);
   const show = (nq, ns) => {
     const path = monitorsPath(nq.trim(), ns);
@@ -413,8 +422,8 @@ function Search({ route }) {
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groups.map(g => html`<option value=${g}>${g}</option>`)}
       </select></label>`}
-      <${NumFilter} k="attempts" label=${t('ui.attempts')} unit="1–100" q=${v} onSet=${setFilter} />
-      <${NumFilter} k="interval" label=${t('ui.interval')} unit=${t('ui.mon.filter.seconds')} q=${v} onSet=${setFilter} />
+      <${NumFilter} k="attempts" label=${t('ui.attempts')} values=${nums.attempts} fmt=${String} q=${v} onSet=${setFilter} />
+      <${NumFilter} k="interval" label=${t('ui.interval')} values=${nums.interval} fmt=${fmtSeconds} q=${v} onSet=${setFilter} />
     </div>`}
     <button type="button" class="kbd" onClick=${openPalette} title=${t('ui.top.search')}><kbd>Ctrl K</kbd></button></div>`;
 }

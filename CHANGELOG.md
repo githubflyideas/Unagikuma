@@ -10,8 +10,8 @@
 - Sidebar foot: language, zoom, account and Sign out are four equal cells in a grid.
 - Modern Dashboard: the logo stays in the top-left corner; title and search share its row, the menu sits below.
 - Craftsman Workshop: the title shares the masthead's row, so the list starts about 150px higher; the index tabs have dark stock with white lettering. Chain Store: deeper tile colours, white lettering and readable buttons in every palette.
-- Monitor list: find monitors by attempts and by interval with a number, in the search box's one menu or typed (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
-- The Calm palette is ocean blue instead of grey-teal.
+- Monitor list: find monitors by attempts and by interval: pick = , ≥ or ≤ and one of the values the monitors really have, in the search box's one menu, or type it (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
+- The Calm palette is a bright ocean blue instead of grey-teal. In Classic the sidebar has its own tint and a clear edge, and a rule under the logo.
 - Craftsman Workshop: plain paper, without ruled lines, binder holes or margin rule.
 
 ## v3.2.3 — 2026-11-30
