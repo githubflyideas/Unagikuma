@@ -1,4 +1,9 @@
 # Changelog
+## v3.2.3 — 2026-11-30
+
+**Docs**
+- The README screenshots (the monitor list, a failing monitor with each site's result) and the live demo are recorded again with a cluster of five sites (Los Angeles, Munich, Tokyo, Paris and Singapore) instead of three, and every README says so in its caption (the German one still named the old Chinese cities). The demo, and so the screenshots, open on Classic, the style of an installation that has not chosen another, not on a registered style. `scripts/demo/` has the configuration the recording is made with and the script that shapes it.
+
 ## v3.2.2 — 2026-11-30
 
 **Command line**
