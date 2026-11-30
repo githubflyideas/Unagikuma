@@ -4,6 +4,12 @@
 **UI**
 - In the monitor list, the button that deletes the picked monitors was shown as `ui.mon.delete (1)` in every language: the text it named does not exist. It now says "Delete (1)" in the language of the console. A test now fails when the console names a text that no language has.
 - What can be done to the picked monitors (pause, resume, check now, move, delete) now sits in the empty space of the top row, against the Quick add button, and no longer as a row of its own that pushes the list down (on a phone it is under the tabs).
+- The **Starship** theme is removed. An account or installation that had chosen it falls back to Classic.
+- Bulk bar: it never wraps (it scrolls inside itself when short of room), "Certificate expiry" and "Quick add" have shorter names, and the counts next to Pause and Delete are gone. The query help line under the list is gone.
+- Search has one menu (sort, and group where it applies) instead of two; the retry, interval and failure filters are removed.
+- Sidebar foot: language, zoom, account and Sign out are four equal cells in a grid.
+- Modern Dashboard: the logo stays in the top-left corner; title and search share its row, the menu sits below.
+- Craftsman Workshop: the title shares the masthead's row, so the list starts about 150px higher; the index tabs have dark stock with white lettering. Chain Store: deeper tile colours, white lettering and readable buttons in every palette.
 
 ## v3.2.3 — 2026-11-30
 

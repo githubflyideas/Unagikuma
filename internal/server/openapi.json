@@ -5220,8 +5220,7 @@
                             "description": "Where the style puts the menu.",
                             "enum": [
                               "side",
-                              "top",
-                              "bottom"
+                              "top"
                             ],
                             "type": "string"
                           },

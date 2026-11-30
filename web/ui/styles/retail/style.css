@@ -83,3 +83,13 @@
 [data-style="retail"] .page.list .tbl th .th-sort { color: inherit; }
 [data-style="retail"] .page.list .btn.sm, [data-style="retail"] .mon-bulk .btn.sm { min-height: 28px; padding: 3px 9px; font-size: 12.5px; }
 [data-style="retail"] .mon-bulk { border: 2px dashed var(--line); background: var(--panel); }
+
+/* legibility: deep tile colours, white lettering, in every palette */
+:root[data-style="retail"] .side .nav a, :root[data-style="retail"] .shell.mini .nav a { background: color-mix(in srgb, var(--tile, var(--accent)) 58%, #000); color: #fff; }
+:root[data-style="retail"] .side .nav a.on { background: var(--panel); color: var(--text); }
+:root[data-style="retail"] .nav .count { background: var(--critical); color: #fff; }
+:root[data-style="retail"] .side .foot, :root[data-style="retail"] .side .foot .live { color: var(--side-text); }
+:root[data-style="retail"] .btn { color: var(--link); }
+:root[data-style="retail"] .btn.primary, :root[data-style="retail"] .side .foot .btn { color: var(--accent-text); }
+:root[data-style="retail"] .nav .count { background: color-mix(in srgb, var(--critical) 62%, #000); }
+:root[data-style="retail"] .side .foot .acct-out { height: 34px; min-height: 0; }

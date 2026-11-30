@@ -234,11 +234,16 @@ export function Monitors({ query }) {
   return html`<div class="page list">
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
       <${MonitorTabs} tab="list" />
-      <div class="spacer mon-bulk-slot">
-    ${picked.length > 0 && html`<div class="row mon-bulk">
-      <span class="muted small">${fmtNum(picked.length)}</span> <button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')} (${fmtNum(picked.length)})</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
-          ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
+      <div class="spacer"></div>
+      ${picked.length > 0
+        ? html`<div class="row mon-bulk"><button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div>`
+        : me.member
+        ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
+          <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
+        : html`<button class="btn primary" onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
+          <a class="btn" href="#/monitors/new">${t('ui.mon.add')}</a>`}
+      ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
       <form class="form" onSubmit=${move}>
         <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
           <datalist id="move-groups">${groupNames.map(g => html`<option value=${g} />`)}</datalist><//>
@@ -248,12 +253,6 @@ export function Monitors({ query }) {
         <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${!moving.group.trim() && !moving.region}>${t('ui.mon.move')}</button></div>
       </form>
     <//>`}
-      </div>
-      ${me.member
-        ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
-          <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
-        : html`<button class="btn primary" onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
-          <a class="btn" href="#/monitors/new">${t('ui.mon.add')}</a>`}
     </div>
     <div class="row filters">
       <div class="chips">
@@ -287,7 +286,6 @@ export function Monitors({ query }) {
           <button class="btn" onClick=${() => setShown(shown + PAGE)}>${t('ui.mon.show_more', { n: fmtNum(Math.min(PAGE, rows.length - shown)), left: fmtNum(rows.length - shown) })}</button>
           <button class="btn" onClick=${() => setShown(rows.length)}>${t('ui.mon.show_all', { n: fmtNum(rows.length) })}</button></div>` : ''}`}
     </div></div>
-    <p class="small muted">${t('ui.mon.query_help')}</p>
     ${quick && html`<${QuickAdd} onClose=${() => setQuick(false)} onDone=${() => { setQuick(false); list.reload(); beats.reload(); }} region=${termOf('region')} />`}
   </div>`;
 }

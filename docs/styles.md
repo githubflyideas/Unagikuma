@@ -1,8 +1,7 @@
 # Adding a page style (a theme pack)
 
 A style changes how the console is laid out (cards, tables, spacing,
-type, and whether the navigation is a sidebar, a top bar or a bottom
-bar). Colour comes from five shared palettes (Calm, Perfume, Country, Industrial, Passion); click the logo to cycle them.
+type, and whether the navigation is a sidebar or a top bar). Colour comes from five shared palettes (Calm, Perfume, Country, Industrial, Passion); click the logo to cycle them.
 
 A style is a **theme pack**: one folder, `web/ui/styles/<id>/`, that holds
 everything the style is. Nothing else in the program names it: adding or
@@ -37,7 +36,7 @@ web/ui/styles/<id>/
      or while the installation's seven-day style trial (from the first
      time a registered style is switched on) is running.
    - `order` places it in the lists (lower first, then by id).
-   - `chrome` is where the menu goes: `side` (the default), `top` or `bottom`.
+   - `chrome` is where the menu goes: `side` (the default) or `top`.
    - `names` is its name by language code (the codes of
      `internal/i18n/locales`). English is required; a language without a
      name shows the English one. The locale files are not touched.
@@ -47,9 +46,8 @@ web/ui/styles/<id>/
    rule is scoped.
 
 "classic" is the base stylesheet itself and has no file of its own.
-The shipped styles are Classic (sidebar) and the four registered
+The shipped styles are Classic (sidebar) and the three registered
 scenario styles: retail (Chain Store, tiles at the side), noc (Modern
-Dashboard, top menu), starbridge (Starship, bottom menu) and atelier
-(Craftsman Workshop, index tabs at the side). All five styles use the same
-five palettes. A stored choice naming any other style falls back to
+Dashboard, top menu) and atelier (Craftsman Workshop, index tabs at the
+side). All four styles use the same five palettes. A stored choice naming any other style falls back to
 "classic".

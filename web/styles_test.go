@@ -47,8 +47,8 @@ func TestStyles(t *testing.T) {
 		if m.ID != id {
 			t.Errorf("%s: theme.json names the id %q", id, m.ID)
 		}
-		if c := m.Chrome; c != "" && c != "side" && c != "top" && c != "bottom" {
-			t.Errorf("%s: chrome %q is not side, top or bottom", id, c)
+		if c := m.Chrome; c != "" && c != "side" && c != "top" {
+			t.Errorf("%s: chrome %q is not side or top", id, c)
 		}
 		if m.Names["en"] == "" {
 			t.Errorf("%s: no English name", id)

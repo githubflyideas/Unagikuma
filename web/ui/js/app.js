@@ -237,7 +237,7 @@ function Shell({ user, onLogout, onLang }) {
       ${chrome !== 'side' && nodeName}
       ${chrome !== 'side' && runMode}
       <div class="row nowrap lang-zoom"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
-      <div class="row"><button type="button" class="linkish ellipsis" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}>${user}</button><div class="spacer"></div><button class="btn sm ghost" onClick=${onLogout}>${t('ui.logout')}</button></div>
+      <div class="acct-row"><button type="button" class="acct-user" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}><span class="acct-av" aria-hidden="true">${String(user || '?').trim().charAt(0).toUpperCase()}</span><span class="ellipsis">${user}</span></button><button class="btn sm ghost acct-out" onClick=${onLogout}>${t('ui.logout')}</button></div>
     </div>`;
   // On a wide screen the button folds the sidebar to icons; on a phone it
   // slides the sidebar in.
@@ -329,10 +329,6 @@ function Shell({ user, onLogout, onLang }) {
         <a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div></div>`}
       ${view}
       ${chrome === 'top' && html`<footer class="page-foot">${accountDock}</footer>`}
-      ${chrome === 'bottom' && html`<div class="bottom-wrap">
-        <nav class="bottom-bar"><div class="bottom-nav">${navLinks}</div></nav>
-        <div class="below-bar">${accountDock}</div>
-      </div>`}
     </div>
   </div>`;
 }
@@ -378,8 +374,8 @@ function Search({ route }) {
     else location.hash = '#' + path;
   };
   const setFilter = (k, val) => { const next = setTerm(v, k, val); setV(next); show(next, sort); };
-  // The filters live in one panel behind a button in the search box, so
-  // there is one search, not a row of extra fields.
+  // The order and the group live in one panel behind a button in the search
+  // box, so there is one search and one menu, not a row of extra fields.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -388,24 +384,21 @@ function Search({ route }) {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [filtersOpen]);
-  const active = [termOf(v, 'group'), termOf(v, 'failures') || termOf(v, 'failed'), termOf(v, 'retry') || termOf(v, 'retry_s')].filter(Boolean).length;
+  // One menu holds how the list is ordered and which group it shows.
+  const active = [termOf(v, 'group'), sort.replace(/^-/, '') !== 'status' ? sort : ''].filter(Boolean).length;
   return html`<div class="search" role="search" ref=${box}><span aria-hidden="true">⌕</span>
-    <input type="search" class="spacer" placeholder=${t('ui.mon.search')} aria-label=${t('ui.mon.search')} value=${v}
+    <input type="search" class="spacer" placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />
     <button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${String(filtersOpen)} onClick=${() => setFiltersOpen(!filtersOpen)}>${t('ui.mon.filter.button')}${active ? ' ' + active : ''} ▾</button>
     ${filtersOpen && html`<div class="search-filters">
-      <label>${t('ui.mon.filter.group')}<select value=${termOf(v, 'group')} onChange=${(e) => setFilter('group', e.target.value)}>
+      <label>${t('ui.mon.sort')}<select value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)}>
+        ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
+      </select></label>
+      ${groups.length > 0 && html`<label>${t('ui.mon.filter.group')}<select value=${termOf(v, 'group')} onChange=${(e) => setFilter('group', e.target.value)}>
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groups.map(g => html`<option value=${g}>${g}</option>`)}
-      </select></label>
-      <label>${t('ui.mon.filter.failures')}<input type="text" class="ltr" value=${termOf(v, 'failures') || termOf(v, 'failed')}
-        onInput=${(e) => { const cur = setTerm(v, 'failed', ''); const next = setTerm(cur, 'failures', e.target.value); setV(next); show(next, sort); }} /></label>
-      <label>${t('ui.mon.filter.retry')}<input type="text" class="ltr" value=${termOf(v, 'retry') || termOf(v, 'retry_s')}
-        onInput=${(e) => { const cur = setTerm(v, 'retry_s', ''); const next = setTerm(cur, 'retry', e.target.value); setV(next); show(next, sort); }} /></label>
+      </select></label>`}
     </div>`}
-    <select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
-      ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
-    </select>
     <button type="button" class="kbd" onClick=${openPalette} title=${t('ui.top.search')}><kbd>Ctrl K</kbd></button></div>`;
 }
 

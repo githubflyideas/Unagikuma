@@ -18,7 +18,7 @@ import (
 // are theme packs of the web files: every style but "classic" is a folder
 // styles/<id>/ holding theme.json (see docs/styles.md) and style.css. The
 // shipped packs are noc,
-// retail, starbridge and atelier, and they are
+// retail and atelier, and they are
 // registered — with a free trial: an unregistered installation may use
 // them for seven days from the first time one is switched on (see
 // app.StyleTrial); while the trial runs or has not started they can be
