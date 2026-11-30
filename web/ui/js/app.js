@@ -377,9 +377,9 @@ function Search({ route }) {
     ${hint && html`<ul class="search-hint" onMouseDown=${(e) => e.preventDefault()}>
       ${HINTS.map(([term, k]) => html`<li><button type="button" onClick=${() => add(term)}><code class="ltr">${term}</code><span>${t('ui.search.' + k)}</span></button></li>`)}
     </ul>`}
-    <select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
+    ${onList && html`<select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
       ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
-    </select>
+    </select>`}
     <button type="button" class="kbd" onClick=${openPalette} title=${t('ui.top.search')}><kbd>Ctrl K</kbd></button></div>`;
 }
 

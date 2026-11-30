@@ -13,6 +13,7 @@
 - Monitor list: find monitors by attempts and by interval by typing in the search box (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
 - The Calm palette is a bright ocean blue instead of grey-teal. In Classic the sidebar has its own tint and a clear edge, and a rule under the logo.
 - Craftsman Workshop: plain paper, without ruled lines, binder holes or margin rule.
+- Detail pass over every page: the search box keeps its place whatever the page title, and the order menu shows only on the monitor list; action buttons in table rows are spaced (and wrap on a phone); the Events "site" picker keeps its label on one line; the file pickers are styled like the other buttons; the five import sources sit in one row; the rows of the About card line up.
 
 ## v3.2.3 — 2026-11-30
 

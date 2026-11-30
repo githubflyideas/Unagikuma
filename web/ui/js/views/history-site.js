@@ -8,7 +8,7 @@ import { useFetch } from '../ui.js';
 export function HistorySite({ value, onChange }) {
  const sites = useFetch(() => me.cluster ? listOf('/history/sites') : Promise.resolve([]), []);
  if (!me.cluster) return null;
- return html`<label class="row small">${t('ui.audit.site')} <select value=${value} onChange=${e => onChange(e.target.value)}>
+ return html`<label class="row small" style=${{ flexWrap: 'nowrap', whiteSpace: 'nowrap', flex: 'none' }}>${t('ui.audit.site')} <select value=${value} onChange=${e => onChange(e.target.value)}>
  <option value="">${t('ui.obs.local')}</option>
  <option value="*">${t('ui.all')}</option>
  ${(sites.data || []).map(site => html`<option value=${site}>${site}</option>`)}

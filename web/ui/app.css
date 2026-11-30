@@ -343,7 +343,7 @@ select.btn { width: auto; }
 /* On a phone a banner's text takes a line of its own and its buttons wrap below it, instead of being squeezed into a narrow column with the buttons pushed off the screen. */
 @media (max-width: 640px) { .banner { flex-wrap: wrap; } .banner > .spacer { flex: 1 1 100%; min-width: 0; } }
 /* Import source choice. */
-.src-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.src-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .src-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; padding: 12px 14px; border-radius: 10px;
   border: 1px solid var(--border-strong); background: var(--panel); cursor: pointer; }
 .src-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
@@ -1037,3 +1037,13 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .search-hint button { display: grid; grid-template-columns: 9.5rem 1fr; gap: 10px; align-items: baseline; width: 100%; padding: 6px 10px; border: 0; background: none; border-radius: 8px; text-align: start; cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
 .search-hint button:hover { background: var(--accent-soft); }
 .search-hint code { font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; color: var(--link); }
+
+/* Detail pass: the search box keeps its place whatever the title; row actions and file pickers get proper spacing. */
+:root[data-style="classic"] .top .search { margin-inline-start: auto; }
+td > .btn.sm + .btn.sm, td > .btn.sm + select.btn.sm { margin-inline-start: 6px; }
+.kv { align-items: baseline; }
+.kv dd.mono { line-height: inherit; }
+input[type="file"] { max-width: 100%; font-size: 13px; color: var(--muted); }
+input[type="file"]::file-selector-button { margin-inline-end: 10px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { background: var(--accent-soft); }
+@media (max-width: 860px) { td.right.nowrap { white-space: normal; } td > .btn.sm { margin-block: 2px; } }
