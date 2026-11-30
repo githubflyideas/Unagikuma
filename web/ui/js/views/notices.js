@@ -156,12 +156,10 @@ export function SupportFooter() {
 }
 
 // PublicPages says where the board can be read: each public status page
-// (the default one is /status) and the on-duty wall screen, with their
-// addresses to open and copy.
+// (the default one is /status), with its address to open and copy.
 function PublicPages() {
   const pages = useFetch(() => listOf('/status_pages'), []);
   if (!pages.data) return null;
-  const wall = location.origin + '/wall';
   const Line = ({ title, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
     <b>${title}</b>
     <a class="ltr mono small" href=${url} target="_blank" rel="noopener">${url}</a>
@@ -171,7 +169,6 @@ function PublicPages() {
     <div class="bd col" style=${{ gap: '10px' }}>
       ${pages.data.map(p => html`<${Line} title=${p.title} url=${p.url} />`)}
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.pages_hint')}</p>
-      <${Line} title=${t('ui.look.wall')} url=${wall} />
     </div></div>`;
 }
 

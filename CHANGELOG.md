@@ -14,7 +14,7 @@
 - The Calm palette is a bright ocean blue instead of grey-teal. In Classic the sidebar has its own tint and a clear edge, and a rule under the logo.
 - Craftsman Workshop: plain paper, without ruled lines, binder holes or margin rule.
 - Detail pass over every page: the search box keeps its place whatever the page title, and the order menu shows only on the monitor list; action buttons in table rows are spaced (and wrap on a phone); the Events "site" picker keeps its label on one line; the file pickers are styled like the other buttons; the five import sources sit in one row; the rows of the About card line up.
-- A public page at `/status` exists from the start: with no STATUSPAGE record it shows the announcement board and the monitors tagged `public`; the first record you define takes its place. Announcements lists its address (and each other status page's, and the on-duty wall screen's) with Open and Copy buttons.
+- A public page at `/status` exists from the start: with no STATUSPAGE record it shows the announcement board and the monitors tagged `public`; the first record you define takes its place. Announcements lists its address (and each other status page's) with Open and Copy buttons.
 
 ## v3.2.3 — 2026-11-30
 
