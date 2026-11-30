@@ -76,17 +76,17 @@
   color-scheme: dark;
 }
 :root[data-theme="calm"] {
-  /* Calm: mist and stone, a grey-teal accent, soft round shapes. */
-  --bg: #eef1ee; --side: #dfe5e0; --panel: #fbfcfb; --panel-2: #f3f6f4; --border: #d9e0db; --border-strong: #b9c5bd;
-  --text: #2c3a36; --muted: #5f6e69; --faint: #66756f;
-  --accent: #3d7c78; --accent-soft: #dcebe9; --accent-text: #ffffff; --link: #2f6763;
-  --ok: #3b7d57; --ok-soft: #dcefe3; --degraded: #d9a441; --degraded-soft: #f6ead0;
-  --critical: #b4453d; --critical-soft: #f5dfdc; --unknown: #7f6aa8; --unknown-soft: #ebe6f3;
-  --pending: #74827d; --pending-soft: #e3e9e5; --maint: #4f7fa8; --maint-soft: #dde8f1;
+  /* Calm: sea mist, an ocean-blue accent, soft round shapes. */
+  --bg: #edf4fb; --side: #dce9f6; --panel: #fbfdff; --panel-2: #f1f6fc; --border: #d3e0ee; --border-strong: #a9bfd6;
+  --text: #1c2e44; --muted: #53657b; --faint: #5a6c82;
+  --accent: #1565c0; --accent-soft: #d9e8f8; --accent-text: #ffffff; --link: #0f55a0;
+  --ok: #2f7d4f; --ok-soft: #dcefe3; --degraded: #d9a441; --degraded-soft: #f6ead0;
+  --critical: #c0392b; --critical-soft: #f8dfdc; --unknown: #7f6aa8; --unknown-soft: #ebe6f3;
+  --pending: #6f8197; --pending-soft: #e1e9f2; --maint: #4f7fa8; --maint-soft: #dde8f1;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #e2e8e4; --stripe: rgba(44, 58, 54, .025);
-  --shadow: 0 1px 3px rgba(44, 58, 54, .06); --radius: 14px; --bg-image: none;
-  --side-text: #44534e; --side-muted: #4d5c57; --side-hover: rgba(44, 58, 54, .05); --side-on: #f6f8f6; --side-on-text: #2c3a36; --side-mark: #3d7c78;
+  --empty: #e0e8f1; --stripe: rgba(28, 46, 68, .025);
+  --shadow: 0 1px 3px rgba(28, 46, 68, .07); --radius: 14px; --bg-image: none;
+  --side-text: #2f445c; --side-muted: #455a72; --side-hover: rgba(21, 101, 192, .07); --side-on: #f8fbff; --side-on-text: #1c2e44; --side-mark: #1565c0;
   color-scheme: light;
 }
 :root[data-theme="passion"] {
@@ -982,7 +982,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* The colour wheel on the logo says that clicking it changes the colours. */
 .logo-cycle { position: relative; }
 .logo-cycle::after { content: ""; position: absolute; inset-inline-end: -2px; inset-block-end: -2px; width: 12px; height: 12px; border-radius: 50%;
-  background: conic-gradient(#3d7c78, #a8566b, #e0a526, #f28c28, #e0246f, #3d7c78); border: 2px solid var(--panel); }
+  background: conic-gradient(#1565c0, #a8566b, #e0a526, #f28c28, #e0246f, #1565c0); border: 2px solid var(--panel); }
 
 .verdict-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 
