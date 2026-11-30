@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**UI**
+- On a phone the banner of a node of a cluster ("This server is a node of the cluster …") no longer squeezes its text into a narrow column and pushes its buttons off the screen, which made the whole page scroll sideways. A banner's text now takes a line of its own and its buttons wrap below it.
+
 **Docs**
 - The manual has an **Upgrading** section (back up, then upgrade the standbys and members first and the master last, with the commands) and a **Going back to an earlier release** section (not supported; what the upgrade's own backup allows in an emergency, with the commands). A standby on the old release cannot open the state of a newer master, so the order matters.
 
