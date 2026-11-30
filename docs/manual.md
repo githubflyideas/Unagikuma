@@ -517,8 +517,8 @@ The log is recorded whether or not the installation is registered, but reading i
 
 For a TV in the operations room: every monitor as a large hexagon, problems first and lit (critical ones pulse until someone acknowledges them), with the counts, a clock and the latest problems along the bottom. It is read-only and refreshes every 10 seconds; if no new data arrives for a minute, a red banner says so, so a frozen screen is never mistaken for a quiet one.
 
-- Signed in, open `/wall` (or **Status pages › Wall screen**).
-- For a TV that should not sign in, use **Create a link for a TV**. The link looks like `https://monitor.example.com/wall#token=uka_…`: it carries a read-only API token after the `#`, which browsers do not send to the server or in the Referer header. Anyone with the link can see monitor names and states, so treat it like a password; revoke it under **Advanced › API tokens**.
+- Signed in, open `/wall` (or **Announcements › On-duty wall screen**).
+- For a TV that should not sign in, create a read-only API token under **Advanced › API tokens** and open `https://monitor.example.com/wall#token=uka_…`. The token after the `#` is not sent to the server or in the Referer header by browsers. Anyone with the address can see monitor names and states, so treat it like a password; revoke the token to end it.
 
 The wall uses the Industrial theme.
 
@@ -526,7 +526,7 @@ The wall uses the Industrial theme.
 
 `/summary` is one page for people who do not run the monitoring: whether everything is running right now, availability over 7, 30 or 90 days compared with the period before, the number of incidents, the average time to recover and the total downtime, daily availability as a chart, the services that need attention and the latest incidents. It is read-only, refreshes every minute and prints on A4.
 
-Open it signed in (**Status pages › Daily report › Summary for managers**), or create a link there for someone who does not sign in; like the wall screen's, it carries a read-only API token after `#` and can be revoked under **Advanced › API tokens**. Readers see only the monitors their account or token may see. The figures come from `GET /api/v1/reports/summary?range=7d|30d|90d`.
+Open it signed in (**Announcements › Summary**), or for someone who does not sign in open `/summary#token=uka_…` with a read-only API token, as for the wall screen. Readers see only the monitors their account or token may see. The figures come from `GET /api/v1/reports/summary?range=7d|30d|90d`.
 
 ## Themes
 

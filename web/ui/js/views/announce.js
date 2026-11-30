@@ -4,7 +4,7 @@ import { html, useState } from '../lib.js';
 import { t, tn } from '../i18n.js';
 import { get, post, put, me, ifMatch, listOf } from '../api.js';
 import { NoticesTab } from './notices.js';
-import { useFetch, Loading, ErrorBox, toast, toastError, useDocTitle, Copy, Field } from '../ui.js';
+import { useFetch, Loading, ErrorBox, toast, toastError, useDocTitle, Field } from '../ui.js';
 
 // viaText names where a report goes: the alert channels, the system ones,
 // or a policy named in the settings.
@@ -119,7 +119,7 @@ function ReportTab() {
 // managers' summary, which is a page of the console (/summary) and not
 // something to cast.
 function ScreensTab() {
-  return html`<div class="links2"><${LinkCard} page="wall" k="wall" /><${LinkCard} page="summary" k="sum" share=${false} /></div>`;
+  return html`<div class="links2"><${LinkCard} page="wall" k="wall" /><${LinkCard} page="summary" k="sum" /></div>`;
 }
 
 // Change notices went to Alerts and notifications; this page is about
@@ -135,24 +135,10 @@ export function Notices({ tab }) {
 }
 
 // LinkCard opens a read-only page (the wall screen or the managers'
-// summary) here, or, with share, makes a link with a read-only token for
-// someone or something that does not sign in.
-export function LinkCard({ page, k, share = true }) {
-  const [link, setLink] = useState('');
-  const make = async () => {
-    try {
-      const day = new Date().toISOString().slice(0, 10);
-      const r = await post('/tokens', { name: t('ui.look.' + k + '_token', { date: day }), scopes: ['read'] });
-      setLink(location.origin + '/' + page + '#token=' + encodeURIComponent(r.token));
-    } catch (err) { toastError(err); }
-  };
+// summary) here.
+export function LinkCard({ page, k }) {
   return html`<div class="card"><div class="hd"><h2>${t('ui.look.' + k)}</h2></div><div class="bd col" style=${{ gap: '10px' }}>
     <p class="small muted" style=${{ margin: 0 }}>${t('ui.look.' + k + '_hint')}</p>
-    <div class="row">
-      <a class="btn" href=${'/' + page} target="_blank" rel="noopener">${t('ui.look.' + k + '_open')}</a>
-      ${share && html`<button class="btn" onClick=${make}>${t('ui.look.' + k + '_link')}</button>`}
-    </div>
-    ${link && html`<div class="banner ok"><div class="spacer col" style=${{ gap: '6px' }}>
-      <span>${t('ui.look.' + k + '_link_done')}</span><code class="ltr small" style=${{ wordBreak: 'break-all' }}>${link}</code></div><${Copy} text=${link} /></div>`}
+    <div class="row"><a class="btn" href=${'/' + page} target="_blank" rel="noopener">${t('ui.look.' + k + '_open')}</a></div>
   </div></div>`;
 }
