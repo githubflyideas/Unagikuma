@@ -609,6 +609,7 @@ Type the new password twice (it is not shown), or use `--generate` to get a rand
 unagikuma [server] [flags]       run the monitor and its web UI (default)
 unagikuma node list|revoke       list the machines of a cluster, or disconnect one
 unagikuma check [file]           validate a monitors.conf file
+unagikuma apply FILE             check a monitors.conf, show what it changes and apply it on a running server
 unagikuma serial [bump] [file]   print or increase the revision
 unagikuma probe <target> [k=v]   run one check now, e.g. "udp 10.0.0.1:ntp"
 unagikuma keywords [dialect]     list the UDP keywords
@@ -620,6 +621,47 @@ unagikuma audit verify|export   check the audit log for tampering, or export it
 unagikuma report incident ID     write an incident's report (Markdown, HTML or JSON)
 unagikuma version
 ```
+
+### Keeping monitors.conf in Git
+
+`unagikuma apply` is one command for a pipeline: it sends the file to a running server, which checks it (as saving in the web UI does), shows what it changes, raises the revision by itself when the file's is not higher than the running one, and applies it. The `$FILE revision=` line in Git can stay as it is.
+
+```sh
+export UNAGIKUMA_SERVER=https://monitor.example.com:8077
+export UNAGIKUMA_TOKEN=uk_...          # an API token with the write scope (Advanced › API tokens)
+
+unagikuma apply --dry-run monitors.conf    # check it and list the changes; nothing is applied
+unagikuma apply monitors.conf              # apply it
+```
+
+```text
++ www (MONITOR)
+~ db (MONITOR): target, title
+- old-switch (MONITOR)
+1 added, 1 changed, 1 removed
+applied monitors.conf: revision 2026113002
+```
+
+- **Run again, nothing happens.** A file that changes nothing in the configuration is not applied and does not make a new revision (`--force` applies it anyway). Comments and layout are not changes.
+- **A refused file changes nothing.** An error is printed with its line (`monitors.conf:3:9: error: …`), the exit status is 1 and the server keeps running its last good version. `--strict` treats warnings as errors.
+- **Exit status:** 0 applied, nothing to change, or `--dry-run` found the file good; 1 the file was refused or the server cannot be reached; 2 wrong usage.
+- **The token.** Pass it in `UNAGIKUMA_TOKEN` or with `--token-file FILE`, not on the command line, where other users of the machine can read it. A file with EXEC checks or `${secret:…}` needs an administrator's token. The token is sent only to the address you give: a redirect is refused, and plain `http://` prints a warning. For an https server with a private CA use `--cacert FILE`.
+- **On a cluster apply to the master**; a member refuses configuration changes.
+- **What the file replaces.** The whole configuration: a record changed in the web UI and not in Git is gone with the next apply. It is not lost: every apply is a revision with the note `apply FILE` (or `--message TEXT`, for example the commit), and **Config & import** can show the difference and roll back to the revision before.
+
+For example in GitHub Actions, on a push to `main`:
+
+```yaml
+- name: apply monitors.conf
+  env:
+    UNAGIKUMA_SERVER: ${{ vars.UNAGIKUMA_SERVER }}
+    UNAGIKUMA_TOKEN: ${{ secrets.UNAGIKUMA_TOKEN }}
+  run: |
+    unagikuma apply --dry-run monitors.conf
+    unagikuma apply --message "${{ github.sha }}" monitors.conf
+```
+
+Accounts, API tokens, the values of secrets and the contact directory are not in `monitors.conf` and are not touched by `apply`.
 
 `unagikuma probe` exits 0 when the check is up, 1 when it is down and 2 for a warning (a certificate inside its warning days, loss above the threshold). It uses the default thresholds, not the server's `$SET` lines; pass `cert-days=` or `cert-critical-days=` for others.
 

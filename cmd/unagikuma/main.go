@@ -52,6 +52,8 @@ Usage:
   unagikuma node list|revoke       list the machines of a cluster, or disconnect one
   unagikuma check [file]           validate a monitors.conf file (--json for tools)
   unagikuma fmt [--check] [file]   align and normalise monitors.conf (meaning unchanged)
+  unagikuma apply FILE             check a monitors.conf, show what it changes and apply it on a running
+                                  server (for a pipeline that keeps it in Git; --dry-run to only look)
   unagikuma serial [bump] [file]   print or increase the revision
   unagikuma probe <target> [k=v]   run one check now (e.g. "udp 10.0.0.1:ntp")
   unagikuma keywords [dialect]     list the UDP keywords
@@ -133,6 +135,8 @@ func dispatch(cmd string, args []string) error {
 		err = runCheck(args)
 	case "fmt":
 		err = runFmt(args)
+	case "apply":
+		err = runApply(args)
 	case "serial":
 		err = runSerial(args)
 	case "probe":

@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**Command line**
+- `unagikuma apply FILE`: one command to put a `monitors.conf` on a running server, for a pipeline that keeps it in Git. The server checks the file, `--dry-run` lists what it would change, the revision is raised by itself when the file's is not higher than the running one, and a file that changes nothing is not applied, so it can run on every push. A refused file prints its errors with their lines, exits with status 1 and changes nothing. It talks to the server's API (`--server`, an API token with the write scope from `--token-file` or `UNAGIKUMA_TOKEN`); it never follows a redirect with the token. The manual has a section with an example for GitHub Actions.
+
 **UI**
 - In the monitor list, a cluster of more than four sites showed only how many sites see a monitor up or down (✓3 ✗2), not which. The list is now laid out for five sites: each of them is shown with its result, as it was for up to four. Beyond five it names the sites that fail or are silent (up to three) and counts the rest: `sin ✗ tyo ✗ ✓3`.
 - On a phone the banner of a node of a cluster ("This server is a node of the cluster …") no longer squeezes its text into a narrow column and pushes its buttons off the screen, which made the whole page scroll sideways. A banner's text now takes a line of its own and its buttons wrap below it.
