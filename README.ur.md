@@ -16,7 +16,7 @@
 
 **▶ [لائیو ڈیمو (صرف پڑھنے کے لیے، نمونہ ڈیٹا)](https://githubflyideas.github.io/Unagikuma/)**
 
-![تین سائٹوں والے کلسٹر کی مانیٹر فہرست: ہر سائٹ کیا دیکھتی ہے](docs/images/screen-monitors.png)
+![پانچ سائٹوں والے کلسٹر کی مانیٹر فہرست: ہر سائٹ کیا دیکھتی ہے](docs/images/screen-monitors.png)
 
 <div dir="rtl">
 

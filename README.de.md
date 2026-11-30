@@ -12,7 +12,7 @@ Einfaches, selbst gehostetes Monitoring: Sie wissen sofort, wenn Ihre Websites o
 
 **▶ [Live-Demo (nur lesen, Beispieldaten)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Die Monitorliste eines Clusters mit drei Standorten: was Peking, Guangzhou und Shanghai jeweils sehen](docs/images/screen-monitors.png)
+![Die Monitorliste eines Clusters mit fünf Standorten: was Los Angeles, München, Tokio, Paris und Singapur jeweils sehen](docs/images/screen-monitors.png)
 
 ## Warum Unagikuma
 

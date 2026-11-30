@@ -12,7 +12,7 @@
 
 **▶ [লাইভ ডেমো (শুধু দেখা, নমুনা ডেটা)](https://githubflyideas.github.io/Unagikuma/)**
 
-![তিন সাইটের ক্লাস্টারের মনিটর তালিকা: প্রতিটি সাইট কী দেখে](docs/images/screen-monitors.png)
+![পাঁচ সাইটের ক্লাস্টারের মনিটর তালিকা: প্রতিটি সাইট কী দেখে](docs/images/screen-monitors.png)
 
 ## কেন Unagikuma
 

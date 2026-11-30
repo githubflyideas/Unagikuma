@@ -12,7 +12,7 @@ Monitorización autoalojada y sencilla: entérate en cuanto tus webs o servidore
 
 **▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![La lista de monitores de un clúster de tres sitios: lo que ve cada uno](docs/images/screen-monitors.png)
+![La lista de monitores de un clúster de cinco sitios: lo que ve cada uno](docs/images/screen-monitors.png)
 
 ## ¿Por qué Unagikuma?
 

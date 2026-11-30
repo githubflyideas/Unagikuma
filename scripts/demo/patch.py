@@ -6,11 +6,14 @@ for one site only (its way to it), and one down for some sites but up for
 others. Also names the version "demo"."""
 import json, sys
 
-# monitor -> {site: (status, error, latency_ms)}
+# monitor -> {site: (status, error, latency_ms)}; the recording's sites are
+# b, c, d and e (and the master, unagikuma).
 SITE_VIEW = {
-    'vpn-gateway': {'b': ('up', 'ok', 14.2), 'c': ('up', 'ok', 31.7)},
-    'edge-router-gz': {'c': ('down', 'timeout', 0)},
+    'vpn-gateway': {'b': ('up', 'ok', 14.2), 'c': ('up', 'ok', 31.7), 'd': ('up', 'ok', 22.4), 'e': ('up', 'ok', 48.9)},
+    'edge-router-tyo': {'c': ('down', 'timeout', 0)},
     'cdn-origin': {'b': ('down', 'timeout', 0)},
+    'search-svc': {'e': ('down', 'timeout', 0)},
+    'mail-relay': {'d': ('down', 'timeout', 0), 'e': ('down', 'timeout', 0)},
 }
 
 def walk(v):
@@ -25,7 +28,7 @@ def walk(v):
             walk(x)
 
 # Site names: the recording's node names become the cities' short names.
-NODES = {'b': 'muc', 'c': 'tyo', 'unagikuma': 'lax'}
+NODES = {'b': 'muc', 'c': 'tyo', 'd': 'par', 'e': 'sin', 'unagikuma': 'lax'}
 NODE_KEYS = ('node_id', 'node', 'name', 'site', 'self', 'master', 'from', 'by')
 
 def rename(v, key=None):
@@ -96,7 +99,7 @@ TARGETS = {
     'official-site': 'https://www.example.com/', 'shop-frontend': 'shop.example.com:443', 'order-api': '10.20.1.21:8080',
     'payment-gw': 'pay.example.com:443', 'user-center': '10.20.1.23:8080', 'search-svc': '10.20.1.31:9200',
     'mysql-primary': '10.20.2.11:3306', 'mysql-replica': '10.20.2.12:3306', 'redis-cache': '10.20.2.21:6379',
-    'kafka-broker': '10.20.2.31:9092', 'core-sw-bj': '10.1.0.1:22', 'core-sw-sh': '10.2.0.1:22', 'edge-router-gz': '10.3.0.1:22',
+    'kafka-broker': '10.20.2.31:9092', 'core-sw-muc': '10.1.0.1:22', 'core-sw-lax': '10.2.0.1:22', 'edge-router-tyo': '10.3.0.1:22',
     'vpn-gateway': 'vpn.example.com:443', 'dns-primary': '10.20.0.53:53', 'mail-relay': 'smtp.example.com:25',
     'cdn-origin': 'origin.example.com:443', 'backup-nas': '10.20.5.8:445', 'ntp-server': '10.20.0.123:123', 'monitoring-wall': '10.20.9.9:80',
 }
@@ -145,13 +148,14 @@ for k, v in (('/system', None), ('/system/port', None)):
         if 'current' in r:
             r['current'] = 8077
 
-# An international setting: sites and names from Los Angeles, Munich and Tokyo.
+# An international setting: sites in Los Angeles, Munich, Tokyo, Paris and
+# Singapore. The two gateways are pinged on the recording machine at
+# addresses that answer (127.0.0.2) and that do not (192.0.2.99).
 text = json.dumps(d, ensure_ascii=False)
-for a, b in (('北京', 'Munich'), ('广州', 'Tokyo'), ('上海', 'Los Angeles'),
-             ('core-sw-bj', 'core-sw-muc'), ('core-sw-sh', 'core-sw-lax'), ('edge-router-gz', 'edge-router-tyo')):
+for a, b in (('127.0.0.2', '192.0.2.1'), ('192.0.2.99', '8.8.8.8')):
     text = text.replace(a, b)
 # Any other path of the recording machine (diagnostics, the editor, scripts).
 import re as _re
-text = _re.sub(r'/tmp/[^"]*?/cl/[abc](?=[/"])', '/var/lib/unagikuma', text)
+text = _re.sub(r'/tmp/[^"]*?/(?:cl|rec/data)/(?:unagikuma|[a-e])(?=[/"])', '/var/lib/unagikuma', text)
 open(path, 'w').write(text)
 print('patched')

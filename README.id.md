@@ -12,7 +12,7 @@ Pemantauan self-hosted yang mudah: langsung tahu saat situs atau server Anda mat
 
 **▶ [Demo daring (hanya baca, data contoh)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Daftar monitor klaster tiga situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
+![Daftar monitor klaster lima situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
 
 ## Mengapa Unagikuma
 

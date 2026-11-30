@@ -12,7 +12,7 @@ Monitoramento auto-hospedado e descomplicado: saiba na hora quando seus sites e 
 
 **▶ [Demonstração online (só leitura, dados de exemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![A lista de monitores de um cluster com três sites: o que cada um vê](docs/images/screen-monitors.png)
+![A lista de monitores de um cluster com cinco sites: o que cada um vê](docs/images/screen-monitors.png)
 
 ## Por que o Unagikuma
 

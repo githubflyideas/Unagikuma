@@ -12,7 +12,7 @@
 
 **▶ [लाइव डेमो (केवल पढ़ने के लिए, नमूना डेटा)](https://githubflyideas.github.io/Unagikuma/)**
 
-![तीन साइट वाले क्लस्टर की मॉनिटर सूची: हर साइट क्या देखती है](docs/images/screen-monitors.png)
+![पाँच साइट वाले क्लस्टर की मॉनिटर सूची: हर साइट क्या देखती है](docs/images/screen-monitors.png)
 
 ## Unagikuma क्यों
 

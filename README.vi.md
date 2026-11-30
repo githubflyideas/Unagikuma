@@ -12,7 +12,7 @@ Giám sát tự lưu trữ, dễ dùng: biết ngay khi website hay máy chủ c
 
 **▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Danh sách giám sát của cụm ba site: mỗi site thấy gì](docs/images/screen-monitors.png)
+![Danh sách giám sát của cụm năm site: mỗi site thấy gì](docs/images/screen-monitors.png)
 
 ## Vì sao chọn Unagikuma
 

@@ -12,7 +12,7 @@ Une supervision auto-hébergée et simple : sachez dès qu’un site ou un serve
 
 **▶ [Démo en ligne (lecture seule, données d'exemple)](https://githubflyideas.github.io/Unagikuma/)**
 
-![La liste des sondes d'un cluster à trois sites : ce que voit chacun](docs/images/screen-monitors.png)
+![La liste des sondes d'un cluster à cinq sites : ce que voit chacun](docs/images/screen-monitors.png)
 
 ## Pourquoi Unagikuma
 

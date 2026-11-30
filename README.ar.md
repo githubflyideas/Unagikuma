@@ -16,7 +16,7 @@
 
 **▶ [عرض حي (للقراءة فقط، بيانات نموذجية)](https://githubflyideas.github.io/Unagikuma/)**
 
-![قائمة المراقبة في عنقود من ثلاثة مواقع: ما يراه كل موقع](docs/images/screen-monitors.png)
+![قائمة المراقبة في عنقود من خمسة مواقع: ما يراه كل موقع](docs/images/screen-monitors.png)
 
 <div dir="rtl">
 

@@ -12,7 +12,7 @@
 
 **▶ [Онлайн-демо (только чтение, пример данных)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Список мониторов кластера из трёх узлов: что видит каждый](docs/images/screen-monitors.png)
+![Список мониторов кластера из пяти узлов: что видит каждый](docs/images/screen-monitors.png)
 
 ## Почему Unagikuma
 
