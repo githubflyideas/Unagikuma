@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.4 — 2026-11-30
 
 **UI**
 - Monitor list: the button that deletes the picked monitors showed `ui.mon.delete (1)` in every language; it now says "Delete" in the console's language, and a test fails when the console names a text that no language has.
