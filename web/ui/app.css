@@ -199,7 +199,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
   .side.open { transform: none !important; }
   .shell.mini { grid-template-columns: 1fr; }
   .shell.mini .brand > div, .shell.mini .nav .lbl, .shell.mini .side .foot { display: revert; }
-  .top-sub, .search button.kbd { display: none; }
+  .top-sub, .search select.sort, .search button.kbd { display: none; }
   .search { width: auto; max-width: none; flex: 1 1 120px; }
   .top .verdict + .top-sub + .spacer { display: none; }
   .page { padding: 14px 12px 40px; }
@@ -1029,3 +1029,4 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* The sidebar stands apart from the page: its own tint, a clear edge, and a rule under the logo. */
 [data-style="classic"] .shell.chrome-side > .side { border-inline-end: 1px solid var(--border-strong); box-shadow: 2px 0 10px rgba(20, 40, 74, .06); }
 [data-style="classic"] .shell.chrome-side > .side .brand { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
+.search select.sort { width: auto; border: 0; background: none; padding: 0 2px; color: var(--muted); font-size: 13px; }

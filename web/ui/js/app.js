@@ -398,8 +398,8 @@ function Search({ route }) {
     else location.hash = '#' + path;
   };
   const setFilter = (k, val) => { const next = setTerm(v, k, val); setV(next); show(next, sort); };
-  // The order and the group live in one panel behind a button in the search
-  // box, so there is one search and one menu, not a row of extra fields.
+  // The order is chosen in the bar; the group, the attempts and the interval
+  // are in a panel behind the Filter button.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -408,16 +408,13 @@ function Search({ route }) {
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, [filtersOpen]);
-  // One menu holds how the list is ordered and which group it shows.
-  const active = [termOf(v, 'group'), termOf(v, 'attempts'), termOf(v, 'interval'), sort.replace(/^-/, '') !== 'status' ? sort : ''].filter(Boolean).length;
+  // The order stays in the bar, one click away; the menu holds the group and the numbers.
+  const active = [termOf(v, 'group'), termOf(v, 'attempts'), termOf(v, 'interval')].filter(Boolean).length;
   return html`<div class="search" role="search" ref=${box}><span aria-hidden="true">⌕</span>
     <input type="search" class="spacer" placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />
     <button type="button" class=${'filter-btn' + (active ? ' on' : '')} aria-expanded=${String(filtersOpen)} onClick=${() => setFiltersOpen(!filtersOpen)}>${t('ui.mon.filter.button')}${active ? ' ' + active : ''} ▾</button>
     ${filtersOpen && html`<div class="search-filters">
-      <label>${t('ui.mon.sort')}<select value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)}>
-        ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
-      </select></label>
       ${groups.length > 0 && html`<label>${t('ui.mon.filter.group')}<select value=${termOf(v, 'group')} onChange=${(e) => setFilter('group', e.target.value)}>
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groups.map(g => html`<option value=${g}>${g}</option>`)}
@@ -425,6 +422,9 @@ function Search({ route }) {
       <${NumFilter} k="attempts" label=${t('ui.attempts')} values=${nums.attempts} fmt=${String} q=${v} onSet=${setFilter} />
       <${NumFilter} k="interval" label=${t('ui.interval')} values=${nums.interval} fmt=${fmtSeconds} q=${v} onSet=${setFilter} />
     </div>`}
+    <select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
+      ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
+    </select>
     <button type="button" class="kbd" onClick=${openPalette} title=${t('ui.top.search')}><kbd>Ctrl K</kbd></button></div>`;
 }
 
