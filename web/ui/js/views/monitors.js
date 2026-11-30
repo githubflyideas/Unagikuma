@@ -234,7 +234,21 @@ export function Monitors({ query }) {
   return html`<div class="page list">
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
       <${MonitorTabs} tab="list" />
-      <div class="spacer"></div>
+      <div class="spacer mon-bulk-slot">
+    ${picked.length > 0 && html`<div class="row mon-bulk">
+      <span class="muted small">${fmtNum(picked.length)}</span> <button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')} (${fmtNum(picked.length)})</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
+          ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
+      <form class="form" onSubmit=${move}>
+        <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
+          <datalist id="move-groups">${groupNames.map(g => html`<option value=${g} />`)}</datalist><//>
+        <${Field} label=${t('ui.region.field')}><select value=${moving.region} onChange=${(e) => setMoving({ ...moving, region: e.target.value })}>
+          <option value="">${t('ui.mon.move_keep')}</option>
+          ${((regions.data && regions.data.items) || []).map(rg => html`<option value=${rg.name}>${regionTitle(rg.name)}</option>`)}</select><//>
+        <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${!moving.group.trim() && !moving.region}>${t('ui.mon.move')}</button></div>
+      </form>
+    <//>`}
+      </div>
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
@@ -257,19 +271,6 @@ export function Monitors({ query }) {
         <option value="">${t('ui.mon.all_tags')}</option>
         ${tagKeys.map(k => html`<option value=${k.toLowerCase()}>${k}</option>`)}</select>`}
     </div>
-    ${picked.length > 0 && html`<div class="row mon-bulk">
-      <span class="muted small">${fmtNum(picked.length)}</span> <button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.mon.delete')} (${fmtNum(picked.length)})</button><div class="spacer"></div><button class="btn sm" onClick=${() => setSel(new Set())}>×</button></div>`}
-          ${moving && html`<${Modal} title=${tn('ui.mon.move_title', picked.length)} onClose=${() => setMoving(null)}>
-      <form class="form" onSubmit=${move}>
-        <${Field} label=${t('ui.group')} hint=${t('ui.mon.move_group_hint')}><input type="text" list="move-groups" value=${moving.group} onInput=${(e) => setMoving({ ...moving, group: e.target.value })} />
-          <datalist id="move-groups">${groupNames.map(g => html`<option value=${g} />`)}</datalist><//>
-        <${Field} label=${t('ui.region.field')}><select value=${moving.region} onChange=${(e) => setMoving({ ...moving, region: e.target.value })}>
-          <option value="">${t('ui.mon.move_keep')}</option>
-          ${((regions.data && regions.data.items) || []).map(rg => html`<option value=${rg.name}>${regionTitle(rg.name)}</option>`)}</select><//>
-        <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${!moving.group.trim() && !moving.region}>${t('ui.mon.move')}</button></div>
-      </form>
-    <//>`}
     <${ErrorBox} error=${list.error} retry=${list.reload} />
     <div class="card scroll"><div class="bd flush tbl-wrap">
       ${!list.data ? html`<${Loading} />` : !total ? html`<${Empty} title=${t('ui.mon.none')}><p>${t('ui.mon.none_hint')}</p>${me.member ? html`<p class="small muted">${t('ui.member.shared_on_master', { name: me.masterName })}</p>` : html`<a class="btn primary" href="#/monitors/new">${t('ui.mon.add')}</a>`}<//>` :

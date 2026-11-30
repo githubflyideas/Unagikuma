@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+
+**UI**
+- In the monitor list, the button that deletes the picked monitors was shown as `ui.mon.delete (1)` in every language: the text it named does not exist. It now says "Delete (1)" in the language of the console. A test now fails when the console names a text that no language has.
+- What can be done to the picked monitors (pause, resume, check now, move, delete) now sits in the empty space of the top row, beside the tabs, and no longer as a row of its own that pushes the list down.
+
 ## v3.2.3 — 2026-11-30
 
 **Docs**

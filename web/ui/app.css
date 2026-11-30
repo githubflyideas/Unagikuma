@@ -1010,6 +1010,8 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* Classic monitor list density and toolbar styles */
 .mon-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .mon-head .tabs { margin-bottom: 0; flex-wrap: nowrap; }
+/* What is done to the picked monitors sits in the empty space of the top row, beside the tabs, so that picking one does not push the list down. */
+.mon-bulk-slot { min-width: 0; display: flex; }
 .mon-bulk { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 6px 10px; border-radius: var(--r, 8px); background: var(--panel-2, rgba(127, 127, 127, .08)); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
 .page.list .tbl th, .page.list .tbl td { padding: 7px 10px; }
 .page.list .tbl th.sel, .page.list .tbl td.sel { padding-inline: 10px 4px; width: 28px; }
