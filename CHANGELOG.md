@@ -2,20 +2,15 @@
 ## Unreleased
 
 **UI**
-- In the monitor list, the button that deletes the picked monitors was shown as `ui.mon.delete (1)` in every language: the text it named does not exist. It now says "Delete (1)" in the language of the console. A test now fails when the console names a text that no language has.
-- What can be done to the picked monitors (pause, resume, check now, move, delete) now sits in the empty space of the top row, against the Quick add button, and no longer as a row of its own that pushes the list down (on a phone it is under the tabs).
-- The **Starship** theme is removed. An account or installation that had chosen it falls back to Classic.
-- Bulk bar: it never wraps (it scrolls inside itself when short of room), "Certificate expiry" and "Quick add" have shorter names, and the counts next to Pause and Delete are gone. The query help line under the list is gone.
-- Search is back to its first form: one box, the order ("by status") beside it, Ctrl K. The Filter menu and the retry-interval and failure-count boxes are gone; `attempts:` and `interval:` are typed in the box like `group:` and `tag:`. Clicking the box shows the ways to write a search (status, type, group, tag, attempts, interval, and a minus to leave out); a click on one adds it to the box.
-- Sidebar foot: language, zoom, account and Sign out are four equal cells in a grid.
-- Modern Dashboard: the logo stays in the top-left corner; title and search share its row, the menu sits below.
-- Craftsman Workshop: the title shares the masthead's row, so the list starts about 150px higher; the index tabs have dark stock with white lettering. Chain Store: deeper tile colours, white lettering and readable buttons in every palette.
-- Monitor list: find monitors by attempts and by interval by typing in the search box (`attempts:2`, `attempts:>=3`, `interval:48`, `interval:>15`, `interval:<=5m`; the API's `q=` takes the same terms). Pick the monitors found and press **Edit** to set their attempts and interval together (new `POST /api/v1/monitors/set`, administrators). The add buttons stay in place while monitors are picked; the bulk bar has its own row.
-- The Calm palette is a bright ocean blue instead of grey-teal. In Classic the sidebar has its own tint and a clear edge, and a rule under the logo.
-- Craftsman Workshop: plain paper, without ruled lines, binder holes or margin rule.
-- Detail pass over every page: the search box keeps its place whatever the page title, and the order menu shows only on the monitor list; action buttons in table rows are spaced (and wrap on a phone); the Events "site" picker keeps its label on one line; the file pickers are styled like the other buttons; the five import sources sit in one row; the rows of the About card line up.
-- A public page at `/status` exists from the start: with no STATUSPAGE record it shows the announcement board and the monitors tagged `public`; the first record you define takes its place. Announcements lists its address (and each other status page's) with Open and Copy buttons.
-- The wall screen's "Create a link for a TV" button is removed: a TV that does not sign in uses a read-only API token in the address (`/wall#token=…`), as the manual says.
+- Monitor list: the button that deletes the picked monitors showed `ui.mon.delete (1)` in every language; it now says "Delete" in the console's language, and a test fails when the console names a text that no language has.
+- The actions on the picked monitors (pause, resume, check now, move, edit, delete) have a row of their own under the tabs that never wraps (it scrolls inside itself when short of room); the Quick add and Add buttons stay in place. "Quick add" and "Certificate expiry" have shorter names, the counts next to Pause and Delete are gone, and so is the query help line under the list.
+- **Edit** (administrators): set the attempts and the interval of the picked monitors together (new `POST /api/v1/monitors/set`).
+- Search keeps its first form: one box, the order beside it, Ctrl K. Clicking the box lists the ways to write a search (status, type, group, tag, `attempts:>=3`, `interval:>15`, a minus to leave out); a click adds one. The search box keeps its place whatever the page title, and the order shows only on the monitor list. The `interval:` term (`15`, `>15`, `<=5m`) is new, in the console and in the API's `q=`.
+- Sidebar foot: the language has a full row (no name is cut), the zoom is a 100% / 125% switch, and the account and Sign out sit side by side in equal cells. In Classic the sidebar has its own tint, a clear edge and a rule under the logo.
+- The Calm palette is a bright ocean blue instead of grey-teal.
+- Themes: the **Starship** theme is removed (an account that had it falls back to Classic). Modern Dashboard keeps its logo in the top-left corner while the title and menu change. Craftsman Workshop has its title on the masthead's row (the list starts about 150px higher), readable index tabs and plain paper without ruled lines or binder holes. Chain Store has deeper tile colours, white lettering and readable buttons in every palette.
+- Announcements: a public page exists at `/status` from the start (with no STATUSPAGE record it shows the announcement board and the monitors tagged `public`; the first record you define takes its place), and the page lists its address with Open and Copy. The wall screen's "Create a link for a TV" button is removed: a TV that does not sign in uses a read-only API token (`/wall#token=…`), as the manual says.
+- Detail pass: action buttons in table rows are spaced (and wrap on a phone), the Events "site" picker keeps its label on one line, the file pickers look like the other buttons, the five import sources sit in one row, and the About card lines up.
 
 ## v3.2.3 — 2026-11-30
 
