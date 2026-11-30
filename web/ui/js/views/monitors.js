@@ -235,10 +235,7 @@ export function Monitors({ query }) {
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
       <${MonitorTabs} tab="list" />
       <div class="spacer"></div>
-      ${picked.length > 0
-        ? html`<div class="row mon-bulk"><button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div>`
-        : me.member
+      ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
         : html`<button class="btn primary" onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
@@ -254,6 +251,8 @@ export function Monitors({ query }) {
       </form>
     <//>`}
     </div>
+    ${picked.length > 0 && html`<div class="mon-bulkrow"><div class="row mon-bulk"><button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div></div>`}
     <div class="row filters">
       <div class="chips">
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>
