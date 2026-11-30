@@ -360,9 +360,23 @@ function Search({ route }) {
     if (onList) replaceRoute(path);
     else location.hash = '#' + path;
   };
+  // The ways to write a search, shown while the box has the focus; a click
+  // adds the example to the box.
+  const [hint, setHint] = useState(false);
+  const input = useRef(null);
+  const add = (term) => {
+    const next = (v.trim() + ' ' + term).trim();
+    setV(next); show(next, sort);
+    if (input.current) input.current.focus();
+  };
+  const HINTS = [['status:critical', 'status'], ['type:http', 'type'], ['group:core', 'group'], ['tag:site:bj', 'tag'], ['attempts:>=3', 'attempts'], ['interval:>15', 'interval'], ['-type:ping', 'not']];
   return html`<div class="search" role="search"><span aria-hidden="true">⌕</span>
-    <input type="search" class="spacer" placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
+    <input type="search" class="spacer" ref=${input} placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
+      onFocus=${() => setHint(true)} onBlur=${() => setHint(false)} onKeyDown=${(e) => { if (e.key === 'Escape') setHint(false); }}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />
+    ${hint && html`<ul class="search-hint" onMouseDown=${(e) => e.preventDefault()}>
+      ${HINTS.map(([term, k]) => html`<li><button type="button" onClick=${() => add(term)}><code class="ltr">${term}</code><span>${t('ui.search.' + k)}</span></button></li>`)}
+    </ul>`}
     <select class="sort" value=${sort.replace(/^-/, '')} onChange=${(e) => show(v, e.target.value)} aria-label=${t('ui.mon.sort')}>
       ${MON_SORTS.map(k => html`<option value=${k}>${t('ui.mon.sort.' + k)}</option>`)}
     </select>
