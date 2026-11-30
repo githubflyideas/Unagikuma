@@ -84,3 +84,9 @@
 [data-style="atelier"] .page.list { gap: 10px; }
 :root[data-style="atelier"] .nav { inset-block-start: 76px; }
 :root[data-style="atelier"] .side .foot .acct-user { background: var(--panel); border: 1px solid var(--border-strong); border-radius: 4px; }
+/* plain paper: no ruled lines, no binder holes, no margin rule */
+:root[data-style="atelier"] body { background-image: none; }
+:root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { background-image: none; padding-inline-start: 0; }
+:root[data-style="atelier"] .card.scroll, [data-style="atelier"] .page.list .card.scroll { padding-inline-start: 0; }
+:root[data-style="atelier"] .card > .hd { padding-inline-start: 22px; }
+:root[data-style="atelier"] .card > .bd { padding-inline-start: 24px; }
