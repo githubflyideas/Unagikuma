@@ -155,16 +155,29 @@ export function SupportFooter() {
     </form></div></div>`;
 }
 
-// PublicPages lists the public status pages with their addresses to copy.
+// PublicPages says where the board can be read: each public status page
+// with its address to open and copy, and the on-duty wall screen. With no
+// status page yet it shows the record to add and where to add it.
+const PAGE_EXAMPLE = 'public IN STATUSPAGE "Service status" select="tag:public"';
 function PublicPages() {
   const pages = useFetch(() => listOf('/status_pages'), []);
   if (!pages.data) return null;
+  const wall = location.origin + '/wall';
+  const Line = ({ title, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
+    <b>${title}</b>
+    <a class="ltr mono small" href=${url} target="_blank" rel="noopener">${url}</a>
+    <div class="spacer"></div>
+    <a class="btn sm" href=${url} target="_blank" rel="noopener">${t('ui.notice.open')}</a><${Copy} text=${url} /></div>`;
   return html`<div class="card"><div class="hd"><h3>${t('ui.notice.pages_title')}</h3></div>
-    <div class="bd">${pages.data.length ? html`<div class="col" style=${{ gap: '8px' }}>${pages.data.map(p => html`<div class="row">
-        <b>${p.title}</b>
-        <a class="ltr mono small" href=${p.url} target="_blank" rel="noopener">${p.url}</a>
-        <div class="spacer"></div><${Copy} text=${p.url} />
-      </div>`)}</div>` : html`<p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.no_pages_hint')}</p>`}</div></div>`;
+    <div class="bd col" style=${{ gap: '10px' }}>
+      ${pages.data.map(p => html`<${Line} title=${p.title} url=${p.url} />`)}
+      ${!pages.data.length && html`<div class="col" style=${{ gap: '8px' }}>
+        <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.no_pages_hint')}</p>
+        <div class="row"><code class="ltr mono small spacer">${PAGE_EXAMPLE}</code><${Copy} text=${PAGE_EXAMPLE} />
+          ${me.role === 'admin' && html`<a class="btn sm" href="#/config/edit">${t('ui.notice.edit_conf')}</a>`}</div>
+        <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.after_save')}</p></div>`}
+      <${Line} title=${t('ui.look.wall')} url=${wall} />
+    </div></div>`;
 }
 
 export function NoticesTab() {
