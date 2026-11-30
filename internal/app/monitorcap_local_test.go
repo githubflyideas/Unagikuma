@@ -59,20 +59,20 @@ func TestSiteLocalCountsTowardLimit(t *testing.T) {
 // In a cluster the shared configuration has its limit and each site's own
 // zone its own, judged apart.
 func TestClusterLimitsApart(t *testing.T) {
-	a, _, _, _ := newApp(t, capConfig(100)+"b IN NODE Beijing\n")
+	a, _, _, _ := newApp(t, capConfig(300)+"b IN NODE Beijing\n")
 	defer a.Store().Close()
 	if _, err := a.EditConfig("test", "add", func(f *config.File) error {
 		return f.UpsertRecord(config.RecordSpec{Name: "one-more", Type: "PING", Target: "10.9.9.9"})
 	}); err == nil {
-		t.Fatal("a 101st shared monitor was accepted")
+		t.Fatal("a 301st shared monitor was accepted")
 	}
-	if _, _, err := a.SetSiteLocal(localZone(99, "loc"), "test"); err != nil {
-		t.Fatalf("99 of the site's own next to 100 shared: %v", err)
+	if _, _, err := a.SetSiteLocal(localZone(29, "loc"), "test"); err != nil {
+		t.Fatalf("29 of the site's own next to 300 shared: %v", err)
 	}
-	if _, diags, err := a.SetSiteLocal(localZone(99, "loc")+"loc-x IN PING 10.30.0.1\nloc-y IN PING 10.30.0.2\n", "test"); err == nil || len(diags) != 1 || diags[0].Code != "monitor_limit" {
-		t.Fatalf("101 of the site's own accepted: %v", err)
+	if _, diags, err := a.SetSiteLocal(localZone(29, "loc")+"loc-x IN PING 10.30.0.1\nloc-y IN PING 10.30.0.2\n", "test"); err == nil || len(diags) != 1 || diags[0].Code != "monitor_limit" {
+		t.Fatalf("31 of the site's own accepted: %v", err)
 	}
-	if c := a.MonitorCap(); c.Used != 100 || c.Limit != 100 || c.SiteUsed != 99 || c.SiteLimit != 100 {
+	if c := a.MonitorCap(); c.Used != 300 || c.Limit != 300 || c.SiteUsed != 29 || c.SiteLimit != 30 {
 		t.Fatalf("standing: %+v", c)
 	}
 }

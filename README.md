@@ -24,7 +24,7 @@ Friendly, self-hosted monitoring: know the moment your websites and servers go d
 - **Status pages** to keep your users in the loop.
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
-- **Free to start.** Everything works unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 100 shared plus 100 in each site's own configuration) and 3 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration. A licence lifts the limits it states and never gives fewer.
+- **Free to start.** Everything works unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 3 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration. A licence lifts the limits it states and never gives fewer.
 - **Themes and styles.** Perfume, Country, Industrial, Calm and Passion colours and the classic interface style are free; the three other styles each have a free seven-day trial; status colours mean the same in each.
 - **Speaks your language.** The interface comes in 15 languages.
 
@@ -126,4 +126,4 @@ Type the new password twice (it is not shown). Add `--generate` to get a random 
 
 ## License
 
-Unagikuma Source-Available License 1.0, see [LICENSE](LICENSE). Production use is free within the free limits (5 accounts; 300 monitors on a single installation, in a cluster 100 shared plus 100 of each site's own and 3 nodes), without getting around them, and not as a service for others; beyond that a commercial licence is needed. It never becomes open source: there is no change date. Offering it to others as a hosted, managed, embedded, OEM or white-label product needs a written agreement. Releases up to v2.6.37 were published under the Apache License 2.0 and v2.7.0 to v3.1.5 under the Business Source License 1.1; they stay under the licence they were published with.
+Unagikuma Source-Available License 1.0, see [LICENSE](LICENSE). Production use is free within the free limits (5 accounts; 300 monitors on a single installation, in a cluster 300 shared plus 30 of each site's own and 3 nodes), without getting around them, and not as a service for others; beyond that a commercial licence is needed. It never becomes open source: there is no change date. Offering it to others as a hosted, managed, embedded, OEM or white-label product needs a written agreement. Releases up to v2.6.37 were published under the Apache License 2.0 and v2.7.0 to v3.1.5 under the Business Source License 1.1; they stay under the licence they were published with.

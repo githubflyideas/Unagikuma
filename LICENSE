@@ -23,8 +23,8 @@ that license says.
    You may make production use of the Licensed Work only (a) within the
    limits that the Licensed Work enforces when no licence file issued by
    the Licensor is installed (no more than 5 user accounts; on a single
-   installation no more than 300 monitors; in a cluster no more than 100
-   monitors in the shared configuration and no more than 100 in each
+   installation no more than 300 monitors; in a cluster no more than 300
+   monitors in the shared configuration and no more than 30 in each
    site's own configuration, and no more than 3 nodes, the master
    included; in each case not counting the gateway monitors the Licensed
    Work adds by itself), or (b) within the limits stated in a licence file

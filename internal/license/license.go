@@ -110,8 +110,8 @@ const (
 	FreeUsers  = 5
 	FreeNodes  = 3
 	FreeSingle = 300
-	FreeShared = 100
-	FreeSite   = 100
+	FreeShared = 300
+	FreeSite   = 30
 	// FreeMonitors is the single-installation number, as the API reports it.
 	FreeMonitors = FreeSingle
 )

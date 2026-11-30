@@ -99,4 +99,4 @@ Checkmate 和 Gatus 迁移的是 HTTP 检测。无法原样迁移的项目会列
 
 ## 许可证
 
-Unagikuma 源码可见许可证 1.0（Unagikuma Source-Available License 1.0），详见 [LICENSE](LICENSE)。在免费额度内（5 个账号；单机 300 个监控项，集群全局 100 个、每个站点自己的另各 100 个；集群 3 个节点，含主控）可免费用于生产，但不得绕过这些限制，也不得作为服务提供给他人；超出需购买商业许可。 不会转为开源：没有转换日期。以托管、嵌入、OEM 或贴牌方式提供给他人，需要另行书面协议。v2.6.37 及以前的版本以 Apache License 2.0 发布，v2.7.0 至 v3.1.5 以 Business Source License 1.1 发布，仍适用各自发布时的许可。
+Unagikuma 源码可见许可证 1.0（Unagikuma Source-Available License 1.0），详见 [LICENSE](LICENSE)。在免费额度内（5 个账号；单机 300 个监控项，集群全局 300 个、每个站点自己的另各 30 个；集群 3 个节点，含主控）可免费用于生产，但不得绕过这些限制，也不得作为服务提供给他人；超出需购买商业许可。 不会转为开源：没有转换日期。以托管、嵌入、OEM 或贴牌方式提供给他人，需要另行书面协议。v2.6.37 及以前的版本以 Apache License 2.0 发布，v2.7.0 至 v3.1.5 以 Business Source License 1.1 发布，仍适用各自发布时的许可。
