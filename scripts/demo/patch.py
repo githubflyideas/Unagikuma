@@ -131,9 +131,9 @@ d['responses']['/session']['version'] = 'demo'
 # get-started list.
 d['responses']['/session'].update(registered=True)
 d['responses']['/overview']['status_pages'] = max(1, d['responses']['/overview'].get('status_pages') or 0)
-# Open on the ISP style; every style can be tried.
+# Open on Classic, the style of every installation; the others can be tried.
 for k in ('/branding', '/brand'):
-    d['responses'][k]['style'] = 'noc'
+    d['responses'][k]['style'] = 'classic'
     d['responses'][k]['style_trial'] = {'state': 'active', 'days_left': 7}
 d['responses']['/session'].pop('csrf', None)
 # The recording machine's paths and listen address: a usual installation's.
