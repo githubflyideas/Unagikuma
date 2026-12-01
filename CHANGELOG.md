@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+
+**UI**
+- The sidebar fits a short screen (it did not on a laptop, and the account and Sign out fell off the bottom). In Classic the logo sits beside the name instead of above it, the navigation is a little tighter, and the foot is two rows of small controls: the language list and a magnifier (+ makes the page larger, − takes it back), then the account and a door icon for Sign out. Chain Store has smaller tiles and Craftsman Workshop slimmer tabs on a short screen.
+- Import and export: this product's own `monitors.conf` card is last, in the accent colour with a dashed edge, apart from the four tools you import from.
+
 ## v3.2.6 — 2026-12-01
 
 **Public pages**

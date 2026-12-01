@@ -1026,15 +1026,6 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 [data-style="classic"] .shell.chrome-side > .side .brand { padding-bottom: 14px; margin-bottom: 8px; border-bottom: 1px solid var(--border-strong); }
 .search select.sort { width: auto; border: 0; background: none; padding: 0 2px; color: var(--muted); font-size: 13px; }
 
-/* Sidebar foot, again: the language and the zoom each get a full row, so no name is cut. */
-.zoom-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; gap: 2px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid var(--border); }
-.zoom-seg button { border: 0; background: none; border-radius: calc(var(--radius) - 2px); padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; }
-.zoom-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
-.side .foot .account-dock { grid-template-columns: 1fr 1fr; }
-.side .foot .lang-zoom > * { grid-column: 1 / -1; }
-.side .foot .zoom-seg { height: 34px; padding: 2px; }
-.side .foot .zoom-seg button { height: 100%; }
-.page-foot .zoom-seg { height: 26px; }
 
 .search-hint { position: absolute; z-index: 30; inset-block-start: calc(100% + 6px); inset-inline: 0; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0, 0, 0, .14); }
 .search-hint button { display: grid; grid-template-columns: 9.5rem 1fr; gap: 10px; align-items: baseline; width: 100%; padding: 6px 10px; border: 0; background: none; border-radius: 8px; text-align: start; cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
@@ -1050,3 +1041,20 @@ input[type="file"] { max-width: 100%; font-size: 13px; color: var(--muted); }
 input[type="file"]::file-selector-button { margin-inline-end: 10px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 input[type="file"]::file-selector-button:hover { background: var(--accent-soft); }
 @media (max-width: 860px) { td.right.nowrap { white-space: normal; } td > .btn.sm { margin-block: 2px; } }
+
+/* A short screen: the sidebar fits. The logo sits beside the name, the foot is two rows of small controls. */
+.icon-btn { display: inline-grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 1px solid transparent; border-radius: var(--radius); background: var(--panel); color: var(--text); cursor: pointer; }
+.icon-btn:hover { background: var(--accent-soft); color: var(--link); }
+.icon-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.side .foot .account-dock { grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; }
+.side .foot .account-dock > *, .side .foot .lang-zoom > *, .side .foot .acct-row > * { height: 30px; }
+.side .foot .lang-zoom > * { grid-column: auto; }
+.side .foot .lang-zoom select { font-size: 12.5px; }
+.side .foot .acct-user { font-size: 12.5px; }
+.side .foot .live { margin: 2px 0 8px; }
+.page-foot .icon-btn { width: 28px; height: 28px; }
+[data-style="classic"] .side .brand { flex-direction: row; align-items: center; gap: 10px; padding: 2px 6px 12px; margin-bottom: 6px; text-align: start; font-size: 16px; }
+[data-style="classic"] .side .brand img { width: 40px; height: 40px; }
+[data-style="classic"] .side .brand .edition { font-size: 12px; margin-top: 0; }
+[data-style="classic"] .side .nav a { padding-block: 6px; }
+@media (max-height: 720px) { [data-style="classic"] .side .nav a { padding-block: 4px; } .side .foot { padding-block: 6px 8px; } }

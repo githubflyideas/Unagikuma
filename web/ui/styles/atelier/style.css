@@ -70,9 +70,8 @@
 :root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; order: 0; min-width: 0; margin: 0; padding: 0 0 0 270px; border: 0; font-size: 32px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 :root[data-style="atelier"] .top .search { flex: 0 1 340px; min-width: 200px; }
 :root[data-style="atelier"] .side .foot { width: 150px; padding: 6px; gap: 5px; }
-:root[data-style="atelier"] .side .foot .account-dock { gap: 5px; grid-template-columns: 1fr; }
+:root[data-style="atelier"] .side .foot .account-dock { gap: 5px; grid-template-columns: minmax(0, 1fr) 28px; }
 :root[data-style="atelier"] .side .foot .account-dock > *, :root[data-style="atelier"] .side .foot .lang-zoom > *, :root[data-style="atelier"] .side .foot .acct-row > * { height: 28px; font-size: 12px; }
-:root[data-style="atelier"] .side .foot .acct-user .ellipsis { display: inline; }
 :root[data-style="atelier"] .side .foot .live { margin: 0 0 4px; color: var(--muted); }
 @media (max-width: 1360px) { :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
 /* tighter head: the list gets the room */
@@ -90,3 +89,8 @@
 :root[data-style="atelier"] .card.scroll, [data-style="atelier"] .page.list .card.scroll { padding-inline-start: 0; }
 :root[data-style="atelier"] .card > .hd { padding-inline-start: 22px; }
 :root[data-style="atelier"] .card > .bd { padding-inline-start: 24px; }
+/* A short screen: slimmer index tabs, so the foot at the bottom does not cover them. */
+@media (max-height: 760px) {
+  :root[data-style="atelier"] .nav { gap: 5px; }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; }
+}

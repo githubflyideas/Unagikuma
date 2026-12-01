@@ -94,3 +94,10 @@
 :root[data-style="retail"] .nav .count { background: color-mix(in srgb, var(--critical) 62%, #000); }
 :root[data-style="retail"] .side .foot .acct-out { height: 34px; min-height: 0; }
 :root[data-style="retail"] .search select.sort { border: 0; background: none; box-shadow: none; min-height: 0; height: auto; padding: 0 2px; font-size: 13px; width: auto; }
+/* A short screen: smaller tiles, so the foot (language, zoom, account) stays on it. */
+@media (max-height: 760px) {
+  :root[data-style="retail"] .nav { grid-auto-rows: 62px; gap: 6px; }
+  :root[data-style="retail"] .nav .ico { font-size: 20px; }
+  :root[data-style="retail"] .side .nav a { font-size: 11px; gap: 2px; }
+  :root[data-style="retail"] .brand img { width: 40px; height: 40px; }
+}

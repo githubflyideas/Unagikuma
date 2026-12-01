@@ -72,12 +72,15 @@ function applyZoom(v) {
   scaleBreakpoints(z / 100);
 }
 
+// The page size is a magnifier: with + it makes the page larger, with − it
+// takes it back; the title says the size in use.
 function ZoomSelect() {
   const [z, setZ] = useState(zoomOf(storage('unagikuma.zoom')));
-  const change = (v) => { setZ(zoomOf(v)); storage('unagikuma.zoom', String(v)); applyZoom(v); };
-  return html`<div class="zoom-seg" role="group" aria-label=${t('ui.zoom')} title=${t('ui.zoom')}>
-    ${ZOOMS.map(n => html`<button type="button" aria-pressed=${String(z === n)} onClick=${() => change(n)}>${n}%</button>`)}
-  </div>`;
+  const big = z !== ZOOMS[0];
+  const next = big ? ZOOMS[0] : ZOOMS[ZOOMS.length - 1];
+  const change = () => { setZ(next); storage('unagikuma.zoom', String(next)); applyZoom(next); };
+  return html`<button type="button" class="icon-btn zoom-btn" aria-pressed=${String(big)} aria-label=${t('ui.zoom') + ': ' + z + '%'} title=${t('ui.zoom') + ': ' + z + '% → ' + next + '%'} onClick=${change}>
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.7 12.7 17 17"/><path d=${big ? 'M6 8.5h5' : 'M6 8.5h5M8.5 6v5'}/></svg></button>`;
 }
 
 function storage(k, v) {
@@ -237,7 +240,8 @@ function Shell({ user, onLogout, onLang }) {
       ${chrome !== 'side' && nodeName}
       ${chrome !== 'side' && runMode}
       <div class="row nowrap lang-zoom"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
-      <div class="acct-row"><button type="button" class="acct-user" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}><span class="acct-av" aria-hidden="true">${String(user || '?').trim().charAt(0).toUpperCase()}</span><span class="ellipsis">${user}</span></button><button class="btn sm ghost acct-out" onClick=${onLogout}>${t('ui.logout')}</button></div>
+      <div class="acct-row"><button type="button" class="acct-user" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}><span class="acct-av" aria-hidden="true">${String(user || '?').trim().charAt(0).toUpperCase()}</span><span class="ellipsis">${user}</span></button><button type="button" class="icon-btn acct-out" onClick=${onLogout} aria-label=${t('ui.logout')} title=${t('ui.logout')}>
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h3"/><path d="M12 6.5 15.5 10 12 13.5M15.5 10H8"/></svg></button></div>
     </div>`;
   // On a wide screen the button folds the sidebar to icons; on a phone it
   // slides the sidebar in.
