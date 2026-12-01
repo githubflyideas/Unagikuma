@@ -17,7 +17,7 @@ Friendly, self-hosted monitoring: know the moment your websites and servers go d
 ## Why Unagikuma
 
 - **Ready in about 30 seconds.** Download one file, run it, open your browser.
-- **One file, nothing else to install.** Works on Linux, macOS, Windows and FreeBSD.
+- **One file, nothing else to install.** Works on Linux, macOS, Windows and FreeBSD. No Node.js, Docker or database needed; on Windows, `unagikuma service install` runs it as a service.
 - **Checks what matters.** Websites, servers, ports, ping, DNS, SSL certificates and domain expiry.
 - **Watches numbers too.** Switch port traffic and temperatures over SNMP (v3 included), any value in a JSON reply, the numbers of well-known applications (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO and more), a Redis INFO field or a number a SQL query returns, with limits, conditions of two fields and sudden-change alerts against the same time yesterday.
 - **Alerts where you already are.** Email, SMS and calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, Apprise; and any webhook. Each can have its own message template.

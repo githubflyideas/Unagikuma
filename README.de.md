@@ -17,7 +17,7 @@ Einfaches, selbst gehostetes Monitoring: Sie wissen sofort, wenn Ihre Websites o
 ## Warum Unagikuma
 
 - **In etwa 30 Sekunden startklar.** Eine Datei herunterladen, starten, Browser öffnen.
-- **Eine Datei, sonst nichts zu installieren.** Läuft unter Linux, macOS, Windows und FreeBSD.
+- **Eine Datei, sonst nichts zu installieren.** Läuft unter Linux, macOS, Windows und FreeBSD. Kein Node.js, kein Docker und keine Datenbank nötig; unter Windows läuft es mit `unagikuma service install` als Dienst.
 - **Prüft, was zählt.** Websites, Server, Ports, Ping, DNS, SSL-Zertifikate und den Ablauf von Domains.
 - **Alarme dort, wo Sie ohnehin sind.** E-Mail, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, Webhooks und mehr.
 - **Statusseiten**, damit Ihre Nutzer immer Bescheid wissen.

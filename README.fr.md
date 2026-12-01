@@ -17,7 +17,7 @@ Une supervision auto-hébergée et simple : sachez dès qu’un site ou un serve
 ## Pourquoi Unagikuma
 
 - **Prêt en 30 secondes environ.** Téléchargez un fichier, lancez-le, ouvrez votre navigateur.
-- **Un seul fichier, rien d’autre à installer.** Fonctionne sous Linux, macOS, Windows et FreeBSD.
+- **Un seul fichier, rien d’autre à installer.** Fonctionne sous Linux, macOS, Windows et FreeBSD. Ni Node.js, ni Docker, ni base de données ; sous Windows, `unagikuma service install` l’installe comme service.
 - **Surveille l’essentiel.** Sites web, serveurs, ports, ping, DNS, certificats SSL et expiration des noms de domaine.
 - **Des alertes là où vous êtes.** E-mail, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks et plus encore.
 - **Des pages de statut** pour tenir vos utilisateurs informés.

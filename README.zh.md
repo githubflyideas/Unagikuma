@@ -17,7 +17,7 @@
 ## 为什么选择 Unagikuma
 
 - **大约 30 秒就能用上。** 下载一个文件,运行它,打开浏览器即可。
-- **只有一个文件,不用装别的。** 支持 Linux、macOS、Windows 和 FreeBSD。
+- **只有一个文件,不用装别的。** 支持 Linux、macOS、Windows 和 FreeBSD。不需要 Node.js、Docker 或数据库;在 Windows 上用 `unagikuma service install` 就能装成系统服务。
 - **该查的都能查。** 网站、服务器、端口、Ping、DNS、SSL 证书,以及域名到期时间。
 - **告警发到你常用的地方。** 邮件、Telegram、Slack、Discord、飞书、钉钉、企业微信、Webhook 等。
 - **状态页**,让你的用户随时了解服务状态。

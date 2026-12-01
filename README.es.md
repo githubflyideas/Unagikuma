@@ -17,7 +17,7 @@ Monitorización autoalojada y sencilla: entérate en cuanto tus webs o servidore
 ## ¿Por qué Unagikuma?
 
 - **Listo en unos 30 segundos.** Descarga un archivo, ejecútalo y abre el navegador.
-- **Un solo archivo, nada más que instalar.** Funciona en Linux, macOS, Windows y FreeBSD.
+- **Un solo archivo, nada más que instalar.** Funciona en Linux, macOS, Windows y FreeBSD. No hace falta Node.js, Docker ni base de datos; en Windows, `unagikuma service install` lo instala como servicio.
 - **Vigila lo importante.** Sitios web, servidores, puertos, ping, DNS, certificados SSL y caducidad de dominios.
 - **Alertas donde ya estás.** Correo, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks y más.
 - **Páginas de estado** para mantener informados a tus usuarios.

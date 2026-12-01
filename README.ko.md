@@ -17,7 +17,7 @@
 ## Unagikuma를 써야 하는 이유
 
 - **약 30초면 준비 완료.** 파일 하나를 내려받아 실행하고 브라우저를 열면 끝입니다.
-- **파일 하나, 따로 설치할 것 없음.** Linux, macOS, Windows, FreeBSD에서 동작합니다.
+- **파일 하나, 따로 설치할 것 없음.** Linux, macOS, Windows, FreeBSD에서 동작합니다. Node.js, Docker, 데이터베이스가 필요 없으며, Windows에서는 `unagikuma service install`로 서비스로 실행할 수 있습니다.
 - **중요한 것을 확인합니다.** 웹사이트, 서버, 포트, ping, DNS, SSL 인증서, 도메인 만료일.
 - **늘 쓰는 곳으로 알림.** 이메일, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, 웹훅 등.
 - **상태 페이지**로 사용자에게 언제나 상황을 알려 줍니다.

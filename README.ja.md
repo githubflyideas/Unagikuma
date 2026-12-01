@@ -17,7 +17,7 @@
 ## Unagikuma が選ばれる理由
 
 - **約 30 秒で使い始められます。** ファイルを 1 つダウンロードして実行し、ブラウザーを開くだけ。
-- **ファイルは 1 つだけ。ほかに入れるものはありません。** Linux、macOS、Windows、FreeBSD で動きます。
+- **ファイルは 1 つだけ。ほかに入れるものはありません。** Linux、macOS、Windows、FreeBSD で動きます。Node.js、Docker、データベースは不要です。Windows では `unagikuma service install` でサービスとして動かせます。
 - **大事なところをしっかり監視。** Web サイト、サーバー、ポート、Ping、DNS、SSL 証明書、ドメインの有効期限。
 - **いつも使っている場所に通知。** メール、Telegram、Slack、Discord、Feishu、DingTalk、WeCom、Webhook など。
 - **ステータスページ**で、利用者にいつでも状況を伝えられます。

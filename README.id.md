@@ -17,7 +17,7 @@ Pemantauan self-hosted yang mudah: langsung tahu saat situs atau server Anda mat
 ## Mengapa Unagikuma
 
 - **Siap dalam sekitar 30 detik.** Unduh satu file, jalankan, lalu buka browser.
-- **Cukup satu file, tidak perlu memasang apa pun lagi.** Berjalan di Linux, macOS, Windows, dan FreeBSD.
+- **Cukup satu file, tidak perlu memasang apa pun lagi.** Berjalan di Linux, macOS, Windows, dan FreeBSD. Tidak perlu Node.js, Docker, atau database; di Windows, `unagikuma service install` menjalankannya sebagai layanan.
 - **Memeriksa hal yang penting.** Situs web, server, port, ping, DNS, sertifikat SSL, dan masa berlaku domain.
 - **Peringatan di tempat Anda biasa berada.** Email, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhook, dan lainnya.
 - **Halaman status** agar pengguna Anda selalu tahu kabar terbaru.
