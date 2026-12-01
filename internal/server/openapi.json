@@ -18847,7 +18847,10 @@
                             "type": "integer"
                           },
                           "success_rate": {
-                            "type": "integer"
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -18856,8 +18859,7 @@
                           "sent_24h",
                           "failed_24h",
                           "success_rate",
-                          "avg_ms",
-                          "last_error"
+                          "avg_ms"
                         ],
                         "type": "object"
                       },

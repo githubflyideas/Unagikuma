@@ -151,10 +151,20 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	sort.Slice(expiring, func(i, j int) bool { return expiring[i].Days < expiring[j].Days })
 	// Problems reach someone: there are alert channels (the default
-	// policy) or system channels.
+	// policy), system channels, or a monitor that names a policy of its own
+	// with channels (what an import from Uptime Kuma creates: one policy
+	// per set of notifications, named on each monitor, and no default).
 	alerting := false
 	for _, name := range []string{"default", "system"} {
 		if p := cfg.FindPolicy(name); p != nil && len(p.Chain) > 0 {
+			alerting = true
+		}
+	}
+	for _, m := range cfg.Monitors {
+		if alerting {
+			break
+		}
+		if p := cfg.FindPolicy(m.Policy); m.Policy != "" && p != nil && len(p.Chain) > 0 {
 			alerting = true
 		}
 	}

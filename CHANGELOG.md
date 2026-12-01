@@ -3,6 +3,7 @@
 
 **UI**
 - The sidebar fits a short screen (it did not on a laptop, and the account and Sign out fell off the bottom). In Classic the logo sits beside the name instead of above it, the navigation is a little tighter, and the foot is two rows of small controls: the language list and a magnifier (+ makes the page larger, − takes it back), then the account and a door icon for Sign out. Chain Store has smaller tiles and Craftsman Workshop slimmer tabs on a short screen.
+- Overview: "the default policy has no channel: problems are sent nowhere" no longer shows when they are. An import from Uptime Kuma makes one policy per set of notifications and names it on each monitor, with no default policy, so its alerts were sent while the notice said they were not; the notice (and the first-run step "choose an alert channel") now counts a policy named by a monitor. The overview's channel list is documented as it is: `success_rate` is null until a channel has sent something, and `last_error` is absent when there is none.
 - Import and export: this product's own `monitors.conf` card is last, in the accent colour with a dashed edge, apart from the four tools you import from.
 
 ## v3.2.6 — 2026-12-01
