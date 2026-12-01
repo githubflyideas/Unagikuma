@@ -105,8 +105,8 @@ func (s *Server) clusterAgent(w http.ResponseWriter, r *http.Request) (any, erro
 	return map[string]any{"member": ag.Member, "status": ag.Status, "standby": st, "replica": s.app.ReplicaStatus()}, nil
 }
 
-// CodeMasterAlive: a promotion refused because the master still answers
-// (master and term say which).
+// CodeMasterAlive is the error code for a promotion refused because the
+// master still answers (master and term say which).
 const CodeMasterAlive = "master_alive"
 
 // clusterPromote makes this standby the master, with the copy of the

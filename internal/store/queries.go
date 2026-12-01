@@ -390,10 +390,10 @@ type Uptime struct {
 	Coverage float64 `json:"coverage"`
 }
 
-// UptimeOf computes availability = up / (up + down) over [from, to),
-// prorating the buckets at the start of the window.
-// UptimesOf is UptimeOf for every monitor at once, keyed by monitor id:
-// one grouped query per aggregate table instead of one per monitor.
+// UptimesOf computes availability = up / (up + down) over [from, to) for
+// every monitor at once, keyed by monitor id: one grouped query per
+// aggregate table instead of one per monitor. UptimeOf (below) is the
+// single-monitor form; the buckets at the start of the window are prorated.
 func (s *Store) UptimesOf(from, to time.Time) (map[int64]Uptime, error) {
 	out := map[int64]Uptime{}
 	if !to.After(from) {

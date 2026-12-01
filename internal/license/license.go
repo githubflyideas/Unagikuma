@@ -103,7 +103,7 @@ var Licensees = []string{LicenseeIndividual, LicenseeOrganization}
 // monitors, a cluster up to FreeShared shared monitors plus FreeSite of
 // each site's own, and up to FreeNodes nodes (the master is one of them).
 // The audit log, the installation's own name, logo and status page footer,
-// and the four extra interface styles (after their trial) are
+// and the three extra interface styles (after their trial) are
 // registered-only. Everything else is free. A licence never gives less
 // than this.
 const (
