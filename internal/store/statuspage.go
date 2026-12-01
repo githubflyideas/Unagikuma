@@ -83,14 +83,15 @@ func (s *Store) DeleteAnnouncement(id int64) error {
 	return nil
 }
 
-// Announcements lists open announcements and those resolved since the
-// given time, pinned first, then newest first.
+// AnnouncementCount returns the number of announcements on the board.
 func (s *Store) AnnouncementCount() (int, error) {
 	var n int
 	err := s.core.QueryRow(`SELECT COUNT(*) FROM announcements`).Scan(&n)
 	return n, err
 }
 
+// Announcements lists open announcements and those resolved since the
+// given time, pinned first, then newest first.
 func (s *Store) Announcements(since time.Time, limit int) ([]Announcement, error) {
 	return s.queryAnnouncements(`WHERE resolved_at IS NULL OR resolved_at >= ? ORDER BY pinned DESC, created_at DESC, id DESC LIMIT ?`,
 		ms(since), limit)
