@@ -4,7 +4,6 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -265,28 +264,18 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
 	path := s.urlPrefix(r) + "/"
 	http.SetCookie(w, &http.Cookie{Name: s.sessionCookie(), Value: value, Path: path, HttpOnly: true, SameSite: http.SameSiteStrictMode,
-		Secure: s.opts.SecureCookies || viaHTTPS(r, s.opts.TrustedProxy), MaxAge: maxAge})
+		Secure: s.opts.SecureCookies || viaHTTPS(r), MaxAge: maxAge})
 }
 
 // viaHTTPS reports whether the browser reached us over HTTPS: the
-// connection itself is TLS, or a trusted reverse proxy says it terminated
-// TLS (X-Forwarded-Proto). The session cookie is marked Secure then, so a
-// deployment behind a TLS proxy (the usual one) gets it without any flag. A
-// proxy header from a peer that is not trusted counts for nothing.
-func viaHTTPS(r *http.Request, trusted func(net.IP) bool) bool {
+// connection itself is TLS, or a reverse proxy that ended TLS says so
+// (X-Forwarded-Proto). The session cookie is marked Secure then, with no
+// setting needed. The header is taken from anyone: it can only make the
+// cookie stricter, and a client that claims https over plain http only
+// stops its own browser from keeping the cookie.
+func viaHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
-	}
-	if trusted == nil {
-		return false
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	ip := net.ParseIP(host)
-	if ip == nil || !trusted(ip) {
-		return false
 	}
 	proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
 	return strings.EqualFold(strings.TrimSpace(proto), "https")

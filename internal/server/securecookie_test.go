@@ -4,7 +4,6 @@ import (
 	"crypto/tls"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,14 +11,12 @@ import (
 )
 
 // The session cookie is Secure when the browser reached us over HTTPS:
-// directly, or through a trusted proxy that says so. A header from anyone
-// else, or "http", changes nothing (a Secure cookie over plain HTTP would
-// never be stored, and the sign-in would silently fail).
+// directly, or through a proxy that ended TLS and says so. "http" or no
+// header changes nothing (a Secure cookie over plain HTTP would never be
+// stored, and the sign-in would silently fail).
 func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
-	trusted := func(ip net.IP) bool { return ip.IsLoopback() }
-	req := func(remote, proto string, tlsConn bool) *http.Request {
+	req := func(proto string, tlsConn bool) *http.Request {
 		r := httptest.NewRequest("GET", "/", nil)
-		r.RemoteAddr = remote
 		if proto != "" {
 			r.Header.Set("X-Forwarded-Proto", proto)
 		}
@@ -33,28 +30,24 @@ func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
 		r    *http.Request
 		want bool
 	}{
-		{"trusted proxy, https", req("127.0.0.1:5000", "https", false), true},
-		{"trusted proxy, https first of a chain", req("127.0.0.1:5000", "https, http", false), true},
-		{"trusted proxy, http", req("127.0.0.1:5000", "http", false), false},
-		{"trusted proxy, no header", req("127.0.0.1:5000", "", false), false},
-		{"untrusted peer claims https", req("203.0.113.9:5000", "https", false), false},
-		{"direct TLS", req("203.0.113.9:5000", "", true), true},
+		{"proxy says https", req("https", false), true},
+		{"https first of a chain", req("https, http", false), true},
+		{"proxy says http", req("http", false), false},
+		{"no header", req("", false), false},
+		{"direct TLS", req("", true), true},
 	} {
-		if got := viaHTTPS(c.r, trusted); got != c.want {
+		if got := viaHTTPS(c.r); got != c.want {
 			t.Errorf("%s: viaHTTPS = %v, want %v", c.name, got, c.want)
 		}
 	}
-	if viaHTTPS(req("127.0.0.1:5000", "https", false), nil) {
-		t.Error("with no trusted proxy configured a header must not count")
-	}
-	// The cookie itself, through the real handler: sign in behind a proxy.
+	// The cookie itself, through the real handler.
 	e := newEnv(t, testBind, nil)
-	srv := New(e.app, Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), TrustedProxy: trusted})
+	srv := New(e.app, Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	defer srv.Close()
 	h := srv.Handler()
-	post := func(path, body, remote, proto string) *http.Cookie {
-		r := httptest.NewRequest("POST", path, strings.NewReader(body))
-		r.RemoteAddr = remote
+	post := func(path, proto string) *http.Cookie {
+		r := httptest.NewRequest("POST", path, strings.NewReader(`{"username":"root","password":"CookiePass123!"}`))
+		r.RemoteAddr = "127.0.0.1:5000"
 		r.Header.Set("Content-Type", "application/json")
 		if proto != "" {
 			r.Header.Set("X-Forwarded-Proto", proto)
@@ -67,14 +60,13 @@ func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
 		t.Fatalf("%s: status %d, cookies %v", path, w.Code, w.Result().Cookies())
 		return nil
 	}
-	const login = `{"username":"root","password":"CookiePass123!"}`
-	if c := post("/api/v1/setup", login, "127.0.0.1:5000", ""); c.Secure || !c.HttpOnly {
+	if c := post("/api/v1/setup", ""); c.Secure || !c.HttpOnly {
 		t.Fatalf("over plain http: %+v", c)
 	}
-	if c := post("/api/v1/session", login, "127.0.0.1:5001", "https"); !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode {
+	if c := post("/api/v1/session", "https"); !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode {
 		t.Fatalf("behind a TLS proxy: %+v", c)
 	}
-	if c := post("/api/v1/session", login, "203.0.113.9:5002", "https"); c.Secure {
-		t.Fatalf("a header from an untrusted peer made it Secure: %+v", c)
+	if c := post("/api/v1/session", "http"); c.Secure {
+		t.Fatalf("proxy says http: %+v", c)
 	}
 }
