@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+
+**Public pages**
+- The default public page at `/status` (added in 3.2.4) shows the announcement board and no monitor. It used to show every monitor tagged `public`, which would publish monitors of an installation that uses that tag for something else, and repeat the on-duty wall screen. A STATUSPAGE record, which says which monitors it shows, still takes its place. A page with no monitor no longer shows an overall state (the first screen sent by the server called a page with nothing judged yet an outage).
+
 ## v3.2.5 — 2026-11-30
 
 **Limits**

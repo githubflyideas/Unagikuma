@@ -54,9 +54,11 @@ func (s *Server) statusPage(name string) *config.StatusPage {
 const defaultPageName = "status"
 
 // defaultPage is the public page at /status for an installation that has
-// defined no status page of its own: the announcement board, and the
-// monitors tagged public (none until some are). Defining a STATUSPAGE
-// record takes its place.
+// defined no status page of its own: the announcement board and nothing
+// else. It shows no monitor (the on-duty wall screen is where every
+// monitor is seen, and a tag the owner uses for something else must never
+// publish a monitor); a STATUSPAGE record, which says which monitors it
+// shows, takes its place.
 func (s *Server) defaultPage() *config.StatusPage {
 	if len(s.app.EffectiveConfig().StatusPages) > 0 {
 		return nil
@@ -65,7 +67,7 @@ func (s *Server) defaultPage() *config.StatusPage {
 	if title == "" {
 		title = "Status"
 	}
-	return &config.StatusPage{Name: defaultPageName, Title: title, Select: "tag:public", Path: "/status", Windows: []string{"24h", "7d", "30d", "90d"}}
+	return &config.StatusPage{Name: defaultPageName, Title: title, Select: "", Path: "/status", Windows: []string{"24h", "7d", "30d", "90d"}}
 }
 
 // statusPageJSON is public: only titles, statuses and uptime of the

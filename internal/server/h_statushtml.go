@@ -102,11 +102,14 @@ func statusFirstScreen(body []byte, lang string) string {
 		b.WriteString(`<img src="` + e(d.Logo) + `" alt="">`)
 	}
 	b.WriteString(`<h1>` + e(d.Title) + `</h1></div>`)
-	overall := map[string]string{"ok": "✓ " + tr("ui.pub.all_ok"), "degraded": "! " + tr("ui.pub.degraded")}[d.Status]
-	if overall == "" {
-		overall = "✗ " + tr("ui.pub.outage")
+	// A page with no monitor (the default /status) has no overall state to show.
+	if len(d.Monitors) > 0 {
+		overall := map[string]string{"ok": "✓ " + tr("ui.pub.all_ok"), "degraded": "! " + tr("ui.pub.degraded"), "unknown": "… " + tr("ui.pub.not_yet")}[d.Status]
+		if overall == "" {
+			overall = "✗ " + tr("ui.pub.outage")
+		}
+		b.WriteString(`<div class="overall ` + e(d.Status) + `">` + overall + `</div>`)
 	}
-	b.WriteString(`<div class="overall ` + e(d.Status) + `">` + overall + `</div>`)
 	sev := map[string]string{"info": "info", "minor": "warning", "major": "error", "maintenance": "info"}
 	for _, a := range d.Announcements {
 		if a.Resolved != nil {

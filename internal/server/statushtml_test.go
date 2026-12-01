@@ -63,27 +63,44 @@ func TestStatusPageCreateRemoved(t *testing.T) {
 }
 
 // With no STATUSPAGE record the console still has a public page at /status:
-// the board, and the monitors tagged public.
+// the board only. A monitor tagged public is not on it, and the page does
+// not claim an overall state.
 func TestDefaultStatusPage(t *testing.T) {
 	ui := fstest.MapFS{"status.html": {Data: []byte(`<!doctype html>
 <html lang="en">
 <head><title>Status</title></head>
-<body class="public"><div id="app"></div></body>
+<body class="public">
+<div id="app"><div class="boot"></div></div>
+</body>
 </html>`)}}
 	e := newEnv(t, `$FILE revision=2026110901 interval=1h
 $SET engine.first-round-delay=0s suspend.recheck-spread=0s
-a       IN TCP 10.0.0.1:22 tags=public
+secret-svc IN TCP 10.0.0.1:22 tags=public
 `, ui)
 	e.setup()
-	var list []struct{ Name, Title, URL string }
-	if c := e.do("GET", "/api/v1/status_pages", nil, &list); c != 200 || len(list) != 1 || list[0].Name != "status" || !strings.HasSuffix(list[0].URL, "/status") {
+	e.do("POST", "/api/v1/announcements", map[string]any{"title": "Planned work", "body": "tonight", "severity": "info"}, nil)
+	var list []struct {
+		Name, Title, URL string
+		Monitors         int
+	}
+	if c := e.do("GET", "/api/v1/status_pages", nil, &list); c != 200 || len(list) != 1 || list[0].Name != "status" || list[0].Monitors != 0 || !strings.HasSuffix(list[0].URL, "/status") {
 		t.Fatalf("pages: %d %+v", c, list)
 	}
 	for _, path := range []string{"/status", "/status/", "/status/status", "/api/v1/status/-", "/api/v1/status/status"} {
 		resp, err := e.ts.Client().Get(e.ts.URL + path)
-		if err != nil || resp.StatusCode != 200 {
-			t.Fatalf("%s: %v %v", path, err, resp)
+		if err != nil {
+			t.Fatal(err)
 		}
+		b, _ := io.ReadAll(resp.Body)
 		resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatalf("%s: %d", path, resp.StatusCode)
+		}
+		if strings.Contains(string(b), "secret-svc") {
+			t.Fatalf("%s publishes a monitor tagged public:\n%s", path, b)
+		}
+		if strings.HasPrefix(path, "/status") && (strings.Contains(string(b), `class="overall`) || !strings.Contains(string(b), "Planned work")) {
+			t.Fatalf("%s should show the notice and no overall state:\n%s", path, b)
+		}
 	}
 }
