@@ -267,12 +267,7 @@ func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, value 
 		Secure: s.opts.SecureCookies || viaHTTPS(r), MaxAge: maxAge})
 }
 
-// viaHTTPS reports whether the browser reached us over HTTPS: the
-// connection itself is TLS, or a reverse proxy that ended TLS says so
-// (X-Forwarded-Proto). The session cookie is marked Secure then, with no
-// setting needed. The header is taken from anyone: it can only make the
-// cookie stricter, and a client that claims https over plain http only
-// stops its own browser from keeping the cookie.
+// viaHTTPS reports whether the browser used HTTPS (TLS, or X-Forwarded-Proto from a proxy).
 func viaHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true

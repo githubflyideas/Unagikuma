@@ -2,7 +2,7 @@
 ## Unreleased
 
 **Security**
-- The session cookie is marked `Secure` behind a TLS-terminating reverse proxy too, with nothing to set: when the connection is TLS or the proxy sends `X-Forwarded-Proto: https`. It was `Secure` only when Unagikuma served TLS itself (`--tls-cert`). The cookie was already `HttpOnly` and `SameSite=Strict`.
+- The session cookie is `Secure` behind a TLS-terminating proxy that sends `X-Forwarded-Proto: https`.
 
 ## v3.2.7 — 2026-12-01
 

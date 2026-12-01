@@ -10,10 +10,7 @@ import (
 	"testing"
 )
 
-// The session cookie is Secure when the browser reached us over HTTPS:
-// directly, or through a proxy that ended TLS and says so. "http" or no
-// header changes nothing (a Secure cookie over plain HTTP would never be
-// stored, and the sign-in would silently fail).
+// The session cookie is Secure over HTTPS, also behind a proxy that sends X-Forwarded-Proto.
 func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
 	req := func(proto string, tlsConn bool) *http.Request {
 		r := httptest.NewRequest("GET", "/", nil)
