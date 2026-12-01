@@ -214,8 +214,8 @@ function ImportTab() {
   return html`<div class="col" style=${{ gap: '12px' }}>
     <div class="card"><div class="bd form">
       <${Field} label=${t('ui.import.source')}>
-        <div class="src-cards" role="radiogroup">${[['unagikuma', PRODUCT, 'ui.import.src_unagikuma'], ['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['nagios', 'Nagios', 'ui.import.src_nagios'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['gatus', 'Gatus', 'ui.import.src_gatus']].map(([k, name, hint]) => html`
-          <button type="button" role="radio" aria-checked=${source === k} class=${'src-card' + (source === k ? ' on' : '')} onClick=${() => { setSource(k); setFile(null); reset(); }}>
+        <div class="src-cards" role="radiogroup">${[['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['nagios', 'Nagios', 'ui.import.src_nagios'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['gatus', 'Gatus', 'ui.import.src_gatus'], ['unagikuma', PRODUCT, 'ui.import.src_unagikuma']].map(([k, name, hint]) => html`
+          <button type="button" role="radio" aria-checked=${source === k} class=${'src-card' + (k === 'unagikuma' ? ' own' : '') + (source === k ? ' on' : '')} onClick=${() => { setSource(k); setFile(null); reset(); }}>
             <b>${name}</b><span class="small muted">${t(hint)}</span></button>`)}</div><//>
       <p class="small muted" style=${{ margin: 0 }}>${t(source === 'kuma' ? 'ui.import.intro' : source === 'nagios' ? 'ui.import.nagios_intro' : source === 'unagikuma' ? 'ui.import.unagikuma_intro' : 'ui.import.adapter_intro')}</p>
       ${source !== 'nagios'

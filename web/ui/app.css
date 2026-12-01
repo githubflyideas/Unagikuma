@@ -347,6 +347,9 @@ select.btn { width: auto; }
 .src-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; padding: 12px 14px; border-radius: 10px;
   border: 1px solid var(--border-strong); background: var(--panel); cursor: pointer; }
 .src-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+/* This product's own files (monitors.conf) are not an import from another tool: last, and in the accent colour. */
+.src-card.own { background: color-mix(in srgb, var(--accent) 10%, var(--panel)); border-style: dashed; border-color: var(--accent); }
+.src-card.own b { color: var(--link); }
 /* monitors.conf, read-only. */
 .editor.readonly .file { margin: 0; padding: 8px 10px; font: 12.5px/1.55 var(--mono); white-space: pre; overflow-x: auto; tab-size: 8; min-height: 40vh; }
 /* Red dot: a channel or policy whose recipients need checking. */
