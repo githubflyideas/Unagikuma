@@ -18,6 +18,9 @@ Une supervision auto-hébergée et simple : sachez dès qu’un site ou un serve
 
 - **Prêt en 30 secondes environ.** Téléchargez un fichier, lancez-le, ouvrez votre navigateur.
 - **Un seul fichier, rien d’autre à installer.** Fonctionne sous Linux, macOS, Windows et FreeBSD. Ni Node.js, ni Docker, ni base de données ; sous Windows, `unagikuma service install` l’installe comme service.
+- **Plusieurs lieux, une seule vue.** Ajoutez des machines et elles forment un cluster : une configuration partagée, chaque site vérifie de son côté et montre ce que voient les autres.
+- **Des modifications avec filet.** Chaque modification de configuration est une version. Comparez-la à la version actuelle et restaurez n’importe quelle version antérieure ; la restauration est elle-même une nouvelle version.
+- **Chaque modification est consignée.** Le journal d’audit indique qui a changé quoi, avant et après, et sa chaîne de hachages révèle si une entrée a été altérée. Sa lecture nécessite un enregistrement.
 - **Surveille l’essentiel.** Sites web, serveurs, ports, ping, DNS, certificats SSL et expiration des noms de domaine.
 - **Des alertes là où vous êtes.** E-mail, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks et plus encore.
 - **Des pages de statut** pour tenir vos utilisateurs informés.

@@ -18,6 +18,9 @@ Monitorización autoalojada y sencilla: entérate en cuanto tus webs o servidore
 
 - **Listo en unos 30 segundos.** Descarga un archivo, ejecútalo y abre el navegador.
 - **Un solo archivo, nada más que instalar.** Funciona en Linux, macOS, Windows y FreeBSD. No hace falta Node.js, Docker ni base de datos; en Windows, `unagikuma service install` lo instala como servicio.
+- **Varios lugares, una sola vista.** Añade máquinas y forman un clúster: una configuración compartida, y cada sitio comprueba por su cuenta y muestra lo que ven los demás.
+- **Cambios con red de seguridad.** Cada cambio de configuración es una versión. Puedes compararla con la actual y restaurar cualquier versión anterior; la restauración es a su vez una versión nueva.
+- **Cada cambio queda registrado.** El registro de auditoría muestra quién cambió qué, antes y después, y su cadena de hashes revela si una entrada fue alterada. Leerlo requiere registro.
 - **Vigila lo importante.** Sitios web, servidores, puertos, ping, DNS, certificados SSL y caducidad de dominios.
 - **Alertas donde ya estás.** Correo, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks y más.
 - **Páginas de estado** para mantener informados a tus usuarios.

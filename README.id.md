@@ -18,6 +18,9 @@ Pemantauan self-hosted yang mudah: langsung tahu saat situs atau server Anda mat
 
 - **Siap dalam sekitar 30 detik.** Unduh satu file, jalankan, lalu buka browser.
 - **Cukup satu file, tidak perlu memasang apa pun lagi.** Berjalan di Linux, macOS, Windows, dan FreeBSD. Tidak perlu Node.js, Docker, atau database; di Windows, `unagikuma service install` menjalankannya sebagai layanan.
+- **Banyak lokasi, satu tampilan.** Tambahkan mesin dan jadilah klaster: satu konfigurasi bersama, tiap situs memeriksa sendiri dan menampilkan apa yang dilihat situs lain.
+- **Perubahan dengan jaring pengaman.** Setiap perubahan konfigurasi adalah satu versi. Bandingkan dengan versi saat ini dan pulihkan versi mana pun sebelumnya; pemulihan itu sendiri menjadi versi baru.
+- **Setiap perubahan tercatat.** Log audit menunjukkan siapa mengubah apa, sebelum dan sesudahnya, dan rantai hash-nya menunjukkan bila sebuah entri diubah. Untuk membacanya perlu registrasi.
 - **Memeriksa hal yang penting.** Situs web, server, port, ping, DNS, sertifikat SSL, dan masa berlaku domain.
 - **Peringatan di tempat Anda biasa berada.** Email, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhook, dan lainnya.
 - **Halaman status** agar pengguna Anda selalu tahu kabar terbaru.

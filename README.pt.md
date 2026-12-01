@@ -18,6 +18,9 @@ Monitoramento auto-hospedado e descomplicado: saiba na hora quando seus sites e 
 
 - **Pronto em cerca de 30 segundos.** Baixe um arquivo, execute e abra o navegador.
 - **Um único arquivo, nada mais para instalar.** Funciona em Linux, macOS, Windows e FreeBSD. Não precisa de Node.js, Docker nem banco de dados; no Windows, `unagikuma service install` o executa como serviço.
+- **Vários lugares, uma só visão.** Adicione máquinas e elas formam um cluster: uma configuração compartilhada, e cada site verifica por conta própria e mostra o que os outros veem.
+- **Alterações com rede de segurança.** Cada alteração de configuração é uma versão. Compare-a com a atual e restaure qualquer versão anterior; a restauração é, ela própria, uma nova versão.
+- **Toda alteração fica registrada.** O registro de auditoria mostra quem mudou o quê, antes e depois, e sua cadeia de hashes revela se uma entrada foi alterada. Para lê-lo é preciso registro.
 - **Verifica o que importa.** Sites, servidores, portas, ping, DNS, certificados SSL e vencimento de domínios.
 - **Alertas onde você já está.** E-mail, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks e muito mais.
 - **Páginas de status** para manter seus usuários informados.

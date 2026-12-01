@@ -18,6 +18,9 @@ Giám sát tự lưu trữ, dễ dùng: biết ngay khi website hay máy chủ c
 
 - **Sẵn sàng trong khoảng 30 giây.** Tải một tệp, chạy nó và mở trình duyệt.
 - **Chỉ một tệp, không cần cài thêm gì.** Chạy trên Linux, macOS, Windows và FreeBSD. Không cần Node.js, Docker hay cơ sở dữ liệu; trên Windows, `unagikuma service install` chạy nó như một dịch vụ.
+- **Nhiều nơi, một màn hình.** Thêm máy là thành cụm: một cấu hình dùng chung, mỗi site tự kiểm tra và hiện những gì các site khác thấy.
+- **Thay đổi có lưới an toàn.** Mỗi thay đổi cấu hình là một phiên bản. So sánh với bản hiện tại và khôi phục bất kỳ bản cũ nào; việc khôi phục tự nó cũng là một phiên bản mới.
+- **Mọi thay đổi đều được ghi lại.** Nhật ký kiểm toán cho biết ai đã đổi gì, trước và sau, và chuỗi băm cho thấy một mục có bị sửa hay không. Muốn xem cần đăng ký.
 - **Kiểm tra những gì quan trọng.** Website, máy chủ, cổng, ping, DNS, chứng chỉ SSL và hạn tên miền.
 - **Cảnh báo đến đúng nơi bạn dùng.** Email, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhook và nhiều kênh khác.
 - **Trang trạng thái** giúp người dùng của bạn luôn nắm được tình hình.
