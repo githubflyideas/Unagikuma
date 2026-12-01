@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.8 — 2026-12-01
 
 **Security**
 - The session cookie is `Secure` behind a TLS-terminating proxy that sends `X-Forwarded-Proto: https`.
