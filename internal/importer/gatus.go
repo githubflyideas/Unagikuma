@@ -109,6 +109,7 @@ func gatusField(m *adapterMonitor, conditions *[]string, dns **ynode, ignored *[
 		var on bool
 		on, err = yBool(v)
 		m.disabled = !on
+		m.sourceDisabled = !on
 	case "headers":
 		return gatusHeaders(m, v)
 	case "conditions":
@@ -130,7 +131,7 @@ func gatusField(m *adapterMonitor, conditions *[]string, dns **ynode, ignored *[
 		}
 		*dns = v
 	case "alerts":
-		m.note("Its alerts were not carried over.", "Choose who is notified under Alerting › Policies.")
+		m.info("Its alerts were not carried over.", "Choose who is notified under Alerting › Policies.")
 	default:
 		*ignored = append(*ignored, k)
 	}

@@ -55,7 +55,7 @@ core-router                           20s IN PING     10.0.0.1 title="Core route
 cron-heartbeat                            IN PUSH     title="Cron heartbeat" period=5m
 dns-default-resolver                   1m IN DNS      1.1.1.1 title="DNS default resolver" query=example.org qtype=AAAA retry=1m attempts=1 timeout=48s
 dns-example.com-a                      1m IN DNS      1.1.1.1 title="DNS example.com A" query=example.com retry=1m attempts=1 timeout=48s
-grpc-users                             1m IN GRPC     users.example.com:443 title="gRPC users" service=users.v1.Users tls=yes retry=1m attempts=1 timeout=48s
+grpc-users                             1m IN GRPC     users.example.com:443 title="gRPC users" service=users.v1.Users tls=yes retry=1m attempts=1 timeout=48s disabled=yes
 ipv6-web-port                          1m IN TCP      [2001:db8::10]:443 title="IPv6 web port" retry=1m attempts=1 timeout=48s
 mail-mx                                1m IN DNS      8.8.8.8 title="Mail MX" query=example.com qtype=MX retry=1m attempts=1 timeout=48s
 nightly-backup                            IN PUSH     title="Nightly backup" period=1d policy=notify-ops-email
@@ -65,7 +65,7 @@ private-api-returns-401                1m IN HTTP     https://api.example.com/pr
 redis-container                        1m IN DOCKER   redis title="Redis container" retry=1m attempts=1 timeout=48s
 shop-tls                               1m IN HTTP     https://shop.example.com/ title="Shop TLS" cert-days=62 retry=1m attempts=1 timeout=48s tags=env:prod policy=notify-dingtalk-bot-feishu-bot
 ssh-bastion                            2m IN TCP      10.0.0.5:22 title="SSH bastion" retry=1m attempts=1 timeout=48s policy=notify-wecom-bot
-tailscale-node                         1m IN PING     node1 title="Tailscale node" retry=1m attempts=1 timeout=48s
+tailscale-node                         1m IN PING     node1 title="Tailscale node" retry=1m attempts=1 timeout=48s disabled=yes
 webhook-receiver-post                  1m IN HTTP     https://hooks.example.com/in title="Webhook receiver POST" method=POST body="{\"ping\":true}" expect=200-299,301,302 insecure=yes no-follow=yes retry=1m attempts=1 timeout=48s policy=notify-webhook-custom-body
 
 ; --- Maintenance windows (from Uptime Kuma)

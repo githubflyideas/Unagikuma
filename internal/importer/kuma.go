@@ -385,7 +385,9 @@ func (c *kumaConvert) monitor(m *kumaMonitor) {
 		c.groupsUsed[group] = true
 	}
 	if !m.Active {
-		spec.Opts = append(spec.Opts, config.Opt{Key: "disabled", Value: "yes"})
+		if optMap(spec.Opts)["disabled"] == "" {
+			spec.Opts = append(spec.Opts, config.Opt{Key: "disabled", Value: "yes"})
+		}
 		it.attention("It was paused in Uptime Kuma, so it is imported paused.", "Resume it when you want it checked.")
 	}
 	set := notificationIDs(m)
@@ -686,6 +688,10 @@ func (k *kumaImport) monitorSpec(m *kumaMonitor, it *Item) *config.RecordSpec {
 		return nil
 	}
 	b.common()
+	if b.pause {
+		b.opts = append(b.opts, config.Opt{Key: "disabled", Value: "yes"})
+		b.it.attention("It was imported paused: the check made here is not the one Uptime Kuma ran.", "Read the notes above, then resume it if this check is what you want.")
+	}
 	b.spec.Opts = b.opts
 	return b.spec
 }
@@ -698,6 +704,15 @@ type kumaSpec struct {
 	name string
 	spec *config.RecordSpec
 	opts []config.Opt
+	// pause: the check made here is not the one Uptime Kuma ran (it would
+	// raise false alarms, or pass what Uptime Kuma failed), so it is kept paused.
+	pause bool
+}
+
+// degraded notes why the check differs from the original and keeps it paused.
+func (b *kumaSpec) degraded(why, todo string) {
+	b.it.attention(why, todo)
+	b.pause = true
 }
 
 func (b *kumaSpec) add(key, v string) {
@@ -735,7 +750,7 @@ func (b *kumaSpec) byType() bool {
 	case "tailscale-ping":
 		b.target("PING", m.Hostname)
 		b.it.Type = "Ping"
-		b.it.attention("It is pinged directly, not through Tailscale.", "Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there.")
+		b.degraded("It is pinged directly, not through Tailscale.", "Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there.")
 	case "snmp":
 		b.snmp()
 	case "dns":
@@ -780,7 +795,7 @@ func (b *kumaSpec) http() bool {
 		b.add("json-path", m.JSONPath)
 		b.jsonCompare()
 	case "real-browser":
-		it.attention("Uptime Kuma loaded it in a browser; here it is a plain HTTP check (no JavaScript).", "")
+		b.degraded("Uptime Kuma loaded it in a browser; here it is a plain HTTP check (no JavaScript).", "")
 	}
 	if m.IgnoreTLS {
 		b.add("insecure", "yes")
@@ -809,7 +824,7 @@ func (b *kumaSpec) jsonCompare() {
 			return
 		}
 	}
-	b.it.attention("The JSON comparison “"+m.JSONOp+" "+m.ExpectedValue+"” has no equivalent; only the path is checked.", "Set json-expect= or json-expect-num= on it.")
+	b.degraded("The JSON comparison “"+m.JSONOp+" "+m.ExpectedValue+"” has no equivalent; only the path is checked.", "Set json-expect= or json-expect-num= on it.")
 }
 
 func (b *kumaSpec) httpAuth() {
@@ -820,7 +835,7 @@ func (b *kumaSpec) httpAuth() {
 	case m.AuthMethod == "bearer" && m.Bearer != "":
 		b.add("bearer", b.k.secret(b.name, "bearer", m.Bearer))
 	case m.AuthMethod != "" && m.AuthMethod != "basic" && m.AuthMethod != "bearer":
-		b.it.attention("Its "+m.AuthMethod+" login was not carried over.", "Add the login by hand (basic=, bearer= or a header).")
+		b.degraded("Its "+m.AuthMethod+" login was not carried over.", "Add the login by hand (basic=, bearer= or a header).")
 	}
 }
 
@@ -831,7 +846,7 @@ func (b *kumaSpec) httpHeaders() {
 	}
 	var h map[string]any
 	if json.Unmarshal([]byte(raw), &h) != nil {
-		b.it.attention("Its request headers are not valid JSON and were left out.", "Add them by hand as header.NAME=value.")
+		b.degraded("Its request headers are not valid JSON and were left out.", "Add them by hand as header.NAME=value.")
 		return
 	}
 	keys := make([]string, 0, len(h))
@@ -844,7 +859,7 @@ func (b *kumaSpec) httpHeaders() {
 		hkey := "header." + strings.ToLower(hk)
 		switch {
 		case !optKeyOK(hkey):
-			b.it.attention("Header “"+hk+"” has a name that cannot be written here.", "Add it by hand.")
+			b.degraded("Header “"+hk+"” has a name that cannot be written here.", "Add it by hand.")
 		case isCredentialHeader(hk):
 			b.add(hkey, b.k.secret(b.name, strings.ToLower(hk), v))
 		default:
@@ -863,7 +878,7 @@ func (b *kumaSpec) httpProxy() {
 	}
 	b.add("proxy", p.Protocol+"://"+net.JoinHostPort(p.Host, strconv.Itoa(p.Port)))
 	if p.Auth {
-		b.it.attention("Its proxy needs a login, which was not carried over.", "Put the login in the proxy URL (http://user:password@host:port).")
+		b.degraded("Its proxy needs a login, which was not carried over.", "Put the login in the proxy URL (http://user:password@host:port).")
 	}
 }
 
@@ -876,7 +891,7 @@ func (b *kumaSpec) snmp() {
 	if m.RadiusPassword != "" { // Uptime Kuma keeps the community there
 		b.add("community", b.k.secret(b.name, "community", m.RadiusPassword))
 	}
-	b.it.attention("It checks that the device answers SNMP; the OID value comparison is not carried over.", "")
+	b.degraded("It checks that the device answers SNMP; the OID value comparison is not carried over.", "")
 }
 
 func (b *kumaSpec) dns() {
@@ -884,7 +899,7 @@ func (b *kumaSpec) dns() {
 	server := m.DNSResolveServer
 	if server == "" {
 		server = "1.1.1.1"
-		b.it.attention("Uptime Kuma asked the system's resolver; this check asks 1.1.1.1.", "Change the target to your own DNS server if that is what you meant to watch.")
+		b.degraded("Uptime Kuma asked the system's resolver; this check asks 1.1.1.1.", "Change the target to your own DNS server if that is what you meant to watch.")
 	}
 	if i := strings.Index(server, ","); i >= 0 {
 		server = strings.TrimSpace(server[:i])
@@ -922,7 +937,7 @@ func (b *kumaSpec) docker() bool {
 	}
 	b.target("DOCKER", m.DockerContainer)
 	if m.DockerHost != nil {
-		b.it.attention("It is checked through the Docker socket of the machine that runs the check, not a remote Docker host.", "Run a probe node on the Docker host if the container is elsewhere.")
+		b.degraded("It is checked through the Docker socket of the machine that runs the check, not a remote Docker host.", "Run a probe node on the Docker host if the container is elsewhere.")
 	}
 	return true
 }
@@ -938,7 +953,7 @@ func (b *kumaSpec) grpc() bool {
 	if m.GRPCTLS {
 		b.add("tls", "yes")
 	}
-	b.it.attention("It uses the standard gRPC health check instead of a keyword match.", "")
+	b.degraded("It uses the standard gRPC health check instead of a keyword match.", "")
 	return true
 }
 
@@ -1442,7 +1457,11 @@ func (k *kumaImport) maintenance(mt kumaMaint, existing *config.Config) *config.
 		return nil
 	}
 	if !mt.Active {
-		it.attention("It was turned off in Uptime Kuma; here it is active.", "Delete it if it is no longer needed.")
+		// An active window would silence alerts that Uptime Kuma sent.
+		it.Status, it.Why = StatusLeftOut, "It was turned off in Uptime Kuma, so it was not imported: an active window here would silence alerts."
+		it.Todo = "Add the window by hand under Monitors › Maintenance when you want it."
+		k.res.add(it)
+		return nil
 	}
 	if mt.Zone != "" && mt.Zone != "SAME_AS_SERVER" && mt.Zone != "UTC" {
 		it.attention("Uptime Kuma used the time zone "+mt.Zone+"; here it uses the server's time zone.", "Check the start time.")

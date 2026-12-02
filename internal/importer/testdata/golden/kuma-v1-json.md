@@ -74,13 +74,14 @@ _* needs a look: see below._
 ## Needs a look (imported)
 
 1. **gRPC users (gRPC) → grpc-users**  
-   It uses the standard gRPC health check instead of a keyword match.
+   It uses the standard gRPC health check instead of a keyword match. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Read the notes above, then resume it if this check is what you want.
 2. **Old site (paused) (HTTP) → old-site-paused**  
    It was paused in Uptime Kuma, so it is imported paused.  
    To do: Resume it when you want it checked.
 3. **Tailscale node (Ping) → tailscale-node**  
-   It is pinged directly, not through Tailscale.  
-   To do: Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there.
+   It is pinged directly, not through Tailscale. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there. Read the notes above, then resume it if this check is what you want.
 4. **Channel "Team Slack" → team-slack**  
    Messages go to the webhook's own channel; the channel override (#alerts) is not used.
 5. **Channel "Generic webhook" → generic-webhook**  

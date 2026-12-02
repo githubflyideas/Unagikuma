@@ -79,20 +79,22 @@ _* needs a look: see below._
 ## Needs a look (imported)
 
 1. **DNS default resolver (DNS) → dns-default-resolver**  
-   Uptime Kuma asked the system's resolver; this check asks 1.1.1.1.  
-   To do: Change the target to your own DNS server if that is what you meant to watch.
+   Uptime Kuma asked the system's resolver; this check asks 1.1.1.1. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Change the target to your own DNS server if that is what you meant to watch. Read the notes above, then resume it if this check is what you want.
 2. **gRPC users (gRPC) → grpc-users**  
-   It uses the standard gRPC health check instead of a keyword match.
+   It uses the standard gRPC health check instead of a keyword match. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Read the notes above, then resume it if this check is what you want.
 3. **Mail server SMTP (TCP port) → mail-server-smtp**  
    Imported as a check that the mail port answers; the SMTP conversation is not checked.
 4. **Old site (paused) (HTTP) → old-site-paused**  
    It was paused in Uptime Kuma, so it is imported paused.  
    To do: Resume it when you want it checked.
 5. **Switch uptime SNMP (SNMP) → switch-uptime-snmp**  
-   It checks that the device answers SNMP; the OID value comparison is not carried over.
+   It checks that the device answers SNMP; the OID value comparison is not carried over. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Read the notes above, then resume it if this check is what you want.
 6. **Tailscale node (Ping) → tailscale-node**  
-   It is pinged directly, not through Tailscale.  
-   To do: Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there.
+   It is pinged directly, not through Tailscale. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there. Read the notes above, then resume it if this check is what you want.
 7. **Channel "Team Slack" → team-slack**  
    Messages go to the webhook's own channel; the channel override (#alerts) is not used.
 8. **Channel "Generic webhook" → generic-webhook**  

@@ -64,7 +64,7 @@ func checkmateMonitor(raw json.RawMessage) (adapterMonitor, error) {
 	if json.Unmarshal(raw, &fields) != nil || fields == nil {
 		return adapterMonitor{}, errors.New("Checkmate monitors must be objects")
 	}
-	m := adapterMonitor{sourceType: e.Type, name: e.Name, group: e.Group, target: e.URL, method: e.Method, interval: strconv.FormatInt(e.Interval/1000, 10) + "s", timeout: "30s", expect: "200-299", bearer: e.Secret, insecure: e.IgnoreTLSErrors, disabled: e.IsActive != nil && !*e.IsActive}
+	m := adapterMonitor{sourceType: e.Type, name: e.Name, group: e.Group, target: e.URL, method: e.Method, interval: strconv.FormatInt(e.Interval/1000, 10) + "s", timeout: "30s", expect: "200-299", bearer: e.Secret, insecure: e.IgnoreTLSErrors, disabled: e.IsActive != nil && !*e.IsActive, sourceDisabled: e.IsActive != nil && !*e.IsActive}
 	for key := range fields {
 		if !contains(checkmateAccepted, key) && !contains(checkmateIgnored, key) {
 			m.block("unsupported Checkmate monitor field")

@@ -24,7 +24,10 @@ func cleanLabel(s string) bool {
 
 // adapterNote is something about a monitor that was imported anyway:
 // what was not carried over, said in the report.
-type adapterNote struct{ why, todo string }
+type adapterNote struct {
+	why, todo string
+	quiet     bool // about who is told, not about what is checked
+}
 
 // adapterMonitor is one monitor of a bounded adapter (Gatus, Checkmate)
 // before it becomes a record. Nothing about it is dropped quietly:
@@ -47,6 +50,7 @@ type adapterMonitor struct {
 	attempts                     string
 	headers                      map[string]string
 	disabled, insecure, noFollow bool
+	sourceDisabled               bool // it was turned off in the source
 	whys                         []string
 	notes                        []adapterNote
 }
@@ -57,7 +61,13 @@ func (m *adapterMonitor) block(why string) { m.whys = append(m.whys, why) }
 // note records something that was not carried over, or was carried
 // approximately, about a monitor that is imported anyway.
 func (m *adapterMonitor) note(why, todo string) {
-	m.notes = append(m.notes, adapterNote{why, todo})
+	m.notes = append(m.notes, adapterNote{why: why, todo: todo})
+}
+
+// info records something that does not change what is checked (who is
+// told): the monitor stays active.
+func (m *adapterMonitor) info(why, todo string) {
+	m.notes = append(m.notes, adapterNote{why: why, todo: todo, quiet: true})
 }
 
 func (m *adapterMonitor) blocked() bool { return len(m.whys) > 0 }
@@ -118,10 +128,20 @@ func adapterResult(source string, monitors []adapterMonitor, existing *config.Co
 			r.add(it)
 			continue
 		}
+		// A monitor that checks less than the original did is kept paused,
+		// so it cannot pass what the original failed, or fail what it passed.
+		for _, n := range m.notes {
+			if !n.quiet {
+				m.disabled = true
+			}
+		}
 		rec := adapterRecord(source, name, m, keys, r, o)
 		it.Name, it.Target, it.Status, it.Todo = name, m.target, StatusImported, ""
 		for _, n := range m.notes {
 			it.attention(n.why, n.todo)
+		}
+		if m.disabled && !m.sourceDisabled {
+			it.attention("It was imported paused: it checks less than the original did.", "Read the notes above, then resume it if this check is what you want.")
 		}
 		r.sections = append(r.sections, section{title: "Monitor", recs: []config.RecordSpec{rec}})
 		r.Monitors++

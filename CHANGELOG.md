@@ -4,7 +4,8 @@
 **Import**
 - Nagios: a `check_http`, `check_tcp` or other check that cannot be converted is no longer turned into a check of another type. It is imported as an invalid script check, paused, with the original `check_command` and the reason, and listed in the report. This covers a command the imported files do not define (no `commands.cfg`), a macro that is not set, and a command whose name merely contains "ping".
 - Nagios: the time a plugin allows is carried: `-t` as `timeout=` (10s when not given, as Nagios does), `-c` as the point where a slow answer fails, `-w` as `degraded=`. Options of `check_http` and `check_tcp` that are not carried over are named in the report.
-- The web import shows an import report (what needs a look, what was not imported) before and after the import, with a button to download it as a Markdown file.
+- Uptime Kuma, Gatus and Checkmate: a monitor that checks less than the original did, or something else (a Tailscale ping, a browser check, a login or proxy login not carried over, a dropped condition, an inherited proxy) is imported paused, with the reason in the report. A maintenance window that was turned off in Uptime Kuma is no longer imported as an active one that would silence alerts.
+- The web import lists Nagios first, then Uptime Kuma, Gatus and Checkmate, and shows an import report (what needs a look, what was not imported) before and after the import, with a button to download it as a Markdown file.
 
 ## v3.2.8 — 2026-12-01
 
