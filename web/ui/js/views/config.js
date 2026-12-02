@@ -62,6 +62,29 @@ function SplitDiff({ rows }) {
 
 // Diff shows two versions of the file: side by side (the default), only
 // the changed lines side by side, or as one list of lines.
+// ImportReport lists what an import needs you to look at, and keeps the
+// whole report as a Markdown file to download.
+function ImportReport({ r, source }) {
+  const items = r.items || [];
+  const look = items.filter(i => i.status === 'attention');
+  const left = items.filter(i => i.status === 'left-out');
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([r.report || ''], { type: 'text/markdown;charset=utf-8' }));
+    a.download = 'import-report-' + (source || 'import') + '-' + new Date().toISOString().slice(0, 10) + '.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const row = (i) => html`<li><b>${i.source}</b>${i.type ? html` <span class="small muted">(${i.type})</span>` : ''}<div class="small">${i.why}${i.todo ? html` <span class="muted">${i.todo}</span>` : ''}</div></li>`;
+  return html`<div class="card"><div class="hd"><h2>${t('ui.import.report')}</h2><div class="spacer"></div>
+      ${r.report && html`<button class="btn sm" onClick=${download}>${t('ui.import.report_dl')}</button>`}</div>
+    <div class="bd col" style=${{ gap: '10px' }}>
+      <p style=${{ margin: 0 }}>${t('ui.import.report_counts', { look: look.length, left: left.length })}</p>
+      ${look.length > 0 && html`<div><b>${t('ui.import.report_look')}</b><ul class="small">${look.map(row)}</ul></div>`}
+      ${left.length > 0 && html`<div><b>${t('ui.import.report_left')}</b><ul class="small">${left.map(row)}</ul></div>`}
+    </div></div>`;
+}
+
 export function Diff({ text }) {
   const [mode, setMode] = useState('split');
   if (!text) return html`<p class="muted small">${t('ui.config.no_diff')}</p>`;
@@ -245,13 +268,13 @@ function ImportTab() {
     </div></div>
     ${done && html`<div class="banner ok"><div class="spacer">${t('ui.import.done', { monitors: done.monitors, channels: done.channels })}
       ${done.users && done.users.length > 0 && html`<ul class="small">${done.users.map(u => html`<li><span class="ltr">${u.username}</span>: ${t('ui.import.user.' + u.result)}</li>`)}</ul>`}</div></div>`}
+    ${done && done.items && html`<${ImportReport} r=${done} source=${source} />`}
     ${done && done.unknown > 0 && html`<div class="banner warning row"><span class="rdot"></span><span class="spacer">${tn('ui.dir.unknown_banner', done.unknown)}</span>
       <button class="btn sm primary" onClick=${addContacts}>${t('ui.dir.import')}</button></div>`}
     ${prev && html`<div class="card"><div class="hd"><h2>${t('ui.import.summary', { monitors: prev.monitors, channels: prev.channels })}${userList.length > 0 ? ' · ' + t('ui.import.accounts', { n: userList.length }) : ''}</h2><div class="spacer"></div>
         <button class="btn primary" disabled=${busy || prev.blocked} onClick=${() => send(true)}>${t('ui.import.apply')}</button></div>
       <div class="bd col" style=${{ gap: '10px' }}>
-        ${prev.notes && prev.notes.length > 0 && html`<div class="banner warning"><div class="spacer"><b>${t('ui.import.notes')}</b>
-          <ul class="small">${prev.notes.map(n => html`<li>${n}</li>`)}</ul></div></div>`}
+        <${ImportReport} r=${prev} source=${source} />
         ${userList.length > 0 && html`<p class="small" style=${{ margin: 0 }}>${t('ui.import.users_will', { role: t('ui.user.role.' + role), area: area.trim() || '*' })}
           <span class="ltr"> ${userList.map(u => u.username + (u.active ? '' : ' ✕')).join(', ')}</span></p>`}
         <pre class="code" tabindex="0">${prev.text}</pre>

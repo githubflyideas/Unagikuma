@@ -2,7 +2,9 @@
 ## Unreleased
 
 **Import**
-- Nagios: a `check_http` (or `check_tcp`, `check_ssh` and the like) is no longer imported as a ping. A command whose name contains "ping" was taken for a ping even when its line runs `check_http`, and a command the imported files do not define (no `commands.cfg`) dropped the host to a ping and left the service out. Commands that are not defined are now read as the standard Nagios ones, with a note in the report.
+- Nagios: a `check_http`, `check_tcp` or other check that cannot be converted is no longer turned into a check of another type. It is imported as an invalid script check, paused, with the original `check_command` and the reason, and listed in the report. This covers a command the imported files do not define (no `commands.cfg`), a macro that is not set, and a command whose name merely contains "ping".
+- Nagios: the time a plugin allows is carried: `-t` as `timeout=` (10s when not given, as Nagios does), `-c` as the point where a slow answer fails, `-w` as `degraded=`. Options of `check_http` and `check_tcp` that are not carried over are named in the report.
+- The web import shows an import report (what needs a look, what was not imported) before and after the import, with a button to download it as a Markdown file.
 
 ## v3.2.8 — 2026-12-01
 

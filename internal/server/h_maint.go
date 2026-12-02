@@ -9,6 +9,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/importer"
 )
 
 type maintJSON struct {
@@ -186,6 +187,7 @@ func (s *Server) kumaImport(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 		// Only a preview: say how to import, for callers that are not the UI.
 		w.Header().Set("Unagikuma-Import", "preview; send the same body with ?apply=1 to import")
+		res.ReportMD = importReport(res)
 		return res, nil
 	}
 	st, res, users, err := s.app.ImportKuma(data, authOf(r).user, o)
@@ -202,5 +204,16 @@ func (s *Server) kumaImport(w http.ResponseWriter, r *http.Request) (any, error)
 	a.target, a.area = o.Manager, o.Area
 	out := s.saved(st)
 	out["monitors"], out["channels"], out["notes"], out["users"] = res.Monitors, res.Channels, res.Notes, users
+	out["items"], out["info"], out["report"] = res.Items, res.Info, importReport(res)
 	return out, nil
+}
+
+// importReport is the import report as Markdown: what was imported, what
+// needs a look and what was not imported, then the records added.
+func importReport(res *importer.Result) string {
+	md := res.Markdown(importer.ReportOptions{Config: "monitors.conf"})
+	if strings.TrimSpace(res.Text) != "" {
+		md += "\n## Added to monitors.conf\n\n```text\n" + res.Text + "```\n"
+	}
+	return md
 }

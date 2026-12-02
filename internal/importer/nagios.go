@@ -806,15 +806,17 @@ func (n *nagios) hostSpec(v map[string]string, it *Item) *config.RecordSpec {
 	it.Type, it.Target = "Ping", addr
 	if cmd := v["check_command"]; cmd != "" && !isPingCommand(cmd, n.commands) {
 		typ, target, opts, why := n.check(cmd, v, v, it)
-		if typ == "" || typ == "EXEC" {
-			if why == "" {
-				why = "a plugin"
-			}
-			it.attention("Its host check "+strings.SplitN(cmd, "!", 2)[0]+" was replaced by a ping ("+why+").", "")
+		if typ == "" {
+			typ, target, opts = n.placeholder(cmd, why, v, it)
 		} else {
-			spec.Type, spec.Target, spec.Opts = typ, target, opts
 			it.Type, it.Target = typeLabel(typ), target
+			if typ == "EXEC" {
+				it.Type = "Script (paused)"
+				opts = append(opts, config.Opt{Key: "disabled", Value: "yes"})
+				n.plugins[strings.Fields(target)[0]] = true
+			}
 		}
+		spec.Type, spec.Target, spec.Opts = typ, target, opts
 	}
 	key := checkKey(spec.Type, spec.Target, optMap(spec.Opts))
 	if prev, dup := n.have[key]; dup {
@@ -857,18 +859,31 @@ func isPingCommand(cmd string, commands map[string]string) bool {
 
 var pingPlugins = map[string]bool{"check_ping": true, "check_icmp": true, "check_fping": true}
 
-// stockCommands are the definitions the sample commands.cfg of Nagios gives,
-// used when a file that names such a command does not define it.
-var stockCommands = map[string]string{
-	"check_http": "$USER1$/check_http -I $HOSTADDRESS$ $ARG1$",
-	"check_tcp":  "$USER1$/check_tcp -H $HOSTADDRESS$ -p $ARG1$ $ARG2$",
-	"check_udp":  "$USER1$/check_udp -H $HOSTADDRESS$ -p $ARG1$ $ARG2$",
-	"check_ssh":  "$USER1$/check_ssh $ARG1$ $HOSTADDRESS$",
-	"check_smtp": "$USER1$/check_smtp -H $HOSTADDRESS$ $ARG1$",
-	"check_ftp":  "$USER1$/check_ftp -H $HOSTADDRESS$ $ARG1$",
-	"check_pop":  "$USER1$/check_pop -H $HOSTADDRESS$ $ARG1$",
-	"check_imap": "$USER1$/check_imap -H $HOSTADDRESS$ $ARG1$",
-	"check_ping": "$USER1$/check_ping -H $HOSTADDRESS$ -w $ARG1$ -c $ARG2$ -p 5",
+// unconvertible tells a check_command that could not be turned into a check
+// (so it is kept, paused, for the owner to fix) from one with nothing to check.
+func (n *nagios) unconvertible(call, why string) bool {
+	return call != "" && !strings.Contains(why, "check_dummy") && !strings.Contains(why, "has no check_command")
+}
+
+// placeholder is what a check that could not be converted is kept as: an
+// invalid script check, paused, that names the original command and says why.
+// It is never a guess at the type.
+func (n *nagios) placeholder(call, why string, host map[string]string, it *Item) (typ, target string, opts []config.Opt) {
+	why = strings.TrimSuffix(strings.TrimSpace(why), ".")
+	it.Type, it.Target = "Not converted (paused)", call
+	it.Status = StatusAttention
+	it.Why = "It could not be converted: " + strings.ToLower(why[:1]) + why[1:] + ". It was imported paused and does not check anything."
+	if it.Todo == "" {
+		it.Todo = "Replace it with a check of the right type, then resume it."
+		if strings.Contains(why, "is not defined") {
+			it.Todo = "Import nagios.cfg (so the files with the command definitions are read too), or replace it with a check of the right type, then resume it."
+		}
+	}
+	addr := host["address"]
+	if addr == "" {
+		addr = host["host_name"]
+	}
+	return "EXEC", call, []config.Opt{{Key: "address", Value: addr}, {Key: "disabled", Value: "yes"}, {Key: "description", Value: "Not converted from Nagios: " + why + ". Original check_command: " + call}}
 }
 
 func (n *nagios) serviceSpec(v, host map[string]string, it *Item) *config.RecordSpec {
@@ -882,19 +897,24 @@ func (n *nagios) serviceSpec(v, host map[string]string, it *Item) *config.Record
 		return n.passiveSpec(v, host, it)
 	}
 	typ, target, opts, why := n.check(v["check_command"], host, v, it)
+	kept := false // the check could not be converted: kept paused, not a plugin to copy
 	if typ == "" {
-		it.Status, it.Why = StatusLeftOut, why
-		if strings.Contains(why, "is not defined") && len(n.resources) == 0 && it.Todo == "" {
-			it.Todo = "Import nagios.cfg instead, so the command files it names are read too; or add the check by hand."
+		if n.unconvertible(v["check_command"], why) {
+			typ, target, opts = n.placeholder(v["check_command"], why, host, it)
+			kept = true
+		} else {
+			it.Status, it.Why = StatusLeftOut, why
+			if it.Todo == "" {
+				it.Todo = "Add the check by hand."
+			}
+			return nil
 		}
-		if it.Todo == "" {
-			it.Todo = "Add the check by hand."
-		}
-		return nil
 	}
-	it.Type, it.Target = typeLabel(typ), target
-	if typ == "EXEC" {
-		it.Type = "Script (paused)"
+	if it.Type == "" {
+		it.Type, it.Target = typeLabel(typ), target
+		if typ == "EXEC" {
+			it.Type = "Script (paused)"
+		}
 	}
 	spec := &config.RecordSpec{Type: typ, Target: target, Opts: opts}
 	key := checkKey(typ, target, optMap(opts))
@@ -908,7 +928,9 @@ func (n *nagios) serviceSpec(v, host map[string]string, it *Item) *config.Record
 	n.common(spec, v, host, host["host_name"]+" / "+desc, it)
 	if typ == "EXEC" {
 		// Plugins run only once they are in check-scripts.
-		n.plugins[strings.Fields(target)[0]] = true
+		if !kept {
+			n.plugins[strings.Fields(target)[0]] = true
+		}
 		if optMap(spec.Opts)["disabled"] == "" {
 			spec.Opts = append(spec.Opts, config.Opt{Key: "disabled", Value: "yes"})
 		}
@@ -963,9 +985,6 @@ var macroRe = regexp.MustCompile(`\$[A-Za-z0-9_]+\$`)
 func (n *nagios) command(call string, host, svc map[string]string, handler bool) (string, string) {
 	parts := strings.Split(call, "!")
 	line, ok := n.commands[parts[0]]
-	if !ok && !handler {
-		line, ok = stockCommands[parts[0]]
-	}
 	if !ok {
 		return "", "the command " + parts[0] + " is not defined"
 	}
@@ -1178,9 +1197,6 @@ func (n *nagios) check(call string, host, svc map[string]string, it *Item) (typ,
 	if call == "" {
 		return "", "", nil, "It has no check_command."
 	}
-	if name := strings.SplitN(call, "!", 2)[0]; n.commands[name] == "" && stockCommands[name] != "" {
-		it.attention("The command "+name+" is not defined in the imported files; the standard Nagios definition of it was used.", "Check that your own definition did not differ.")
-	}
 	line, why := n.command(call, host, svc, false)
 	if line == "" {
 		return "", "", nil, capitalize(why) + "."
@@ -1205,7 +1221,8 @@ func (n *nagios) check(call string, host, svc map[string]string, it *Item) (typ,
 		if p := pick(c.f, "p", "port"); p != "" {
 			port = p
 		}
-		return "TCP", net.JoinHostPort(c.h, port), nil, ""
+		c.timing()
+		return "TCP", net.JoinHostPort(c.h, port), c.opts, ""
 	}
 	// Anything else runs the same plugin.
 	c.add("address", c.addr)
@@ -1270,6 +1287,61 @@ func (c *nagiosCheck) secret(key, kind, value string) {
 	c.add(key, "${secret:"+sn+"}")
 }
 
+// timing carries what the plugin call says about time. Nagios plugins give up
+// after -t seconds (10 when it is not given); an answer slower than -c is a
+// failure, which is a timeout of that length here, and one slower than -w is
+// slow, which is degraded=.
+func (c *nagiosCheck) timing() {
+	secs := func(k ...string) float64 {
+		if v := pick(c.f, k...); v != "" {
+			if f, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil && f > 0 {
+				return f
+			}
+		}
+		return 0
+	}
+	dur := func(f float64) string {
+		if f == float64(int(f)) {
+			return strconv.Itoa(int(f)) + "s"
+		}
+		return strconv.Itoa(int(f*1000+0.5)) + "ms"
+	}
+	t := 10.0
+	if v := secs("t", "timeout"); v > 0 {
+		t = v
+	}
+	if v := secs("c", "critical"); v > 0 && v < t {
+		t = v
+	}
+	c.add("timeout", dur(t))
+	if v := secs("w", "warning"); v > 0 {
+		c.add("degraded", dur(v))
+	}
+}
+
+// notCarried says which options of the plugin call the check made here does
+// not honour, so a monitor that checks less than the Nagios one did is not
+// passed off as the same check.
+func (c *nagiosCheck) notCarried(handled string) {
+	skip := " " + handled + " v verbose 4 6 V version h help "
+	var left []string
+	for k := range c.f {
+		if k == "" || strings.Contains(skip, " "+k+" ") {
+			continue
+		}
+		if len(k) == 1 {
+			left = append(left, "-"+k)
+		} else {
+			left = append(left, "--"+k)
+		}
+	}
+	if len(left) == 0 {
+		return
+	}
+	sort.Strings(left)
+	c.it.attention("These options of "+c.plugin+" are not carried over, so the monitor checks less than the Nagios check did: "+strings.Join(left, " ")+".", "Look at the monitor and add what is missing.")
+}
+
 func (c *nagiosCheck) ping() (string, string, string, bool) { return "PING", c.h, "", true }
 
 func (c *nagiosCheck) ntp() (string, string, string, bool) { return "NTP", c.h, "", true }
@@ -1283,6 +1355,8 @@ func (c *nagiosCheck) tcp() (string, string, string, bool) {
 	if port == "" {
 		return "", "", "check_tcp has no port (-p).", true
 	}
+	c.timing()
+	c.notCarried("H hostname p port t timeout w warning c critical")
 	return "TCP", net.JoinHostPort(c.h, port), "", true
 }
 
@@ -1292,6 +1366,7 @@ func (c *nagiosCheck) udp() (string, string, string, bool) {
 		return "", "", "check_udp has no port (-p).", true
 	}
 	c.it.attention("check_udp sent a fixed string; this UDP check speaks the protocol of the port when it knows it.", "")
+	c.timing()
 	return "UDP", net.JoinHostPort(c.h, port), "", true
 }
 
@@ -1343,6 +1418,8 @@ func (c *nagiosCheck) http() (string, string, string, bool) {
 	case follow != "follow" && follow != "sticky" && follow != "stickyport":
 		c.add("no-follow", "yes")
 	}
+	c.timing()
+	c.notCarried("H hostname I IPaddress u url uri p port S ssl s string r regex ereg invert-regex e expect j method P post C certificate a authorization k header f onredirect t timeout w warning c critical")
 	return "HTTP", nagiosURL(f, vhost), "", true
 }
 

@@ -10697,6 +10697,9 @@
                         "null"
                       ]
                     },
+                    "report": {
+                      "type": "string"
+                    },
                     "serial": {
                       "type": "integer"
                     },

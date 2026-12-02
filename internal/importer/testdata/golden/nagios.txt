@@ -1,50 +1,53 @@
 Nagios → Unagikuma
 ==================
 
-  Imported:      32 monitors, 4 notification channels, 1 contact group, 4
+  Imported:      35 monitors, 4 notification channels, 1 contact group, 4
                  notification policies, 2 time periods
-  Needs a look:  7 items (imported; see below)
-  Not imported:  7 items (see below for what to do)
+  Needs a look:  10 items (imported; see below)
+  Not imported:  4 items (see below for what to do)
   Duplicates:    3 checks found twice (imported once)
 
 Added to monitors.conf
 
 Monitors
 --------
-  Name                       Type             Checks             Group
-  -------------------------  ---------------  -----------------  ---------------
-  core-rtr1                  Ping             10.0.0.1           network
-  core-rtr1-ntp              NTP              10.0.0.1           network
-  core-sw1                   Ping             10.0.0.2           network
-  core-sw1-passive-trap *    Push             waits for results  network
-  core-sw1-snmp-uptime       SNMP             10.0.0.2           network
-  crlf-host                  Ping             10.0.9.9           linux-servers
-  crlf-host-ssh              TCP port         10.0.9.9:22        linux-servers
-  db1                        Ping             10.0.2.21          db-servers
-  db1-disk                   Script (paused)  check_nrpe -H 10…  db-servers
-  db1-mysql                  MySQL            10.0.2.21:3306     db-servers
-  db1-postgresql             PostgreSQL       10.0.2.21:5432     db-servers
-  db2 *                      Ping             10.0.2.22          db-servers
-  db2-disk                   Script (paused)  check_nrpe -H 10…  db-servers
-  db2-mysql                  MySQL            10.0.2.22:3306     db-servers
-  dmz-noaddr *               Ping             dmz-noaddr
-  ghost-host *               Ping             ghost-host
-  mail1                      TCP port         mail1.example.co…  linux-servers
-  mail1-dns-resolve          DNS              10.0.0.53          linux-servers
-  mail1-dns-system-resolver  DNS              mail1.example.com  linux-servers
-  mail1-ssh                  TCP port         mail1.example.co…  linux-servers
-  web1                       Ping             10.0.1.11          web-servers
-  web1-admin-basic-auth      HTTP             http://10.0.1.11…  web-servers
-  web1-api-json              HTTP             http://10.0.1.11…  web-servers
-  web1-disk                  Script (paused)  check_nrpe -H 10…  web-servers
-  web1-http                  HTTP             http://10.0.1.11/  web-servers
-  web1-https-shop            HTTP             https://shop.exa…  web-servers
-  web1-restart-on-failure *  TCP port         10.0.1.11:8080     web-servers
-  web2                       Ping             10.0.1.12          web-servers
-  web2-api-token             HTTP             http://10.0.1.12…  web-servers
-  web2-disk                  Script (paused)  check_nrpe -H 10…  web-servers
-  web2-http                  HTTP             http://10.0.1.12/  web-servers
-  winsrv1                    Ping             10.0.3.5           windows-servers
+  Name                       Type              Checks            Group
+  -------------------------  ----------------  ----------------  ---------------
+  core-rtr1                  Ping              10.0.0.1          network
+  core-rtr1-ntp              NTP               10.0.0.1          network
+  core-sw1                   Ping              10.0.0.2          network
+  core-sw1-passive-trap *    Push              waits for resul…  network
+  core-sw1-snmp-uptime       SNMP              10.0.0.2          network
+  crlf-host                  Ping              10.0.9.9          linux-servers
+  crlf-host-ssh              TCP port          10.0.9.9:22       linux-servers
+  db1                        Ping              10.0.2.21         db-servers
+  db1-disk                   Script (paused)   check_nrpe -H 1…  db-servers
+  db1-mysql                  MySQL             10.0.2.21:3306    db-servers
+  db1-postgresql             PostgreSQL        10.0.2.21:5432    db-servers
+  db2 *                      Ping              10.0.2.22         db-servers
+  db2-disk                   Script (paused)   check_nrpe -H 1…  db-servers
+  db2-mysql                  MySQL             10.0.2.22:3306    db-servers
+  dmz-noaddr *               Ping              dmz-noaddr
+  ghost-host *               Ping              ghost-host
+  mail1                      TCP port          mail1.example.c…  linux-servers
+  mail1-dns-resolve          DNS               10.0.0.53         linux-servers
+  mail1-dns-system-resolver  DNS               mail1.example.c…  linux-servers
+  mail1-ssh                  TCP port          mail1.example.c…  linux-servers
+  web1                       Ping              10.0.1.11         web-servers
+  web1-admin-basic-auth      HTTP              http://10.0.1.1…  web-servers
+  web1-api-json              HTTP              http://10.0.1.1…  web-servers
+  web1-disk                  Script (paused)   check_nrpe -H 1…  web-servers
+  web1-http                  HTTP              http://10.0.1.1…  web-servers
+  web1-https-shop            HTTP              https://shop.ex…  web-servers
+  web1-restart-on-failure *  TCP port          10.0.1.11:8080    web-servers
+  web2                       Ping              10.0.1.12         web-servers
+  web2-api-token             HTTP              http://10.0.1.1…  web-servers
+  web2-disk                  Script (paused)   check_nrpe -H 1…  web-servers
+  web2-http                  HTTP              http://10.0.1.1…  web-servers
+  web2-unknown-macro *       Not converted (…  check_custom_ma…  web-servers
+  web2-uses-resource-macro…  Not converted (…  check_with_user2  web-servers
+  web2-uses-undefined-comm…  Not converted (…  check_foo!1       web-servers
+  winsrv1                    Ping              10.0.3.5          windows-servers
 
 Also imported
 -------------
@@ -85,11 +88,27 @@ Needs a look (imported)
 6. web1 / Restart on failure (TCP port) → web1-restart-on-failure
    Its event handler runs restart-app.sh.
    To do: Copy that script into the check-scripts directory.
-7. Script checks: check_nrpe
-   These checks run Nagios plugins, so they are imported paused: Unagikuma only
-   runs plugins from its check-scripts directory.
-   To do: Copy the plugins into <data>/check-scripts (for example from
-          /usr/lib/nagios/plugins), then resume the checks in the web interface.
+7. web2 / Uses undefined command (Not converted (paused)) →
+   web2-uses-undefined-command
+   It could not be converted: the command check_foo is not defined. It was
+   imported paused and does not check anything.
+   To do: Import nagios.cfg (so the files with the command definitions are read
+          too), or replace it with a check of the right type, then resume it.
+8. web2 / Unknown macro (Not converted (paused)) → web2-unknown-macro
+   It could not be converted: it uses $_HOSTSITE$, but host web2 has no _SITE
+   custom variable. It was imported paused and does not check anything.
+   To do: Replace it with a check of the right type, then resume it.
+9. web2 / Uses resource macro (Not converted (paused)) →
+   web2-uses-resource-macro
+   It could not be converted: it uses $USER2$, which is not set in the resource
+   file. It was imported paused and does not check anything.
+   To do: Replace it with a check of the right type, then resume it.
+10. Script checks: check_nrpe
+    These checks run Nagios plugins, so they are imported paused: Unagikuma only
+    runs plugins from its check-scripts directory.
+    To do: Copy the plugins into <data>/check-scripts (for example from
+           /usr/lib/nagios/plugins), then resume the checks in the web
+           interface.
 
 Not imported
 ------------
@@ -97,23 +116,14 @@ Not imported
    Why: It has no e-mail address.
    To do: Add a channel for this person (SMS, chat or e-mail) under Alerting ›
           Channels.
-2. web2 / Uses undefined command
-   Why: The command check_foo is not defined.
-   To do: Add the check by hand.
-3. web2 / Unknown macro
-   Why: It uses $_HOSTSITE$, but host web2 has no _SITE custom variable.
-   To do: Add the check by hand.
-4. web2 / Uses resource macro
-   Why: It uses $USER2$, which is not set in the resource file.
-   To do: Add the check by hand.
-5. Time period "holidays-excluded"
+2. Time period "holidays-excluded"
    Why: No imported contact uses it.
    To do: Nothing to do, or add a PERIOD record when a channel needs one.
-6. Definitions: 1 × define serviceescalation
+3. Definitions: 1 × define serviceescalation
    Why: Escalations were not converted.
    To do: Add escalate= to the policy, for example escalate=30m:manager
           (Alerting › Policies).
-7. Definitions: 1 × define hostextinfo
+4. Definitions: 1 × define hostextinfo
    Why: Icons and extra host information are not used here.
    To do: Nothing to do.
 

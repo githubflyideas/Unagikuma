@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| Imported | 32 monitors, 4 notification channels, 1 contact group, 4 notification policies, 2 time periods |
-| Needs a look | 7 items (imported; see below) |
-| Not imported | 7 items (see below for what to do) |
+| Imported | 35 monitors, 4 notification channels, 1 contact group, 4 notification policies, 2 time periods |
+| Needs a look | 10 items (imported; see below) |
+| Not imported | 4 items (see below for what to do) |
 | Duplicates | 3 checks found twice (imported once) |
 
 Added to `monitors.conf`.
@@ -46,6 +46,9 @@ Added to `monitors.conf`.
 | web2-api-token | HTTP | http://10.0.1.12/api | web-servers |
 | web2-disk | Script (paused) | check\_nrpe -H 10.0.1.12 -c check\_disk | web-servers |
 | web2-http | HTTP | http://10.0.1.12/ | web-servers |
+| web2-unknown-macro \* | Not converted (paused) | check\_custom\_macro | web-servers |
+| web2-uses-resource-macro \* | Not converted (paused) | check\_with\_user2 | web-servers |
+| web2-uses-undefined-command \* | Not converted (paused) | check\_foo!1 | web-servers |
 | winsrv1 | Ping | 10.0.3.5 | windows-servers |
 
 ## Also imported
@@ -85,7 +88,16 @@ _* needs a look: see below._
 6. **web1 / Restart on failure (TCP port) → web1-restart-on-failure**  
    Its event handler runs restart-app.sh.  
    To do: Copy that script into the check-scripts directory.
-7. **Script checks: check\_nrpe**  
+7. **web2 / Uses undefined command (Not converted (paused)) → web2-uses-undefined-command**  
+   It could not be converted: the command check\_foo is not defined. It was imported paused and does not check anything.  
+   To do: Import nagios.cfg (so the files with the command definitions are read too), or replace it with a check of the right type, then resume it.
+8. **web2 / Unknown macro (Not converted (paused)) → web2-unknown-macro**  
+   It could not be converted: it uses $\_HOSTSITE$, but host web2 has no \_SITE custom variable. It was imported paused and does not check anything.  
+   To do: Replace it with a check of the right type, then resume it.
+9. **web2 / Uses resource macro (Not converted (paused)) → web2-uses-resource-macro**  
+   It could not be converted: it uses $USER2$, which is not set in the resource file. It was imported paused and does not check anything.  
+   To do: Replace it with a check of the right type, then resume it.
+10. **Script checks: check\_nrpe**  
    These checks run Nagios plugins, so they are imported paused: Unagikuma only runs plugins from its check-scripts directory.  
    To do: Copy the plugins into &lt;data>/check-scripts (for example from /usr/lib/nagios/plugins), then resume the checks in the web interface.
 
@@ -94,22 +106,13 @@ _* needs a look: see below._
 1. **Contact "carol"**  
    Why: It has no e-mail address.  
    To do: Add a channel for this person (SMS, chat or e-mail) under Alerting › Channels.
-2. **web2 / Uses undefined command**  
-   Why: The command check\_foo is not defined.  
-   To do: Add the check by hand.
-3. **web2 / Unknown macro**  
-   Why: It uses $\_HOSTSITE$, but host web2 has no \_SITE custom variable.  
-   To do: Add the check by hand.
-4. **web2 / Uses resource macro**  
-   Why: It uses $USER2$, which is not set in the resource file.  
-   To do: Add the check by hand.
-5. **Time period "holidays-excluded"**  
+2. **Time period "holidays-excluded"**  
    Why: No imported contact uses it.  
    To do: Nothing to do, or add a PERIOD record when a channel needs one.
-6. **Definitions: 1 × define serviceescalation**  
+3. **Definitions: 1 × define serviceescalation**  
    Why: Escalations were not converted.  
    To do: Add escalate= to the policy, for example escalate=30m:manager (Alerting › Policies).
-7. **Definitions: 1 × define hostextinfo**  
+4. **Definitions: 1 × define hostextinfo**  
    Why: Icons and extra host information are not used here.  
    To do: Nothing to do.
 
