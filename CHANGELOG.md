@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+
+**Import**
+- Nagios: a `check_http` (or `check_tcp`, `check_ssh` and the like) is no longer imported as a ping. A command whose name contains "ping" was taken for a ping even when its line runs `check_http`, and a command the imported files do not define (no `commands.cfg`) dropped the host to a ping and left the service out. Commands that are not defined are now read as the standard Nagios ones, with a note in the report.
+
 ## v3.2.8 — 2026-12-01
 
 **Security**

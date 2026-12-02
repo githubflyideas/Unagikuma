@@ -847,11 +847,28 @@ func (n *nagios) duplicate(it *Item, prev string) {
 
 func isPingCommand(cmd string, commands map[string]string) bool {
 	name, _, _ := strings.Cut(cmd, "!")
-	if strings.Contains(name, "-alive") || strings.Contains(name, "ping") {
-		return true
+	if line, ok := commands[name]; ok {
+		words := strings.Fields(line)
+		return len(words) > 0 && pingPlugins[path.Base(words[0])]
 	}
-	words := strings.Fields(commands[name])
-	return len(words) > 0 && (path.Base(words[0]) == "check_ping" || path.Base(words[0]) == "check_icmp" || path.Base(words[0]) == "check_fping")
+	// Not defined in the files: only the names Nagios itself uses.
+	return strings.Contains(name, "-alive") || pingPlugins[name] || strings.HasPrefix(name, "check_ping") || strings.HasPrefix(name, "check-ping")
+}
+
+var pingPlugins = map[string]bool{"check_ping": true, "check_icmp": true, "check_fping": true}
+
+// stockCommands are the definitions the sample commands.cfg of Nagios gives,
+// used when a file that names such a command does not define it.
+var stockCommands = map[string]string{
+	"check_http": "$USER1$/check_http -I $HOSTADDRESS$ $ARG1$",
+	"check_tcp":  "$USER1$/check_tcp -H $HOSTADDRESS$ -p $ARG1$ $ARG2$",
+	"check_udp":  "$USER1$/check_udp -H $HOSTADDRESS$ -p $ARG1$ $ARG2$",
+	"check_ssh":  "$USER1$/check_ssh $ARG1$ $HOSTADDRESS$",
+	"check_smtp": "$USER1$/check_smtp -H $HOSTADDRESS$ $ARG1$",
+	"check_ftp":  "$USER1$/check_ftp -H $HOSTADDRESS$ $ARG1$",
+	"check_pop":  "$USER1$/check_pop -H $HOSTADDRESS$ $ARG1$",
+	"check_imap": "$USER1$/check_imap -H $HOSTADDRESS$ $ARG1$",
+	"check_ping": "$USER1$/check_ping -H $HOSTADDRESS$ -w $ARG1$ -c $ARG2$ -p 5",
 }
 
 func (n *nagios) serviceSpec(v, host map[string]string, it *Item) *config.RecordSpec {
@@ -946,6 +963,9 @@ var macroRe = regexp.MustCompile(`\$[A-Za-z0-9_]+\$`)
 func (n *nagios) command(call string, host, svc map[string]string, handler bool) (string, string) {
 	parts := strings.Split(call, "!")
 	line, ok := n.commands[parts[0]]
+	if !ok && !handler {
+		line, ok = stockCommands[parts[0]]
+	}
 	if !ok {
 		return "", "the command " + parts[0] + " is not defined"
 	}
@@ -1157,6 +1177,9 @@ var plainPorts = map[string]string{"check_ssh": "22", "check_smtp": "25", "check
 func (n *nagios) check(call string, host, svc map[string]string, it *Item) (typ, target string, opts []config.Opt, why string) {
 	if call == "" {
 		return "", "", nil, "It has no check_command."
+	}
+	if name := strings.SplitN(call, "!", 2)[0]; n.commands[name] == "" && stockCommands[name] != "" {
+		it.attention("The command "+name+" is not defined in the imported files; the standard Nagios definition of it was used.", "Check that your own definition did not differ.")
 	}
 	line, why := n.command(call, host, svc, false)
 	if line == "" {
