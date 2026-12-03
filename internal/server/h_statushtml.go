@@ -142,9 +142,19 @@ func statusFirstScreen(body []byte, lang string) string {
 		b.WriteString(`<div class="bd flush">`)
 		for _, i := range byGroup[g] {
 			m := d.Monitors[i]
+			// A window with no history yet says so in words, as the
+			// script-drawn page does; a monitor with none at all says it once.
 			var up []string
+			known := false
 			for _, w := range d.Windows {
-				up = append(up, w+" "+pctText(m.Uptime[w]))
+				v := tr("ui.uptime.collecting")
+				if m.Uptime[w] != nil {
+					v, known = pctText(m.Uptime[w]), true
+				}
+				up = append(up, w+" "+v)
+			}
+			if !known {
+				up = []string{tr("ui.uptime.collecting")}
 			}
 			b.WriteString(`<div class="mon"><div class="row"><i class="dot ` + e(m.Status) + `"></i><b>` + e(m.Title) +
 				`</b><div class="spacer"></div><span class="small muted">` + e(strings.Join(up, " · ")) + `</span></div></div>`)

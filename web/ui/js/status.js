@@ -1,7 +1,12 @@
 // Public status page: titles, statuses and uptime only.
 import { html, render, useState, useEffect } from './lib.js';
-import { t, setLang, detectLang, loadLanguages, fmtTime } from './i18n.js';
+import { t, setLang, detectLang, loadLanguages, fmtZonedTime as fmtTime } from './i18n.js';
 import { Beats, pct, useInterval } from './ui.js';
+// uptimeLine is "24h 99.9% · 7d 99.8%"; a window with no history yet says
+// so in words ("collecting") instead of a dash, and so does a monitor
+// with none at all.
+const uptimeLine = (windows, up) => windows.every(w => up[w] == null) ? t('ui.uptime.collecting')
+  : windows.map(w => `${w} ${up[w] == null ? t('ui.uptime.collecting') : pct(up[w])}`).join(' · ');
 
 const SEV = { info: 'info', minor: 'warning', major: 'error', maintenance: 'info' };
 const api = (name, what) => 'api/v1/status/' + encodeURIComponent(name) + (what ? '/' + what : '');
@@ -100,7 +105,7 @@ function Page({ name }) {
       ${g.name && html`<div class="hd"><h2>${g.name}</h2></div>`}
       <div class="bd flush">${g.items.map(m => html`<div class="mon">
         <div class="row"><i class=${'dot ' + m.status}></i><b>${m.title}</b><div class="spacer"></div>
-          <span class="small muted">${d.windows.map(w => `${w} ${pct(m.uptime[w])}`).join(' · ')}</span></div>
+          <span class="small muted">${uptimeLine(d.windows, m.uptime)}</span></div>
         <${Beats} cells=${m.cells} />
         <div class="row small faint"><span>${win}</span><div class="spacer"></div><span>${t('ui.pub.today')}</span></div>
       </div>`)}</div>

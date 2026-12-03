@@ -703,7 +703,7 @@ export function Settings({ tab, user, advanced, phone }) {
     case 'gateway': body = html`<${General} part="gateway" />`; break;
     case 'heartbeat': body = html`<${General} part="heartbeat" />`; break;
     // What the installation is (version, host, storage) sits under the general settings.
-    default: body = html`<${General} /><div style=${{ height: '14px' }}></div><${System} />`;
+    default: body = html`<${General} /><${System} />`;
   }
   return html`<div class="page">
     ${tabs.length > 1 && html`<div class="tabs">${tabs.map(k => html`<a href=${base + k} class=${tab === k ? 'on' : ''}>${t('ui.set.tab.' + k)}</a>`)}</div>`}

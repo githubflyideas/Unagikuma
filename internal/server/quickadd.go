@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/keywords"
@@ -23,8 +24,36 @@ var nameUnsafe = regexp.MustCompile(`[^a-z0-9_.-]+`)
 //	ping host / host                → PING
 //
 // followed by optional key=value options (name= sets the record name).
+// quickFields splits a line at white space, except inside double
+// quotes, so title="Payment gateway" stays one option.
+func quickFields(line string) []string {
+	var out []string
+	var cur strings.Builder
+	quoted, started := false, false
+	for _, r := range line {
+		switch {
+		case r == '"':
+			quoted, started = !quoted, true
+			cur.WriteRune(r)
+		case !quoted && unicode.IsSpace(r):
+			if started {
+				out = append(out, cur.String())
+				cur.Reset()
+				started = false
+			}
+		default:
+			cur.WriteRune(r)
+			started = true
+		}
+	}
+	if started {
+		out = append(out, cur.String())
+	}
+	return out
+}
+
 func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
-	fields := strings.Fields(line)
+	fields := quickFields(line)
 	var spec config.RecordSpec
 	var opts []config.Opt
 	var words []string

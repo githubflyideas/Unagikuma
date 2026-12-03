@@ -98,6 +98,15 @@ export function fmtTime(d, withDate = true) {
   return new Intl.DateTimeFormat(lang, opt).format(x);
 }
 
+// fmtZonedTime is fmtTime with the time zone (12:30:05 GMT+9), for the
+// public pages, which are read from anywhere.
+export function fmtZonedTime(d) {
+  if (!d) return '–';
+  const x = d instanceof Date ? d : new Date(d);
+  if (Number.isNaN(x.getTime()) || x.getFullYear() < 1971) return '–';
+  return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'long' }).format(x);
+}
+
 export function fmtShortTime(d) {
   const x = d instanceof Date ? d : new Date(d);
   const today = new Date();
