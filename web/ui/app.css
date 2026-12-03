@@ -348,7 +348,7 @@ select.btn { width: auto; }
   border: 1px solid var(--border-strong); background: var(--panel); cursor: pointer; }
 .src-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 /* This product's own files (monitors.conf) are not an import from another tool: last, and in the accent colour. */
-.src-card.own { background: var(--accent); border-color: var(--accent); color: var(--accent-text); border-radius: 14px; border-start-start-radius: 999px; border-end-start-radius: 999px; padding-inline-start: 22px; }
+.src-card.own { background: var(--accent); border-color: var(--accent); color: var(--accent-text); border-radius: 999px; padding-inline: 26px; }
 .src-card.own b, .src-card.own span { color: var(--accent-text); }
 .src-card.own.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent); }
 /* monitors.conf, read-only. */
