@@ -50,7 +50,23 @@ if [ ! -f "$OPENAPI" ]; then
   exit 1
 fi
 want=${TAG#v}
-got=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["info"]["version"])' "$OPENAPI")
+got=""
+for py in python3 python; do
+  if command -v "$py" >/dev/null 2>&1; then
+    got=$("$py" -c 'import json,sys; print(json.load(open(sys.argv[1]))["info"]["version"])' "$OPENAPI") || true
+    [ -n "$got" ] && break
+  fi
+done
+if [ -z "$got" ]; then
+  got=$(awk '
+    $0 ~ /"info"/ { i=1 }
+    i && $0 ~ /"version"/ {
+      sub(/.*"version"[[:space:]]*:[[:space:]]*"/, "")
+      sub(/".*/, "")
+      print
+      exit
+    }' "$OPENAPI")
+fi
 if [ "$got" != "$want" ]; then
   echo "openapi version $got does not match tag $TAG" >&2
   exit 1

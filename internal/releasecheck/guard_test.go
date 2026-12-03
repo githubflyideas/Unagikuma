@@ -7,24 +7,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
-
-	"encoding/json"
 )
-
-// pyLoadWorkflow loads a GitHub Actions workflow. YAML 1.1 treats the
-// key "on" as the boolean true; it is rewritten first so the document
-// keeps its meaning.
-const pyLoadWorkflow = `
-import json, sys, yaml
-text = open(sys.argv[1]).read()
-if text.startswith("on:"):
-    text = "on_:" + text[3:]
-text = text.replace("\non:\n", "\non_:\n", 1)
-data = yaml.safe_load(text)
-if isinstance(data, dict) and "on_" in data:
-    data["on"] = data.pop("on_")
-json.dump(data, sys.stdout)
-`
 
 func repoRoot(t *testing.T) string {
 
@@ -168,10 +151,33 @@ func TestReleaseGuard(t *testing.T) {
 
 func runGuard(t *testing.T, script, dir string, env ...string) ([]byte, error) {
 	t.Helper()
-	cmd := exec.Command(script)
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		bash, err := exec.LookPath("bash")
+		if err != nil {
+			t.Fatal("windows tests need Git Bash to run scripts/release-guard.sh")
+		}
+		cmd = exec.Command(bash, bashPath(script))
+		for i, kv := range env {
+			if k, v, ok := strings.Cut(kv, "="); ok && (k == "CHANGELOG" || k == "OPENAPI") {
+				env[i] = k + "=" + bashPath(v)
+			}
+		}
+	} else {
+		cmd = exec.Command(script)
+	}
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	return cmd.CombinedOutput()
+}
+
+// bashPath turns a Windows path into the /d/foo form Git Bash expects.
+func bashPath(p string) string {
+	p = filepath.ToSlash(p)
+	if len(p) >= 2 && p[1] == ':' {
+		return "/" + strings.ToLower(string(p[0])) + p[2:]
+	}
+	return p
 }
 
 func mustWrite(t *testing.T, path, body string) {
@@ -183,14 +189,13 @@ func mustWrite(t *testing.T, path, body string) {
 
 func loadWorkflow(t *testing.T, path string) map[string]any {
 	t.Helper()
-	cmd := exec.Command("python3", "-c", pyLoadWorkflow, path)
-	b, err := cmd.CombinedOutput()
+	b, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("%s: %v\n%s", path, err, b)
+		t.Fatal(err)
 	}
-	var m map[string]any
-	if err := json.Unmarshal(b, &m); err != nil {
-		t.Fatalf("%s json: %v\n%s", path, err, b)
+	m, err := parseSimpleYAML(b)
+	if err != nil {
+		t.Fatalf("%s: %v", path, err)
 	}
 	return m
 }
