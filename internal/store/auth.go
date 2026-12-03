@@ -52,11 +52,13 @@ var hashSlots = make(chan struct{}, maxHashes)
 // maxHashes is how many password hashes may run at the same time. It
 // is only a backstop: repeated failures from one address are locked
 // out in front of the password check (see the server's sign-in
-// limits), so reaching this bound takes a flood spread over many
-// addresses at once. Eight slots keep such a flood's hashing memory
-// under 8 × 64 MiB = 512 MiB — handed back after every hash — while
-// leaving room for several people signing in at the same moment.
-const maxHashes = 8
+// limits), and all sign-ins together are held to 2 a second (burst 20),
+// so reaching this bound takes a flood spread over many addresses at
+// once. Two slots keep such a flood's hashing memory under
+// 2 × 64 MiB = 128 MiB, handed back after every hash, which a small VM
+// (512 MiB) can afford; a hash takes about a tenth of a second, so the
+// sign-ins the global limit lets through are not queued for long.
+const maxHashes = 2
 
 // hashSlot waits for a free slot and returns its release. Each hash
 // hands its memory back to the system when done (a collection takes a
