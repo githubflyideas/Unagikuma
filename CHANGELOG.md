@@ -1,4 +1,8 @@
 # Changelog
+## v3.2.10 — 2026-12-03
+
+<!-- filled in below -->
+
 ## v3.2.9 — 2026-12-03
 
 **Import**

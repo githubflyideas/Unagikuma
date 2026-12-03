@@ -479,6 +479,13 @@
             "description": "With code rate_limited: seconds to wait (also sent as the Retry-After header).",
             "type": "integer"
           },
+          "suggestions": {
+            "description": "With a refused site configuration: the full record for each line written the quick-add way.",
+            "items": {
+              "$ref": "#/components/schemas/suggestion"
+            },
+            "type": "array"
+          },
           "term": {
             "description": "With code master_alive: the master's term.",
             "type": "integer"
@@ -8628,60 +8635,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "diagnostics": {
-                          "items": {
-                            "$ref": "#/components/schemas/Diagnostic"
-                          },
-                          "type": "array"
-                        },
-                        "ok": {
-                          "enum": [
-                            false
-                          ],
-                          "type": "boolean"
-                        },
-                        "suggestions": {
-                          "items": {
-                            "$ref": "#/components/schemas/suggestion"
-                          },
-                          "type": "array"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "ok",
-                        "text",
-                        "diagnostics",
-                        "suggestions"
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
                       ],
-                      "type": "object"
+                      "type": "boolean"
                     },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "ok": {
-                          "enum": [
-                            true
-                          ],
-                          "type": "boolean"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "ok",
-                        "text"
-                      ],
-                      "type": "object"
+                    "text": {
+                      "type": "string"
                     }
-                  ]
+                  },
+                  "required": [
+                    "ok",
+                    "text"
+                  ],
+                  "type": "object"
                 }
               }
             },
@@ -8695,7 +8665,7 @@
                 }
               }
             },
-            "description": "Invalid request (invalid, or too_large when the body exceeds the limit)."
+            "description": "Invalid request (invalid, or too_large when the body exceeds the limit). A refused configuration is invalid, with diagnostics, location and suggestions."
           },
           "401": {
             "content": {
@@ -8715,7 +8685,7 @@
                 }
               }
             },
-            "description": "registration_required for a registered-only feature, or quota_exceeded when the change would pass the licence's monitor, node or account limit."
+            "description": "quota_exceeded when the site's own configuration would pass its monitor limit (with diagnostics)."
           },
           "403": {
             "content": {

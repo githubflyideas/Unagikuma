@@ -164,11 +164,32 @@ func (s *Server) siteLocalSave(w http.ResponseWriter, r *http.Request) (any, err
 	text, diags, err := s.app.SetSiteLocal(req.Text, authOf(r).user)
 	if err != nil {
 		if diags != nil {
-			return map[string]any{"ok": false, "text": text, "diagnostics": diags, "suggestions": recordSuggestions(text, diags)}, nil
+			return nil, siteLocalError(text, diags)
 		}
 		return nil, err
 	}
 	return map[string]any{"ok": true, "text": text}, nil
+}
+
+// siteLocalError answers a refused site configuration like the main
+// one: 402 quota_exceeded past the site's monitor limit, otherwise 400
+// invalid, with every diagnostic, where the first one is, and the full
+// record for each line written the quick-add way.
+func siteLocalError(text string, diags []config.Diagnostic) *APIError {
+	first := diags[0]
+	for _, d := range diags {
+		if d.Severity == config.SevError {
+			first = d
+			break
+		}
+	}
+	e := Errorf(http.StatusBadRequest, CodeInvalid, "%s", first.Msg)
+	if first.Code == "monitor_limit" {
+		e = Errorf(http.StatusPaymentRequired, CodeQuota, "%s", first.Msg)
+	}
+	e.Extra = map[string]any{"diagnostics": diags, "suggestions": recordSuggestions(text, diags)}
+	e.Location = &Location{File: app.SiteLocalFile, Line: first.Pos.Line, Col: first.Pos.Col}
+	return e
 }
 
 // suggestion is the full record for a line written the quick-add way.
