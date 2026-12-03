@@ -293,15 +293,20 @@ func (s *Server) allowLogin(r *http.Request, username string, trusted bool) erro
 	}
 	now := s.now()
 	net := clientNet(s.ip(r))
-	if wait, locked := s.loginFail.Locked(net, now); locked {
+	// The attempt is counted against the source net and the account before
+	// the password is checked, so attempts arriving together cannot all
+	// pass while the first failures are still being checked.
+	if wait, locked := s.loginFail.Reserve(net, now); locked {
 		return rateLimited(wait)
 	}
 	if username != "" {
-		if wait, locked := s.loginAcct.Locked(username, now); locked {
+		if wait, locked := s.loginAcct.Reserve(username, now); locked {
+			s.loginFail.Release(net)
 			return rateLimited(wait)
 		}
 	}
 	if ok, wait := s.login.Allow(net, now); !ok {
+		s.releaseLogin(r, username)
 		return rateLimited(wait)
 	}
 	return nil
