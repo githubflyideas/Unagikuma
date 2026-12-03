@@ -187,7 +187,7 @@ function HistoryTab() {
 // so they are part of the Unagikuma source only; the other sources are
 // import-only and never show them.
 function ImportTab() {
-  const [source, setSource] = useState('kuma');
+  const [source, setSource] = useState('nagios');
   const [file, setFile] = useState(null);
   const [prev, setPrev] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -237,7 +237,7 @@ function ImportTab() {
   return html`<div class="col" style=${{ gap: '12px' }}>
     <div class="card"><div class="bd form">
       <${Field} label=${t('ui.import.source')}>
-        <div class="src-cards" role="radiogroup">${[['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['nagios', 'Nagios', 'ui.import.src_nagios'], ['gatus', 'Gatus', 'ui.import.src_gatus'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['unagikuma', PRODUCT, 'ui.import.src_unagikuma']].map(([k, name, hint]) => html`
+        <div class="src-cards" role="radiogroup">${[['nagios', 'Nagios', 'ui.import.src_nagios'], ['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['gatus', 'Gatus', 'ui.import.src_gatus'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['unagikuma', PRODUCT, 'ui.import.src_unagikuma']].map(([k, name, hint]) => html`
           <button type="button" role="radio" aria-checked=${source === k} class=${'src-card' + (k === 'unagikuma' ? ' own' : '') + (source === k ? ' on' : '')} onClick=${() => { setSource(k); setFile(null); reset(); }}>
             <b>${name}</b><span class="small muted">${t(hint)}</span></button>`)}</div><//>
       <p class="small muted" style=${{ margin: 0 }}>${t(source === 'kuma' ? 'ui.import.intro' : source === 'nagios' ? 'ui.import.nagios_intro' : source === 'unagikuma' ? 'ui.import.unagikuma_intro' : 'ui.import.adapter_intro')}</p>
