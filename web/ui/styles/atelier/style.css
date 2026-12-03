@@ -6,8 +6,8 @@
 }
 
 /* ===== Ledger layout: the sidebar is taken apart. The navigation is a
-   row of index tabs sticking out of the right edge of the book (icons;
-   the open one shows its name), every card is a ruled ledger page with
+   row of index tabs sticking out of the right edge of the book (with
+   their names from 1280px wide, icons below that), every card is a ruled ledger page with
    binder holes and a margin line, and the title is a large italic head. ===== */
 :root[data-style="atelier"] body { background-color: var(--bg); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--accent) 12%, transparent) 31px 32px), radial-gradient(1200px 700px at 30% -10%, color-mix(in srgb, var(--panel) 90%, transparent), transparent 70%); background-attachment: fixed; font-family: var(--serif); }
 :root[data-style="atelier"] .shell, :root[data-style="atelier"] .shell.mini { display: block;
@@ -60,7 +60,7 @@
 [data-style="atelier"] .page.list .card.scroll { padding-inline-start: 28px; }
 [data-style="atelier"] .page.list .tbl th, [data-style="atelier"] .page.list .tbl td { padding: 7px 10px; }
 [data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 3px 8px 8px 3px; }
-@media (max-width: 1360px) { [data-style="atelier"] .main { padding-inline: 44px 80px; } }
+@media (max-width: 1360px) { :root[data-style="atelier"] .main { padding-inline: 44px 80px; } :root[data-style="atelier"] .brand { inset-inline-start: 56px; } }
 
 /* ---- legibility and room (v3.2.4): dark tab stock with white lettering; the title shares the masthead's row ---- */
 :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { background: color-mix(in srgb, var(--tab, var(--accent)) 58%, #000); color: #fff; }
@@ -94,3 +94,17 @@
   :root[data-style="atelier"] .nav { gap: 5px; }
   :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; }
 }
+/* v3.2.10: from 1280px wide the index tabs carry their names (two lines
+   at most), the book moves left to make room, and the list's card has no
+   inner margin, so the whole monitor table (to its Edit buttons) fits. */
+@media (min-width: 1280px) {
+  :root[data-style="atelier"] .main { padding-inline: 24px 196px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
+  :root[data-style="atelier"] .top .crumbs { padding-inline-start: 236px; }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 178px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; }
+  :root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: normal; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  :root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: 230px; }
+}
+@media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 116px 212px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
+:root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
+:root[data-style="atelier"] .top .search { flex: 0 1 400px; }
