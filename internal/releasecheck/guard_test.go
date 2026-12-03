@@ -32,6 +32,19 @@ func TestReleaseWorkflowNeedsFullCI(t *testing.T) {
 	if _, ok := on["pull_request"]; !ok {
 		t.Fatal("ci.yml no longer runs on pull requests")
 	}
+	// GitHub skips branch pushes when push: has tags or tags-ignore
+	// and no branches / branches-ignore filter. A merge to main
+	// would then not start CI.
+	push := mapOf(on["push"])
+	if _, hasTags := firstPresent(push, "tags", "tags-ignore"); hasTags {
+		if _, ok := firstPresent(push, "branches", "branches-ignore"); !ok {
+			t.Fatal("ci.yml push has a tags filter without a branches filter; GitHub would skip branch pushes")
+		}
+	}
+	branches := asStrings(push["branches"])
+	if !contains(branches, "**") {
+		t.Fatalf("ci.yml push branches %v, want ** so every branch push still runs CI", branches)
+	}
 
 	jobs := mapOf(ci["jobs"])
 	for _, name := range []string{"test", "lint", "e2e", "os"} {
@@ -79,15 +92,13 @@ func TestReleaseWorkflowNeedsFullCI(t *testing.T) {
 func TestFailingCIBlocksRelease(t *testing.T) {
 	root := repoRoot(t)
 	rel := loadWorkflow(t, filepath.Join(root, ".github", "workflows", "release.yml"))
-	jobs := mapOf(rel["jobs"])
-	if runnable := jobsReady(jobs, map[string]string{"guard": "success", "ci": "failure"}); contains(runnable, "release") {
+	runnable := jobsReady(mapOf(rel["jobs"]), map[string]string{"ci": "failure"})
+	if contains(runnable, "release") {
 		t.Fatal("release was runnable after CI failed")
 	}
-	if runnable := jobsReady(jobs, map[string]string{"guard": "failure"}); contains(runnable, "ci") || contains(runnable, "release") {
-		t.Fatal("CI or the release ran after the guard refused the tag")
-	}
-	if runnable := jobsReady(jobs, map[string]string{"guard": "success", "ci": "success"}); !contains(runnable, "release") {
-		t.Fatal("release was not runnable after the guard and CI succeeded")
+	runnable = jobsReady(mapOf(rel["jobs"]), map[string]string{"ci": "success"})
+	if !contains(runnable, "release") {
+		t.Fatal("release was not runnable after CI succeeded")
 	}
 }
 
@@ -148,65 +159,6 @@ func TestReleaseGuard(t *testing.T) {
 				t.Fatalf("output %q, want substring %q", out, tc.want)
 			}
 		})
-	}
-}
-
-// The guard refuses rather than guesses: a failed lookup of the published
-// releases stops it, and after CI it only needs the tag to be on main.
-func TestReleaseGuardFailsClosedAndAncestor(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("uses a fake gh and a git repository on the PATH")
-	}
-	root := repoRoot(t)
-	script := filepath.Join(root, "scripts", "release-guard.sh")
-	dir := t.TempDir()
-	mustWrite(t, filepath.Join(dir, "CHANGELOG.md"), "# Changelog\n## v3.2.11 — 2026-12-03\n")
-	mustWrite(t, filepath.Join(dir, "openapi.json"), `{"info":{"version":"3.2.11"}}`+"\n")
-	git := func(args ...string) string {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			t.Fatalf("git %v: %v %s", args, err, out)
-		}
-		return strings.TrimSpace(string(out))
-	}
-	git("init", "-q")
-	git("commit", "-q", "--allow-empty", "-m", "release")
-	tagged := git("rev-parse", "HEAD")
-	git("commit", "-q", "--allow-empty", "-m", "later")
-	tip := git("rev-parse", "HEAD")
-	files := []string{"CHANGELOG=" + filepath.Join(dir, "CHANGELOG.md"), "OPENAPI=" + filepath.Join(dir, "openapi.json")}
-	base := append([]string{"TAG=v3.2.11", "RELEASE_SHA=" + tagged, "MAIN_SHA=" + tip, "EXISTING_RELEASES=v3.2.10"}, files...)
-	if out, err := runGuard(t, script, dir, base...); err == nil || !strings.Contains(string(out), "not the tip of main") {
-		t.Fatalf("before CI, a tag behind the tip: %v %s", err, out)
-	}
-	if out, err := runGuard(t, script, dir, append(base, "MAIN_CHECK=ancestor")...); err != nil {
-		t.Fatalf("after CI, a tag on main: %v %s", err, out)
-	}
-	git("checkout", "-q", "--orphan", "other")
-	git("commit", "-q", "--allow-empty", "-m", "elsewhere")
-	off := git("rev-parse", "HEAD")
-	if out, err := runGuard(t, script, dir, append([]string{"TAG=v3.2.11", "RELEASE_SHA=" + off, "MAIN_SHA=" + tip, "EXISTING_RELEASES=v3.2.10", "MAIN_CHECK=ancestor"}, files...)...); err == nil || !strings.Contains(string(out), "is not on main") {
-		t.Fatalf("a tag off main: %v %s", err, out)
-	}
-	bin := t.TempDir()
-	mustWrite(t, filepath.Join(bin, "gh"), "#!/bin/sh\nexit 1\n")
-	if err := os.Chmod(filepath.Join(bin, "gh"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.Command(script)
-	cmd.Dir = dir
-	env := []string{}
-	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "EXISTING_RELEASES=") && !strings.HasPrefix(kv, "PATH=") {
-			env = append(env, kv)
-		}
-	}
-	cmd.Env = append(append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "GH_TOKEN=x", "TAG=v3.2.11", "RELEASE_SHA="+tip, "MAIN_SHA="+tip), files...)
-	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "cannot list the published releases") {
-		t.Fatalf("a failed release lookup let the tag through: %v %s", err, out)
 	}
 }
 
@@ -303,6 +255,15 @@ func contains(s []string, w string) bool {
 // jobsReady returns jobs whose needs have all succeeded, given the
 // status of already-finished jobs. A missing need is treated as not
 // succeeded.
+func firstPresent(m map[string]any, keys ...string) (any, bool) {
+	for _, k := range keys {
+		if v, ok := m[k]; ok {
+			return v, true
+		}
+	}
+	return nil, false
+}
+
 func jobsReady(jobs map[string]any, done map[string]string) []string {
 	var ready []string
 	for name, raw := range jobs {

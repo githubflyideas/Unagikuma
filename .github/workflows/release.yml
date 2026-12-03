@@ -11,31 +11,12 @@ permissions:
 env:
   TAG: ${{ github.ref_name }}
 jobs:
-  guard:
-    # Before CI: the tag is exactly the tip of main, newer than every
-    # published release, and matches OpenAPI and the CHANGELOG.
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: guard
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git fetch origin main --quiet
-          scripts/release-guard.sh
   ci:
-    needs: guard
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
   release:
-    needs:
-      - guard
-      - ci
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -47,11 +28,11 @@ jobs:
         with:
           fetch-depth: 0
       - name: version
-        # Again after CI, which takes a while: the tag is still on main
-        # (main may have moved on since), and the rest as in guard.
+        # The tag looks like v1.2.3, is exactly the tip of main, is
+        # newer than every published release, and matches the version
+        # in OpenAPI and the CHANGELOG section.
         env:
           GH_TOKEN: ${{ github.token }}
-          MAIN_CHECK: ancestor
         run: |
           git fetch origin main --quiet
           scripts/release-guard.sh

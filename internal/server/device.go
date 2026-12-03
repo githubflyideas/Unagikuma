@@ -1,9 +1,13 @@
 package server
 
 import (
+	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -38,7 +42,16 @@ func (s *Server) setDeviceCookie(w http.ResponseWriter, r *http.Request, usernam
 }
 
 func (s *Server) signDevice(username string, exp time.Time) (string, error) {
-	return s.app.Store().DeviceToken(username, exp)
+	key, err := s.app.Store().InstanceKey()
+	if err != nil {
+		return "", err
+	}
+	nonce := randomHex(8)
+	payload := username + "|" + strconv.FormatInt(exp.Unix(), 10) + "|" + nonce
+	mac := hmac.New(sha256.New, []byte(key))
+	mac.Write([]byte(payload))
+	enc := base64.RawURLEncoding
+	return enc.EncodeToString([]byte(payload)) + "." + enc.EncodeToString(mac.Sum(nil)), nil
 }
 
 // parseDeviceCookie returns the cookie's identity (a hash of its
@@ -48,27 +61,36 @@ func (s *Server) parseDeviceCookie(r *http.Request) (id, username string, ok boo
 	if err != nil || c.Value == "" {
 		return "", "", false
 	}
-	user, ok := s.app.Store().VerifyDeviceToken(c.Value, s.now())
-	if !ok {
+	enc := base64.RawURLEncoding
+	raw, mac, okSplit := strings.Cut(c.Value, ".")
+	if !okSplit {
+		return "", "", false
+	}
+	payload, err1 := enc.DecodeString(raw)
+	sum, err2 := enc.DecodeString(mac)
+	if err1 != nil || err2 != nil {
+		return "", "", false
+	}
+	key, err := s.app.Store().InstanceKey()
+	if err != nil {
+		return "", "", false
+	}
+	want := hmac.New(sha256.New, []byte(key))
+	want.Write(payload)
+	if !hmac.Equal(sum, want.Sum(nil)) {
+		return "", "", false
+	}
+	user, rest, okUser := strings.Cut(string(payload), "|")
+	expStr, _, okExp := strings.Cut(rest, "|")
+	if !okUser || !okExp || user == "" {
+		return "", "", false
+	}
+	exp, err := strconv.ParseInt(expStr, 10, 64)
+	if err != nil || !s.now().Before(time.Unix(exp, 0)) {
 		return "", "", false
 	}
 	h := sha256.Sum256([]byte(c.Value))
 	return hex.EncodeToString(h[:]), user, true
-}
-
-// deviceLink takes the token of a link made by `unagikuma device-link`
-// on the server and marks this browser as a known device of that user:
-// it can then sign in while the account is locked by a flood of wrong
-// passwords. It signs nobody in; the password is still needed.
-func (s *Server) deviceLink(w http.ResponseWriter, r *http.Request) {
-	user, ok := s.app.Store().VerifyDeviceToken(r.URL.Query().Get("t"), s.now())
-	if !ok {
-		http.Error(w, "This device link is not valid or has expired. Make a new one on the server with: unagikuma device-link USER", http.StatusBadRequest)
-		return
-	}
-	s.setDeviceCookie(w, r, user)
-	w.Header().Set("Cache-Control", "no-store")
-	http.Redirect(w, r, s.urlPrefix(r)+"/", http.StatusFound)
 }
 
 // deviceTrusted reports whether r carries a still-valid device cookie

@@ -399,16 +399,8 @@ function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues 
     const close = (e) => {
       if (bar.current && !bar.current.contains(e.target)) setOpen(false);
     };
-    // Escape closes it too, and gives the focus back to the More button.
-    const key = (e) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      const btn = bar.current && bar.current.querySelector('.top-nav-more-btn');
-      if (btn) btn.focus();
-    };
     addEventListener('click', close);
-    addEventListener('keydown', key);
-    return () => { removeEventListener('click', close); removeEventListener('keydown', key); };
+    return () => removeEventListener('click', close);
   }, [open]);
 
   const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>

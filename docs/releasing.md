@@ -17,16 +17,13 @@ release from a branch or from the Actions page.
 The tag push runs the `release` workflow only (ci.yml ignores `v*`
 tags so the same tests are not started twice). That workflow:
 
-- first checks, with `scripts/release-guard.sh`, that the tag looks like
-  `v1.2.3`, *is exactly the tip of `main`* (an older commit on `main`
-  is refused), is newer than every published GitHub release (a failed
-  lookup of the releases refuses the tag), and matches the OpenAPI
-  `info.version` and the CHANGELOG section;
-- then calls the full `ci` workflow (gofmt, vet, race tests, lint,
+- calls the full `ci` workflow (gofmt, vet, race tests, lint,
   govulncheck, the browser end-to-end tests, and the macOS and
   Windows tests) and waits for every job to pass;
-- checks again that the tag is on `main` (main may have moved on
-  during CI; that is fine) and the rest as above;
+- then checks, with `scripts/release-guard.sh`, that the tag looks like
+  `v1.2.3`, *is exactly the tip of `main`* (an older commit on `main`
+  is refused), is newer than every published GitHub release, and
+  matches the OpenAPI `info.version` and the CHANGELOG section;
 - builds the archives with `scripts/dist.sh` (reproducible:
   `-trimpath`, no cgo); writes the SBOM; signs `SHA256SUMS` with
   cosign (keyless; the certificate names

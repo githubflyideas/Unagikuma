@@ -1113,5 +1113,3 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 .tbl td.act, .tbl th.act { position: sticky; inset-inline-end: 0; z-index: 2; background: var(--panel); white-space: nowrap; box-shadow: -8px 0 8px -8px rgba(0,0,0,.2); }
 .tbl thead th.act { z-index: 3; background: var(--panel-2); }
 .tbl td.mon-name, .tbl td.mon-name .name { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; }
-/* The bars keep their height when the list below them is long. */
-.main > .top, .main > .page-foot { flex-shrink: 0; }
