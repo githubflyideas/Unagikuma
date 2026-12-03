@@ -101,7 +101,7 @@ await step('a second monitor of the same check offers to share it', async () => 
   await page.selectOption('form select', 'TCP');
   await page.fill('form input[pattern]', 'same-check-b');
   await page.fill('form input[placeholder="db.example.lan"]', '127.0.0.1');
-  await page.fill('form input[type=number]', '1');
+  await page.fill('form input[list=common-ports]', '1');
   await page.waitForSelector('.banner.warning:has-text("already check exactly this")', { timeout: 8000 });
   await page.check('.banner.warning input[type=checkbox]');
   await page.click('form button.primary');
