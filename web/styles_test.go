@@ -53,6 +53,15 @@ func TestStyles(t *testing.T) {
 		if m.Names["en"] == "" {
 			t.Errorf("%s: no English name", id)
 		}
+		// Every language the console has names the style in its own words:
+		// a style picker that falls back to English reads as unfinished.
+		for _, lang := range i18n.Langs() {
+			if n := m.Names[lang.Code]; n == "" {
+				t.Errorf("%s: no %s name", id, lang.Code)
+			} else if lang.Code != "en" && n == m.Names["en"] {
+				t.Errorf("%s: the %s name is the English one, %q", id, lang.Code, n)
+			}
+		}
 		for code := range m.Names {
 			known := false
 			for _, lang := range i18n.Langs() {
