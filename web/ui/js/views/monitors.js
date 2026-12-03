@@ -237,7 +237,7 @@ export function Monitors({ query }) {
   // only change when the filtered list, the heartbeats or the ticks do.
   const tbody = useMemo(() => visible.map(r => html`<tr key=${r.name} class=${'click ' + r.status + (sel.has(r.name) ? ' picked' : '')} onClick=${() => go('/monitors/' + enc(r.name))}>
             <td class="sel" onClick=${(e) => e.stopPropagation()}><input type="checkbox" checked=${sel.has(r.name)} onChange=${() => toggle(r.name)} aria-label=${r.title} /></td>
-            <td class="nowrap"><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
+            <td class="nowrap mon-st"><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
               ${r.state_type === 'soft' && r.attempt > 0 && r.status !== 'ok' && html` <span class="small muted">${r.attempt}/${r.max_attempts}</span>`}</td>
             <td class="mon-name">
               <div class="row nowrap"><a class="name ellipsis" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
@@ -250,7 +250,7 @@ export function Monitors({ query }) {
             </td>
             <td class="hide-sm mon-beats"><${Beats} cells=${beats.data && beats.data.items[r.name]} /></td>
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
-            <td class="right nowrap" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
+            <td class="right nowrap mon-up" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
             <td class="nowrap small muted hide-sm"><${Ago} at=${r.last_change} /></td>
             <td class="right nowrap act"><a class="btn sm" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()}>${t('ui.edit')}</a></td>
           </tr>`), [visible, beats.data, sel]);
@@ -305,7 +305,7 @@ export function Monitors({ query }) {
       ${!list.data ? html`<${Loading} />` : !total ? html`<${Empty} title=${t('ui.mon.none')}><p>${t('ui.mon.none_hint')}</p>${me.member ? html`<p class="small muted">${t('ui.member.shared_on_master', { name: me.masterName })}</p>` : html`<a class="btn primary" href="#/monitors/new">${t('ui.mon.add')}</a>`}<//>` :
         !rows.length ? html`<${Empty} title=${t('ui.mon.no_match')} /> ` :
         view === 'hive' ? html`<div class="row" style=${{ padding: '12px 16px 0' }}><${Legend} /></div><${Hive} rows=${rows} />` :
-        html`<table class="tbl">
+        html`<table class="tbl mon-table">
           <thead><tr>
             <th class="sel"><input type="checkbox" checked=${allPicked} onChange=${toggleAll} aria-label=${t('ui.mon.select_all')} title=${t('ui.mon.select_all')} /></th>
             <${Th} k="status">${t('ui.status')}<//><${Th} k="name">${t('ui.monitor')}<//><th class="hide-sm">${t('ui.mon.last24h')}</th>

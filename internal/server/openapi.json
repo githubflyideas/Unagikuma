@@ -1286,6 +1286,10 @@
           "status_since": {
             "format": "date-time",
             "type": "string"
+          },
+          "title": {
+            "description": "The site's title, when it has one.",
+            "type": "string"
           }
         },
         "required": [

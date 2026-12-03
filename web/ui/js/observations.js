@@ -4,7 +4,7 @@ import { t, fmtTime } from './i18n.js';
 import { Card, Dot, msText, reasonText } from './ui.js';
 export function observationSummary(snapshot) {
  const rows = snapshot?.rows || [];
- return rows.map(r => r.node_id + ' ' + (r.stale ? '⊘' : r.status === 'up' ? '✓' : r.status === 'down' ? '✗' : '?')).join(', ');
+ return rows.map(r => siteLabel(r) + ' ' + (r.stale ? '⊘' : r.status === 'up' ? '✓' : r.status === 'down' ? '✗' : '?')).join(', ');
 }
 // ObservationMarks is the compact form for a list row: each site with
 // ✓ (normal), ✗ (failing) or ⊘ (no recent word), coloured.
@@ -15,6 +15,10 @@ export function observationSummary(snapshot) {
 // a row is read for) and counts the rest; with more of those it counts what
 // each mark has.
 const MARKS_MAX = 5;
+// siteLabel names a site by its title (Munich), as the overview does, and
+// by its node id when it has none.
+const siteLabel = (r) => r.title || r.node_id;
+const siteTip = (r) => r.title && r.title !== r.node_id ? r.title + ' (' + r.node_id + ')' : r.node_id;
 const NAMED_MAX = 3;
 const markOf = (r) => r.stale ? '⊘' : r.status === 'up' ? '✓' : r.status === 'down' ? '✗' : '?';
 const clsOf = (r) => r.stale ? 'muted' : r.status === 'up' ? 'ok-text' : r.status === 'down' ? 'err-text' : 'muted';
@@ -25,14 +29,14 @@ export function ObservationMarks({ snapshot }) {
    if (bad.length > 0 && bad.length <= NAMED_MAX) {
      const okN = rows.length - bad.length;
      return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${bad.map((r, i) =>
-       html`${i > 0 ? ' ' : ''}<span class="obs-site">${r.node_id}</span> <b class=${clsOf(r)}>${markOf(r)}</b>`)}${okN > 0 && html` <b class="ok-text">✓</b>${okN}`}</span>`;
+       html`${i > 0 ? ' ' : ''}<span class="obs-site" title=${siteTip(r)}>${siteLabel(r)}</span> <b class=${clsOf(r)}>${markOf(r)}</b>`)}${okN > 0 && html` <b class="ok-text">✓</b>${okN}`}</span>`;
    }
    const n = (m) => rows.filter(r => markOf(r) === m).length;
    return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${['✓', '✗', '⊘'].filter(m => n(m)).map((m, i) =>
      html`${i > 0 ? ' ' : ''}<b class=${m === '✓' ? 'ok-text' : m === '✗' ? 'err-text' : 'muted'}>${m}</b>${n(m)}`)}</span>`;
  }
  return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${rows.map((r, i) =>
-   html`${i > 0 ? ' ' : ''}<span class="obs-site">${r.node_id}</span> <b class=${clsOf(r)}>${markOf(r)}</b>`)}</span>`;
+   html`${i > 0 ? ' ' : ''}<span class="obs-site" title=${siteTip(r)}>${siteLabel(r)}</span> <b class=${clsOf(r)}>${markOf(r)}</b>`)}</span>`;
 }
 export function ObservationCell({ value: r }) {
  if (!r) return html`<span class="muted">?</span>`;
@@ -43,7 +47,7 @@ export function ObservationTable({ snapshot }) {
  if (!snapshot?.rows?.length) return null;
  return html`<${Card} title=${t('ui.mon.votes')}><p class="small muted">${t('ui.node.intro')}</p><p class="mono">${observationSummary(snapshot)}</p>
  <table class="tbl"><tbody>${snapshot.rows.map(r => html`<tr>
- <td class="ltr" style=${{ wordBreak: 'break-all' }}>${r.node_id}</td><td><${ObservationCell} value=${r} /></td>
+ <td class="ltr" style=${{ wordBreak: 'break-all' }}>${siteLabel(r)}${r.title && r.title !== r.node_id ? html` <span class="muted small">${r.node_id}</span>` : ''}</td><td><${ObservationCell} value=${r} /></td>
  <td class="small">${r.checked_at && !r.checked_at.startsWith('0001-') ? fmtTime(r.checked_at) : '—'}</td>
  <td class="right">${r.status === 'up' ? msText(r.latency_ms) : reasonText(r.error || '')}</td>
  </tr>`)}</tbody></table><//>`;

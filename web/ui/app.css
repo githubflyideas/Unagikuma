@@ -209,10 +209,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 /* ---- panels, grids ---- */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-.card > .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+/* A head too narrow for its title and buttons wraps them under it rather than cutting a button off at the card edge. */
+.card > .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .card > .hd .spacer { flex: 1; }
 .card > .hd select { width: auto; flex: none; max-width: 50%; }
-.card > .hd h2 { white-space: nowrap; margin: 0; }
+.card > .hd h2 { white-space: nowrap; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card > .bd { padding: 14px 16px; }
 .card > .bd.flush { padding: 0; }
 .grid { display: grid; gap: 16px; }
@@ -914,7 +915,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .brand-img img { height: 40px; max-width: 160px; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--panel-2); }
 .brand-img .brand-none { min-width: 6em; }
 /* a site's name in a list row: long names are cut short */
-.obs-site { display: inline-block; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.obs-site { display: inline-block; max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
 
 /* ---- layout polish: centered pages, dialogs, empty states ---- */
@@ -1059,3 +1060,25 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 [data-style="classic"] .side .brand .edition { font-size: 12px; margin-top: 0; }
 [data-style="classic"] .side .nav a { padding-block: 6px; }
 @media (max-height: 720px) { [data-style="classic"] .side .nav a { padding-block: 4px; } .side .foot { padding-block: 6px 8px; } }
+/* A long node name (a cloud host name) takes two lines in the sidebar
+   instead of being cut after twenty letters; the whole name is the tooltip. */
+.side .foot .host.ellipsis { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Monitor list on a phone: one card per monitor. The status, uptime and
+   Edit share the first line, the name the second, and the site marks,
+   type, group and target wrap below it instead of being cut off. */
+@media (max-width: 640px) {
+  .tbl.mon-table, .tbl.mon-table tbody { display: block; }
+  .tbl.mon-table thead tr { display: flex; align-items: center; }
+  .tbl.mon-table thead th:not(.sel):not(:nth-child(2)):not(:nth-child(3)) { display: none; }
+  .tbl.mon-table tbody tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 8px 10px 10px 0; border-bottom: 1px solid var(--border); }
+  .tbl.mon-table tbody td, .tbl.mon-table tbody tr:nth-child(even) td { border: 0; padding: 0; background: transparent; }
+  .tbl.mon-table tbody tr:nth-child(even) { background: var(--stripe); }
+  .tbl.mon-table td.sel { grid-row: 1 / span 2; grid-column: 1; align-self: start; padding: 2px 0 0 10px; }
+  .tbl.mon-table td.mon-st { grid-row: 1; grid-column: 2; }
+  .tbl.mon-table td.mon-up { grid-row: 1; grid-column: 3; }
+  .tbl.mon-table td.act { grid-row: 1; grid-column: 4; }
+  .tbl.mon-table td.mon-name, .tbl.mon-table tbody tr[class] td.mon-name { grid-row: 2; grid-column: 2 / 5; padding: 6px 0 0; min-width: 0; }
+  .tbl.mon-table td.mon-name .sub { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.8; }
+  .tbl.mon-table tbody tr.critical, .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--critical); }
+  .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--unknown); }
+}
