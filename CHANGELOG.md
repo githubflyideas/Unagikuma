@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.9 — 2026-12-03
 
 **Import**
 - Nagios: a `check_http`, `check_tcp` or other check that cannot be converted is no longer turned into a check of another type. It is imported as an invalid script check, paused, with the original `check_command` and the reason, and listed in the report. This covers a command the imported files do not define (no `commands.cfg`), a macro that is not set, and a command whose name merely contains "ping".
