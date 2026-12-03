@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 )
@@ -96,6 +97,36 @@ func (s *Store) Announcements(since time.Time, limit int) ([]Announcement, error
 	return s.queryAnnouncements(`WHERE resolved_at IS NULL OR resolved_at >= ? ORDER BY pinned DESC, created_at DESC, id DESC LIMIT ?`,
 		ms(since), limit)
 }
+
+// AnnouncementsAfter is one page of Announcements: the limit after the
+// one the cursor names (empty: from the start), and the cursor of the last
+// one when more follow. The cursor is "pinned.created_ms.id", the order's
+// own key, so a page never repeats or skips one when others are added.
+func (s *Store) AnnouncementsAfter(since time.Time, cursor string, limit int) ([]Announcement, string, error) {
+	where, args := `WHERE (resolved_at IS NULL OR resolved_at >= ?)`, []any{ms(since)}
+	if cursor != "" {
+		var pin, created, id int64
+		if n, err := fmt.Sscanf(cursor, "%d.%d.%d", &pin, &created, &id); err != nil || n != 3 || fmt.Sprintf("%d.%d.%d", pin, created, id) != cursor {
+			return nil, "", ErrBadCursor
+		}
+		where += ` AND (pinned < ? OR (pinned = ? AND (created_at < ? OR (created_at = ? AND id < ?))))`
+		args = append(args, pin, pin, created, created, id)
+	}
+	list, err := s.queryAnnouncements(where+` ORDER BY pinned DESC, created_at DESC, id DESC LIMIT ?`, append(args, limit+1)...)
+	if err != nil || len(list) <= limit {
+		return list, "", err
+	}
+	list = list[:limit]
+	last := list[limit-1]
+	pin := 0
+	if last.Pinned {
+		pin = 1
+	}
+	return list, fmt.Sprintf("%d.%d.%d", pin, last.CreatedAt.UnixMilli(), last.ID), nil
+}
+
+// ErrBadCursor is a list cursor this store did not hand out.
+var ErrBadCursor = errors.New("invalid cursor")
 
 func (s *Store) queryAnnouncements(where string, args ...any) ([]Announcement, error) {
 	rows, err := s.core.Query(`SELECT id,title,body,severity,author,pinned,starts_at,ends_at,created_at,updated_at,resolved_at FROM announcements `+where, args...)

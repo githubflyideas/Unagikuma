@@ -105,6 +105,14 @@ func TestSharedDisabledResumeDoesNotWriteConfig(t *testing.T) {
 		SiteLocal bool `json:"site_local"`
 		Paused    bool `json:"paused"`
 	}
+	// A body that does not say which way is refused, not taken as resume.
+	var bad struct{ Code string }
+	if c := e.do("POST", "/api/v1/monitors/web/pause", map[string]any{}, &bad); c != 400 || bad.Code != "invalid" || !e.app.EffectivelyPaused("web") {
+		t.Fatalf("pause {}: %d %+v", c, bad)
+	}
+	if c := e.do("POST", "/api/v1/monitors/bulk_pause", map[string]any{"names": []string{"web"}}, &bad); c != 400 || bad.Code != "invalid" {
+		t.Fatalf("bulk_pause without paused: %d %+v", c, bad)
+	}
 	if c := e.do("POST", "/api/v1/monitors/web/pause", map[string]any{"paused": false}, &out); c != 200 || !out.SiteLocal || out.Paused {
 		t.Fatalf("resume: %d %+v", c, out)
 	}

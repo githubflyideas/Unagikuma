@@ -1471,6 +1471,12 @@
             "type": "boolean"
           },
           "severity": {
+            "enum": [
+              "info",
+              "minor",
+              "major",
+              "maintenance"
+            ],
             "type": "string"
           },
           "starts_at": {
@@ -3210,6 +3216,26 @@
     "/api/v1/announcements": {
       "get": {
         "operationId": "announcements",
+        "parameters": [
+          {
+            "description": "Page size (100 when not given, at most api.page-max).",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The next_cursor of the page before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3238,6 +3264,12 @@
                             "type": "boolean"
                           },
                           "severity": {
+                            "enum": [
+                              "info",
+                              "minor",
+                              "major",
+                              "maintenance"
+                            ],
                             "type": "string"
                           },
                           "title": {
@@ -3261,10 +3293,18 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "Pass as cursor= for the next page; null on the last one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "next_cursor"
                   ],
                   "type": "object"
                 }
@@ -3414,6 +3454,12 @@
                       "type": "boolean"
                     },
                     "severity": {
+                      "enum": [
+                        "info",
+                        "minor",
+                        "major",
+                        "maintenance"
+                      ],
                       "type": "string"
                     },
                     "title": {
@@ -3758,6 +3804,12 @@
                       "type": "string"
                     },
                     "severity": {
+                      "enum": [
+                        "info",
+                        "minor",
+                        "major",
+                        "maintenance"
+                      ],
                       "type": "string"
                     },
                     "title": {
@@ -14374,8 +14426,6 @@
                   }
                 },
                 "required": [
-                  "etags",
-                  "force",
                   "names",
                   "paused"
                 ],
@@ -16549,7 +16599,6 @@
                   }
                 },
                 "required": [
-                  "force",
                   "paused"
                 ],
                 "type": "object"
@@ -27050,6 +27099,12 @@
                             "type": "boolean"
                           },
                           "severity": {
+                            "enum": [
+                              "info",
+                              "minor",
+                              "major",
+                              "maintenance"
+                            ],
                             "type": "string"
                           },
                           "title": {

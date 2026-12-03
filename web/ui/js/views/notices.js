@@ -173,13 +173,23 @@ function PublicPages() {
 }
 
 export function NoticesTab() {
-  const list = useFetch(() => listOf('/announcements'), []);
+  const list = useFetch(() => get('/announcements?limit=100'), []);
+  const [more, setMore] = useState([]);
+  const [next, setNext] = useState(undefined);
   const [edit, setEdit] = useState(null);
+  const cursor = next === undefined ? list.data && list.data.next_cursor : next;
+  const loadMore = async () => {
+    try {
+      const p = await get('/announcements?limit=100&cursor=' + encodeURIComponent(cursor));
+      setMore((m) => [...m, ...p.items]); setNext(p.next_cursor);
+    } catch (e) { toastError(e); }
+  };
+  const reload = () => { setMore([]); setNext(undefined); list.reload(); };
   const remove = async (a) => {
     if (!await confirmDialog(t('ui.notice.delete_confirm', { title: a.title }), { danger: true, ok: t('ui.delete') })) return;
-    try { await del('/announcements/' + a.id); list.reload(); } catch (e) { toastError(e); }
+    try { await del('/announcements/' + a.id); reload(); } catch (e) { toastError(e); }
   };
-  const items = list.data || [];
+  const items = list.data ? [...list.data.items, ...more] : [];
   return html`<div class="col board" style=${{ gap: '12px' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.notice.intro')}</p>
       ${me.role !== 'viewer' && html`<button class="btn primary" onClick=${() => setEdit({})}>${t('ui.notice.add')}</button>`}</div>
@@ -201,6 +211,7 @@ export function NoticesTab() {
           <td class="right nowrap">${me.role !== 'viewer' && html`<button class="btn sm" onClick=${() => setEdit(a)}>${t('ui.edit')}</button>
             <button class="btn sm danger" onClick=${() => remove(a)}>${t('ui.delete')}</button>`}</td>
         </tr>`)}</tbody></table></div></div>`}
-    ${edit && html`<${NoticeForm} initial=${edit.id ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); list.reload(); }} />`}
+    ${cursor && html`<div class="row"><button class="btn" onClick=${loadMore}>${t('ui.more')}</button></div>`}
+    ${edit && html`<${NoticeForm} initial=${edit.id ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); reload(); }} />`}
   </div>`;
 }
