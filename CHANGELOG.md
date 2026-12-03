@@ -9,6 +9,7 @@
 
 **Release**
 - Pushing a version tag runs the full CI workflow (including the browser tests and the macOS and Windows jobs) and waits for it before building. The tag must be the tip of `main`, newer than every published release, and must match the OpenAPI version and the CHANGELOG section. An older commit on `main` can no longer be tagged as a new version.
+- CI on `push` keeps a `branches` filter next to `tags-ignore: ['v*']`. With only `tags-ignore`, GitHub does not run the workflow on branch pushes, so a merge to `main` would not start CI.
 
 **UI**
 - Modern Dashboard: the top menu stays on one row in every language; entries that do not fit go into a More menu (Russian at 1280px and English at 1024px no longer wrap).
