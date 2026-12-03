@@ -55,7 +55,9 @@
 :root[data-style="atelier"] .card > .bd { padding: 8px 24px 22px 12px; }
 :root[data-style="atelier"] .card.scroll { padding-inline-start: 46px; }
 :root[data-style="atelier"] .tile { border-radius: 6px 6px 18px 18px; }
-:root[data-style="atelier"] .tbl td, :root[data-style="atelier"] .tbl th { background: transparent; }
+/* The sticky Edit column keeps its background: the columns scrolled under it must not show through. */
+:root[data-style="atelier"] .tbl td:not(.act), :root[data-style="atelier"] .tbl th:not(.act) { background: transparent; }
+:root[data-style="atelier"] .tbl tbody tr td.act, :root[data-style="atelier"] .tbl tbody tr:nth-child(even) td.act { background: var(--panel); }
 [data-style="atelier"] .page.list { gap: 16px; }
 [data-style="atelier"] .page.list .card.scroll { padding-inline-start: 28px; }
 [data-style="atelier"] .page.list .tbl th, [data-style="atelier"] .page.list .tbl td { padding: 7px 10px; }
@@ -101,8 +103,12 @@
   :root[data-style="atelier"] .main { padding-inline: 24px 248px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
   :root[data-style="atelier"] .top .crumbs { padding-inline-start: 236px; }
-  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 178px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; }
-  :root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: normal; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 196px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; gap: 10px; }
+  /* v3.2.12: a long word (Benachrichtigungen) or a name next to the problem
+     count is hyphenated onto the second line instead of being cut. */
+  :root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: normal; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; flex: 1 1 auto; hyphens: auto; overflow-wrap: anywhere; letter-spacing: 0; }
+  :root[data-style="atelier"] .nav .count { margin-inline: 4px 8px; }
+  :root[data-style="atelier"] .nav .rdot { margin: 0 2px 0 4px !important; }
   :root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: 230px; }
 }
 @media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 116px 212px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }

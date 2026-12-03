@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"path/filepath"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
@@ -213,4 +214,15 @@ func (s *Server) guardExec(ai *authInfo, change func(*config.File) error) func(*
 		}
 		return s.execAllowed(ai, f.Bytes())
 	}
+}
+
+// configPathFor is the configuration file as the caller may see it: the
+// full path (which names the data directory) for an administrator, the
+// file's base name for everyone else.
+func (s *Server) configPathFor(r *http.Request) string {
+	path := s.app.ConfigPath()
+	if ai := authOf(r); ai != nil && ai.scopes["admin"] {
+		return path
+	}
+	return filepath.Base(path)
 }

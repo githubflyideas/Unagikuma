@@ -82,12 +82,14 @@ func dropCh(q []chan struct{}, ch chan struct{}) []chan struct{} {
 	return q
 }
 
-func (g *hashGate) acquire(trusted bool, wait time.Duration) (func(), error) {
+// enter takes a slot when one is free (it returns nil) or queues the
+// caller and returns the channel the slot will be handed over on.
+func (g *hashGate) enter(trusted bool) chan struct{} {
 	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.used < maxHashes {
 		g.used++
-		g.mu.Unlock()
-		return g.release, nil
+		return nil
 	}
 	ch := make(chan struct{}, 1)
 	if trusted {
@@ -95,9 +97,12 @@ func (g *hashGate) acquire(trusted bool, wait time.Duration) (func(), error) {
 	} else {
 		g.general = append(g.general, ch)
 	}
-	g.mu.Unlock()
-	if wait <= 0 {
-		<-ch
+	return ch
+}
+
+func (g *hashGate) acquire(trusted bool, wait time.Duration) (func(), error) {
+	ch := g.enter(trusted)
+	if ch == nil {
 		return g.release, nil
 	}
 	timer := time.NewTimer(wait)
@@ -151,11 +156,10 @@ func (g *hashGate) handOffOrDec() {
 // hashSlot waits for a free slot with no deadline (used when hashing a
 // new password) and returns its release.
 func hashSlot() func() {
-	rel, err := hashes.acquire(false, 0)
-	if err != nil {
-		panic(err)
+	if ch := hashes.enter(false); ch != nil {
+		<-ch
 	}
-	return rel
+	return hashes.release
 }
 
 // dummyHash is checked against when the account does not exist, so the

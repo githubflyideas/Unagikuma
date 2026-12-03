@@ -79,10 +79,14 @@
 :root[data-style="noc"] .page.list .card.scroll thead th { background: var(--panel-2); }
 :root[data-style="noc"] .tbl td { border-bottom: 1px solid var(--border); padding-block: 9px; }
 :root[data-style="noc"] .tbl tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--accent) 3%, transparent); }
+:root[data-style="noc"] .tbl tbody tr:nth-child(even) td.act { background: linear-gradient(color-mix(in srgb, var(--accent) 3%, transparent), color-mix(in srgb, var(--accent) 3%, transparent)), var(--panel); }
 :root[data-style="noc"] .tbl tr.click:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+:root[data-style="noc"] .tbl tr.click:hover td.act { background: linear-gradient(color-mix(in srgb, var(--accent) 7%, transparent), color-mix(in srgb, var(--accent) 7%, transparent)), var(--panel); }
 :root[data-style="noc"] .tbl tbody tr.critical td { background: rgba(255, 77, 106, .10); }
+:root[data-style="noc"] .tbl tbody tr.critical td.act { background: linear-gradient(rgba(255, 77, 106, .10), rgba(255, 77, 106, .10)), var(--panel); }
 :root[data-style="noc"] .tbl tr.critical td:first-child { box-shadow: inset 3px 0 0 var(--critical); animation: noc-edge 1.6s ease-in-out infinite; }
 :root[data-style="noc"] .tbl tbody tr.degraded td { background: rgba(251, 191, 36, .07); }
+:root[data-style="noc"] .tbl tbody tr.degraded td.act { background: linear-gradient(rgba(251, 191, 36, .07), rgba(251, 191, 36, .07)), var(--panel); }
 :root[data-style="noc"] .tbl tr.degraded td:first-child { box-shadow: inset 3px 0 0 var(--degraded); }
 
 /* ---- status pills: square tags with a live dot ---- */

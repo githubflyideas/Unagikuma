@@ -1,4 +1,17 @@
 # Changelog
+## v3.2.12 — 2026-12-04
+
+**Security**
+- `GET /api/v1/config` (`path`) and `GET /api/v1/system` (`config_path`) give the full path of the configuration file, which names the data directory, only to an administrator. A viewer, an operator and a read or write token get the file's base name. Before, any signed-in account or token saw the data directory there, although v3.2.11 hid it from the validation errors.
+- Correction to v3.2.11: with a 20-address wrong-password flood and ten administrator sign-ins, the peak memory measured 175–245 MB over ten runs (it said about 180 MB). Password hashing is still capped at two at a time.
+
+**UI**
+- The sticky Edit column of a monitor list is opaque in every style. When the table is wider than the card (Craftsman Workshop at 1280px, Modern Dashboard at 1024px), the uptime and change columns scrolled under it showed through around the Edit button.
+- Craftsman Workshop: the index tabs from 1280px are a little wider and hyphenate a long word, so no name is cut ("Problems" next to its count, "Benachrichtigungen" in German).
+
+**Code**
+- The password-hash slot used when setting a password waits without an error path; the last `panic` outside tests is gone.
+
 ## v3.2.11 — 2026-12-03
 
 **Security**

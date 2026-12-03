@@ -635,7 +635,7 @@ func (s *Server) keywordsList(w http.ResponseWriter, r *http.Request) (any, erro
 func (s *Server) system(w http.ResponseWriter, r *http.Request) (any, error) {
 	st := s.app.Store().Stats()
 	return map[string]any{
-		"version": s.app.Version(), "instance": s.app.Instance(), "config_path": s.app.ConfigPath(),
+		"version": s.app.Version(), "instance": s.app.Instance(), "config_path": s.configPathFor(r),
 		"uptime_s": int(s.now().Sub(s.app.Started()).Seconds()), "platform": runtime.GOOS + "/" + runtime.GOARCH,
 		"go": runtime.Version(), "storage": st, "sse_clients": s.hub.Clients(),
 		"setup_token_pending": s.SetupToken() != "",
