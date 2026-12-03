@@ -17,7 +17,14 @@ function toLocal(d) {
 }
 function toISO(v) {
   if (!v) return '';
-  const d = new Date(v);
+  // datetime-local is "YYYY-MM-DDTHH:MM" (or with seconds) in the
+  // browser's local zone, with no offset. Date.parse of that form is
+  // local in current browsers; we still build the instant from the
+  // parts so a picked time cannot be sent as a zone-less string.
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(v);
+  const d = m
+    ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], m[6] ? +m[6] : 0)
+    : new Date(v);
   return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
@@ -204,7 +211,8 @@ export function NoticesTab() {
         <tbody>${items.map(a => html`<tr>
           <td><b>${a.title}</b>
             ${a.pinned ? html` <span class="tag">${t('ui.notice.pinned_tag')}</span>` : ''}
-            ${a.resolved_at ? html` <span class="tag">${t('ui.notice.resolved_tag')}</span>` : ''}</td>
+            ${a.resolved_at ? html` <span class="tag">${t('ui.notice.resolved_tag')}</span>` : ''}
+            ${a.body ? html`<div class="notice-body small" dangerouslySetInnerHTML=${{ __html: markdownHTML(a.body) }}></div>` : ''}</td>
           <td class="small">${t('ui.pub.sev.' + a.severity)}</td>
           <td class="small nowrap">${a.starts_at || a.ends_at ? [a.starts_at ? fmtTime(a.starts_at) : '…', a.ends_at ? fmtTime(a.ends_at) : '…'].join(' – ') : '—'}</td>
           <td class="small nowrap">${fmtTime(a.updated_at)}</td>

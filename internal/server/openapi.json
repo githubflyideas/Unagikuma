@@ -1474,6 +1474,10 @@
           "resolved": {
             "type": "boolean"
           },
+          "resolved_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "severity": {
             "enum": [
               "info",
@@ -3261,11 +3265,19 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
                           "pinned": {
                             "type": "boolean"
+                          },
+                          "resolved_at": {
+                            "format": "date-time",
+                            "type": "string"
                           },
                           "severity": {
                             "enum": [
@@ -3274,6 +3286,10 @@
                               "major",
                               "maintenance"
                             ],
+                            "type": "string"
+                          },
+                          "starts_at": {
+                            "format": "date-time",
                             "type": "string"
                           },
                           "title": {
@@ -3451,11 +3467,19 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "ends_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "id": {
                       "type": "integer"
                     },
                     "pinned": {
                       "type": "boolean"
+                    },
+                    "resolved_at": {
+                      "format": "date-time",
+                      "type": "string"
                     },
                     "severity": {
                       "enum": [
@@ -3464,6 +3488,10 @@
                         "major",
                         "maintenance"
                       ],
+                      "type": "string"
+                    },
+                    "starts_at": {
+                      "format": "date-time",
                       "type": "string"
                     },
                     "title": {
@@ -3797,6 +3825,10 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "ends_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "id": {
                       "type": "integer"
                     },
@@ -3814,6 +3846,10 @@
                         "major",
                         "maintenance"
                       ],
+                      "type": "string"
+                    },
+                    "starts_at": {
+                      "format": "date-time",
                       "type": "string"
                     },
                     "title": {
@@ -27096,11 +27132,19 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
                           "pinned": {
                             "type": "boolean"
+                          },
+                          "resolved_at": {
+                            "format": "date-time",
+                            "type": "string"
                           },
                           "severity": {
                             "enum": [
@@ -27109,6 +27153,10 @@
                               "major",
                               "maintenance"
                             ],
+                            "type": "string"
+                          },
+                          "starts_at": {
+                            "format": "date-time",
                             "type": "string"
                           },
                           "title": {

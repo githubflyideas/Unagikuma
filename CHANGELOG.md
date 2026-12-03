@@ -22,6 +22,7 @@
 
 **Console**
 - Announcements: the board loads 100 at a time and has a Load more button.
+- Announcements: the board lists the message under the title (it used to show only the title, so a notice whose start time was filled in looked empty after saving). A start time from the date picker (local time, including milliseconds) is kept on the board and on the public page, with the body.
 - Craftsman Workshop at 1280 pixels: the monitor table fits without scrolling sideways, the search field is narrower, and the tab names are shown (two lines at most). A rule for smaller screens that was not applied now is.
 - Modern Dashboard: status pills reach a contrast of 5:1 and more (they were 3.8 to 4.2), and the top menu stays on one row at 1280 pixels (Run mode wrapped).
 - Chain Store: card titles such as "All problems" are no longer cut; a card's buttons go to a second line instead.

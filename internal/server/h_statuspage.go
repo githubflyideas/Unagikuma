@@ -103,7 +103,10 @@ func (req *announcementReq) check() (starts, ends *time.Time, err error) {
 		if s == "" {
 			return nil, nil
 		}
-		t, e := time.Parse(time.RFC3339, s)
+		t, e := time.Parse(time.RFC3339Nano, s)
+		if e != nil {
+			t, e = time.Parse(time.RFC3339, s)
+		}
 		if e != nil {
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%s must be RFC3339", name)
 		}

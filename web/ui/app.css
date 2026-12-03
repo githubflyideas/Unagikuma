@@ -1086,3 +1086,9 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
   .tbl.mon-table tbody tr.critical, .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--critical); }
   .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--unknown); }
 }
+
+/* The board lists the message under the title, clamped so a long notice does not take the page. */
+.tbl .notice-body { margin-top: 4px; max-height: 4.5em; overflow: hidden; color: var(--muted); line-height: 1.45; }
+.tbl .notice-body p, .tbl .notice-body ul, .tbl .notice-body blockquote { margin: 0 0 .25em; }
+.tbl .notice-body p:last-child { margin: 0; }
+.tbl .notice-body h1, .tbl .notice-body h2, .tbl .notice-body h3 { margin: 0 0 .2em; font-size: inherit; }
