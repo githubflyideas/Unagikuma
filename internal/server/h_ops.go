@@ -61,140 +61,14 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 		counts["total"] += v
 	}
 	week, _ := s.app.Store().Counters(now.AddDate(0, 0, -7))
-	hb := s.app.HeartbeatStatus()
 	h := ov.Health
-	health := map[string]any{
-		"uplink":      map[string]any{"state": h.Uplink, "since": tp(h.UplinkSince), "suspected": h.Suspected, "wan_domains": h.WANDomains, "wan_anchors": h.WANAnchors},
-		"gateway":     map[string]any{"addr": h.Gateway, "ok": h.GatewayOK, "state": h.GatewayState, "rtt_ms": float64(h.GatewayRTT) / 1e6, "note": h.GatewayNote},
-		"exit":        exitJSON(h),
-		"dns_down":    h.DNSDown,
-		"heartbeat":   map[string]any{"configured": hb.Configured, "target": hb.Target, "last_ok": tp(hb.LastOK), "last_error": hb.LastError},
-		"anomalies":   ov.Anomalies,
-		"interrupted": nil,
-	}
-	if in := ov.LastInterruption; in != nil {
-		health["interrupted"] = map[string]any{"at": in.Start, "kind": in.Kind, "duration_s": int(in.Duration.Seconds())}
-	}
-	// Channel health over 24h from the notification log.
-	type ch struct {
-		Name        string   `json:"name"`
-		Kind        string   `json:"kind"`
-		Sent24h     int      `json:"sent_24h"`
-		Failed24h   int      `json:"failed_24h"`
-		SuccessRate *float64 `json:"success_rate"`
-		AvgMS       float64  `json:"avg_ms"`
-		LastError   string   `json:"last_error,omitempty"`
-	}
 	cfg := s.app.EffectiveConfig()
-	stats := map[string]*ch{}
-	var chans []*ch
-	for _, c := range cfg.Channels {
-		x := &ch{Name: c.Name, Kind: c.Kind}
-		stats[c.Name] = x
-		chans = append(chans, x)
-	}
-	if p, err := s.app.Store().Deliveries("", 0, 1000); err == nil {
-		lat := map[string]float64{}
-		for _, d := range p.Items {
-			if now.Sub(d.At) > 24*time.Hour {
-				break
-			}
-			for _, a := range d.Attempts {
-				x := stats[a.Channel]
-				if x == nil {
-					continue
-				}
-				x.Sent24h++
-				lat[a.Channel] += float64(a.Latency) / 1e6
-				if !a.OK {
-					x.Failed24h++
-					if x.LastError == "" {
-						x.LastError = a.Error
-					}
-				}
-			}
-		}
-		for name, x := range stats {
-			if x.Sent24h > 0 {
-				r := 1 - float64(x.Failed24h)/float64(x.Sent24h)
-				x.SuccessRate, x.AvgMS = &r, lat[name]/float64(x.Sent24h)
-			}
-		}
-	}
-	if chans == nil {
-		chans = []*ch{}
-	}
-	// Certificates expiring soon.
-	type exp struct {
-		Monitor string  `json:"monitor"`
-		Title   string  `json:"title"`
-		Days    float64 `json:"days"`
-		What    string  `json:"what"`
-	}
-	expiring := []exp{}
-	// Certificates show up inside the certificate warning window (62 days
-	// by default); domain registrations inside 30.
-	certWin := float64(cfg.Tunables.Int("probe.cert-warn-days"))
-	if certWin <= 0 {
-		certWin = 62
-	}
-	for _, row := range s.app.Engine().Rows() {
-		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
-			win := 30.0
-			if what == "cert" {
-				win = certWin
-			}
-			if d, ok := row.Metrics[key]; ok && d < win {
-				expiring = append(expiring, exp{row.Name, row.Title, d, what})
-			}
-		}
-	}
-	sort.Slice(expiring, func(i, j int) bool { return expiring[i].Days < expiring[j].Days })
-	// Problems reach someone: there are alert channels (the default
-	// policy), system channels, or a monitor that names a policy of its own
-	// with channels (what an import from Uptime Kuma creates: one policy
-	// per set of notifications, named on each monitor, and no default).
-	alerting := false
-	for _, name := range []string{"default", "system"} {
-		if p := cfg.FindPolicy(name); p != nil && len(p.Chain) > 0 {
-			alerting = true
-		}
-	}
-	for _, m := range cfg.Monitors {
-		if alerting {
-			break
-		}
-		if p := cfg.FindPolicy(m.Policy); m.Policy != "" && p != nil && len(p.Chain) > 0 {
-			alerting = true
-		}
-	}
-	// The node panel appears only once there are remote nodes: a single
-	// machine shows no cluster furniture.
-	views := s.nodeViews()
-	rep := s.app.ReplicaStatus()
-	layout, nodes := "single", []nodeView{}
-	switch {
-	case rep.Replica:
-		layout, nodes = "replica", views
-	case len(views) > 1:
-		layout, nodes = "cluster", views
-	}
-	paths := []pathView{}
-	for _, v := range views {
-		if !v.Probe {
-			continue
-		}
-		if v.Self {
-			paths = append(paths, pathOf(v, &h))
-		} else {
-			paths = append(paths, pathOf(v, v.Health))
-		}
-	}
+	layout, nodes, paths := s.overviewNodes(&h)
 	out := map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": layout, "counts": counts, "unhandled": ov.Unhandled,
-		"degraded": ov.Degraded, "value_week": week, "health": health, "channels": chans, "expiring": expiring,
+		"degraded": ov.Degraded, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": s.expiringSoon(cfg),
 		"open_system": ov.OpenSystem, "pending_notifications": ov.PendingIntents, "banner": s.app.Banner(),
-		"alerting_configured": alerting, "dns": dnsInUse(), "nodes": nodes, "paths": paths, "tactical": s.tactical(r), "script_problems": s.scriptCount(),
+		"alerting_configured": alertingConfigured(cfg), "dns": dnsInUse(), "nodes": nodes, "paths": paths, "tactical": s.tactical(r), "script_problems": s.scriptCount(),
 		"superseded": s.app.SupersededBy(), "term": s.app.Term(), "contact_issues": len(s.app.ChannelIssues()),
 		"people": len(s.app.Directory().People()), "status_pages": len(cfg.StatusPages), "announcements": announcementCount(s), "storage": s.app.Store().WriteHealth(),
 	}
@@ -210,6 +84,158 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 		out["node_over"] = no
 	}
 	return out, nil
+}
+
+// overviewHealth is this machine's network health, heartbeat and last
+// interruption, as the overview shows them.
+func (s *Server) overviewHealth(ov engine.Overview) map[string]any {
+	h := ov.Health
+	hb := s.app.HeartbeatStatus()
+	health := map[string]any{
+		"uplink":      map[string]any{"state": h.Uplink, "since": tp(h.UplinkSince), "suspected": h.Suspected, "wan_domains": h.WANDomains, "wan_anchors": h.WANAnchors},
+		"gateway":     map[string]any{"addr": h.Gateway, "ok": h.GatewayOK, "state": h.GatewayState, "rtt_ms": float64(h.GatewayRTT) / 1e6, "note": h.GatewayNote},
+		"exit":        exitJSON(h),
+		"dns_down":    h.DNSDown,
+		"heartbeat":   map[string]any{"configured": hb.Configured, "target": hb.Target, "last_ok": tp(hb.LastOK), "last_error": hb.LastError},
+		"anomalies":   ov.Anomalies,
+		"interrupted": nil,
+	}
+	if in := ov.LastInterruption; in != nil {
+		health["interrupted"] = map[string]any{"at": in.Start, "kind": in.Kind, "duration_s": int(in.Duration.Seconds())}
+	}
+	return health
+}
+
+// channelHealth is one channel's deliveries over the last 24 hours.
+type channelHealth struct {
+	Name        string   `json:"name"`
+	Kind        string   `json:"kind"`
+	Sent24h     int      `json:"sent_24h"`
+	Failed24h   int      `json:"failed_24h"`
+	SuccessRate *float64 `json:"success_rate"`
+	AvgMS       float64  `json:"avg_ms"`
+	LastError   string   `json:"last_error,omitempty"`
+}
+
+// channelHealth24h is each channel's health over 24h from the
+// notification log.
+func (s *Server) channelHealth24h(cfg *config.Config, now time.Time) []*channelHealth {
+	stats := map[string]*channelHealth{}
+	chans := []*channelHealth{}
+	for _, c := range cfg.Channels {
+		x := &channelHealth{Name: c.Name, Kind: c.Kind}
+		stats[c.Name] = x
+		chans = append(chans, x)
+	}
+	p, err := s.app.Store().Deliveries("", 0, 1000)
+	if err != nil {
+		return chans
+	}
+	lat := map[string]float64{}
+	for _, d := range p.Items {
+		if now.Sub(d.At) > 24*time.Hour {
+			break
+		}
+		for _, a := range d.Attempts {
+			if x := stats[a.Channel]; x != nil {
+				x.count(a.OK, a.Error)
+				lat[a.Channel] += float64(a.Latency) / 1e6
+			}
+		}
+	}
+	for name, x := range stats {
+		if x.Sent24h > 0 {
+			r := 1 - float64(x.Failed24h)/float64(x.Sent24h)
+			x.SuccessRate, x.AvgMS = &r, lat[name]/float64(x.Sent24h)
+		}
+	}
+	return chans
+}
+
+// count adds one delivery attempt; the newest failure's error is kept.
+func (x *channelHealth) count(ok bool, errText string) {
+	x.Sent24h++
+	if !ok {
+		x.Failed24h++
+		if x.LastError == "" {
+			x.LastError = errText
+		}
+	}
+}
+
+// expiry is a certificate or a domain registration expiring soon.
+type expiry struct {
+	Monitor string  `json:"monitor"`
+	Title   string  `json:"title"`
+	Days    float64 `json:"days"`
+	What    string  `json:"what"`
+}
+
+// expiringSoon lists certificates inside the certificate warning window
+// (62 days by default) and domain registrations inside 30, soonest first.
+func (s *Server) expiringSoon(cfg *config.Config) []expiry {
+	expiring := []expiry{}
+	certWin := float64(cfg.Tunables.Int("probe.cert-warn-days"))
+	if certWin <= 0 {
+		certWin = 62
+	}
+	windows := map[string]float64{"cert": certWin, "domain": 30}
+	for _, row := range s.app.Engine().Rows() {
+		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
+			if d, ok := row.Metrics[key]; ok && d < windows[what] {
+				expiring = append(expiring, expiry{row.Name, row.Title, d, what})
+			}
+		}
+	}
+	sort.Slice(expiring, func(i, j int) bool { return expiring[i].Days < expiring[j].Days })
+	return expiring
+}
+
+// alertingConfigured says whether problems reach someone: there are
+// alert channels (the default policy), system channels, or a monitor that
+// names a policy of its own with channels (what an import from Uptime
+// Kuma creates: one policy per set of notifications, named on each
+// monitor, and no default).
+func alertingConfigured(cfg *config.Config) bool {
+	has := func(name string) bool {
+		p := cfg.FindPolicy(name)
+		return name != "" && p != nil && len(p.Chain) > 0
+	}
+	if has("default") || has("system") {
+		return true
+	}
+	for _, m := range cfg.Monitors {
+		if has(m.Policy) {
+			return true
+		}
+	}
+	return false
+}
+
+// overviewNodes is the layout, the node panel and each probing node's
+// check path. The node panel appears only once there are remote nodes: a
+// single machine shows no cluster furniture.
+func (s *Server) overviewNodes(h *engine.Health) (string, []nodeView, []pathView) {
+	views := s.nodeViews()
+	layout, nodes := "single", []nodeView{}
+	switch {
+	case s.app.ReplicaStatus().Replica:
+		layout, nodes = "replica", views
+	case len(views) > 1:
+		layout, nodes = "cluster", views
+	}
+	paths := []pathView{}
+	for _, v := range views {
+		if !v.Probe {
+			continue
+		}
+		if v.Self {
+			paths = append(paths, pathOf(v, h))
+		} else {
+			paths = append(paths, pathOf(v, v.Health))
+		}
+	}
+	return layout, nodes, paths
 }
 
 // ---- incidents ----
