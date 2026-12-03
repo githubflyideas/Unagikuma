@@ -98,7 +98,7 @@
    at most), the book moves left to make room, and the list's card has no
    inner margin, so the whole monitor table (to its Edit buttons) fits. */
 @media (min-width: 1280px) {
-  :root[data-style="atelier"] .main { padding-inline: 24px 196px; }
+  :root[data-style="atelier"] .main { padding-inline: 24px 248px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
   :root[data-style="atelier"] .top .crumbs { padding-inline-start: 236px; }
   :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 178px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; }

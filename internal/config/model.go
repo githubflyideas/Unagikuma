@@ -1,6 +1,8 @@
 package config
 
 import (
+	"encoding/json"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -26,6 +28,28 @@ type Diagnostic struct {
 }
 
 func (d Diagnostic) Error() string { return d.Pos.String() + ": " + d.Severity + ": " + d.Msg }
+
+// MarshalJSON writes the diagnostic for an API client. The file is the
+// base name only; a message that quoted the full path is rewritten to
+// match. The original Pos.String() still carries the full path for logs.
+func (d Diagnostic) MarshalJSON() ([]byte, error) {
+	msg := d.Msg
+	if d.Pos.File != "" {
+		base := PublicFile(d.Pos.File)
+		if base != d.Pos.File {
+			msg = strings.ReplaceAll(msg, d.Pos.File, base)
+			if dir := filepath.Dir(d.Pos.File); dir != "." && dir != string(filepath.Separator) && strings.Contains(msg, dir) {
+				msg = strings.ReplaceAll(msg, dir, "")
+			}
+		}
+	}
+	return json.Marshal(struct {
+		Pos      Pos    `json:"pos"`
+		Severity string `json:"severity"`
+		Code     string `json:"code"`
+		Msg      string `json:"message"`
+	}{Pos: d.Pos, Severity: d.Severity, Code: d.Code, Msg: msg})
+}
 
 // HasErrors reports whether any diagnostic is an error.
 func HasErrors(ds []Diagnostic) bool {

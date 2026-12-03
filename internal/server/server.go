@@ -44,20 +44,21 @@ type Server struct {
 	// (they authenticate themselves, or are public). routeList and
 	// rawRoutes together are the whole API surface; openapi_test.go
 	// checks the published spec against both.
-	rawRoutes []routeInfo
-	app       *app.App
-	opts      Options
-	log       *slog.Logger
-	hub       *Hub
-	mux       *http.ServeMux
-	now       func() time.Time
-	api       *ratelimit.Keyed
-	login     *ratelimit.Keyed
-	loginAll  *ratelimit.Keyed // every sign-in and setup together
-	loginFail *ratelimit.Failures
-	joins     *ratelimit.Keyed // cluster requests not yet authenticated
-	push      *ratelimit.Keyed
-	subs      *ratelimit.Keyed // public status page subscriptions, per IP
+	rawRoutes   []routeInfo
+	app         *app.App
+	opts        Options
+	log         *slog.Logger
+	hub         *Hub
+	mux         *http.ServeMux
+	now         func() time.Time
+	api         *ratelimit.Keyed
+	login       *ratelimit.Keyed
+	loginFail   *ratelimit.Failures // failed sign-ins per source net
+	loginAcct   *ratelimit.Failures // failed sign-ins per account
+	loginDevice *ratelimit.Failures // failed sign-ins per device cookie
+	joins       *ratelimit.Keyed    // cluster requests not yet authenticated
+	push        *ratelimit.Keyed
+	subs        *ratelimit.Keyed // public status page subscriptions, per IP
 
 	setupMu    sync.Mutex
 	setupToken string
@@ -127,13 +128,11 @@ func New(a *app.App, o Options) *Server {
 	_, _ = rand.Read(boot)
 	s := &Server{app: a, opts: o, log: o.Log, mux: http.NewServeMux(), now: time.Now}
 	s.hub = NewHub(hex.EncodeToString(boot), 1024, func() int { return a.EffectiveConfig().Tunables.Int("api.max-sse") })
-	// All sign-ins together, whatever their address: with the bound on
-	// concurrent password hashes this keeps a flood of failed logins
-	// from many addresses to a short queue.
-	s.loginAll = ratelimit.NewKeyed(loginAllRate, loginAllBurst, 0)
-	// Failed sign-ins per address, counted in front of the password
-	// check (see allowLogin): the shape vyos-sflow uses.
+	// Failed sign-ins per source net and per account, counted in front
+	// of the password check (see allowLogin): the shape vyos-sflow uses.
 	s.loginFail = ratelimit.NewFailures(loginMaxFails, loginFailWindow, loginLockFor, 0)
+	s.loginAcct = ratelimit.NewFailures(loginMaxFails, loginFailWindow, loginLockFor, 0)
+	s.loginDevice = ratelimit.NewFailures(loginMaxFails, loginFailWindow, loginLockFor, 0)
 	// The other limits take their rates from the tunables in applyRates.
 	s.api, s.login = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
 	s.joins, s.push, s.subs = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
@@ -269,19 +268,13 @@ func (s *Server) Handler() http.Handler {
 // apiFunc is a handler returning a value to encode or an error.
 type apiFunc func(w http.ResponseWriter, r *http.Request) (any, error)
 
-// loginAllRate and loginAllBurst bound sign-ins from all addresses
-// together (per address it is the api.login-rate tunable).
-const (
-	loginAllRate  = 2.0 // per second
-	loginAllBurst = 20
-)
-
-// Failed sign-ins from one address: this many inside the window lock
-// the address out for loginLockFor. The lock is checked before the
-// password is, so a locked address costs no password check at all —
-// checking one is the expensive part (argon2id), and a flood from one
-// address must not keep the checks busy for everyone else. A success
-// clears the count (see sessionLogin).
+// Failed sign-ins from one source net or one account: this many
+// inside the window lock that key out for loginLockFor. The lock is
+// checked before the password is, so a locked key costs no password
+// check at all — checking one is the expensive part (argon2id). A
+// success clears the count (see sessionLogin). A previously successful
+// device cookie skips these locks and the per-source rate so a flood
+// against the account cannot lock the real user out.
 const (
 	loginMaxFails   = 5
 	loginFailWindow = time.Minute
@@ -289,18 +282,26 @@ const (
 )
 
 // allowLogin applies the sign-in limits in order: the failure lockout
-// for the caller's address first (it is the cheapest refusal and the
-// one that protects the password checks), then the per-address and
-// overall request limits.
-func (s *Server) allowLogin(r *http.Request) error {
+// for the caller's source net and account first (the cheapest refusal
+// and the one that protects the password checks), then the per-source
+// request limit. There is no global "all logins" rejection path: a
+// flood spread over many addresses is bounded by the hash queue, not
+// by refusing legitimate sign-ins.
+func (s *Server) allowLogin(r *http.Request, username string, trusted bool) error {
+	if trusted {
+		return nil
+	}
 	now := s.now()
-	if wait, locked := s.loginFail.Locked(s.ip(r), now); locked {
+	net := clientNet(s.ip(r))
+	if wait, locked := s.loginFail.Locked(net, now); locked {
 		return rateLimited(wait)
 	}
-	if ok, wait := s.login.Allow(s.ip(r), now); !ok {
-		return rateLimited(wait)
+	if username != "" {
+		if wait, locked := s.loginAcct.Locked(username, now); locked {
+			return rateLimited(wait)
+		}
 	}
-	if ok, wait := s.loginAll.Allow("all", now); !ok {
+	if ok, wait := s.login.Allow(net, now); !ok {
 		return rateLimited(wait)
 	}
 	return nil

@@ -439,6 +439,13 @@ func (s *Server) configValidate(w http.ResponseWriter, r *http.Request) (any, er
 	if diags == nil {
 		diags = []config.Diagnostic{}
 	}
+	if len(diags) > 0 {
+		// The JSON form of a diagnostic hides the data directory; the
+		// log still carries the full path from Diagnostic.Error.
+		for _, d := range diags {
+			s.log.Info("config validate", "diag", d.Error())
+		}
+	}
 	out := map[string]any{"diagnostics": diags, "diff": config.UnifiedDiff(s.app.Config().Text, req.Text)}
 	if !config.HasErrors(diags) {
 		changes := config.Diff(s.app.EffectiveConfig(), cfg)

@@ -1,4 +1,19 @@
 # Changelog
+## v3.2.11 — 2026-12-03
+
+**Security**
+- Sign-in no longer uses a global "all logins" rate limit. A flood of wrong passwords from many addresses (including many IPv6 addresses in one /64) cannot refuse a legitimate administrator. Limits are per source net (IPv4 /32, IPv6 /64) and per account. A device cookie from a previous successful sign-in skips those locks, so the correct password still works. Password hashing stays capped at two at a time; further checks wait briefly and then return "too many requests" instead of growing memory. A 20-address flood no longer blocks ten administrator sign-ins, and peak hashing memory stays around 180 MB.
+
+**API**
+- `POST /api/v1/config/validate` (and other diagnostics) name a file by its base name only. The data directory is not returned to the client; it is still written in the server log.
+
+**Release**
+- Pushing a version tag runs the full CI workflow (including the browser tests and the macOS and Windows jobs) and waits for it before building. The tag must be the tip of `main`, newer than every published release, and must match the OpenAPI version and the CHANGELOG section. An older commit on `main` can no longer be tagged as a new version.
+
+**UI**
+- Modern Dashboard: the top menu stays on one row in every language; entries that do not fit go into a More menu (Russian at 1280px and English at 1024px no longer wrap).
+- Craftsman Workshop: the monitor table's Edit column stays visible (sticky) at 1280px in every language, including German. Long names are truncated.
+
 ## v3.2.10 — 2026-12-03
 
 **API**

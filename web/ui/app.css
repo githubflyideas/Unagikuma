@@ -947,7 +947,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .page-foot .account-dock .row .spacer { display: none; }
 .page-foot .account-dock select { width: auto; max-width: 8.5rem; padding: 2px 6px; font-size: 12.5px; }
 .page-foot .account-dock .host { max-width: 14rem; }
-.top-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.top-nav { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px; min-width: 0; max-width: 100%; overflow: hidden; }
 .top-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
 .top-nav a.on { background: color-mix(in srgb, var(--link) 12%, transparent); font-weight: 600; }
 
@@ -1092,3 +1092,24 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 .tbl .notice-body p, .tbl .notice-body ul, .tbl .notice-body blockquote { margin: 0 0 .25em; }
 .tbl .notice-body p:last-child { margin: 0; }
 .tbl .notice-body h1, .tbl .notice-body h2, .tbl .notice-body h3 { margin: 0 0 .2em; font-size: inherit; }
+
+/* Top chrome: one row of menu entries; overflow goes into More. */
+.shell, .main, .shell.chrome-top .top { min-width: 0; max-width: 100%; }
+.shell.chrome-top .top { width: 100%; box-sizing: border-box; overflow: hidden; }
+.top-nav { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; min-width: 0; max-width: 100%; width: 100%; overflow: hidden; box-sizing: border-box; }
+.top-nav > a, .top-nav-more-btn { flex: 0 0 auto; white-space: nowrap; }
+.top-nav > a.is-overflow, .top-nav > .top-nav-more.is-overflow { display: none !important; }
+.top-nav-more { position: relative; flex: none; }
+.top-nav-more-btn { padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; border-radius: 3px; }
+.top-nav-more.open .top-nav-more-btn, .top-nav-more.on .top-nav-more-btn { background: var(--side-on, var(--accent-soft)); color: var(--side-on-text, var(--text)); }
+.top-nav-menu { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-end: 0; z-index: 20; min-width: 12rem; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); display: flex; flex-direction: column; gap: 2px; }
+.top-nav-menu a { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 4px; text-decoration: none; color: var(--text); white-space: nowrap; }
+.top-nav-menu a:hover, .top-nav-menu a.on { background: var(--side-on, var(--accent-soft)); color: var(--side-on-text, var(--text)); }
+
+/* The action column (Edit, …) stays visible when the table is wider
+   than the card: it sticks to the end and the wrap scrolls sideways. */
+.tbl-wrap { overflow-x: auto; max-width: 100%; }
+.page.list .card, .page.list .card .bd, .main { min-width: 0; }
+.tbl td.act, .tbl th.act { position: sticky; inset-inline-end: 0; z-index: 2; background: var(--panel); white-space: nowrap; box-shadow: -8px 0 8px -8px rgba(0,0,0,.2); }
+.tbl thead th.act { z-index: 3; background: var(--panel-2); }
+.tbl td.mon-name, .tbl td.mon-name .name { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; }

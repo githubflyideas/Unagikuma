@@ -35,3 +35,35 @@ func TestUI(t *testing.T) {
 		t.Fatalf("browser tests failed (screenshots in %s)", out)
 	}
 }
+
+const localeBind = `
+public IN STATUSPAGE "Public status" select="type:TCP"
+web IN HTTP http://192.168.1.10/ title="Web site" group=public
+db IN TCP 192.168.1.20:5432 title="Database primary"
+pay IN HTTP https://pay.example.com/checkout title="Payment gateway"
+`
+
+// TestUILocales checks every language: the Modern Dashboard menu stays
+// on one row at 1024 and 1280, and the Craftsman Workshop monitor table
+// does not clip its Edit column. Screenshots are written to
+// UNAGIKUMA_E2E_OUT when set.
+func TestUILocales(t *testing.T) {
+	need := os.Getenv("UNAGIKUMA_E2E_UI") == "1"
+	if err := exec.Command("node", "-e", "require.resolve('playwright')").Run(); err != nil {
+		if need {
+			t.Fatalf("node with playwright is required: %v", err)
+		}
+		t.Skip("node with playwright not found")
+	}
+	s := start(t, "ui-locales", fmt.Sprintf(soa, "ui-locales")+localeBind)
+	out := os.Getenv("UNAGIKUMA_E2E_OUT")
+	if out == "" {
+		out = t.TempDir()
+	}
+	cmd := exec.Command("node", "locales.mjs", s.url(""), out)
+	b, err := cmd.CombinedOutput()
+	t.Logf("\n%s", b)
+	if err != nil {
+		t.Fatalf("locale layout tests failed (screenshots in %s)", out)
+	}
+}

@@ -476,7 +476,7 @@ An operator can also be limited to some `$SCOPE` sections (`region:north`, `bj`)
 
 ### Sign-in limits
 
-Sign-ins are limited in layers, per source address. Requests are metered by the `api.login-rate` tunable (5 per minute by default), with a fixed overall limit across all addresses on top. Failed sign-ins count separately: five failures from one address within a minute lock that address out for a minute. The lock is applied before the password is checked — during it, even the correct password is refused as "too many requests" — and a successful sign-in clears the address's count, so a few typos cost nothing. The password checks themselves are bounded as a backstop (at most eight run at once), so a flood spread over many addresses stays bounded too.
+Sign-ins are limited in layers, per source and per account — never by a global "all logins" limit, which a flood from many addresses could fill and then lock everyone out. Requests are metered by the `api.login-rate` tunable (5 per minute by default) for each source net (an IPv4 address, or an IPv6 /64). Failed sign-ins count separately: five failures from one source net, or five against one account, within a minute lock that key out for a minute. The lock is applied before the password is checked. A browser that has already signed in successfully carries a device cookie; that device is not locked out, so the correct password still works during a flood against the account. A successful sign-in clears the counts. Password checks themselves are bounded as a backstop (at most two run at once, about 64 MiB of hashing memory each); further checks wait a few seconds for a free slot, then are refused as "too many requests" so memory stays bounded.
 
 ### Groups
 

@@ -95,3 +95,17 @@ func clientIP(r *http.Request, trusted func(net.IP) bool) string {
 	}
 	return host
 }
+
+// clientNet is the rate-limit and lockout key for a source address:
+// IPv4 is the address itself (/32), IPv6 is aggregated to a /64 so a
+// single host with many addresses cannot bypass the per-source limit.
+func clientNet(ip string) string {
+	p := net.ParseIP(ip)
+	if p == nil {
+		return ip
+	}
+	if v4 := p.To4(); v4 != nil {
+		return v4.String()
+	}
+	return p.Mask(net.CIDRMask(64, 128)).String() + "/64"
+}

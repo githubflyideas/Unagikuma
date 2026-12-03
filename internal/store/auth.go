@@ -44,32 +44,118 @@ func sha(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// hashSlots bounds how many password hashes run at once. Each argon2id
-// hash takes argonMemory (64 MiB): without a bound, failed logins sent
-// together from many addresses would grow the process by 64 MiB each.
-var hashSlots = make(chan struct{}, maxHashes)
-
-// maxHashes is how many password hashes may run at the same time. It
-// is only a backstop: repeated failures from one address are locked
-// out in front of the password check (see the server's sign-in
-// limits), and all sign-ins together are held to 2 a second (burst 20),
-// so reaching this bound takes a flood spread over many addresses at
-// once. Two slots keep such a flood's hashing memory under
-// 2 × 64 MiB = 128 MiB, handed back after every hash, which a small VM
-// (512 MiB) can afford; a hash takes about a tenth of a second, so the
-// sign-ins the global limit lets through are not queued for long.
+// maxHashes is how many password hashes may run at the same time. Each
+// argon2id hash takes argonMemory (64 MiB). Two slots keep a flood's
+// hashing memory under 2 × 64 MiB = 128 MiB, handed back after every
+// hash, which a small VM (512 MiB) can afford. A hash takes about a
+// tenth of a second; further callers wait up to hashWait, then the
+// check returns ErrBusy instead of blocking without bound. Callers
+// with a trusted device cookie are queued ahead of the rest so a
+// legitimate sign-in is not stuck behind a flood.
 const maxHashes = 2
 
-// hashSlot waits for a free slot and returns its release. Each hash
-// hands its memory back to the system when done (a collection takes a
-// few milliseconds; the hash itself takes far longer): otherwise the
-// heap grows by several hashes' memory between collections and stays.
-func hashSlot() func() {
-	hashSlots <- struct{}{}
-	return func() {
-		<-hashSlots
-		debug.FreeOSMemory()
+// hashWait is how long a password check waits for a free slot.
+const hashWait = 3 * time.Second
+
+// HashWait is the password-check queue deadline, for Retry-After.
+func HashWait() time.Duration { return hashWait }
+
+// ErrBusy means the password-hash queue did not free a slot in time.
+var ErrBusy = errors.New("password check is busy")
+
+// hashGate is a bounded semaphore with a trusted-first waiter queue.
+type hashGate struct {
+	mu      sync.Mutex
+	used    int
+	trusted []chan struct{}
+	general []chan struct{}
+}
+
+var hashes = &hashGate{}
+
+func dropCh(q []chan struct{}, ch chan struct{}) []chan struct{} {
+	for i, c := range q {
+		if c == ch {
+			return append(q[:i], q[i+1:]...)
+		}
 	}
+	return q
+}
+
+func (g *hashGate) acquire(trusted bool, wait time.Duration) (func(), error) {
+	g.mu.Lock()
+	if g.used < maxHashes {
+		g.used++
+		g.mu.Unlock()
+		return g.release, nil
+	}
+	ch := make(chan struct{}, 1)
+	if trusted {
+		g.trusted = append(g.trusted, ch)
+	} else {
+		g.general = append(g.general, ch)
+	}
+	g.mu.Unlock()
+	if wait <= 0 {
+		<-ch
+		return g.release, nil
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ch:
+		return g.release, nil
+	case <-timer.C:
+		g.cancel(ch)
+		return nil, ErrBusy
+	}
+}
+
+func (g *hashGate) cancel(ch chan struct{}) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	select {
+	case <-ch:
+		// A slot was handed over just as we gave up; pass it on or drop it.
+		g.handOffOrDec()
+		return
+	default:
+	}
+	g.trusted = dropCh(g.trusted, ch)
+	g.general = dropCh(g.general, ch)
+}
+
+func (g *hashGate) release() {
+	g.mu.Lock()
+	g.handOffOrDec()
+	g.mu.Unlock()
+	debug.FreeOSMemory()
+}
+
+func (g *hashGate) handOffOrDec() {
+	if len(g.trusted) > 0 {
+		ch := g.trusted[0]
+		g.trusted = g.trusted[1:]
+		ch <- struct{}{}
+		return
+	}
+	if len(g.general) > 0 {
+		ch := g.general[0]
+		g.general = g.general[1:]
+		ch <- struct{}{}
+		return
+	}
+	g.used--
+}
+
+// hashSlot waits for a free slot with no deadline (used when hashing a
+// new password) and returns its release.
+func hashSlot() func() {
+	rel, err := hashes.acquire(false, 0)
+	if err != nil {
+		panic(err)
+	}
+	return rel
 }
 
 // dummyHash is checked against when the account does not exist, so the
@@ -101,28 +187,42 @@ func ValidHash(hash string) bool {
 	return strings.HasPrefix(hash, "$argon2id$") && len(strings.Split(hash, "$")) == 6
 }
 
-// CheckPassword verifies a password in constant time.
+// CheckPassword verifies a password in constant time. It waits up to
+// hashWait for a hash slot; a timeout is reported as a failed check.
+// Prefer CheckPasswordErr when the caller must distinguish a busy queue.
 func CheckPassword(hash, pw string) bool {
-	defer hashSlot()()
+	ok, _ := CheckPasswordErr(hash, pw, false)
+	return ok
+}
+
+// CheckPasswordErr verifies a password, waiting up to hashWait for a
+// hash slot. trusted callers are served ahead of the general queue.
+// A timeout returns ErrBusy.
+func CheckPasswordErr(hash, pw string, trusted bool) (bool, error) {
+	rel, err := hashes.acquire(trusted, hashWait)
+	if err != nil {
+		return false, err
+	}
+	defer rel()
 	if isBcrypt(hash) {
-		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil
+		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil, nil
 	}
 	parts := strings.Split(hash, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
-		return false
+		return false, nil
 	}
 	var m, t uint32
 	var p uint8
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &m, &t, &p); err != nil || m > 1<<22 || t > 20 {
-		return false
+		return false, nil
 	}
 	salt, err1 := base64.RawStdEncoding.DecodeString(parts[4])
 	want, err2 := base64.RawStdEncoding.DecodeString(parts[5])
 	if err1 != nil || err2 != nil || len(want) == 0 {
-		return false
+		return false, nil
 	}
 	got := argon2.IDKey([]byte(pw), salt, t, m, p, uint32(len(want)))
-	return subtle.ConstantTimeCompare(got, want) == 1
+	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 
 // User is an account.
@@ -371,6 +471,13 @@ func (s *Store) SetPassword(userID int64, password string) error {
 
 // Authenticate checks a username and password.
 func (s *Store) Authenticate(username, password string) (*User, error) {
+	return s.AuthenticateTrusted(username, password, false)
+}
+
+// AuthenticateTrusted is Authenticate, with the password check placed
+// at the front of the hash queue when trusted is set (a device that
+// has already signed in as this user).
+func (s *Store) AuthenticateTrusted(username, password string, trusted bool) (*User, error) {
 	var u User
 	var hash string
 	var prefs sql.NullString
@@ -378,13 +485,19 @@ func (s *Store) Authenticate(username, password string) (*User, error) {
 	err := s.core.QueryRow(`SELECT id,username,password,prefs,role,areas,groups FROM users WHERE username=? AND disabled=0`, username).Scan(&u.ID, &u.Username, &hash, &prefs, &u.Role, &areas, &groups)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Spend the same time as a real check so usernames cannot be probed.
-		CheckPassword(dummyHash(), password)
+		if _, err := CheckPasswordErr(dummyHash(), password, trusted); errors.Is(err, ErrBusy) {
+			return nil, err
+		}
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	if !CheckPassword(hash, password) {
+	ok, err := CheckPasswordErr(hash, password, trusted)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
 		return nil, ErrNotFound
 	}
 	if isBcrypt(hash) {
@@ -623,3 +736,6 @@ func (s *Store) instanceKey() (string, error) {
 	k = randomString(32)
 	return k, s.SetSetting("instance_key", k)
 }
+
+// InstanceKey is the installation secret used to sign device cookies.
+func (s *Store) InstanceKey() (string, error) { return s.instanceKey() }

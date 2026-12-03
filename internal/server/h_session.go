@@ -40,7 +40,7 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
-	if err := s.allowLogin(r); err != nil {
+	if err := s.allowLogin(r, req.Username, false); err != nil {
 		return nil, err
 	}
 	s.setupMu.Lock()
@@ -78,6 +78,7 @@ func (s *Server) startSession(w http.ResponseWriter, r *http.Request, userID int
 		return nil, "", err
 	}
 	s.setSessionCookie(w, r, sid, int(sessionTTL.Seconds()))
+	s.setDeviceCookie(w, r, name)
 	return map[string]any{"user": name, "csrf": csrf}, sessionTag(sid), nil
 }
 
@@ -122,21 +123,34 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
-	if err := s.allowLogin(r); err != nil {
+	_, trusted := s.deviceTrusted(r, req.Username)
+	if err := s.allowLogin(r, req.Username, trusted); err != nil {
 		return nil, err
 	}
-	u, err := s.app.Store().Authenticate(req.Username, req.Password)
+	u, err := s.app.Store().AuthenticateTrusted(req.Username, req.Password, trusted)
 	if err != nil {
-		// Only a refused sign-in counts towards the address's lockout;
-		// a store error says nothing about the caller.
+		if errors.Is(err, store.ErrBusy) {
+			return nil, rateLimited(store.HashWait())
+		}
+		// Only a refused sign-in counts towards the lockout; a store
+		// error says nothing about the caller.
 		if errors.Is(err, store.ErrNotFound) {
-			s.loginFail.Fail(s.ip(r), s.now())
+			now := s.now()
+			s.loginFail.Fail(clientNet(s.ip(r)), now)
+			s.loginAcct.Fail(req.Username, now)
+			if id, user, ok := s.parseDeviceCookie(r); ok && user == req.Username {
+				s.loginDevice.Fail(id, now)
+			}
 		}
 		s.log.Warn("failed login", "user", req.Username, "ip", s.ip(r))
 		_ = s.app.Store().Audit(store.AuditEntry{Actor: req.Username, Action: "session.login_failed", Addr: s.ip(r), Detail: withClient(nil, s.client(r, nil))})
 		return nil, Errorf(http.StatusUnauthorized, CodeUnauthorized, "wrong username or password")
 	}
-	s.loginFail.OK(s.ip(r))
+	s.loginFail.OK(clientNet(s.ip(r)))
+	s.loginAcct.OK(req.Username)
+	if id, _, ok := s.parseDeviceCookie(r); ok {
+		s.loginDevice.OK(id)
+	}
 	res, tag, err := s.startSession(w, r, u.ID, u.Username)
 	if err != nil {
 		return nil, err

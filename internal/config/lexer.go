@@ -9,7 +9,9 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
 )
@@ -26,6 +28,25 @@ func (p Pos) String() string {
 		return fmt.Sprintf("%d:%d", p.Line, p.Col)
 	}
 	return fmt.Sprintf("%s:%d:%d", p.File, p.Line, p.Col)
+}
+
+// PublicFile is the file name a diagnostic may show to a client: the
+// base name only, never a directory on the server.
+func PublicFile(path string) string {
+	if path == "" {
+		return ""
+	}
+	return filepath.Base(path)
+}
+
+// MarshalJSON writes the position for an API client, with the file
+// reduced to its base name so a data directory is not exposed.
+func (p Pos) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		File string `json:"file,omitempty"`
+		Line int    `json:"line"`
+		Col  int    `json:"col"`
+	}{File: PublicFile(p.File), Line: p.Line, Col: p.Col})
 }
 
 // Token is one lexical token.
