@@ -184,3 +184,67 @@ func bodyOf(msg string) string {
 	b, _ := base64.StdEncoding.DecodeString(strings.ReplaceAll(strings.TrimSpace(body), "\r\n", ""))
 	return string(b)
 }
+
+// A start time (as the console's datetime-local control sends it, with
+// milliseconds and with a Tokyo offset) must not drop the message: the
+// board and the public page both keep the body.
+func TestAnnouncementScheduleKeepsBody(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	times := []string{
+		"2026-12-03T12:46:00.000Z",
+		"2026-12-03T21:46:00+09:00",
+		time.Now().UTC().Add(-time.Hour).Format("2006-01-02T15:04:05.000Z"),
+		time.Now().UTC().Add(time.Hour).Format(time.RFC3339),
+	}
+	for i, start := range times {
+		title, body := "Scheduled "+itoa(int64(i+1)), "Body of notice "+itoa(int64(i+1))+" stays visible."
+		var a map[string]any
+		if code := e.do("POST", "/api/v1/announcements", map[string]any{
+			"title": title, "body": body, "severity": "minor", "starts_at": start,
+		}, &a); code != 200 || a["body"] != body || a["starts_at"] == nil {
+			t.Fatalf("create %q: %d %+v", start, code, a)
+		}
+		var page struct {
+			Items []map[string]any `json:"items"`
+		}
+		if code := e.do("GET", "/api/v1/announcements?limit=100", nil, &page); code != 200 {
+			t.Fatalf("list: %d", code)
+		}
+		found := false
+		for _, it := range page.Items {
+			if it["title"] == title {
+				found = true
+				if it["body"] != body || it["starts_at"] == nil {
+					t.Fatalf("board dropped the body or the start for %q: %+v", start, it)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("board is missing %q", title)
+		}
+		var pub struct {
+			Announcements []map[string]any `json:"announcements"`
+		}
+		if code := e.do("GET", "/api/v1/status/main", nil, &pub); code != 200 {
+			t.Fatalf("public: %d", code)
+		}
+		found = false
+		for _, it := range pub.Announcements {
+			if it["title"] == title {
+				found = true
+				if it["body"] != body {
+					t.Fatalf("public page dropped the body for %q: %+v", start, it)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("public page is missing %q (start %s): %+v", title, start, pub.Announcements)
+		}
+	}
+	if code := e.do("POST", "/api/v1/announcements", map[string]any{
+		"title": "Bad time", "body": "x", "starts_at": "2026-12-03T21:46",
+	}, nil); code != 400 {
+		t.Fatalf("zone-less datetime-local must be 400, got %d", code)
+	}
+}

@@ -3,6 +3,7 @@ package server
 import (
 	"io/fs"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/app"
@@ -282,10 +283,37 @@ func (s *Server) uiRoutes() {
 	s.mux.Handle("GET /", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { s.serveUI(files, w, r) }))
 }
 
+// redirectDefaultPage sends /status, the address given from the first
+// start, to the first STATUSPAGE record once records exist (the default
+// page is gone then), so links and bookmarks to it keep working. The
+// redirect is relative, so it holds behind a proxy's path prefix too.
+func (s *Server) redirectDefaultPage(w http.ResponseWriter, r *http.Request, p string) bool {
+	pages := s.app.EffectiveConfig().StatusPages
+	if len(pages) == 0 || s.domainPage(r) != nil || s.statusPage(defaultPageName) != nil {
+		return false
+	}
+	name := strings.Trim(strings.TrimPrefix(pages[0].Path, "/status"), "/")
+	if name == "" {
+		name = pages[0].Name
+	}
+	target := "status/" + url.PathEscape(name)
+	if p == "status/" {
+		target = url.PathEscape(name)
+	}
+	// Written by hand: http.Redirect would make the path absolute.
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Location", target)
+	w.WriteHeader(http.StatusFound)
+	return true
+}
+
 // serveUI serves the console, the status pages, the wall screen and the
 // summary, and the UI's files.
 func (s *Server) serveUI(files http.Handler, w http.ResponseWriter, r *http.Request) {
 	p := strings.TrimPrefix(r.URL.Path, "/")
+	if (p == "status" || p == "status/") && s.redirectDefaultPage(w, r, p) {
+		return
+	}
 	if p == "status" || strings.HasPrefix(p, "status/") && !strings.Contains(strings.TrimPrefix(p, "status/"), ".") {
 		if s.serveStatusHTML(w, r, strings.Trim(strings.TrimPrefix(strings.TrimPrefix(p, "status"), "/"), "/")) {
 			return

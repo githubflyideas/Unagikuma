@@ -891,6 +891,10 @@ func (s *Server) monitorBulkDelete(w http.ResponseWriter, r *http.Request) (any,
 	return s.saved(st), nil
 }
 
+// errPausedRequired refuses a pause request that does not say which way:
+// an empty body is not taken as "resume".
+var errPausedRequired = Errorf(http.StatusBadRequest, CodeInvalid, "paused is required: true to pause, false to resume")
+
 // monitorBulkPause pauses or resumes several monitors on this site only.
 // Monitors already in the wanted local state are left alone; when resuming,
 // a script check whose script is missing on some node is skipped unless
@@ -898,13 +902,17 @@ func (s *Server) monitorBulkDelete(w http.ResponseWriter, r *http.Request) (any,
 func (s *Server) monitorBulkPause(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Names  []string          `json:"names"`
-		Paused bool              `json:"paused"`
+		Paused *bool             `json:"paused"`
 		Force  bool              `json:"force"`
 		ETags  map[string]string `json:"etags"`
 	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
+	if req.Paused == nil {
+		return nil, errPausedRequired
+	}
+	paused := *req.Paused
 	if len(req.Names) == 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no monitors given")
 	}
@@ -930,10 +938,10 @@ func (s *Server) monitorBulkPause(w http.ResponseWriter, r *http.Request) (any, 
 				return nil, &APIError{Status: http.StatusPreconditionFailed, Code: CodeChanged, Message: errPrecondition{cur}.Error(), Extra: map[string]any{"record_etag": cur}}
 			}
 		}
-		if s.app.EffectivelyPaused(name) == req.Paused {
+		if s.app.EffectivelyPaused(name) == paused {
 			continue
 		}
-		if !req.Paused && m.Type == "EXEC" && !req.Force && len(s.scriptProblems(name)) > 0 {
+		if !paused && m.Type == "EXEC" && !req.Force && len(s.scriptProblems(name)) > 0 {
 			skipped = append(skipped, name)
 			continue
 		}
@@ -946,7 +954,7 @@ func (s *Server) monitorBulkPause(w http.ResponseWriter, r *http.Request) (any, 
 		return map[string]any{"changed": 0, "skipped": skipped, "site_local": true}, nil
 	}
 	auditOf(r).target = strings.Join(names, ", ")
-	changed, err := s.app.SetLocalPaused(names, req.Paused, authOf(r).user)
+	changed, err := s.app.SetLocalPaused(names, paused, authOf(r).user)
 	if err != nil {
 		if errors.Is(err, engine.ErrNotFound) {
 			return nil, notFound("monitor")
@@ -966,12 +974,16 @@ func (s *Server) monitorPause(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, errOutsideAreas
 	}
 	var req struct {
-		Paused bool `json:"paused"`
-		Force  bool `json:"force"` // enable although some nodes lack the script
+		Paused *bool `json:"paused"`
+		Force  bool  `json:"force"` // enable although some nodes lack the script
 	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
+	if req.Paused == nil {
+		return nil, errPausedRequired
+	}
+	paused := *req.Paused
 	cfg := s.app.EffectiveConfig()
 	m := cfg.FindMonitor(name)
 	if m == nil {
@@ -983,7 +995,7 @@ func (s *Server) monitorPause(w http.ResponseWriter, r *http.Request) (any, erro
 			return nil, &APIError{Status: http.StatusPreconditionFailed, Code: CodeChanged, Message: errPrecondition{cur}.Error(), Extra: map[string]any{"record_etag": cur}}
 		}
 	}
-	if m.Type == "EXEC" && !req.Paused && !req.Force {
+	if m.Type == "EXEC" && !paused && !req.Force {
 		if bad := s.scriptProblems(name); len(bad) > 0 {
 			e := Errorf(http.StatusConflict, CodeScriptsMissing, "the script of %s is missing or not executable on %d node(s)", name, len(bad))
 			e.Extra = map[string]any{"nodes": bad, "plugin": probeName(m.Target, m.Opts)}
@@ -991,7 +1003,7 @@ func (s *Server) monitorPause(w http.ResponseWriter, r *http.Request) (any, erro
 		}
 	}
 	auditOf(r).target = name
-	changed, err := s.app.SetLocalPaused([]string{name}, req.Paused, authOf(r).user)
+	changed, err := s.app.SetLocalPaused([]string{name}, paused, authOf(r).user)
 	if err != nil {
 		if errors.Is(err, engine.ErrNotFound) {
 			return nil, notFound("monitor")

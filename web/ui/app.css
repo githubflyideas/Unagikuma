@@ -209,10 +209,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
 /* ---- panels, grids ---- */
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-.card > .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+/* A head too narrow for its title and buttons wraps them under it rather than cutting a button off at the card edge. */
+.card > .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
 .card > .hd .spacer { flex: 1; }
 .card > .hd select { width: auto; flex: none; max-width: 50%; }
-.card > .hd h2 { white-space: nowrap; margin: 0; }
+.card > .hd h2 { white-space: nowrap; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card > .bd { padding: 14px 16px; }
 .card > .bd.flush { padding: 0; }
 .grid { display: grid; gap: 16px; }
@@ -291,6 +292,8 @@ pre.report { margin: 0; white-space: pre-wrap; word-break: break-word; font: 13p
 .tbl .sub { color: var(--muted); font-size: 13px; }
 .tbl-wrap { overflow-x: auto; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.card > .bd > .kv:first-child { margin-top: 0; }
+.field > label.req::after { content: " *"; color: var(--critical); }
 .kv dt { color: var(--muted); }
 .kvtable { border-collapse: collapse; }
 .kvtable th { text-align: start; color: var(--muted); font-weight: 500; padding: 4px 16px 4px 0; white-space: nowrap; vertical-align: top; }
@@ -460,9 +463,11 @@ p a:not(.btn), .pub footer a { text-decoration: underline; text-underline-offset
 .fp-break { animation: fp-blink 1.1s ease-in-out infinite; }
 @keyframes fp-blink { 50% { opacity: .35; } }
 .story { display: flex; align-items: center; gap: 16px; margin: 6px 16px 16px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); }
-.story .icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none; background: var(--ok-soft); color: var(--ok); }
-.story.critical .icon { background: var(--critical-soft); color: var(--critical); } .story.held .icon { background: var(--maint-soft); color: var(--maint); }
-.story.warn .icon { background: var(--degraded-soft); color: var(--degraded); }
+.story .icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; flex: none; background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 75%, var(--text)); }
+/* The glyph is text on the soft tint: mixed toward the text colour so it
+   reads at 4.5:1 in every palette, as the status pills do. */
+.story.critical .icon { background: var(--critical-soft); color: color-mix(in srgb, var(--critical) 75%, var(--text)); } .story.held .icon { background: var(--maint-soft); color: color-mix(in srgb, var(--maint) 70%, var(--text)); }
+.story.warn .icon { background: var(--degraded-soft); color: color-mix(in srgb, var(--degraded) 55%, var(--text)); }
 .story b { display: block; font-size: 15px; margin-bottom: 2px; }
 .story .saved { margin-inline-start: auto; text-align: end; flex: none; }
 .story .saved strong { display: block; font: 700 26px/1 var(--mono); color: var(--link); }
@@ -914,7 +919,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .brand-img img { height: 40px; max-width: 160px; object-fit: contain; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--panel-2); }
 .brand-img .brand-none { min-width: 6em; }
 /* a site's name in a list row: long names are cut short */
-.obs-site { display: inline-block; max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.obs-site { display: inline-block; max-width: 11ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
 
 /* ---- layout polish: centered pages, dialogs, empty states ---- */
@@ -1059,3 +1064,31 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 [data-style="classic"] .side .brand .edition { font-size: 12px; margin-top: 0; }
 [data-style="classic"] .side .nav a { padding-block: 6px; }
 @media (max-height: 720px) { [data-style="classic"] .side .nav a { padding-block: 4px; } .side .foot { padding-block: 6px 8px; } }
+/* A long node name (a cloud host name) takes two lines in the sidebar
+   instead of being cut after twenty letters; the whole name is the tooltip. */
+.side .foot .host.ellipsis { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Monitor list on a phone: one card per monitor. The status, uptime and
+   Edit share the first line, the name the second, and the site marks,
+   type, group and target wrap below it instead of being cut off. */
+@media (max-width: 640px) {
+  .tbl.mon-table, .tbl.mon-table tbody { display: block; }
+  .tbl.mon-table thead tr { display: flex; align-items: center; }
+  .tbl.mon-table thead th:not(.sel):not(:nth-child(2)):not(:nth-child(3)) { display: none; }
+  .tbl.mon-table tbody tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 8px 10px 10px 0; border-bottom: 1px solid var(--border); }
+  .tbl.mon-table tbody td, .tbl.mon-table tbody tr:nth-child(even) td { border: 0; padding: 0; background: transparent; }
+  .tbl.mon-table tbody tr:nth-child(even) { background: var(--stripe); }
+  .tbl.mon-table td.sel { grid-row: 1 / span 2; grid-column: 1; align-self: start; padding: 2px 0 0 10px; }
+  .tbl.mon-table td.mon-st { grid-row: 1; grid-column: 2; }
+  .tbl.mon-table td.mon-up { grid-row: 1; grid-column: 3; }
+  .tbl.mon-table td.act { grid-row: 1; grid-column: 4; }
+  .tbl.mon-table td.mon-name, .tbl.mon-table tbody tr[class] td.mon-name { grid-row: 2; grid-column: 2 / 5; padding: 6px 0 0; min-width: 0; }
+  .tbl.mon-table td.mon-name .sub { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.8; }
+  .tbl.mon-table tbody tr.critical, .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--critical); }
+  .tbl.mon-table tbody tr.unknown { box-shadow: inset 3px 0 0 var(--unknown); }
+}
+
+/* The board lists the message under the title, clamped so a long notice does not take the page. */
+.tbl .notice-body { margin-top: 4px; max-height: 4.5em; overflow: hidden; color: var(--muted); line-height: 1.45; }
+.tbl .notice-body p, .tbl .notice-body ul, .tbl .notice-body blockquote { margin: 0 0 .25em; }
+.tbl .notice-body p:last-child { margin: 0; }
+.tbl .notice-body h1, .tbl .notice-body h2, .tbl .notice-body h3 { margin: 0 0 .2em; font-size: inherit; }

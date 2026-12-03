@@ -213,10 +213,12 @@ function SiteLocal({ single }) {
   const save = async () => {
     setBusy(true);
     try {
-      const x = await put('/cluster/site_local', { text: cur });
-      if (x.text !== undefined && x.text !== cur) setText(x.text);
-      if (x.ok) { toast(t('ui.sl.saved')); setRes(null); setText(null); r.reload(); } else setRes(x);
-    } catch (e) { toastError(e); }
+      await put('/cluster/site_local', { text: cur });
+      toast(t('ui.sl.saved')); setRes(null); setText(null); r.reload();
+    } catch (e) {
+      // A refused file (400 invalid, 402 past the site's limit) lists its problems here.
+      if (e.body && e.body.diagnostics) setRes(e.body); else toastError(e);
+    }
     setBusy(false);
   };
   const lines = cur.split('\n');

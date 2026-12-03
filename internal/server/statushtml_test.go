@@ -104,3 +104,36 @@ secret-svc IN TCP 10.0.0.1:22 tags=public
 		}
 	}
 }
+
+// Once a STATUSPAGE record exists the default page is gone, and /status
+// sends its visitors to the first record's page, relative to the request
+// so a proxy's path prefix is kept.
+func TestStatusRedirectsToTheFirstPage(t *testing.T) {
+	ui := fstest.MapFS{"status.html": {Data: []byte(`<!doctype html><html><body class="public"></body></html>`)}}
+	e := newEnv(t, `$FILE revision=2026110901 interval=1h
+web IN TCP 10.0.0.1:443 tags=public
+public IN STATUSPAGE "Public" select="tag:public"
+second IN STATUSPAGE "Second" select="tag:public"
+`, ui)
+	e.setup()
+	c := e.ts.Client()
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	for path, want := range map[string]string{"/status": "status/public", "/status/": "public"} {
+		resp, err := c.Get(e.ts.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusFound || resp.Header.Get("Location") != want {
+			t.Fatalf("%s: %d %q, want 302 %q", path, resp.StatusCode, resp.Header.Get("Location"), want)
+		}
+	}
+	resp, err := c.Get(e.ts.URL + "/status/second")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("/status/second: %d", resp.StatusCode)
+	}
+}

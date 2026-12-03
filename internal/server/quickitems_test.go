@@ -22,3 +22,24 @@ func TestQuickTypes(t *testing.T) {
 		t.Fatalf("two targets on a line: %v", err)
 	}
 }
+
+// The quick-add help shows title="Payment gateway"; a quoted value with a
+// space is one option, not a second target.
+func TestQuickQuotedTitle(t *testing.T) {
+	spec, err := quickRecord(`https://pay.example.com name=pay title="Payment gateway" region=global`, map[string]bool{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	title := ""
+	for _, o := range spec.Opts {
+		if o.Key == "title" {
+			title = o.Value
+		}
+	}
+	if spec.Name != "pay" || spec.Target != "https://pay.example.com" || title != "Payment gateway" {
+		t.Fatalf("got %+v", spec)
+	}
+	if got := quickFields(`  a  "b c"d  e `); strings.Join(got, "|") != `a|"b c"d|e` {
+		t.Fatalf("quickFields: %q", got)
+	}
+}

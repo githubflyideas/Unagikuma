@@ -53,3 +53,43 @@ func TestAnnouncementsAndSubscribers(t *testing.T) {
 		t.Fatal("unsubscribe")
 	}
 }
+
+// Paging the board with the cursor sees every announcement once, pinned
+// first, even when several share a creation time.
+func TestAnnouncementsAfterPages(t *testing.T) {
+	s, c, _ := open(t)
+	for i := 0; i < 23; i++ {
+		if _, err := s.SaveAnnouncement(Announcement{Title: "a", Severity: "info", Pinned: i%7 == 0}, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen, cursor, pages := map[int64]bool{}, "", 0
+	pinnedDone := false
+	for {
+		list, next, err := s.AnnouncementsAfter(c.t.Add(-time.Hour), cursor, 5)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pages++
+		for _, a := range list {
+			if seen[a.ID] {
+				t.Fatalf("announcement %d on two pages", a.ID)
+			}
+			if a.Pinned && pinnedDone {
+				t.Fatalf("pinned %d after an unpinned one", a.ID)
+			}
+			pinnedDone = pinnedDone || !a.Pinned
+			seen[a.ID] = true
+		}
+		if next == "" {
+			break
+		}
+		cursor = next
+	}
+	if len(seen) != 23 || pages != 5 {
+		t.Fatalf("saw %d in %d pages, want 23 in 5", len(seen), pages)
+	}
+	if _, _, err := s.AnnouncementsAfter(c.t, "1.2", 5); err != ErrBadCursor {
+		t.Fatalf("bad cursor: %v", err)
+	}
+}

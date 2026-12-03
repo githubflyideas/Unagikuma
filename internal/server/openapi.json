@@ -479,6 +479,13 @@
             "description": "With code rate_limited: seconds to wait (also sent as the Retry-After header).",
             "type": "integer"
           },
+          "suggestions": {
+            "description": "With a refused site configuration: the full record for each line written the quick-add way.",
+            "items": {
+              "$ref": "#/components/schemas/suggestion"
+            },
+            "type": "array"
+          },
           "term": {
             "description": "With code master_alive: the master's term.",
             "type": "integer"
@@ -1279,6 +1286,10 @@
           "status_since": {
             "format": "date-time",
             "type": "string"
+          },
+          "title": {
+            "description": "The site's title, when it has one.",
+            "type": "string"
           }
         },
         "required": [
@@ -1463,7 +1474,17 @@
           "resolved": {
             "type": "boolean"
           },
+          "resolved_at": {
+            "format": "date-time",
+            "type": "string"
+          },
           "severity": {
+            "enum": [
+              "info",
+              "minor",
+              "major",
+              "maintenance"
+            ],
             "type": "string"
           },
           "starts_at": {
@@ -2695,7 +2716,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.2.9"
+    "version": "3.2.10"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -3203,6 +3224,26 @@
     "/api/v1/announcements": {
       "get": {
         "operationId": "announcements",
+        "parameters": [
+          {
+            "description": "Page size (100 when not given, at most api.page-max).",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The next_cursor of the page before.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3224,13 +3265,31 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
                           "pinned": {
                             "type": "boolean"
                           },
+                          "resolved_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "severity": {
+                            "enum": [
+                              "info",
+                              "minor",
+                              "major",
+                              "maintenance"
+                            ],
+                            "type": "string"
+                          },
+                          "starts_at": {
+                            "format": "date-time",
                             "type": "string"
                           },
                           "title": {
@@ -3254,10 +3313,18 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "next_cursor": {
+                      "description": "Pass as cursor= for the next page; null on the last one.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "next_cursor"
                   ],
                   "type": "object"
                 }
@@ -3400,13 +3467,31 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "ends_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "id": {
                       "type": "integer"
                     },
                     "pinned": {
                       "type": "boolean"
                     },
+                    "resolved_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "severity": {
+                      "enum": [
+                        "info",
+                        "minor",
+                        "major",
+                        "maintenance"
+                      ],
+                      "type": "string"
+                    },
+                    "starts_at": {
+                      "format": "date-time",
                       "type": "string"
                     },
                     "title": {
@@ -3740,6 +3825,10 @@
                       "format": "date-time",
                       "type": "string"
                     },
+                    "ends_at": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "id": {
                       "type": "integer"
                     },
@@ -3751,6 +3840,16 @@
                       "type": "string"
                     },
                     "severity": {
+                      "enum": [
+                        "info",
+                        "minor",
+                        "major",
+                        "maintenance"
+                      ],
+                      "type": "string"
+                    },
+                    "starts_at": {
+                      "format": "date-time",
                       "type": "string"
                     },
                     "title": {
@@ -8628,60 +8727,23 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "oneOf": [
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "diagnostics": {
-                          "items": {
-                            "$ref": "#/components/schemas/Diagnostic"
-                          },
-                          "type": "array"
-                        },
-                        "ok": {
-                          "enum": [
-                            false
-                          ],
-                          "type": "boolean"
-                        },
-                        "suggestions": {
-                          "items": {
-                            "$ref": "#/components/schemas/suggestion"
-                          },
-                          "type": "array"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "ok",
-                        "text",
-                        "diagnostics",
-                        "suggestions"
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "enum": [
+                        true
                       ],
-                      "type": "object"
+                      "type": "boolean"
                     },
-                    {
-                      "additionalProperties": false,
-                      "properties": {
-                        "ok": {
-                          "enum": [
-                            true
-                          ],
-                          "type": "boolean"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "ok",
-                        "text"
-                      ],
-                      "type": "object"
+                    "text": {
+                      "type": "string"
                     }
-                  ]
+                  },
+                  "required": [
+                    "ok",
+                    "text"
+                  ],
+                  "type": "object"
                 }
               }
             },
@@ -8695,7 +8757,7 @@
                 }
               }
             },
-            "description": "Invalid request (invalid, or too_large when the body exceeds the limit)."
+            "description": "Invalid request (invalid, or too_large when the body exceeds the limit). A refused configuration is invalid, with diagnostics, location and suggestions."
           },
           "401": {
             "content": {
@@ -8715,7 +8777,7 @@
                 }
               }
             },
-            "description": "registration_required for a registered-only feature, or quota_exceeded when the change would pass the licence's monitor, node or account limit."
+            "description": "quota_exceeded when the site's own configuration would pass its monitor limit (with diagnostics)."
           },
           "403": {
             "content": {
@@ -14404,8 +14466,6 @@
                   }
                 },
                 "required": [
-                  "etags",
-                  "force",
                   "names",
                   "paused"
                 ],
@@ -16579,7 +16639,6 @@
                   }
                 },
                 "required": [
-                  "force",
                   "paused"
                 ],
                 "type": "object"
@@ -27073,13 +27132,31 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "ends_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
                           "pinned": {
                             "type": "boolean"
                           },
+                          "resolved_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "severity": {
+                            "enum": [
+                              "info",
+                              "minor",
+                              "major",
+                              "maintenance"
+                            ],
+                            "type": "string"
+                          },
+                          "starts_at": {
+                            "format": "date-time",
                             "type": "string"
                           },
                           "title": {

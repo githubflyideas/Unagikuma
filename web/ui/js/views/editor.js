@@ -256,7 +256,7 @@ export function MonitorEditor({ name }) {
         ${hasPort(f.type) && html`<div class="two">
           <${Field} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
             <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
-          <${Field} label=${t('ui.mon.port') + (DEFAULT_PORT[f.type] ? '' : ' *')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
+          <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
             ${DEFAULT_PORT[f.type]
               ? html`<input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${DEFAULT_PORT[f.type]} />`
               : html`<input type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" class="ltr" list="common-ports" value=${f.port} onInput=${(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} placeholder=${TCP_START_PORT} required />
@@ -296,7 +296,7 @@ export function MonitorEditor({ name }) {
             ${me.groups ? html`<select value=${f.group} onChange=${set('group')} required>
               ${!f.group && html`<option value="">${t('ui.group.choose')}</option>`}
               ${[...new Set([...me.groups, ...(f.group ? [f.group] : [])])].map(g => html`<option value=${g}>${g}</option>`)}</select>`
-            : html`<input type="text" list="groups" value=${f.group} onInput=${set('group')} placeholder=${groups[0] || 'public'} autocomplete="off" />
+            : html`<input type="text" list="groups" value=${f.group} onInput=${set('group')} placeholder=${t('ui.ov.ungrouped')} autocomplete="off" />
             <datalist id="groups">${groups.map(g => html`<option value=${g} />`)}</datalist>`}<//>
           <${Field} label=${t('ui.tags')} hint=${t('ui.mon.tags_hint')}><input type="text" class="ltr" value=${f.tags} onInput=${set('tags')} placeholder="env:prod,db" /><//>
         </div>
@@ -353,11 +353,14 @@ export function MonitorEditor({ name }) {
 // them into one of its groups.
 // Lines the quick add understands, shown under the box for copying: one
 // item per line.
-const QUICK_EXAMPLES = [
+// The full example's title is in the console's language (quoted when it
+// has a space), so an English console shows no Chinese.
+const exTitle = () => { const v = t('ui.quick.ex_title'); return /\s/.test(v) ? '"' + v + '"' : v; };
+const quickExamples = () => [
   ['https://www.example.com', 'http'], ['http://1.3.5.7:8080', 'http'], ['ping 1.1.1.1', 'ping'], ['icmp 9.9.9.9', 'ping'],
   ['tcp 12.23.23.23:22', 'tcp'], ['10.0.0.5:5432', 'tcp'], ['udp 8.8.8.8:53', 'udp'], ['udp 10.0.0.1:ntp', 'udp_kw'],
   ['https://shop.example.com name=shop tags=env:prod', 'opts'],
-  ['https://pay.example.com name=pay title=支付网关 region=global scope=wan group=payments tags=env:prod,tier:1 policy=default', 'full'],
+  ['https://pay.example.com name=pay title=' + exTitle() + ' region=global scope=wan group=payments tags=env:prod,tier:1 policy=default', 'full'],
 ];
 
 export function QuickAdd({ onClose, onDone, region = '' }) {
@@ -401,7 +404,7 @@ export function QuickAdd({ onClose, onDone, region = '' }) {
       <textarea class="ltr mono" rows="8" value=${text} onInput=${(e) => setText(e.target.value)} aria-label=${t('ui.mon.quick_add')}></textarea>
       <div class="quick-examples">
         <div class="small muted">${t('ui.quick.examples')}</div>
-        <table class="tbl small"><tbody>${QUICK_EXAMPLES.map(([ex, k]) => html`<tr>
+        <table class="tbl small"><tbody>${quickExamples().map(([ex, k]) => html`<tr>
           <td><code class="ltr">${ex}</code></td><td class="muted">${t('ui.quick.ex.' + k)}</td>
           <td class="right nowrap"><button type="button" class="btn sm" onClick=${() => setText((text.trim() ? text.replace(/\s*$/, '\n') : '') + ex)}>${t('ui.quick.insert')}</button>
             <${Copy} text=${ex} /></td></tr>`)}</tbody></table>

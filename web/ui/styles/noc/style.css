@@ -94,6 +94,15 @@
 :root[data-style="noc"] .pill.critical::before { animation: noc-blink 1s steps(2, start) infinite; }
 :root[data-style="noc"] .pill.unknown { background: var(--unknown-soft); color: var(--unknown); }
 :root[data-style="noc"] .pill.maintenance { background: var(--maint-soft); color: var(--maint); }
+/* The status colour on its own soft tint is too faint for small capitals
+   (CRITICAL 3.8:1): the lettering takes a quarter of the text colour, which
+   gives at least 5:1 in every palette, the dot keeps the pure colour. */
+:root[data-style="noc"] .pill.ok { color: color-mix(in srgb, var(--ok) 75%, var(--text)); }
+:root[data-style="noc"] .pill.degraded { color: color-mix(in srgb, var(--degraded) 75%, var(--text)); }
+:root[data-style="noc"] .pill.critical { color: color-mix(in srgb, var(--critical) 75%, var(--text)); }
+:root[data-style="noc"] .pill.unknown { color: color-mix(in srgb, var(--unknown) 75%, var(--text)); }
+:root[data-style="noc"] .pill.maintenance { color: color-mix(in srgb, var(--maint) 75%, var(--text)); }
+:root[data-style="noc"] .pill.ok::before { background: var(--ok); } :root[data-style="noc"] .pill.degraded::before { background: var(--degraded); } :root[data-style="noc"] .pill.critical::before { background: var(--critical); } :root[data-style="noc"] .pill.unknown::before { background: var(--unknown); } :root[data-style="noc"] .pill.maintenance::before { background: var(--maint); }
 
 /* ---- controls ---- */
 :root[data-style="noc"] .btn { border-radius: 3px; background: var(--panel-2); border-color: var(--border-strong); color: var(--text); }
@@ -138,3 +147,6 @@
 :root[data-style="noc"][data-chrome="top"] .top-brand { grid-column: 1; grid-row: 1; margin: 0; }
 :root[data-style="noc"][data-chrome="top"] .top .crumbs { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-style="noc"][data-chrome="top"] .top .search { grid-column: 3; grid-row: 1; }
+/* Up to 1440px wide the ten menu entries keep to one row (RUN MODE wrapped
+   onto a second one at 1280): less spacing between letters and entries. */
+@media (max-width: 1440px) { :root[data-style="noc"][data-chrome="top"] .top-nav a { padding: 8px 8px; letter-spacing: .04em; gap: 5px; } }

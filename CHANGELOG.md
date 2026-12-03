@@ -1,4 +1,41 @@
 # Changelog
+## v3.2.10 — 2026-12-03
+
+**API**
+- `PUT /api/v1/cluster/site_local` answers a refused file with an error instead of 200 with `ok: false`: 402 `quota_exceeded` when it would go over the monitor limit, 400 `invalid` for a record that is not valid. The error keeps the `diagnostics` and `suggestions`, and `location` names the line and column. A success is `{ok: true, text}`.
+- `GET /api/v1/announcements` is paged: `limit` (100 when not given, at most the API's page limit) and `cursor`, with `next_cursor` in the answer (null on the last page). A bad `limit` or `cursor` is a 400. Before, every announcement came in one answer.
+- Pausing a monitor (`POST /api/v1/monitors/{name}/pause` and `POST /api/v1/monitors/bulk_pause`) without `paused` is a 400 `invalid`. Before, `{}` resumed the monitor.
+- The announcement `severity` is documented as one of `info`, `minor`, `major` and `maintenance` in the OpenAPI description, as the server accepts.
+
+**Public pages**
+- `/status` (and `/status/`) redirects to the first STATUSPAGE once one is configured, unless a page is named `status` or a page matches the domain. Before, it kept showing the announcement board, so a configured page was reachable only under its own name. The redirect is relative, so it keeps a proxy prefix.
+- A monitor whose uptime window has no history yet says "collecting" instead of "–", in the server-drawn first screen and in the page. Times on the page show their time zone.
+
+**Security**
+- At most 2 password hashes run at once (it was 8). A burst of wrong passwords from 10 addresses, 3 at a time, took the process to about 570 MB at its peak; now about 170 MB. The lockout and the global sign-in limit are unchanged.
+
+**Command line**
+- `unagikuma audit export` and `audit verify` need a registered installation, as the audit log does in the web console. Without one they say so and exit with a non-zero status.
+
+**Release**
+- A release is made only by pushing a tag `vX.Y.Z` on `main` that has a CHANGELOG section; the workflow can no longer be started by hand from a branch. The procedure is in `docs/releasing.md`.
+
+**Console**
+- Announcements: the board loads 100 at a time and has a Load more button.
+- Announcements: the board lists the message under the title (it used to show only the title, so a notice whose start time was filled in looked empty after saving). A start time from the date picker (local time, including milliseconds) is kept on the board and on the public page, with the body.
+- Craftsman Workshop at 1280 pixels: the monitor table fits without scrolling sideways, the search field is narrower, and the tab names are shown (two lines at most). A rule for smaller screens that was not applied now is.
+- Modern Dashboard: status pills reach a contrast of 5:1 and more (they were 3.8 to 4.2), and the top menu stays on one row at 1280 pixels (Run mode wrapped).
+- Chain Store: card titles such as "All problems" are no longer cut; a card's buttons go to a second line instead.
+- Site marks show the site's title (its node description) with the name in the tooltip. A long node name in the sidebar wraps onto two lines.
+- On a phone the monitor list is a list of cards (status, uptime and Edit on one line, the name under it) instead of a table to scroll sideways.
+- Translations: the announcement board, the palette, the heartbeat fields, the onboarding step and the style names are translated in every language, along with other texts that were still in English (German and French most). A test keeps the count of texts identical to English within a budget per language, and every style must be named in every language.
+- Quick add: the full example uses a title in the console's language, and a quoted value with a space (`title="Payment gateway"`) is now one option; it used to be refused as a second target.
+- Settings: the gap between the General card and the About and Port cards is the normal one. Monitor editor: required fields are marked with an asterisk, and the Group field's placeholder reads "Ungrouped" instead of a group name that looked like a value.
+- The problem icon on the Overview and faint text on a Chain Store problem row reach 4.5:1.
+
+**Documentation**
+- The manual lists the announcement severities as the server accepts them, describes the `/status` redirect, and says the audit commands need a registration.
+
 ## v3.2.9 — 2026-12-03
 
 **Import**

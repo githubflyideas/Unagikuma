@@ -265,11 +265,18 @@ await step('an announcement is posted on the board', async () => {
   await page.click('button:has-text("New announcement")');
   await page.fill('.modal .field:has(label:text-is("Title")) input', 'Core switch upgrade');
   await page.fill('.modal textarea[name="body"]', 'VPN down for 10 minutes');
+  const start = new Date(Date.now() - 60 * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}T${pad(start.getHours())}:${pad(start.getMinutes())}`;
+  await page.fill('.modal input[type="datetime-local"]', stamp);
   await page.click('.modal button:has-text("Preview")');
   await page.waitForSelector('.modal .md-preview:has-text("VPN down for 10 minutes")');
   await page.check('.modal label.switch:has-text("Pin to the top") input');
   await page.click('.modal .btn.primary:has-text("Save")');
+  // The board must show the message, not only the title, including when a
+  // start time is picked (the schedule is a datetime-local control).
   await page.waitForSelector('tr:has-text("Core switch upgrade") .tag:has-text("pinned")');
+  await page.waitForSelector('tr:has-text("Core switch upgrade") .notice-body:has-text("VPN down for 10 minutes")');
   if (errors.length) throw new Error(errors.join(' | '));
 });
 
@@ -290,12 +297,18 @@ await step('an announcement reaches the public status page', async () => {
   await page.click('button:has-text("New announcement")');
   if (await page.locator('.modal select:has(option[value="public"])').count()) await page.selectOption('.modal select:has(option[value="public"])', 'public');
   await page.fill('.modal input[type=text]', 'Planned database upgrade');
+  await page.fill('.modal textarea[name="body"]', 'The primary database is upgraded tonight.');
+  const soon = new Date(Date.now() + 5 * 60 * 1000);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  await page.fill('.modal input[type="datetime-local"]', `${soon.getFullYear()}-${pad2(soon.getMonth() + 1)}-${pad2(soon.getDate())}T${pad2(soon.getHours())}:${pad2(soon.getMinutes())}`);
   await page.click('.modal .btn.primary');
   await page.waitForSelector('td:has-text("Planned database upgrade")');
+  await page.waitForSelector('tr:has-text("Planned database upgrade") .notice-body:has-text("The primary database is upgraded tonight.")');
   const pub = await browser.newPage();
   watch(pub);
   await pub.goto(base + '/status/public');
   await pub.waitForSelector('.notice:has-text("Planned database upgrade")');
+  await pub.waitForSelector('.notice:has-text("The primary database is upgraded tonight.")');
   await pub.close();
 });
 

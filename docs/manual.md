@@ -378,8 +378,8 @@ unagikuma report incident 42 --format md|html|json [--lang zh] [-o report.md]
 public IN STATUSPAGE "Example Inc. status" select="group:public" subscribe=mailer domain=status.example.com
 ```
 
-- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown. With no `STATUSPAGE` record there is still a public page at `/status` that shows the announcement board and no monitor (every monitor is on the on-duty wall screen, which needs a sign-in); the first record you define takes its place and says which monitors it shows.
-- **Announcements** are written under **Notices & status › Status pages**: a title, a message and a severity (notice, minor, major, maintenance); open ones are shown on top, resolved ones under *Past notices* for `statuspage.resolved-shown` (7 days). Maintenance windows of the page's monitors within the next week are listed too.
+- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown. With no `STATUSPAGE` record there is still a public page at `/status` that shows the announcement board and no monitor (every monitor is on the on-duty wall screen, which needs a sign-in); the first record you define takes its place and says which monitors it shows, and `/status` then redirects to the first record's page, so links to it keep working.
+- **Announcements** are written under **Announcements**: a title, a message and a severity, `info`, `minor`, `major` or `maintenance` (the API refuses any other; the console calls them Notice, Minor issue, Major outage and Maintenance); open ones are shown on top, resolved ones under *Past notices* for `statuspage.resolved-shown` (7 days). Maintenance windows of the page's monitors within the next week are listed too.
 - **Subscriptions.** With `subscribe=CHANNEL` (an e-mail channel) visitors can subscribe by e-mail. They confirm with a link first, and every message has an unsubscribe link. When you publish or update an announcement, tick *E-mail subscribers*. Requests are limited per address (`statuspage.subscribe-rate`) and unconfirmed subscriptions are capped (`statuspage.max-pending`). Every page also has an Atom feed at `/status/NAME/feed.atom`.
 - **Own host name.** With `domain=status.example.com`, requests for that name get the page at `/` (and `/feed.atom`); the console and its API are not reachable under it. Point the name at the server and put a TLS proxy in front, or give the server a certificate for it.
 - Badges: `/badge/MONITOR/status.svg`, `uptime.svg` and `latency.svg` for monitors on a public page.
@@ -509,7 +509,7 @@ Every entry made through the web UI or the API also says which sign-in and which
 
 Entries are kept for two years. Only the server's `--audit-retention` (or `UNAGIKUMA_AUDIT_RETENTION`), 30d to 3660d, can shorten that: `retention.audit` in the configuration, which the web UI can reach, only ever makes it longer, and the web UI shows it without letting anyone change it, so nobody can clear the log from the web.
 
-The log cannot be changed quietly: each entry carries the hash of the one before it. The page's **Check integrity** button and `unagikuma audit verify` say whether an entry was changed, inserted or removed, and which. `verify` prints the newest entry's hash; keep it elsewhere and pass it later with `--head HASH` to prove nothing was cut off the end. `unagikuma audit export --format csv|json [--since 30d] [--high]` (or the page's export buttons) writes the log out.
+The log cannot be changed quietly: each entry carries the hash of the one before it. The page's **Check integrity** button and `unagikuma audit verify` say whether an entry was changed, inserted or removed, and which. `verify` prints the newest entry's hash; keep it elsewhere and pass it later with `--head HASH` to prove nothing was cut off the end. `unagikuma audit export --format csv|json [--since 30d] [--high]` (or the page's export buttons) writes the log out. Like the page, both commands need a registered installation; unregistered they say so and exit with status 1.
 
 The log is recorded whether or not the installation is registered, but reading it — the page, the export and the integrity check — needs a registration; an unregistered installation is told so, and everything recorded before registering is there once it does. See [Registration and quotas](#registration-and-quotas).
 
@@ -530,7 +530,7 @@ Open it signed in (**Announcements › Summary**), or for someone who does not s
 
 ## Themes
 
-Pick a theme with the coloured dots under the product name: Perfume, Country, Industrial, Calm, Sport or Passion (Calm until one is picked). The choice is kept per browser. Status colours mean the same in every theme.
+Click the logo to change the colour palette; each click takes the next of the five: Calm, Perfume, Country, Industrial and Passion (Calm until one is picked). Every style has the same five. The choice is kept per browser. Status colours mean the same in every theme.
 
 ## Registration and quotas
 

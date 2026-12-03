@@ -17,7 +17,14 @@ function toLocal(d) {
 }
 function toISO(v) {
   if (!v) return '';
-  const d = new Date(v);
+  // datetime-local is "YYYY-MM-DDTHH:MM" (or with seconds) in the
+  // browser's local zone, with no offset. Date.parse of that form is
+  // local in current browsers; we still build the instant from the
+  // parts so a picked time cannot be sent as a zone-less string.
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(v);
+  const d = m
+    ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], m[6] ? +m[6] : 0)
+    : new Date(v);
   return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 }
 
@@ -173,13 +180,23 @@ function PublicPages() {
 }
 
 export function NoticesTab() {
-  const list = useFetch(() => listOf('/announcements'), []);
+  const list = useFetch(() => get('/announcements?limit=100'), []);
+  const [more, setMore] = useState([]);
+  const [next, setNext] = useState(undefined);
   const [edit, setEdit] = useState(null);
+  const cursor = next === undefined ? list.data && list.data.next_cursor : next;
+  const loadMore = async () => {
+    try {
+      const p = await get('/announcements?limit=100&cursor=' + encodeURIComponent(cursor));
+      setMore((m) => [...m, ...p.items]); setNext(p.next_cursor);
+    } catch (e) { toastError(e); }
+  };
+  const reload = () => { setMore([]); setNext(undefined); list.reload(); };
   const remove = async (a) => {
     if (!await confirmDialog(t('ui.notice.delete_confirm', { title: a.title }), { danger: true, ok: t('ui.delete') })) return;
-    try { await del('/announcements/' + a.id); list.reload(); } catch (e) { toastError(e); }
+    try { await del('/announcements/' + a.id); reload(); } catch (e) { toastError(e); }
   };
-  const items = list.data || [];
+  const items = list.data ? [...list.data.items, ...more] : [];
   return html`<div class="col board" style=${{ gap: '12px' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.notice.intro')}</p>
       ${me.role !== 'viewer' && html`<button class="btn primary" onClick=${() => setEdit({})}>${t('ui.notice.add')}</button>`}</div>
@@ -194,13 +211,15 @@ export function NoticesTab() {
         <tbody>${items.map(a => html`<tr>
           <td><b>${a.title}</b>
             ${a.pinned ? html` <span class="tag">${t('ui.notice.pinned_tag')}</span>` : ''}
-            ${a.resolved_at ? html` <span class="tag">${t('ui.notice.resolved_tag')}</span>` : ''}</td>
+            ${a.resolved_at ? html` <span class="tag">${t('ui.notice.resolved_tag')}</span>` : ''}
+            ${a.body ? html`<div class="notice-body small" dangerouslySetInnerHTML=${{ __html: markdownHTML(a.body) }}></div>` : ''}</td>
           <td class="small">${t('ui.pub.sev.' + a.severity)}</td>
           <td class="small nowrap">${a.starts_at || a.ends_at ? [a.starts_at ? fmtTime(a.starts_at) : '…', a.ends_at ? fmtTime(a.ends_at) : '…'].join(' – ') : '—'}</td>
           <td class="small nowrap">${fmtTime(a.updated_at)}</td>
           <td class="right nowrap">${me.role !== 'viewer' && html`<button class="btn sm" onClick=${() => setEdit(a)}>${t('ui.edit')}</button>
             <button class="btn sm danger" onClick=${() => remove(a)}>${t('ui.delete')}</button>`}</td>
         </tr>`)}</tbody></table></div></div>`}
-    ${edit && html`<${NoticeForm} initial=${edit.id ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); list.reload(); }} />`}
+    ${cursor && html`<div class="row"><button class="btn" onClick=${loadMore}>${t('ui.more')}</button></div>`}
+    ${edit && html`<${NoticeForm} initial=${edit.id ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); reload(); }} />`}
   </div>`;
 }

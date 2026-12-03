@@ -101,3 +101,5 @@
   :root[data-style="retail"] .side .nav a { font-size: 11px; gap: 2px; }
   :root[data-style="retail"] .brand img { width: 40px; height: 40px; }
 }
+/* Faint text on a problem row's pink stays readable (4.5:1). */
+:root[data-style="retail"] .tbl tbody tr.critical td .faint { color: color-mix(in srgb, var(--faint) 60%, var(--text)); }

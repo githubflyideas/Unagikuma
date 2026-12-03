@@ -36,9 +36,11 @@ func TestSiteLocalReachesMaster(t *testing.T) {
 	for i := 1; i <= 31; i++ {
 		fmt.Fprintf(&big, "own%d IN TCP 127.0.0.1:%d\n", i, 20000+i)
 	}
-	var res struct{ OK bool }
-	b.call("PUT", "/api/v1/cluster/site_local", map[string]string{"text": big.String()}, &res)
-	if res.OK {
-		t.Fatal("the node accepted 31 of its own monitors")
+	var res struct {
+		Code        string
+		Diagnostics []struct{ Code string }
+	}
+	if code := b.call("PUT", "/api/v1/cluster/site_local", map[string]string{"text": big.String()}, &res); code != 402 || res.Code != "quota_exceeded" || len(res.Diagnostics) == 0 {
+		t.Fatalf("31 of a node's own monitors: %d %+v, want 402 quota_exceeded with diagnostics", code, res)
 	}
 }

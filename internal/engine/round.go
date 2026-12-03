@@ -97,102 +97,129 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 	for _, name := range e.sched.PopDue(now) {
 		m := e.monitors[name]
 		rt := e.states[name]
-		if m == nil || rt == nil || m.Paused || m.Push || rt.Running {
-			continue
+		if m == nil || rt == nil || m.Paused || m.Push || rt.Running || !e.participates(m) {
+			continue // participates: not assigned to a different receiving site
 		}
 		key := spacingKey(m)
-		if t, busy := e.nextStart[key]; key != "" && busy && now.Before(t) {
-			// Another check of this address started a moment ago.
-			e.sched.Set(name, t)
-			continue
-		}
-		if !e.participates(m) {
-			continue
-		} // assigned to a different receiving site
 		packets := sendsPackets(m)
-		if d := e.pps.Delay(now); packets && d > 0 {
-			// Over the packet budget: start it a little later.
-			e.sched.Set(name, now.Add(d))
+		if e.heldBack(name, key, packets, now) {
 			continue
 		}
 		select {
 		case e.sem <- struct{}{}:
 		default:
-			// All workers busy: try again shortly. A round that cannot start
-			// within its interval counts as dropped (overload detection).
-			e.sched.Set(name, now.Add(50*time.Millisecond))
-			if _, paused := e.watchdog.Overlaps(rt.Due, now); !rt.Due.IsZero() && now.Sub(rt.Due) > m.Interval && !paused {
-				e.watchdog.RecordRound(now, true)
-				e.stats.dropped.Add(1)
-				rt.Due = now
-			}
+			e.workersBusy(name, m, rt, now)
 			continue
 		}
 		if packets {
 			e.pps.Allow(now)
 		}
 		e.spaceAfter(key, now)
-		due := rt.Due
-		if due.IsZero() {
-			due = now
-		}
-		rt.Running = true
-		e.watchdog.RecordRound(now, false)
-		e.stats.started.Add(1)
-		e.stats.lagMicros.Add(max(0, now.Sub(due).Microseconds()))
-		spec := m.Probe
-		hardIfFail := rt.State.HardOnFail(max(1, m.Attempts))
-		scope := rt.Scope
-		domain := rt.Domain
-		fam := rt.Family
-		gateN := e.cfg.Tunables.Int("localnet.gate-hosts")
-		var targets, refs []string
-		if hardIfFail && e.localnet.cfg.Enabled && !e.localnet.Released() && scope != netscope.LAN {
-			targets = e.localnet.GateTargets(famOr(fam), domain, gateN, now)
-			refs = referenceTargets(e.localnet.cfg.References, famOr(fam))
-		}
-		gateTimeout := e.cfg.Tunables.Duration("localnet.gate-timeout")
-		gateTTL := e.cfg.Tunables.Duration("localnet.gate-cache")
-		// Read before the goroutine: a reload replaces e.cfg on the loop.
-		grace := e.cfg.Tunables.Duration("engine.round-grace")
-		defHash, secretErr := m.DefHash, m.SecretError
+		job := e.startRound(name, m, rt, now)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			defer func() { <-e.sem }()
-			start := e.now()
-			// A panic in one check must cost that check, not the process:
-			// the round ends as an abstention (no vote) and the monitor is
-			// checked again next time. Without a result the monitor would
-			// stay "running" and never be scheduled again.
-			defer func() {
-				if v := recover(); v != nil {
-					e.deps.Log.Error("check crashed", "monitor", name, "panic", v, "stack", string(debug.Stack()))
-					rr := roundResult{name: name, defHash: defHash, start: start, end: e.now(), due: due,
-						res: probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonInternal, Detail: fmt.Sprintf("check crashed: %v", v)}}
-					select {
-					case e.results <- rr:
-					case <-ctx.Done():
-					}
-				}
-			}()
-			var res probe.Result
-			if secretErr != "" {
-				res = probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonSecretUnavailable, Detail: secretErr}
-			} else {
-				rctx, cancel := context.WithTimeout(ctx, spec.Timeout+grace)
-				res = e.runProbe(rctx, spec)
-				cancel()
-			}
-			rr := roundResult{name: name, defHash: defHash, start: start, end: e.now(), due: due, res: res}
-			if res.Vote == probe.VoteFail && probe.NetworkClass(res.Reason) && (len(targets) > 0 || len(refs) > 0) {
-				rr.gateLocal, rr.gateObs = e.runGate(ctx, targets, refs, start, gateTimeout, gateTTL)
-			}
+			e.runRound(ctx, job)
+		}()
+	}
+}
+
+// heldBack puts off a due round that would start too soon after another
+// check of the same address, or past the packet budget, and says so.
+func (e *Engine) heldBack(name, key string, packets bool, now time.Time) bool {
+	if t, busy := e.nextStart[key]; key != "" && busy && now.Before(t) {
+		// Another check of this address started a moment ago.
+		e.sched.Set(name, t)
+		return true
+	}
+	if d := e.pps.Delay(now); packets && d > 0 {
+		// Over the packet budget: start it a little later.
+		e.sched.Set(name, now.Add(d))
+		return true
+	}
+	return false
+}
+
+// workersBusy tries the round again shortly when all workers are busy. A
+// round that cannot start within its interval counts as dropped
+// (overload detection).
+func (e *Engine) workersBusy(name string, m *MonitorSpec, rt *monRuntime, now time.Time) {
+	e.sched.Set(name, now.Add(50*time.Millisecond))
+	if _, paused := e.watchdog.Overlaps(rt.Due, now); !rt.Due.IsZero() && now.Sub(rt.Due) > m.Interval && !paused {
+		e.watchdog.RecordRound(now, true)
+		e.stats.dropped.Add(1)
+		rt.Due = now
+	}
+}
+
+// roundJob is what a round's goroutine needs, read on the loop before it
+// starts: a reload replaces e.cfg there.
+type roundJob struct {
+	name, defHash, secretErr string
+	spec                     probe.Spec
+	due                      time.Time
+	grace                    time.Duration
+	targets, refs            []string
+	gateTimeout, gateTTL     time.Duration
+}
+
+// startRound marks the round running and gathers its job, with the local
+// network gate's targets when a failure would make the monitor HARD.
+func (e *Engine) startRound(name string, m *MonitorSpec, rt *monRuntime, now time.Time) roundJob {
+	due := rt.Due
+	if due.IsZero() {
+		due = now
+	}
+	rt.Running = true
+	e.watchdog.RecordRound(now, false)
+	e.stats.started.Add(1)
+	e.stats.lagMicros.Add(max(0, now.Sub(due).Microseconds()))
+	job := roundJob{name: name, defHash: m.DefHash, secretErr: m.SecretError, spec: m.Probe, due: due,
+		grace:       e.cfg.Tunables.Duration("engine.round-grace"),
+		gateTimeout: e.cfg.Tunables.Duration("localnet.gate-timeout"),
+		gateTTL:     e.cfg.Tunables.Duration("localnet.gate-cache"),
+	}
+	if rt.State.HardOnFail(max(1, m.Attempts)) && e.localnet.cfg.Enabled && !e.localnet.Released() && rt.Scope != netscope.LAN {
+		job.targets = e.localnet.GateTargets(famOr(rt.Family), rt.Domain, e.cfg.Tunables.Int("localnet.gate-hosts"), now)
+		job.refs = referenceTargets(e.localnet.cfg.References, famOr(rt.Family))
+	}
+	return job
+}
+
+// runRound runs one check and sends its result to the loop.
+func (e *Engine) runRound(ctx context.Context, j roundJob) {
+	start := e.now()
+	// A panic in one check must cost that check, not the process:
+	// the round ends as an abstention (no vote) and the monitor is
+	// checked again next time. Without a result the monitor would
+	// stay "running" and never be scheduled again.
+	defer func() {
+		if v := recover(); v != nil {
+			e.deps.Log.Error("check crashed", "monitor", j.name, "panic", v, "stack", string(debug.Stack()))
+			rr := roundResult{name: j.name, defHash: j.defHash, start: start, end: e.now(), due: j.due,
+				res: probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonInternal, Detail: fmt.Sprintf("check crashed: %v", v)}}
 			select {
 			case e.results <- rr:
 			case <-ctx.Done():
 			}
-		}()
+		}
+	}()
+	var res probe.Result
+	if j.secretErr != "" {
+		res = probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonSecretUnavailable, Detail: j.secretErr}
+	} else {
+		rctx, cancel := context.WithTimeout(ctx, j.spec.Timeout+j.grace)
+		res = e.runProbe(rctx, j.spec)
+		cancel()
+	}
+	rr := roundResult{name: j.name, defHash: j.defHash, start: start, end: e.now(), due: j.due, res: res}
+	if res.Vote == probe.VoteFail && probe.NetworkClass(res.Reason) && (len(j.targets) > 0 || len(j.refs) > 0) {
+		rr.gateLocal, rr.gateObs = e.runGate(ctx, j.targets, j.refs, start, j.gateTimeout, j.gateTTL)
+	}
+	select {
+	case e.results <- rr:
+	case <-ctx.Done():
 	}
 }
 

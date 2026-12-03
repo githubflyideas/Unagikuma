@@ -49,8 +49,31 @@ func (s *Server) statusPages(w http.ResponseWriter, r *http.Request) (any, error
 	return out, nil
 }
 
+// announcements is the board, pinned first, then newest first, a page
+// at a time: limit (100 when not given, at most api.page-max) and cursor,
+// the next_cursor of the page before.
 func (s *Server) announcements(w http.ResponseWriter, r *http.Request) (any, error) {
-	return s.app.Store().Announcements(s.now().Add(-90*24*time.Hour), 200)
+	qv := r.URL.Query()
+	limit := 100
+	if v := qv.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "limit must be a positive integer")
+		}
+		limit = min(n, s.app.EffectiveConfig().Tunables.Int("api.page-max"))
+	}
+	list, next, err := s.app.Store().AnnouncementsAfter(s.now().Add(-90*24*time.Hour), qv.Get("cursor"), limit)
+	if errors.Is(err, store.ErrBadCursor) {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "invalid cursor")
+	}
+	if err != nil {
+		return nil, err
+	}
+	var nc any
+	if next != "" {
+		nc = next
+	}
+	return map[string]any{"items": list, "next_cursor": nc}, nil
 }
 
 type announcementReq struct {
@@ -80,7 +103,10 @@ func (req *announcementReq) check() (starts, ends *time.Time, err error) {
 		if s == "" {
 			return nil, nil
 		}
-		t, e := time.Parse(time.RFC3339, s)
+		t, e := time.Parse(time.RFC3339Nano, s)
+		if e != nil {
+			t, e = time.Parse(time.RFC3339, s)
+		}
 		if e != nil {
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%s must be RFC3339", name)
 		}

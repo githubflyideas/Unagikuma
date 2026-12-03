@@ -242,6 +242,9 @@ export function Field({ label, hint, children, error }) {
     if (!el || !lb) return;
     if (!el.id) el.id = id.current;
     lb.htmlFor = el.id;
+    // A field the form cannot be sent without gets an asterisk, drawn by
+    // the style sheet, unless its label already carries one.
+    lb.classList.toggle('req', el.required && !/\*\s*$/.test(lb.textContent));
   });
   return html`<div class="field" ref=${box}>${label && html`<label>${label}</label>`}${children}${error ? html`<div class="hint err-text">${error}</div>` : hint && html`<div class="hint">${hint}</div>`}</div>`;
 }

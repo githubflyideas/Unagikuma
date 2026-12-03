@@ -213,7 +213,14 @@ func TestCommandsOnARealInstallation(t *testing.T) {
 		t.Error("reset-password created an installation")
 	}
 
-	// Audit log.
+	// Audit log: refused unregistered, like the web console, then read
+	// with a licence signed by a test key.
+	for _, sub := range []string{"verify", "export"} {
+		if out, err := run("audit", sub, "--data", dir); err == nil || !strings.Contains(out+err.Error(), "registered installation") {
+			t.Errorf("audit %s unregistered: %q %v", sub, out, err)
+		}
+	}
+	registerForTest(t, dir)
 	if out, err := run("audit", "verify", "--data", dir); err != nil || !strings.Contains(strings.ToLower(out), "entries") {
 		t.Errorf("audit verify: %q %v", out, err)
 	}

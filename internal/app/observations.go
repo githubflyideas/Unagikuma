@@ -172,6 +172,13 @@ func (a *App) ObservationSnapshot(name string) *observation.Snapshot {
 		h := a.engine.Health()
 		snap.Gateway = h.GatewayState
 		snap.Uplink = h.Uplink
+		titles := map[string]string{}
+		for _, n := range cfg.Nodes {
+			titles[n.Name] = n.Description
+		}
+		for i := range snap.Rows {
+			snap.Rows[i].Title = titles[snap.Rows[i].NodeID]
+		}
 	}
 	return snap
 }

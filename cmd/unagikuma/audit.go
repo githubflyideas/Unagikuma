@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
@@ -51,7 +52,18 @@ verify   checks that no entry of the audit log was changed, inserted or
          and pass it later with --head to prove nothing was cut off the end.
          Exit status 0: intact, 1: tampered with.
 export   writes the log (newest first) to standard output.
+
+Reading, exporting and verifying the audit log need a registered
+installation, as in the web console (Settings › Registration).
 `
+
+// auditKeyring is the keyring a licence is checked with (tests swap it).
+var auditKeyring = license.Release
+
+// errAuditUnregistered is the refusal of an unregistered installation.
+func errAuditUnregistered(id string) error {
+	return fmt.Errorf("the audit log needs a registered installation (as in the web console): installation %s is not registered; to register, contact the author (Settings › Registration)", id)
+}
 
 func runAudit(args []string) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help" {
@@ -72,6 +84,17 @@ func runAudit(args []string) error {
 	}
 	if _, err := os.Stat(filepath.Join(*data, "core.db")); err != nil {
 		return fmt.Errorf("no Unagikuma data in %s: pass the data directory with --data DIR", *data)
+	}
+	if sub != "verify" && sub != "export" {
+		fmt.Fprint(os.Stderr, auditUsage)
+		os.Exit(2)
+	}
+	lic, err := license.OpenWith(*data, auditKeyring())
+	if err != nil {
+		return err
+	}
+	if st := lic.State(); !st.Registered {
+		return errAuditUnregistered(st.InstallationID)
 	}
 	st, err := store.Open(*data, store.Options{Tool: true})
 	if err != nil {
