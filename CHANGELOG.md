@@ -21,7 +21,7 @@
 - A release is made only by pushing a tag `vX.Y.Z` on `main` that has a CHANGELOG section; the workflow can no longer be started by hand from a branch. The procedure is in `docs/releasing.md`.
 
 **Console**
-- Announcements: the board loads 100 at a time and has a More button.
+- Announcements: the board loads 100 at a time and has a Load more button.
 - Craftsman Workshop at 1280 pixels: the monitor table fits without scrolling sideways, the search field is narrower, and the tab names are shown (two lines at most). A rule for smaller screens that was not applied now is.
 - Modern Dashboard: status pills reach a contrast of 5:1 and more (they were 3.8 to 4.2), and the top menu stays on one row at 1280 pixels (Run mode wrapped).
 - Chain Store: card titles such as "All problems" are no longer cut; a card's buttons go to a second line instead.
