@@ -32,6 +32,19 @@ func TestReleaseWorkflowNeedsFullCI(t *testing.T) {
 	if _, ok := on["pull_request"]; !ok {
 		t.Fatal("ci.yml no longer runs on pull requests")
 	}
+	// GitHub skips branch pushes when push: has tags or tags-ignore
+	// and no branches / branches-ignore filter. A merge to main
+	// would then not start CI.
+	push := mapOf(on["push"])
+	if _, hasTags := firstPresent(push, "tags", "tags-ignore"); hasTags {
+		if _, ok := firstPresent(push, "branches", "branches-ignore"); !ok {
+			t.Fatal("ci.yml push has a tags filter without a branches filter; GitHub would skip branch pushes")
+		}
+	}
+	branches := asStrings(push["branches"])
+	if !contains(branches, "**") {
+		t.Fatalf("ci.yml push branches %v, want ** so every branch push still runs CI", branches)
+	}
 
 	jobs := mapOf(ci["jobs"])
 	for _, name := range []string{"test", "lint", "e2e", "os"} {
@@ -242,6 +255,15 @@ func contains(s []string, w string) bool {
 // jobsReady returns jobs whose needs have all succeeded, given the
 // status of already-finished jobs. A missing need is treated as not
 // succeeded.
+func firstPresent(m map[string]any, keys ...string) (any, bool) {
+	for _, k := range keys {
+		if v, ok := m[k]; ok {
+			return v, true
+		}
+	}
+	return nil, false
+}
+
 func jobsReady(jobs map[string]any, done map[string]string) []string {
 	var ready []string
 	for name, raw := range jobs {
