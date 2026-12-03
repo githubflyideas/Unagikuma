@@ -9,6 +9,7 @@
 
 **Monitor editor**
 - TCP monitor: the port starts at 80 and is a list of 26 common ports (SSH, SMTP, HTTPS, MySQL, RDP and the like); any number can still be typed, and only digits are accepted.
+- Add monitor: the Name can be left empty; it is made from the target (`https://www.example.com/api/health` becomes `example.com-api-health`, a TCP target `10.0.0.5` with port 80 becomes `10.0.0.5-80`) and shown while you type.
 
 ## v3.2.8 — 2026-12-01
 

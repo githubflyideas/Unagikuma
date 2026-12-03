@@ -59,6 +59,13 @@ function RedisField({ profiles, optVal, setMany }) {
     </select><//>`;
 }
 
+// suggestName makes a name from the target (www.example.com/health -> example.com-health), so the Name field can be left empty.
+function suggestName(f) {
+  let s = (f.target || '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^www\./, '').replace(/[?#].*$/, '');
+  if (hasPort(f.type) && f.port && s) s += '-' + f.port;
+  return s.replace(/[^a-z0-9_.-]+/g, '-').replace(/^[^a-z0-9]+/, '').replace(/[-._]+$/, '').slice(0, 63);
+}
+
 // splitHostPort reads "host", "host:port" or "[v6]:port".
 function splitHostPort(target) {
   const v6 = /^\[([^\]]+)\](?::(\d+))?$/.exec(target);
@@ -206,7 +213,7 @@ export function MonitorEditor({ name }) {
     else if (f.sys) opts['system-channel'] = 'yes';
     let target = f.type === 'PUSH' ? '' : f.target.trim();
     if (hasPort(f.type)) target = joinHostPort(target, f.port.trim());
-    return { name: f.name.trim(), type: f.type, target, interval: f.interval.trim(), opts };
+    return { name: f.name.trim() || suggestName(f), type: f.type, target, interval: f.interval.trim(), opts };
   }
   const groups = [...new Set(((mons.data && mons.data.items) || []).map(r => r.group).filter(Boolean))].sort();
   const test = async () => {
@@ -241,8 +248,8 @@ export function MonitorEditor({ name }) {
             ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
-          <${Field} label=${t('ui.name')} hint=${t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
-          <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name} /><//>
+          <${Field} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
+          <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
         </div>
         ${f.type !== 'PUSH' && !hasPort(f.type) && html`<${Field} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
           <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
