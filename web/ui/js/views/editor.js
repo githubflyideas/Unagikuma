@@ -17,6 +17,11 @@ const TYPE_GROUPS = [
 // 10.0.0.53:53). TCP has no default port.
 const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514', REDIS: '6379', POSTGRES: '5432', MYSQL: '3306', GRPC: '50051' };
 const hasPort = (type) => type in DEFAULT_PORT;
+// TCP starts at 80 (the port is always written out); these are offered as a list and any other number can be typed.
+const TCP_START_PORT = '80';
+const COMMON_PORTS = [[21, 'FTP'], [22, 'SSH'], [23, 'Telnet'], [25, 'SMTP'], [53, 'DNS'], [80, 'HTTP'], [110, 'POP3'], [143, 'IMAP'], [389, 'LDAP'], [443, 'HTTPS'], [465, 'SMTPS'],
+  [587, 'SMTP submission'], [636, 'LDAPS'], [993, 'IMAPS'], [995, 'POP3S'], [1433, 'SQL Server'], [1521, 'Oracle'], [3306, 'MySQL'], [3389, 'RDP'], [5432, 'PostgreSQL'],
+  [5900, 'VNC'], [6379, 'Redis'], [8080, 'HTTP alternate'], [8443, 'HTTPS alternate'], [9200, 'Elasticsearch'], [27017, 'MongoDB']];
 
 // AppFields chooses the application an APP monitor watches and the number
 // of its status page that is judged.
@@ -232,7 +237,7 @@ export function MonitorEditor({ name }) {
       <div class="hd"><h2>${editing ? t('ui.mon.edit_title', { name }) : t('ui.mon.add')}</h2></div>
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
-          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: '' })} disabled=${editing && f.type === 'PUSH'}>
+          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '' })} disabled=${editing && f.type === 'PUSH'}>
             ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
@@ -244,8 +249,11 @@ export function MonitorEditor({ name }) {
         ${hasPort(f.type) && html`<div class="two">
           <${Field} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
             <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
-          <${Field} label=${t('ui.mon.port') + (DEFAULT_PORT[f.type] ? '' : ' *')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_required')}>
-            <input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${DEFAULT_PORT[f.type]} required=${!DEFAULT_PORT[f.type]} /><//>
+          <${Field} label=${t('ui.mon.port') + (DEFAULT_PORT[f.type] ? '' : ' *')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
+            ${DEFAULT_PORT[f.type]
+              ? html`<input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${DEFAULT_PORT[f.type]} />`
+              : html`<input type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" class="ltr" list="common-ports" value=${f.port} onInput=${(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} placeholder=${TCP_START_PORT} required />
+              <datalist id="common-ports">${COMMON_PORTS.map(([n, label]) => html`<option value=${String(n)}>${label}</option>`)}</datalist>`}<//>
         </div>`}
         ${same && same.same.length > 0 && html`<div class="banner warning"><div class="col" style=${{ gap: '6px' }}>
           <div>${t('ui.mon.same_check', { names: same.same.map(m => m.title || m.name).join(', ') })}</div>

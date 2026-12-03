@@ -7,6 +7,9 @@
 - Uptime Kuma, Gatus and Checkmate: a monitor that checks less than the original did, or something else (a Tailscale ping, a browser check, a login or proxy login not carried over, a dropped condition, an inherited proxy) is imported paused, with the reason in the report. A maintenance window that was turned off in Uptime Kuma is no longer imported as an active one that would silence alerts.
 - The web import lists Nagios first, then Uptime Kuma, Gatus and Checkmate, and shows an import report (what needs a look, what was not imported) before and after the import, with a button to download it as a Markdown file.
 
+**Monitor editor**
+- TCP monitor: the port starts at 80 and is a list of 26 common ports (SSH, SMTP, HTTPS, MySQL, RDP and the like); any number can still be typed, and only digits are accepted.
+
 ## v3.2.8 — 2026-12-01
 
 **Security**
