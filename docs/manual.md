@@ -509,7 +509,7 @@ Every entry made through the web UI or the API also says which sign-in and which
 
 Entries are kept for two years. Only the server's `--audit-retention` (or `UNAGIKUMA_AUDIT_RETENTION`), 30d to 3660d, can shorten that: `retention.audit` in the configuration, which the web UI can reach, only ever makes it longer, and the web UI shows it without letting anyone change it, so nobody can clear the log from the web.
 
-The log cannot be changed quietly: each entry carries the hash of the one before it. The page's **Check integrity** button and `unagikuma audit verify` say whether an entry was changed, inserted or removed, and which. `verify` prints the newest entry's hash; keep it elsewhere and pass it later with `--head HASH` to prove nothing was cut off the end. `unagikuma audit export --format csv|json [--since 30d] [--high]` (or the page's export buttons) writes the log out.
+The log cannot be changed quietly: each entry carries the hash of the one before it. The page's **Check integrity** button and `unagikuma audit verify` say whether an entry was changed, inserted or removed, and which. `verify` prints the newest entry's hash; keep it elsewhere and pass it later with `--head HASH` to prove nothing was cut off the end. `unagikuma audit export --format csv|json [--since 30d] [--high]` (or the page's export buttons) writes the log out. Like the page, both commands need a registered installation; unregistered they say so and exit with status 1.
 
 The log is recorded whether or not the installation is registered, but reading it — the page, the export and the integrity check — needs a registration; an unregistered installation is told so, and everything recorded before registering is there once it does. See [Registration and quotas](#registration-and-quotas).
 
@@ -530,7 +530,7 @@ Open it signed in (**Announcements › Summary**), or for someone who does not s
 
 ## Themes
 
-Pick a theme with the coloured dots under the product name: Perfume, Country, Industrial, Calm, Sport or Passion (Calm until one is picked). The choice is kept per browser. Status colours mean the same in every theme.
+Click the logo to change the colour palette; each click takes the next of the five: Calm, Perfume, Country, Industrial and Passion (Calm until one is picked). Every style has the same five. The choice is kept per browser. Status colours mean the same in every theme.
 
 ## Registration and quotas
 
