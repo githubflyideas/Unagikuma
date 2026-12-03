@@ -1,18 +1,14 @@
 name: release
 on:
+  # A release is made only by pushing a tag (see docs/releasing.md): the
+  # tag push also runs ci.yml on the tagged commit, and the signing
+  # certificate names the tag. There is no release from a branch.
   push:
     tags: ['v*']
-  # Releasing from the Actions page (or the API): the version is tagged on
-  # the commit the run is started from, normally main.
-  workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to release, e.g. v1.5.1 (CHANGELOG.md needs a "## v1.5.1" section)'
-        required: true
 permissions:
   contents: write
 env:
-  TAG: ${{ inputs.version || github.ref_name }}
+  TAG: ${{ github.ref_name }}
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -23,15 +19,14 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: version
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
+        # The tag looks like v1.2.3, is on main, and CHANGELOG.md has its section.
         run: |
-          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "version must look like v1.2.3, got $TAG"; exit 1; }
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
-            echo "tag $TAG exists already"; exit 1
-          fi
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "tag must look like v1.2.3, got $TAG"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+          grep -q "^## $TAG " CHANGELOG.md || { echo "CHANGELOG.md has no '## $TAG' section"; exit 1; }
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -80,10 +75,6 @@ jobs:
             if [ -z "$(gh release view "$TAG" --json body -q .body)" ]; then
               gh release edit "$TAG" --title "unagikuma $TAG" --notes-file dist/NOTES.md
             fi
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            # The release creates the tag on the commit this run built.
-            gh release create "$TAG" dist/unagikuma-* dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.pem \
-              --title "unagikuma $TAG" --notes-file dist/NOTES.md --target "$GITHUB_SHA"
           else
             gh release create "$TAG" dist/unagikuma-* dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.pem \
               --title "unagikuma $TAG" --notes-file dist/NOTES.md --verify-tag
