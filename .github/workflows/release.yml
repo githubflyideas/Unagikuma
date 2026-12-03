@@ -1,8 +1,9 @@
 name: release
 on:
-  # A release is made only by pushing a tag (see docs/releasing.md): the
-  # tag push also runs ci.yml on the tagged commit, and the signing
-  # certificate names the tag. There is no release from a branch.
+  # A release is made only by pushing a tag (see docs/releasing.md).
+  # The signing certificate names the tag. There is no release from a
+  # branch. The full ci workflow (tests, e2e, macOS and Windows) must
+  # pass before this job builds or publishes anything.
   push:
     tags: ['v*']
 permissions:
@@ -10,7 +11,12 @@ permissions:
 env:
   TAG: ${{ github.ref_name }}
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
   release:
+    needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -22,19 +28,17 @@ jobs:
         with:
           fetch-depth: 0
       - name: version
-        # The tag looks like v1.2.3, is on main, and CHANGELOG.md has its section.
+        # The tag looks like v1.2.3, is exactly the tip of main, is
+        # newer than every published release, and matches the version
+        # in OpenAPI and the CHANGELOG section.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "tag must look like v1.2.3, got $TAG"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
-          grep -q "^## $TAG " CHANGELOG.md || { echo "CHANGELOG.md has no '## $TAG' section"; exit 1; }
+          git fetch origin main --quiet
+          scripts/release-guard.sh
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: checks
-        run: |
-          test -z "$(gofmt -l . | tee /dev/stderr)"
-          go vet ./...
-          go test ./...
       - name: build archives
         run: scripts/dist.sh "$TAG"
       - name: sbom

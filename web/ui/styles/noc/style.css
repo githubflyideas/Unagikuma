@@ -133,9 +133,9 @@
 :root[data-style="noc"][data-chrome="top"] .shell.mini { display: grid !important; grid-template-columns: 1fr !important; }
 :root[data-style="noc"][data-chrome="top"] .side { display: none !important; }
 :root[data-style="noc"][data-chrome="top"] .side.open { display: flex !important; flex-direction: column; position: fixed; inset-block: 0; inset-inline-start: 0; width: 240px; z-index: 40; overflow: auto; padding: 12px; background: color-mix(in srgb, var(--side) 96%, transparent); }
-:root[data-style="noc"][data-chrome="top"] .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; justify-content: stretch; align-items: center; gap: 8px 14px; padding: 10px 20px 8px; background: color-mix(in srgb, var(--side) 88%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); }
+:root[data-style="noc"][data-chrome="top"] .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; justify-content: stretch; align-items: center; gap: 8px 14px; padding: 10px 20px 8px; background: color-mix(in srgb, var(--side) 88%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
 :root[data-style="noc"][data-chrome="top"] .top-brand { font-family: var(--noc-mono); font-size: 13px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--text); }
-:root[data-style="noc"][data-chrome="top"] .top-nav { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+:root[data-style="noc"][data-chrome="top"] .top-nav { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px; min-width: 0; max-width: 100%; width: 100%; overflow: hidden; }
 :root[data-style="noc"][data-chrome="top"] .top-nav a { padding: 8px 12px; border-radius: 3px; font-family: var(--noc-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--side-text); text-decoration: none; }
 :root[data-style="noc"][data-chrome="top"] .top-nav a.on { background: var(--side-on); color: var(--side-on-text); box-shadow: var(--noc-glow); }
 :root[data-style="noc"][data-chrome="top"] .page-foot { background: color-mix(in srgb, var(--side) 92%, transparent); border-top: 1px solid var(--border); }
@@ -147,6 +147,5 @@
 :root[data-style="noc"][data-chrome="top"] .top-brand { grid-column: 1; grid-row: 1; margin: 0; }
 :root[data-style="noc"][data-chrome="top"] .top .crumbs { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root[data-style="noc"][data-chrome="top"] .top .search { grid-column: 3; grid-row: 1; }
-/* Up to 1440px wide the ten menu entries keep to one row (RUN MODE wrapped
-   onto a second one at 1280): less spacing between letters and entries. */
-@media (max-width: 1440px) { :root[data-style="noc"][data-chrome="top"] .top-nav a { padding: 8px 8px; letter-spacing: .04em; gap: 5px; } }
+/* Tighter spacing on a narrow bar; overflow still goes into More. */
+@media (max-width: 1440px) { :root[data-style="noc"][data-chrome="top"] .top-nav a, :root[data-style="noc"][data-chrome="top"] .top-nav-more-btn { padding: 8px 8px; letter-spacing: .04em; gap: 5px; } }

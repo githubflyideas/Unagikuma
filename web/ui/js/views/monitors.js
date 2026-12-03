@@ -309,7 +309,7 @@ export function Monitors({ query }) {
           <thead><tr>
             <th class="sel"><input type="checkbox" checked=${allPicked} onChange=${toggleAll} aria-label=${t('ui.mon.select_all')} title=${t('ui.mon.select_all')} /></th>
             <${Th} k="status">${t('ui.status')}<//><${Th} k="name">${t('ui.monitor')}<//><th class="hide-sm">${t('ui.mon.last24h')}</th>
-            <${Th} k="latency" cls="right hide-sm">${t('ui.latency')}<//><${Th} k="uptime" cls="right">${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm">${t('ui.mon.changed')}<//><th></th>
+            <${Th} k="latency" cls="right hide-sm">${t('ui.latency')}<//><${Th} k="uptime" cls="right">${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm">${t('ui.mon.changed')}<//><th class="act"></th>
           </tr></thead>
           <tbody>${tbody}</tbody>
         </table>${rows.length > shown ? html`<div class="row" style=${{ justifyContent: 'center', padding: '12px' }}>

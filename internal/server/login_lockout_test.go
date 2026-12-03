@@ -27,15 +27,14 @@ func loginAs(e *env, ip, user, password string) *httptest.ResponseRecorder {
 // front of the password check. Below the limit a correct sign-in
 // still works and clears the count; at the limit the address is
 // refused — even with the correct password, which proves the refusal
-// happens before any password check — while other addresses sign in
-// as usual.
+// happens before any password check — and five failures also lock the account, so other addresses
+// without a device cookie are refused too.
 func TestLoginFailureLockout(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
 	// The request-rate buckets stay out of the way: this test is about
 	// the failure count, not the rates (they have their own tests).
 	e.srv.login.SetRate(1e6, 1e6)
-	e.srv.loginAll.SetRate(1e6, 1e6)
 
 	const ipA, ipB = "192.0.2.10", "192.0.2.11"
 	wrong := func(ip string) int { return loginAs(e, ip, "admin", "wrong-password").Code }
@@ -83,8 +82,11 @@ func TestLoginFailureLockout(t *testing.T) {
 			t.Fatalf("flood from a locked address: %d, want 429", c)
 		}
 	}
-	if c := right(ipB); c != http.StatusOK {
-		t.Fatalf("sign-in from another address during the lock: %d, want 200", c)
+	// Five failures also lock the account, so another address without
+	// a device cookie is refused too (a trusted device still gets
+	// through: see TestTrustedDeviceBypassesAccountLock).
+	if c := right(ipB); c != http.StatusTooManyRequests {
+		t.Fatalf("sign-in from another address during the account lock: %d, want 429", c)
 	}
 	// Failures against an account that does not exist count the same:
 	// the lock must not become a way to probe which names exist.

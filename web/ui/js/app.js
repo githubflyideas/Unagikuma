@@ -1,5 +1,5 @@
 // Application shell: session, navigation and routing.
-import { html, render, useState, useEffect, useRef } from './lib.js';
+import { html, render, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
 import { t, tn, setLang, detectLang, loadLanguages, langList, currentLang, fmtTime, detailText } from './i18n.js';
 import { get, post, del, setCSRF, setMe, me, onUnauthorized } from './api.js';
 import { startLive, stopLive, onConnection } from './live.js';
@@ -313,7 +313,7 @@ function Shell({ user, onLogout, onLang }) {
         ${chrome !== 'side' && brandBlock('brand top-brand')}
         <div class="crumbs">${t((NAV.find(n => n[0] === (first === '/expiry' ? '/monitors' : first)) || NAV[0])[1])}</div>
         <${Search} route=${route} />
-        ${chrome === 'top' && html`<nav class="top-nav">${navLinks}</nav>`}
+        ${chrome === 'top' && html`<${TopNav} items=${nav} first=${first} setup=${setup} unhandled=${unhandled} scriptProblems=${scriptProblems} contactIssues=${contactIssues} />`}
       </header>
       ${banner && html`<div class="page" style=${{ paddingBottom: 0 }}><${ConfigBanner} banner=${banner} /></div>`}
       ${ov.data && ov.data.storage && ov.data.storage.failing && html`<div class="page" style=${{ paddingBottom: 0 }}><div class="banner error">
@@ -335,6 +335,90 @@ function Shell({ user, onLogout, onLang }) {
       ${chrome === 'top' && html`<footer class="page-foot">${accountDock}</footer>`}
     </div>
   </div>`;
+}
+
+// TopNav is the one-row menu for layouts that put navigation in the
+// header. Entries that do not fit go into a More menu, so a long
+// translation cannot wrap the bar onto a second row.
+function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues }) {
+  const bar = useRef(null);
+  const [cut, setCut] = useState(items.length);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const overflowing = () => {
+      const r = el.getBoundingClientRect();
+      return [...el.children].filter((n) => !n.classList.contains('is-overflow')).some((n) => {
+        const b = n.getBoundingClientRect();
+        // A few pixels of slack: letter-spacing and subpixels otherwise
+        // leave the last entry a hair over the edge.
+        return b.right > r.right - 12 || b.left < r.left + 12 || b.bottom > r.bottom + 2 || b.top < r.top - 2;
+      });
+    };
+    const measure = () => {
+      // Start from every entry on the bar and hide from the end
+      // until the row (and the More button, once it is needed) fits.
+      let keep = items.length;
+      setOpen(false);
+      const apply = (n) => {
+        keep = n;
+        const links = [...el.querySelectorAll(':scope > a')];
+        links.forEach((a, i) => { a.classList.toggle('is-overflow', i >= n); });
+        const more = el.querySelector(':scope > .top-nav-more');
+        if (more) more.classList.toggle('is-overflow', n >= items.length);
+      };
+      apply(items.length);
+      if (overflowing()) {
+        apply(items.length); // More becomes visible on the next shrink
+        for (let n = items.length - 1; n >= 1; n--) {
+          apply(n);
+          if (!overflowing()) break;
+        }
+      }
+      setCut((c) => c === keep ? c : keep);
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (ro) {
+      ro.observe(el);
+      if (el.parentElement) ro.observe(el.parentElement);
+    }
+    measure();
+    const later = [50, 200, 500].map((ms) => setTimeout(measure, ms));
+    addEventListener('resize', measure);
+    return () => {
+      later.forEach(clearTimeout);
+      if (ro) ro.disconnect();
+      removeEventListener('resize', measure);
+    };
+  }, [items.length, first, items.map(([, key]) => t(key)).join('\0')]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => {
+      if (bar.current && !bar.current.contains(e.target)) setOpen(false);
+    };
+    addEventListener('click', close);
+    return () => removeEventListener('click', close);
+  }, [open]);
+
+  const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>
+          <span class="ico">${ico}</span><span class="lbl">${t(key)}</span>
+          ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
+          ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
+          ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
+          ${path === '/alerts' && contactIssues > 0 && html`<span class="rdot" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${t('ui.dir.nav_dot', { n: contactIssues })}></span>`}
+        </a>`;
+
+  const rest = items.slice(cut);
+  return html`<nav class="top-nav" ref=${bar} data-cut=${cut}>
+    ${items.map(linkOf)}
+    <div class=${'top-nav-more' + (open ? ' open' : '') + (rest.some(([path]) => path === first) ? ' on' : '') + (rest.length === 0 ? ' is-overflow' : '')}>
+      <button type="button" class="top-nav-more-btn" aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen(!open)}>${t('ui.nav.more')}</button>
+      ${open && rest.length > 0 && html`<div class="top-nav-menu" role="menu">${rest.map((it) => linkOf(it, 0))}</div>`}
+    </div>
+  </nav>`;
 }
 
 // RunMode names how this installation runs and opens the run mode page.

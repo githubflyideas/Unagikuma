@@ -42,7 +42,7 @@ func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
 	srv := New(e.app, Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	defer srv.Close()
 	h := srv.Handler()
-	post := func(path, proto string) *http.Cookie {
+	post := func(path, proto string) []*http.Cookie {
 		r := httptest.NewRequest("POST", path, strings.NewReader(`{"username":"root","password":"CookiePass123!"}`))
 		r.RemoteAddr = "127.0.0.1:5000"
 		r.Header.Set("Content-Type", "application/json")
@@ -51,19 +51,31 @@ func TestSessionCookieSecureBehindTLSProxy(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
-		if cs := w.Result().Cookies(); len(cs) == 1 {
-			return cs[0]
+		cs := w.Result().Cookies()
+		if len(cs) == 0 {
+			t.Fatalf("%s: status %d, no cookies", path, w.Code)
 		}
-		t.Fatalf("%s: status %d, cookies %v", path, w.Code, w.Result().Cookies())
-		return nil
+		return cs
 	}
-	if c := post("/api/v1/setup", ""); c.Secure || !c.HttpOnly {
-		t.Fatalf("over plain http: %+v", c)
+	check := func(where string, cs []*http.Cookie, wantSecure bool) {
+		t.Helper()
+		var session, device *http.Cookie
+		for _, c := range cs {
+			switch {
+			case strings.HasPrefix(c.Name, sessionCookiePrefix):
+				session = c
+			case strings.HasPrefix(c.Name, deviceCookiePrefix):
+				device = c
+			}
+			if c.Secure != wantSecure || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode {
+				t.Fatalf("%s: %+v", where, c)
+			}
+		}
+		if session == nil || device == nil {
+			t.Fatalf("%s: missing session or device cookie: %v", where, cs)
+		}
 	}
-	if c := post("/api/v1/session", "https"); !c.Secure || !c.HttpOnly || c.SameSite != http.SameSiteStrictMode {
-		t.Fatalf("behind a TLS proxy: %+v", c)
-	}
-	if c := post("/api/v1/session", "http"); c.Secure {
-		t.Fatalf("proxy says http: %+v", c)
-	}
+	check("over plain http", post("/api/v1/setup", ""), false)
+	check("behind a TLS proxy", post("/api/v1/session", "https"), true)
+	check("proxy says http", post("/api/v1/session", "http"), false)
 }

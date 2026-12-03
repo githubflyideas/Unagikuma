@@ -1,7 +1,12 @@
 name: ci
 on:
   push:
+    # A version tag is tested by release.yml, which calls this
+    # workflow and waits for it before building. Running ci twice on
+    # the same tag would only add a race with the release.
+    tags-ignore: ['v*']
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
