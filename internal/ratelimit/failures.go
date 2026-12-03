@@ -62,6 +62,10 @@ func (f *Failures) Locked(key string, now time.Time) (time.Duration, bool) {
 func (f *Failures) Fail(key string, now time.Time) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.fail(key, now)
+}
+
+func (f *Failures) fail(key string, now time.Time) {
 	st := f.m[key]
 	if st != nil && !st.lock.IsZero() && now.Before(st.lock) {
 		return
@@ -100,5 +104,30 @@ func (f *Failures) evict(now time.Time) {
 		if !locked && now.Sub(st.first) > f.window {
 			delete(f.m, key)
 		}
+	}
+}
+
+// Reserve is Locked and Fail in one step: when key is not locked it
+// counts the attempt now, before the expensive check, so attempts that
+// arrive together cannot all pass the check before the first failure is
+// recorded. A success then clears the key with OK; an attempt that was
+// not decided (the check could not run) is given back with Release.
+func (f *Failures) Reserve(key string, now time.Time) (time.Duration, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if st := f.m[key]; st != nil && !st.lock.IsZero() && now.Before(st.lock) {
+		return st.lock.Sub(now), true
+	}
+	f.fail(key, now)
+	return 0, false
+}
+
+// Release gives back one attempt Reserve counted when it was not decided.
+// It does not lift a lock that attempt may have started.
+func (f *Failures) Release(key string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if st := f.m[key]; st != nil && st.n > 0 {
+		st.n--
 	}
 }

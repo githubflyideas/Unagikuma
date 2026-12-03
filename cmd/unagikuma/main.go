@@ -66,6 +66,7 @@ Usage:
   unagikuma service install|uninstall [--name N] [-- COMMAND ARGS]
                                   run unagikuma as a Windows service
   unagikuma reset-password [user]  set a new password for a user (default admin); --generate makes one
+  unagikuma device-link [user]     a link that lets a new browser sign in while the account is locked
   unagikuma audit verify|export   check the audit log for tampering, or export it (CSV/JSON)
   unagikuma report incident ID     write an incident's report (Markdown, JSON or HTML)
   unagikuma promote [--data DIR]   make this stopped standby the master at its next start
@@ -153,6 +154,8 @@ func dispatch(cmd string, args []string) error {
 		err = runImport(args)
 	case "reset-password":
 		err = runResetPassword(args)
+	case "device-link":
+		err = runDeviceLink(args)
 	case "promote":
 		err = runPromote(args)
 	case "audit":

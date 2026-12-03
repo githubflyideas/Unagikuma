@@ -276,6 +276,8 @@ func (s *Server) publicRoutes() {
 
 // uiRoutes registers the web UI.
 func (s *Server) uiRoutes() {
+	// The device link is served whether or not the web files are.
+	s.mux.Handle("GET /device", http.HandlerFunc(s.deviceLink))
 	if s.opts.Web == nil {
 		return
 	}

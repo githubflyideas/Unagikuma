@@ -66,6 +66,9 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) (any, error) {
 		_ = s.app.Store().SetPrefs(id, string(prefs))
 	}
 	auditOf(r).actor = req.Username
+	// The first account exists: the attempt allowLogin counted was not a failure.
+	s.loginFail.OK(clientNet(s.ip(r)))
+	s.loginAcct.OK(req.Username)
 	res, tag, err := s.startSession(w, r, id, req.Username)
 	auditOf(r).session = tag
 	return res, err
@@ -129,17 +132,17 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 	}
 	u, err := s.app.Store().AuthenticateTrusted(req.Username, req.Password, trusted)
 	if err != nil {
+		// A refused sign-in was already counted by allowLogin; an attempt
+		// whose password was not checked (busy, a store error) is given back.
+		if !errors.Is(err, store.ErrNotFound) && !trusted {
+			s.releaseLogin(r, req.Username)
+		}
 		if errors.Is(err, store.ErrBusy) {
 			return nil, rateLimited(store.HashWait())
 		}
-		// Only a refused sign-in counts towards the lockout; a store
-		// error says nothing about the caller.
 		if errors.Is(err, store.ErrNotFound) {
-			now := s.now()
-			s.loginFail.Fail(clientNet(s.ip(r)), now)
-			s.loginAcct.Fail(req.Username, now)
 			if id, user, ok := s.parseDeviceCookie(r); ok && user == req.Username {
-				s.loginDevice.Fail(id, now)
+				s.loginDevice.Fail(id, s.now())
 			}
 		}
 		s.log.Warn("failed login", "user", req.Username, "ip", s.ip(r))
