@@ -3278,5 +3278,53 @@
       "title": 640
     },
     "group": "sms"
+  },
+  {
+    "name": "jsm",
+    "label": "Jira Service Management",
+    "fields": [
+      {
+        "key": "api-key",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "method": "POST",
+    "url": "https://api.atlassian.com/jsm/ops/integration/v2/alerts{{if eq .Kind \"RECOVERY\"}}/unagikuma-{{.GlobalIncidentID}}/close?identifierType=alias{{end}}",
+    "content_type": "json",
+    "headers": {
+      "Authorization": "GenieKey {{index . \"api-key\"}}"
+    },
+    "body": "{{if eq .Kind \"RECOVERY\"}}{\"note\":\"{{.Title}}\",\"source\":\"unagikuma\"}{{else}}{\"message\":\"{{trunc 130 .Title}}\",\"alias\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"description\":\"{{.Body}}\",\"source\":\"unagikuma\",\"priority\":\"{{if eq .Priority \"low\"}}P3{{else}}P1{{end}}\"}{{end}}",
+    "limits": {
+      "body": 15000
+    },
+    "group": "incident",
+    "docs": "https://developer.atlassian.com/cloud/jira/service-desk-ops/rest/v2/api-group-alerts/"
+  },
+  {
+    "name": "keep",
+    "label": "Keep",
+    "fields": [
+      {
+        "key": "server",
+        "type": "url",
+        "default": "https://api.keephq.dev"
+      },
+      {
+        "key": "api-key",
+        "type": "secret",
+        "required": true
+      }
+    ],
+    "method": "POST",
+    "url": "{{.server}}/alerts/event",
+    "content_type": "json",
+    "headers": {
+      "X-API-KEY": "{{index . \"api-key\"}}"
+    },
+    "body": "{\"name\":\"{{.Title}}\",\"status\":\"{{if eq .Kind \"RECOVERY\"}}resolved{{else}}firing{{end}}\",\"severity\":\"{{if eq .Kind \"RECOVERY\"}}info{{else if eq .Priority \"low\"}}warning{{else}}critical{{end}}\",\"message\":\"{{.Text}}\",\"description\":\"{{.Body}}\",\"source\":[\"unagikuma\"],\"fingerprint\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\"}",
+    "group": "incident",
+    "docs": "https://docs.keephq.dev/overview/alertseverityandstatus"
   }
 ]
