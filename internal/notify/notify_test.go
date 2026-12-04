@@ -329,7 +329,7 @@ func TestValidateChannel(t *testing.T) {
 	if err := ValidateChannel("feishu", map[string]string{"url": "${secret:hook}"}); err != nil {
 		t.Errorf("references must pass: %v", err)
 	}
-	if len(Kinds()) != 11+len(cloudKinds)+1+112 {
+	if len(Kinds()) != 11+len(cloudKinds)+len(mailAPIKinds)+1+112 {
 		t.Errorf("kinds %d", len(Kinds()))
 	}
 }

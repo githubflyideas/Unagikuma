@@ -244,6 +244,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | LINE | `webhook preset=line` | the channel access `token=` of a Messaging API channel and `to=` (a user, group or room id) |
 | Matrix | `webhook preset=matrix` | `homeserver=`, `token=`, `room=` |
 | E-mail | `email` | an SMTP server or the local `sendmail` (below) |
+| E-mail through an API | `gmail-api`, `msgraph-mail`, `webhook preset=sendgrid`, `resend`, `brevo` | for Gmail and Microsoft 365, which no longer take a password over SMTP: the app's credentials (below); for the others an `api-key=` |
 | SMS and calls | `aliyun-sms`, `aliyun-voice`, `tencent-sms`, `tencent-voice`, `twilio-sms`, `twilio-voice`, `webhook preset=clicksend` | the provider's keys, and for Aliyun and Tencent Cloud an approved template |
 | PagerDuty, Opsgenie, Datadog | `webhook preset=pagerduty`, `opsgenie`, `datadog` | `routing-key=`, `api-key=` (Datadog: also `site=`) |
 | ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `pushbullet`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
@@ -308,6 +309,21 @@ Functions: `upper`, `lower`, `trunc 20 .Name`, `join ", " .Tags`, `json .Tags`, 
   ```
 
   Nothing else is needed: whatever mail system the machine runs (postfix, sendmail, exim, OpenSMTPD, msmtp, ssmtp, nullmailer, dma) installs a `sendmail` command, and that is used, with its own relay, queue and retries. It is looked for in `/usr/sbin`, `/usr/lib`, `/usr/bin`, `/usr/local/sbin` and `/usr/local/bin`; `program=` names another place (only a mail system's own command, such as `/usr/bin/msmtp`, is accepted). Without `from=` the mail system chooses the sender, as it does for Nagios. The message counts as sent once the mail system has accepted it; whether it then reaches the mailbox depends on that mail system, so try **Test** once after setting it up. Not available on Windows.
+
+- **Proxy and certificates of a channel.** A channel that sends over HTTP takes `proxy=` (`http://proxy:3128`, `socks5://…`, or `env` to follow `HTTPS_PROXY`; a user and password in it are kept as a secret), `ca-file=` (a PEM file with the CA that signed the service's certificate, added to the system's) and `insecure=yes` (no certificate check; use `ca-file=` where you can). E-mail over SMTP does not go through a proxy.
+
+- **Channel checks.** Once a day (`notify.verify-interval`, `0` turns it off) every channel that can be asked is checked without sending a message: Gmail and Microsoft 365 get an access token, Telegram's bot, Discord's webhook and Twilio's account are looked up, and an SMTP server is signed in to. A channel that stops working is a system notice with the reason, and another when it works again; one that stays broken is told again after a week. Other channels cannot be checked without sending and are left out.
+
+- **E-mail through an API.** `gmail-api` and `msgraph-mail` send mail through the provider's API, for accounts where SMTP with a password is no longer allowed.
+
+  ```text
+  gmail  IN CHANNEL gmail-api client-id=123.apps.googleusercontent.com client-secret=${secret:gcs} refresh-token=${secret:grt} from=alerts@example.com to=ops@example.com
+  office IN CHANNEL msgraph-mail tenant=contoso.onmicrosoft.com client-id=0a1b… client-secret=${secret:ms} from=alerts@contoso.com to=ops@example.com
+  ```
+
+  *Gmail:* in Google Cloud, enable the Gmail API and create an OAuth client (type "Desktop app"); sign in once as the sending account with the scope `https://www.googleapis.com/auth/gmail.send` (for example in the OAuth Playground with your own client) and keep the refresh token it returns. `from=` is that account or one of its send-as addresses. Google ends the refresh tokens of an app still in "Testing" after 7 days: set the app to "In production" (an unverified app works for your own account; Google shows a warning page at sign-in). A revoked or expired token shows as `invalid_grant`.
+
+  *Microsoft 365:* in Microsoft Entra, register an app, add a client secret, give it the application permission `Mail.Send` and grant admin consent. `tenant=` is the directory (tenant) ID and `from=` a mailbox of that tenant; an application access policy can limit the app to that one mailbox.
 - **How often.** `notify.repeat`, `notify.max` and the other `notify.*` tunables (**Advanced › Tunables**) set how often a problem is repeated and how many notices it sends.
 - **Time periods.** `PERIOD` records are weekly rules (`mon-fri 09:00-18:00`, ranges past midnight such as `22:00-07:00`, `24:00` for end of day). `period=office` on a channel uses it only inside the period, `period=!office` only outside it. A skipped channel is not a failure: the next one in a fallback chain is tried.
 - **Contact groups.** A `group` channel notifies all its `members=` at once; it succeeds if any member does. Members keep their own time periods.

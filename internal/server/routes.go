@@ -74,11 +74,11 @@ func (s *Server) incidentRoutes() {
 // configRoutes registers the configuration.
 func (s *Server) configRoutes() {
 	s.handle("GET /api/v1/config", "read", s.configGet)
-	s.handle("PUT /api/v1/config", "write", global(s.configPut))
+	s.handle("PUT /api/v1/config", "write", adminOnly(s.configPut))
 	s.handle("POST /api/v1/config/validate", "read", s.configValidate)
 	s.handle("GET /api/v1/config/history", "read", s.configHistory)
 	s.handle("GET /api/v1/config/diff", "read", s.configDiff)
-	s.handle("POST /api/v1/config/rollback", "write", global(s.configRollback))
+	s.handle("POST /api/v1/config/rollback", "write", adminOnly(s.configRollback))
 	s.handle("POST /api/v1/config/reload", "write", global(s.configReload))
 }
 
@@ -233,11 +233,12 @@ func (s *Server) streamRoute() {
 		// Every account but an administrator's goes through the group
 		// filter, which follows configuration changes: one added to a
 		// group while connected starts seeing only that group's events at once.
+		alive := func() bool { _, err := s.authenticate(r); return err == nil }
 		if ai.group != nil {
-			s.hub.ServeFiltered(w, r, s.groupStream(ai.role, ai.groups))
+			s.hub.ServeFiltered(w, r, s.groupStream(ai.role, ai.groups), alive)
 			return
 		}
-		s.hub.ServeHTTP(w, r)
+		s.hub.ServeFiltered(w, r, nil, alive)
 	}))
 }
 

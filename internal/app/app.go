@@ -257,7 +257,7 @@ func (a *App) newMaster() error {
 	a.engine = engine.New(engine.Deps{
 		Clock: o.Now, Probe: o.Probe, Send: a.send, Sink: &sink{a: a, Store: st},
 		InContainer: netscope.InContainer(), Remote: a.master, Log: o.Log,
-		FirstFailure: a.firstFailure,
+		FirstFailure: a.firstFailure, Verify: a.sender.Verify,
 	})
 	a.master.SetSink(a.engine)
 	return nil

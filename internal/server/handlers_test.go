@@ -166,6 +166,7 @@ func TestSetupLoginCSRF(t *testing.T) {
 	h := e.srv.Handler()
 	remote := func(body string) int {
 		req := httptest.NewRequest("POST", "/api/v1/setup", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
 		req.RemoteAddr = "192.0.2.7:4000"
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -176,6 +177,7 @@ func TestSetupLoginCSRF(t *testing.T) {
 	}
 	// A reverse proxy on this host relays from loopback: still remote.
 	req := httptest.NewRequest("POST", "/api/v1/setup", strings.NewReader(`{"password":"secret123"}`))
+	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = "[::1]:5000"
 	req.Header.Set("X-Forwarded-For", "203.0.113.9")
 	rec := httptest.NewRecorder()

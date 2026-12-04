@@ -1,4 +1,27 @@
 # Changelog
+## v3.2.14 — 2026-12-04
+
+**Security**
+- A password or token in a monitor's address or in the text of a failed check (`https://user:pass@host/?token=…`, a database address, `password=…`) is no longer sent in alerts, mail, SMS or the log channel, and is left out of incident reports. The address and its path stay.
+- Anyone who is not an administrator (a viewer, an operator, a read-only token) no longer sees passwords and tokens in `GET /api/v1/config`, a monitor's options or a webhook channel's address. Failed-check text is cleaned where it is made.
+- A monitor with `basic=`, `bearer=` or a user and password in its address now gets the clear-text warning.
+- An HTTP monitor's `header.*` values are no longer sent to another host when the page redirects there.
+- A test run (`POST /api/v1/probe`) by anyone but an administrator can no longer use `${secret:…}`, lift the cloud-metadata guard, reach this machine's own address or see the reply bytes.
+- Replacing or rolling back the whole configuration needs an administrator; the config diff hides secrets from everyone else.
+- A live event stream ends once its account is deleted or signed out.
+- First-account setup and sign-in take only a JSON body and refuse cross-site requests.
+- Changing a password limits wrong guesses of the current one like sign-in does.
+- A daily or weekly maintenance window starts at its written time on the day the clocks change (it was an hour off).
+
+**Alert channels**
+- New `gmail-api` and `msgraph-mail` channels send mail through the Gmail API and Microsoft Graph, for mailboxes that no longer take a password over SMTP. Setup is in the manual.
+- A channel that sends over HTTP takes `proxy=`, `ca-file=` and `insecure=yes`, for networks that need a proxy and services with a private CA. Alerts used to go out without any proxy.
+- Channels are checked once a day without sending a message (Gmail, Microsoft 365, Telegram, Discord, Twilio, SMTP login). A channel that stops working, a token that ran out or a password that was changed, is a system notice with the reason, and another when it works again. `notify.verify-interval`, 0 turns it off.
+- An SMTP server's final refusal (relay denied, message refused, wrong login) is not tried again; the next channel takes the alert.
+
+**Tests**
+- Every channel kind is held to the same failure rules, the alert chain is tested end to end, and every preset must carry the fields filled in and keep to its declared limits.
+
 ## v3.2.13 — 2026-12-04
 
 **UI**

@@ -19,6 +19,8 @@ type failure struct {
 	permanent bool
 	// retryAfter: the service asked to wait this long (rate limit).
 	retryAfter time.Duration
+	// unauthorized: the access token was refused, not the account.
+	unauthorized bool
 }
 
 func (f *failure) Error() string { return f.msg }

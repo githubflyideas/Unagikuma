@@ -406,7 +406,11 @@ func (s *Server) configGet(w http.ResponseWriter, r *http.Request) (any, error) 
 		diags = []config.Diagnostic{}
 	}
 	w.Header().Set("ETag", cur.ETag())
-	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.configPathFor(r), "mode": mode, "text": cur.Text,
+	text := cur.Text
+	if readOnly(r) {
+		text = redactConfig(text)
+	}
+	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.configPathFor(r), "mode": mode, "text": text,
 		"diagnostics": diags, "banner": s.app.Banner()}, nil
 }
 
@@ -488,6 +492,9 @@ func (s *Server) configDiff(w http.ResponseWriter, r *http.Request) (any, error)
 	b, err := get("to")
 	if err != nil {
 		return nil, err
+	}
+	if readOnly(r) {
+		a, b = redactConfig(a), redactConfig(b)
 	}
 	return map[string]any{"unified": config.UnifiedDiff(a, b)}, nil
 }

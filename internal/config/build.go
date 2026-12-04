@@ -56,7 +56,7 @@ var paramOpts = map[string]bool{
 var refRe = regexp.MustCompile(`\$\{(secret|env):([A-Za-z0-9_.-]+)\}`)
 
 // secretKeys are option keys whose values are credentials.
-var secretKeys = map[string]bool{"access-key-secret": true, "secret-key": true, "auth-token": true, "token": true, "secret": true, "password": true, "community": true, "sendkey": true, "key": true, "apikey": true, "api-key": true, "routing-key": true, "auth": true, "auth-pass": true, "priv-pass": true}
+var secretKeys = map[string]bool{"access-key-secret": true, "secret-key": true, "auth-token": true, "client-secret": true, "refresh-token": true, "token": true, "secret": true, "password": true, "community": true, "sendkey": true, "key": true, "apikey": true, "api-key": true, "routing-key": true, "auth": true, "auth-pass": true, "priv-pass": true}
 
 // snmpAuthNames are the values of an SNMPv3 auth= option.
 var snmpAuthNames = map[string]bool{"md5": true, "sha": true, "sha1": true, "sha256": true, "sha512": true}
@@ -683,6 +683,8 @@ func contains(list []string, s string) bool {
 	return false
 }
 
+var userinfoRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*://[^/@\s]+:[^/@\s]+@`)
+
 // plaintext warns about credentials written in clear text.
 func (b *builder) plaintext(p Pos, kind string, values map[string]string) {
 	for k, v := range values {
@@ -692,7 +694,9 @@ func (b *builder) plaintext(p Pos, kind string, values map[string]string) {
 		if k == "auth" && snmpAuthNames[strings.ToLower(v)] {
 			continue // SNMPv3 auth= names the algorithm, not a credential
 		}
-		if secretKeys[k] || (k == "url" && webhookKinds[kind]) {
+		// A channel's proxy= can carry a user and password; a monitor's is left as it was.
+		// A monitor's basic= and bearer= are credentials; so is a user:password in an address.
+		if secretKeys[k] || (kind == "" && (k == "basic" || k == "bearer")) || (k == "url" && userinfoRe.MatchString(v)) || (k == "url" && webhookKinds[kind]) || (k == "proxy" && kind != "") {
 			b.warnf(p, "plaintext_secret", "%s looks like a credential written in clear text; use ${secret:NAME}", k)
 		}
 	}
@@ -939,6 +943,9 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 		m.Refs = append(m.Refs, b.refs(r.NamePos, map[string]string{"target": m.Target})...)
 	}
 	b.plaintext(r.NamePos, "", m.Opts)
+	if userinfoRe.MatchString(r.Target) {
+		b.warnf(r.NamePos, "plaintext_secret", "the address carries a user and password in clear text; use ${secret:NAME}")
+	}
 	if m.Type == "PUSH" {
 		// A push carries no value yet: warn=, crit= and the other check
 		// options would look set and never be judged.

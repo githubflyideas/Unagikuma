@@ -57,7 +57,7 @@ func PreviewRequest(kind string, opts map[string]string, lang, instance string) 
 		return pv, ErrNoHTTP
 	}
 	rt := &recorder{}
-	s := &Sender{Client: &http.Client{Transport: rt}, Instance: instance}
+	s := &Sender{Client: &http.Client{Transport: rt}, Instance: instance, noTokenCache: true}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	a := s.Send(ctx, ch, m)
@@ -132,6 +132,9 @@ func fillStandIns(kind string, o map[string]string) {
 			continue
 		}
 		for _, f := range k.Fields {
+			if isNetworkKey(f.Key) {
+				continue // the preview goes nowhere
+			}
 			v := o[f.Key]
 			if v != "" && v != "***" && !strings.Contains(v, "${") {
 				continue
@@ -150,6 +153,8 @@ func fillStandIns(kind string, o map[string]string) {
 				o[f.Key] = "secret-value"
 			case f.Placeholder != "":
 				o[f.Key] = strings.TrimSpace(strings.SplitN(f.Placeholder, ",", 2)[0])
+			case f.Type == "email-list":
+				o[f.Key] = "ops@example.com"
 			case f.Key == "to" || f.Key == "phones":
 				o[f.Key] = "+8613800000000"
 			default:
@@ -175,6 +180,12 @@ type recorder struct {
 }
 
 func (r *recorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	// The request for an access token is answered, not shown: the mail
+	// request that follows is the one worth seeing.
+	if strings.HasSuffix(req.URL.Path, "/token") {
+		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(`{"access_token":"preview-token","expires_in":60}`)), Request: req}, nil
+	}
 	r.mu.Lock()
 	if r.req == nil {
 		r.req = req

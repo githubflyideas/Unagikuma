@@ -51,7 +51,7 @@ func (s Spec) Active(t time.Time, loc *time.Location) (start, end time.Time, ok 
 		if !s.dayMatches(day) {
 			continue
 		}
-		st := day.Add(time.Duration(s.Start) * time.Minute)
+		st := s.startOn(day)
 		if !t.Before(st) && t.Before(st.Add(s.Duration)) {
 			return st, st.Add(s.Duration), true
 		}
@@ -72,12 +72,19 @@ func (s Spec) Next(t time.Time, loc *time.Location) (time.Time, bool) {
 	y, mo, d := t.Date()
 	for i := 0; i <= 366; i++ {
 		day := time.Date(y, mo, d+i, 0, 0, 0, 0, loc)
-		st := day.Add(time.Duration(s.Start) * time.Minute)
+		st := s.startOn(day)
 		if s.dayMatches(day) && !st.Before(t) {
 			return st, true
 		}
 	}
 	return time.Time{}, false
+}
+
+// startOn is the wall-clock start on a day: on the day the clocks change,
+// midnight plus the minutes would be an hour off.
+func (s Spec) startOn(day time.Time) time.Time {
+	y, mo, d := day.Date()
+	return time.Date(y, mo, d, s.Start/60, s.Start%60, 0, 0, day.Location())
 }
 
 func (s Spec) dayMatches(day time.Time) bool {

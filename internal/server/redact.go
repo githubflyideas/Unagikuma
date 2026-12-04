@@ -1,0 +1,93 @@
+package server
+
+import (
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+
+	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/notify"
+)
+
+// readOnly reports a caller who is not an administrator (a viewer, an
+// operator, a token without admin scope): what it reads has passwords and
+// tokens hidden. Saving a record keeps the stored value where it sends ***.
+func readOnly(r *http.Request) bool {
+	ai := authOf(r)
+	return ai != nil && !ai.scopes["admin"]
+}
+
+// keepHidden puts back the stored passwords and tokens of a record the caller
+// saved with the hidden ones (***) still in it.
+func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string) {
+	var opts []config.Opt
+	for _, o := range spec.Opts {
+		if o.Value == "***" && secretOpt(o.Key) {
+			if v := cur[o.Key]; v != "" {
+				o.Value = v
+			} else {
+				continue
+			}
+		}
+		opts = append(opts, o)
+	}
+	spec.Opts = opts
+	if strings.Contains(spec.Target, "://***@") && curTarget != "" {
+		spec.Target = curTarget
+	}
+}
+
+// redactConfig hides the passwords and tokens written in a configuration text.
+func redactConfig(text string) string {
+	lines := strings.Split(text, "\n")
+	for i, ln := range lines {
+		f := strings.Fields(ln)
+		for _, w := range f {
+			if k, v, ok := strings.Cut(w, "="); ok && v != "" && secretOpt(k) && !strings.Contains(v, "${") {
+				ln = strings.Replace(ln, w, k+"=***", 1)
+			}
+		}
+		lines[i] = notify.ScrubText(ln)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func redactOpts(opts map[string]string) map[string]string {
+	for k, v := range opts {
+		if secretOpt(k) && !strings.Contains(v, "${") {
+			opts[k] = "***"
+		} else {
+			opts[k] = notify.ScrubText(v)
+		}
+	}
+	return opts
+}
+
+func secretOpt(k string) bool {
+	k = strings.ToLower(k)
+	return isSecretKey(k) || k == "bearer" || k == "basic"
+}
+
+// reachesThisMachine reports a target that names this machine: localhost or a loopback address.
+func reachesThisMachine(target string) bool {
+	t := target
+	if i := strings.Index(t, "://"); i >= 0 {
+		t = t[i+3:]
+	}
+	if i := strings.IndexAny(t, "/?#"); i >= 0 {
+		t = t[:i]
+	}
+	if i := strings.LastIndex(t, "@"); i >= 0 {
+		t = t[i+1:]
+	}
+	if h, _, err := net.SplitHostPort(t); err == nil {
+		t = h
+	}
+	t = strings.Trim(strings.ToLower(t), "[]")
+	if t == "localhost" || strings.HasSuffix(t, ".localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(t)
+	return err == nil && (ip.IsLoopback() || ip.IsUnspecified())
+}

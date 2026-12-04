@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/githubflyideas/unagikuma/internal/notify"
 	"strings"
 	"time"
 
@@ -92,7 +93,7 @@ func (e *Engine) judge(m *MonitorSpec, rt *monRuntime, nv NodeVote, res probe.Re
 	rt.LastCheck = end
 	rt.LastResult = res
 	rt.LastVerdict = v
-	rt.LastReason, rt.LastDetail = reason, res.Detail
+	rt.LastReason, rt.LastDetail = reason, notify.ScrubText(res.Detail)
 	if v.Kind == VerdictOK {
 		rt.LastReason = ""
 	}

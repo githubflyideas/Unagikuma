@@ -68,6 +68,8 @@ var plainTexts = map[string]struct {
 	names []string
 }{
 	"all_failed":             {"sys.all_failed", []string{"policy", "title"}},
+	"channel_check_failed":   {"sys.channel_check_failed", []string{"channel", "why"}},
+	"channel_check_ok":       {"sys.channel_check_ok", []string{"channel"}},
 	"digest_dns":             {"sys.digest_dns", []string{"n"}},
 	"backstop_title":         {"sys.backstop_title", []string{"n"}},
 	"backstop_body":          {"sys.backstop_body", []string{"n", "monitors"}},

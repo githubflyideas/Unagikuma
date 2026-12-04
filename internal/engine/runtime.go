@@ -196,7 +196,11 @@ type Deps struct {
 	// sites that check it, so they can be asked to check it at once. It is
 	// called from the engine loop and must not block.
 	FirstFailure func(monitor, defHash string, sites []string)
-	Log          *slog.Logger
+	// Verify asks a channel whether it can still sign in, without sending a
+	// message (nil: channels are not checked). checked is false for a kind
+	// that cannot be asked.
+	Verify func(ctx context.Context, ch notify.Channel) (checked bool, err error)
+	Log    *slog.Logger
 }
 
 // Engine runs rounds, judges them and drives incidents and notifications.
@@ -266,7 +270,11 @@ type Engine struct {
 	// outageSeen are the monitors a running local outage has held.
 	outageSeen map[string]bool
 
-	nextReminder     time.Time
+	nextReminder time.Time
+	// Channel checks: when the next round is due, whether one is running, the last result of each.
+	nextChannelCheck time.Time
+	chanChecking     bool
+	chanChecks       map[string]*channelCheck
 	nextReport       time.Time
 	booted           time.Time
 	started          atomic.Bool
@@ -522,6 +530,7 @@ func (e *Engine) onTick() {
 	e.escalate(now)
 	e.dailyReminder(now)
 	e.dailyReport(now)
+	e.checkChannels(now)
 }
 
 // sortedMonitorNames returns monitor names in a stable order.

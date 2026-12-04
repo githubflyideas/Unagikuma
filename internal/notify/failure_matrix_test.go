@@ -37,6 +37,10 @@ func matrixChannel(t *testing.T, ki KindInfo) (Channel, []string) {
 		switch {
 		case f.Type == "select" && len(f.Options) > 0:
 			o[f.Key] = f.Options[len(f.Options)-1]
+		case f.Type == "email-list":
+			o[f.Key] = "ops@example.com"
+		case f.Key == "from" && isMailAPIKind(kind):
+			o[f.Key] = "mon@example.com"
 		case f.Key == "to":
 			o[f.Key] = "+8613800000000"
 		case f.Type == "url" || f.Key == "url":

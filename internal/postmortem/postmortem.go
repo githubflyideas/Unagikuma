@@ -127,6 +127,9 @@ func Build(st *store.Store, id int64, o Options) (*Report, error) {
 		return nil, ErrNotFound
 	}
 	r := &Report{Lang: o.Lang, Generated: o.Now, Incident: *inc, Coverage: o.Coverage, loc: o.Location}
+	// A report is made to be shared: no password or token of the address.
+	r.Coverage.Target = notify.ScrubText(r.Coverage.Target)
+	r.Incident.Detail = notify.ScrubText(r.Incident.Detail)
 	s := inc.State
 	r.DetectedAt, r.ResolvedAt, r.AckedAt = s.OpenedAt, s.ResolvedAt, s.FirstAckedAt
 	end := s.ResolvedAt

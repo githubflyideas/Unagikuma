@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/observation"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
@@ -177,6 +179,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 	if r.Depth == "L1" {
 		out.Flags = append(out.Flags, "weak")
 	}
+	out.Detail = notify.ScrubText(out.Detail)
 	if r.Held {
 		out.Flags = append(out.Flags, "held")
 	}
@@ -214,6 +217,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 		}
 		out.Incident = ib
 	}
+	out.Target = notify.ScrubText(out.Target)
 	return out
 }
 
@@ -555,6 +559,9 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 		for k, v := range m.Opts {
 			opts[k] = v
 		}
+		if readOnly(r) {
+			opts, text = redactOpts(opts), redactConfig(text)
+		}
 		out["opts"] = opts
 		out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": "monitors.conf"}
 		out["description"] = m.Description
@@ -808,6 +815,9 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, notFound("monitor")
 	}
 	spec := req.spec()
+	if cur := s.app.EffectiveConfig().FindMonitor(name); cur != nil {
+		keepHidden(&spec, cur.Opts, cur.Target)
+	}
 	if spec.Name == "" {
 		spec.Name = name
 	}
@@ -1112,6 +1122,19 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	if spec.Name == "" {
 		spec.Name = "probe-test"
 	}
+	ai := authOf(r)
+	admin := ai == nil || ai.scopes["admin"]
+	if !admin {
+		// A test runs from this machine with the administrator's credentials
+		// and network: others may not use saved secrets, switch off the
+		// metadata guard or reach the machine itself, and see no reply bytes.
+		if usesSecret(spec.Target) || slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return usesSecret(o.Value) }) {
+			return nil, errSecretAdmin
+		}
+		if slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return o.Key == "allow-metadata" }) || reachesThisMachine(spec.Target) {
+			return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may test this machine's own address or lift the cloud-metadata guard")
+		}
+	}
 	cur := s.app.Config()
 	text := strings.TrimRight(cur.Text, "\n") + "\n" + spec.Render() + "\n"
 	if old := cur.Config.FindMonitor(spec.Name); old != nil {
@@ -1138,6 +1161,9 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	ctx, cancel := context.WithTimeout(r.Context(), ps.Timeout+5*time.Second)
 	defer cancel()
 	res := s.app.Engine().ProbeOnce(ctx, ps)
+	if !admin {
+		res.Evidence = nil
+	}
 	return resultJSON(res), nil
 }
 
