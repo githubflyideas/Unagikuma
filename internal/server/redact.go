@@ -4,14 +4,36 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/notify"
 )
 
-// readOnly reports a caller who cannot change the configuration (a viewer or
-// a token without write scope): what it reads has passwords and tokens hidden.
+// readOnly reports a caller who is not an administrator (a viewer, an
+// operator, a token without admin scope): what it reads has passwords and
+// tokens hidden. Saving a record keeps the stored value where it sends ***.
 func readOnly(r *http.Request) bool {
 	ai := authOf(r)
-	return ai != nil && !ai.scopes["write"] && !ai.scopes["admin"]
+	return ai != nil && !ai.scopes["admin"]
+}
+
+// keepHidden puts back the stored passwords and tokens of a record the caller
+// saved with the hidden ones (***) still in it.
+func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string) {
+	var opts []config.Opt
+	for _, o := range spec.Opts {
+		if o.Value == "***" && secretOpt(o.Key) {
+			if v := cur[o.Key]; v != "" {
+				o.Value = v
+			} else {
+				continue
+			}
+		}
+		opts = append(opts, o)
+	}
+	spec.Opts = opts
+	if strings.Contains(spec.Target, "://***@") && curTarget != "" {
+		spec.Target = curTarget
+	}
 }
 
 // redactConfig hides the passwords and tokens written in a configuration text.

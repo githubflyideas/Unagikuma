@@ -3,7 +3,7 @@
 
 **Security**
 - A password or token in a monitor's address or in the text of a failed check (`https://user:pass@host/?token=…`, a database address, `password=…`) is no longer sent in alerts, mail, SMS or the log channel, and is left out of incident reports. The address and its path stay.
-- A token that can only read, and a viewer, no longer see passwords and tokens in `GET /api/v1/config`, a monitor's options or a webhook channel's address. Failed-check text is cleaned where it is made.
+- Anyone who is not an administrator (a viewer, an operator, a read-only token) no longer sees passwords and tokens in `GET /api/v1/config`, a monitor's options or a webhook channel's address. Failed-check text is cleaned where it is made.
 - A monitor with `basic=`, `bearer=` or a user and password in its address now gets the clear-text warning.
 - An HTTP monitor's `header.*` values are no longer sent to another host when the page redirects there.
 

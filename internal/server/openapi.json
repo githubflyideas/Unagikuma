@@ -15821,26 +15821,8 @@
                       "type": "array"
                     },
                     "opts": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "group": {
-                          "type": "string"
-                        },
-                        "parent": {
-                          "type": "string"
-                        },
-                        "period": {
-                          "type": "string"
-                        },
-                        "tags": {
-                          "type": "string"
-                        },
-                        "title": {
-                          "type": "string"
-                        },
-                        "was": {
-                          "type": "string"
-                        }
+                      "additionalProperties": {
+                        "type": "string"
                       },
                       "type": "object"
                     },

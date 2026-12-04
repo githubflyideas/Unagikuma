@@ -814,6 +814,9 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, notFound("monitor")
 	}
 	spec := req.spec()
+	if cur := s.app.EffectiveConfig().FindMonitor(name); cur != nil {
+		keepHidden(&spec, cur.Opts, cur.Target)
+	}
 	if spec.Name == "" {
 		spec.Name = name
 	}
