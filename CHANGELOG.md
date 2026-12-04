@@ -1,6 +1,9 @@
 # Changelog
 ## v3.2.14 — 2026-12-04
 
+**Security**
+- A password or token in a monitor's address or in the text of a failed check (`https://user:pass@host/?token=…`, a database address, `password=…`) is no longer sent in alerts, mail, SMS or the log channel, and is left out of incident reports. The address and its path stay.
+
 **Alert channels**
 - New `gmail-api` and `msgraph-mail` channels send mail through the Gmail API and Microsoft Graph, for mailboxes that no longer take a password over SMTP. Setup is in the manual.
 - An SMTP server's final refusal (relay denied, message refused, wrong login) is not tried again; the next channel takes the alert.

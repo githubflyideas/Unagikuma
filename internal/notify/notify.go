@@ -55,6 +55,7 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 		a.Error = err.Error()
 		return a
 	}
+	m = scrubMessage(m)
 	switch ch.Kind {
 	case "log":
 		title, body := Render(m)
