@@ -100,7 +100,8 @@
    at most), the book moves left to make room, and the list's card has no
    inner margin, so the whole monitor table (to its Edit buttons) fits. */
 @media (min-width: 1280px) {
-  :root[data-style="atelier"] .main { padding-inline: 24px 248px; }
+  /* The book runs up to the index tabs (196px wide) with a small gap. */
+  :root[data-style="atelier"] .main { padding-inline: 24px 196px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
   :root[data-style="atelier"] .top .crumbs { padding-inline-start: 236px; }
   :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 196px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; gap: 10px; }
@@ -113,4 +114,6 @@
 }
 @media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 116px 212px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
 :root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
-:root[data-style="atelier"] .top .search { flex: 0 1 400px; }
+:root[data-style="atelier"] .top .search { flex: 0 1 520px; }
+/* The brand line ends before the page title, which starts 236px or more from the brand's edge. */
+:root[data-style="atelier"] .brand > div:last-child { max-width: 168px; }

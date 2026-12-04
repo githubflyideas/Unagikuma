@@ -138,6 +138,72 @@ function transparent(c) {
   return parts.length === 4 && parseFloat(parts[3]) < 1;
 }
 
+
+// listLayout measures the monitor list and the top bar. One rule for every
+// language: the table fits its card (no sideways scroll), every column that
+// is shown lies inside it, and no header element lies on another.
+function listLayout() {
+  return page.evaluate(() => {
+    const vis = (e) => e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const wrap = document.querySelector('.tbl-wrap');
+    const res = { present: !!wrap, hscroll: 0, outside: [], overlaps: [], docScroll: 0, placeholder: '', editionEllipsis: true };
+    if (!wrap) return res;
+    const wr = wrap.getBoundingClientRect();
+    res.hscroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    res.docScroll = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+    const cells = [...document.querySelectorAll('.tbl thead th'), ...(document.querySelector('.tbl tbody tr') ? [...document.querySelector('.tbl tbody tr').children] : [])];
+    for (const c of cells) {
+      if (!vis(c)) continue;
+      const b = c.getBoundingClientRect();
+      if (b.width > 0 && (b.left < wr.left - 1 || b.right > wr.right + 1)) res.outside.push((c.innerText || c.className || c.tagName).trim().slice(0, 24) + ' [' + Math.round(b.left) + '-' + Math.round(b.right) + '] wrap [' + Math.round(wr.left) + '-' + Math.round(wr.right) + ']');
+    }
+    // Header elements: brand text box, the page title's text, the search box and its parts.
+    const rect = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+    const textRect = (e) => { const rg = document.createRange(); rg.selectNodeContents(e); const b = rg.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+    const parts = [];
+    const brandText = document.querySelector('.brand > div:last-child');
+    if (vis(brandText)) parts.push(['brand', rect(brandText)]);
+    const logo = document.querySelector('.brand .logo-cycle');
+    if (vis(logo)) parts.push(['logo', rect(logo)]);
+    const crumbs = document.querySelector('.top .crumbs');
+    if (vis(crumbs) && (crumbs.innerText || '').trim()) parts.push(['title', textRect(crumbs)]);
+    const search = document.querySelector('.top .search');
+    if (vis(search)) {
+      parts.push(['search', rect(search)]);
+      const kids = [...search.children].filter(vis);
+      for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+        const a = rect(kids[i]), b = rect(kids[j]);
+        if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b && b.t < a.b) res.overlaps.push('search ' + kids[i].tagName.toLowerCase() + '/' + kids[j].tagName.toLowerCase());
+      }
+      const input = search.querySelector('input');
+      if (input) res.placeholder = getComputedStyle(input).textOverflow;
+    }
+    const ed = document.querySelector('.brand .edition');
+    if (vis(ed)) res.editionEllipsis = getComputedStyle(ed).textOverflow === 'ellipsis';
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const a = parts[i][1], b = parts[j][1];
+      if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) res.overlaps.push(parts[i][0] + '/' + parts[j][0]);
+    }
+    return res;
+  });
+}
+
+async function assertListLayout(style, lang, w, pal) {
+  const L = await listLayout();
+  if (!L.present) return;
+  const bad = [];
+  if (L.hscroll > 1) bad.push('the table scrolls sideways by ' + L.hscroll + 'px');
+  if (L.docScroll > 1) bad.push('the page scrolls sideways by ' + L.docScroll + 'px');
+  if (L.outside.length) bad.push('columns outside the card: ' + L.outside.join('; '));
+  if (L.overlaps.length) bad.push('header elements overlap: ' + L.overlaps.join(', '));
+  if (!w.mobile && L.placeholder && L.placeholder !== 'ellipsis') bad.push('search box cuts its text without an ellipsis (' + L.placeholder + ')');
+  if (!L.editionEllipsis) bad.push('the brand line is cut without an ellipsis');
+  if (bad.length) {
+    await shot(style, lang, w.name, pal);
+    throw new Error(w.name + ': ' + bad.join(' | '));
+  }
+}
+
 await step('first run creates the admin', async () => {
   await page.goto(base);
   await page.fill('input[autocomplete=username]', 'admin');
@@ -208,9 +274,25 @@ for (const lang of langsRun) {
           await shot('atelier', lang, w.name, pal);
           throw new Error(w.name + ': navigation labels cut: ' + t.navCut.join(' | '));
         }
+        await assertListLayout('atelier', lang, w, pal);
         await shot('atelier', lang, w.name, pal);
       }
     });
+
+    // The other styles share the same list: the same rule at 1280, 1024 and on a phone.
+    for (const style of ['classic', 'noc', 'retail']) {
+      await step('list fit ' + style + ' ' + lang + (pal ? ' ' + pal : ''), async () => {
+        await setPrefs(lang, style);
+        if (pal) await setPalette(pal);
+        for (const w of WIDTHS) {
+          await page.setViewportSize({ width: w.width, height: w.height });
+          await page.goto(base + '/#/monitors');
+          await page.waitForSelector('.tbl', { timeout: 8000 });
+          await page.waitForTimeout(500);
+          await assertListLayout(style, lang, w, pal);
+        }
+      });
+    }
   }
 }
 

@@ -2,7 +2,7 @@
 // search and status chips. A row opens the monitor's page; ticked rows can
 // be checked now, paused, resumed or deleted together.
 import { html, useState, useEffect, useMemo, useRef } from '../lib.js';
-import { t, tn, fmtNum } from '../i18n.js';
+import { t, tn, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
 import { onLive } from '../live.js';
@@ -237,7 +237,7 @@ export function Monitors({ query }) {
   // only change when the filtered list, the heartbeats or the ticks do.
   const tbody = useMemo(() => visible.map(r => html`<tr key=${r.name} class=${'click ' + r.status + (sel.has(r.name) ? ' picked' : '')} onClick=${() => go('/monitors/' + enc(r.name))}>
             <td class="sel" onClick=${(e) => e.stopPropagation()}><input type="checkbox" checked=${sel.has(r.name)} onChange=${() => toggle(r.name)} aria-label=${r.title} /></td>
-            <td class="nowrap mon-st"><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
+            <td class="nowrap mon-st" title=${r.last_change ? t('ui.mon.changed') + ': ' + fmtTime(r.last_change) : ''}><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
               ${r.state_type === 'soft' && r.attempt > 0 && r.status !== 'ok' && html` <span class="small muted">${r.attempt}/${r.max_attempts}</span>`}</td>
             <td class="mon-name">
               <div class="row nowrap"><a class="name ellipsis" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
@@ -245,13 +245,13 @@ export function Monitors({ query }) {
                 ${r.flags.includes('held') && html`<span class="tag" title=${t('ui.flag.held_hint')}>${t('ui.flag.held')}</span>`}
                 ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}
               </div>
-              <div class="sub ellipsis">${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<${ObservationMarks} snapshot=${r.observations} /> `}<span class="tag">${r.written_type}</span>${r.group ? html` <span class="tag" title=${t('ui.group')}>${r.group}</span>` : ''} <span class="ltr">${r.target}</span>
+              <div class="sub ellipsis" title=${[r.written_type, r.group, r.target, r.status !== 'ok' && r.reason ? reasonText(r.reason, r.detail) : ''].filter(Boolean).join(' · ')}>${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<${ObservationMarks} snapshot=${r.observations} /> `}<span class="tag">${r.written_type}</span>${r.group ? html` <span class="tag" title=${t('ui.group')}>${r.group}</span>` : ''} <span class="ltr">${r.target}</span>
                 ${r.status !== 'ok' && r.reason ? html` · <span class=${r.status === 'critical' ? 'err-text' : ''}>${reasonText(r.reason, r.detail)}</span>` : ''}</div>
             </td>
             <td class="hide-sm mon-beats"><${Beats} cells=${beats.data && beats.data.items[r.name]} /></td>
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
             <td class="right nowrap mon-up" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
-            <td class="nowrap small muted hide-sm"><${Ago} at=${r.last_change} /></td>
+            <td class="nowrap small muted hide-sm hide-md"><${Ago} at=${r.last_change} /></td>
             <td class="right nowrap act"><a class="btn sm" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()}>${t('ui.edit')}</a></td>
           </tr>`), [visible, beats.data, sel]);
   return html`<div class="page list">
@@ -309,7 +309,7 @@ export function Monitors({ query }) {
           <thead><tr>
             <th class="sel"><input type="checkbox" checked=${allPicked} onChange=${toggleAll} aria-label=${t('ui.mon.select_all')} title=${t('ui.mon.select_all')} /></th>
             <${Th} k="status">${t('ui.status')}<//><${Th} k="name">${t('ui.monitor')}<//><th class="hide-sm">${t('ui.mon.last24h')}</th>
-            <${Th} k="latency" cls="right hide-sm">${t('ui.latency')}<//><${Th} k="uptime" cls="right">${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm">${t('ui.mon.changed')}<//><th class="act"></th>
+            <${Th} k="latency" cls="right hide-sm">${t('ui.latency')}<//><${Th} k="uptime" cls="right">${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm hide-md">${t('ui.mon.changed')}<//><th class="act"></th>
           </tr></thead>
           <tbody>${tbody}</tbody>
         </table>${rows.length > shown ? html`<div class="row" style=${{ justifyContent: 'center', padding: '12px' }}>
