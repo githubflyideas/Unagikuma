@@ -88,15 +88,16 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 			return nil, errors.New("refusing to send credentials without TLS")
 		}
 		if err := c.Auth(smtp.PlainAuth("", user, o["password"], host)); err != nil {
-			return nil, fmt.Errorf("authentication failed: %v", err)
+			return nil, smtpFailure("authentication failed", err)
 		}
 	}
 	if err := c.Mail(from.Address); err != nil {
-		return nil, fmt.Errorf("MAIL FROM rejected: %v", err)
+		return nil, smtpFailure("MAIL FROM rejected", err)
 	}
 	var bounces []Bounce
 	var accepted []*mail.Address
 	var refused []string
+	final := true // every refusal was a 5xx
 	for _, a := range to {
 		err := c.Rcpt(a.Address)
 		switch {
@@ -106,6 +107,7 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 			bounces = append(bounces, Bounce{Address: a.Address, Reason: err.Error()})
 		default:
 			refused = append(refused, fmt.Sprintf("recipient %s rejected: %v", a.Address, err))
+			final = final && isFinalSMTP(err)
 		}
 	}
 	if len(accepted) == 0 {
@@ -113,19 +115,34 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 		if msg == "" {
 			msg = "every recipient was refused as unknown"
 		}
+		if len(refused) > 0 && final {
+			return bounces, &failure{msg: msg, permanent: true}
+		}
 		return bounces, errors.New(msg)
 	}
 	w, err := c.Data()
 	if err != nil {
-		return bounces, fmt.Errorf("DATA rejected: %v", err)
+		return bounces, smtpFailure("DATA rejected", err)
 	}
 	if _, err := w.Write(buildMail(from, to, o, m)); err != nil {
 		return bounces, fmt.Errorf("sending message: %v", err)
 	}
 	if err := w.Close(); err != nil {
-		return bounces, fmt.Errorf("message rejected: %v", err)
+		return bounces, smtpFailure("message rejected", err)
 	}
 	return bounces, c.Quit()
+}
+
+// isFinalSMTP: the server answered 5xx, which it will answer again.
+func isFinalSMTP(err error) bool {
+	var te *textproto.Error
+	return errors.As(err, &te) && te.Code/100 == 5
+}
+
+// smtpFailure is what a step of the dialogue got back; a 5xx will not change
+// by sending again.
+func smtpFailure(what string, err error) error {
+	return &failure{msg: what + ": " + err.Error(), permanent: isFinalSMTP(err)}
 }
 
 // isUnknownRecipient tells "no such mailbox" (a bounce that will repeat
