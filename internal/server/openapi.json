@@ -22510,6 +22510,18 @@
                       "properties": {
                         "peer": {
                           "type": "string"
+                        },
+                        "request_hex": {
+                          "type": "string"
+                        },
+                        "response_hex": {
+                          "type": "string"
+                        },
+                        "decoded": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
                         }
                       },
                       "required": [
@@ -22521,15 +22533,9 @@
                       "type": "number"
                     },
                     "metrics": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "latency_ms": {
-                          "type": "number"
-                        }
+                      "additionalProperties": {
+                        "type": "number"
                       },
-                      "required": [
-                        "latency_ms"
-                      ],
                       "type": "object"
                     },
                     "reason": {
@@ -22545,9 +22551,7 @@
                     "detail",
                     "latency_ms",
                     "depth",
-                    "degraded",
-                    "metrics",
-                    "evidence"
+                    "degraded"
                   ],
                   "type": "object"
                 }

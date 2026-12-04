@@ -37,6 +37,9 @@ type setupReq struct {
 // the log unless the request comes from this machine.
 func (s *Server) setup(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req setupReq
+	if err := jsonBodyOnly(r); err != nil {
+		return nil, err
+	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
@@ -123,6 +126,9 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 		Username string `json:"username"`
 		Password string `json:"password"`
 	}
+	if err := jsonBodyOnly(r); err != nil {
+		return nil, err
+	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
@@ -188,9 +194,15 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) (any, er
 	if !ai.session {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "sign in to change your password: an API token has none")
 	}
+	// Guessing the current password is limited like signing in.
+	if err := s.allowLogin(r, ai.user, false); err != nil {
+		return nil, err
+	}
 	if _, err := s.app.Store().Authenticate(ai.user, req.Old); err != nil {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "the current password is wrong")
 	}
+	s.loginFail.OK(clientNet(s.ip(r)))
+	s.loginAcct.OK(ai.user)
 	if err := s.app.Store().SetPassword(ai.userID, req.New); err != nil {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%v", err)
 	}

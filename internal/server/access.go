@@ -75,6 +75,18 @@ func global(f apiFunc) apiFunc {
 	}
 }
 
+// adminOnly wraps handlers that replace the whole configuration (channels,
+// policies, maintenance, users' sections): only administrators use them. The
+// text others read has passwords hidden, so it could not be saved back anyway.
+func adminOnly(f apiFunc) apiFunc {
+	return func(w http.ResponseWriter, r *http.Request) (any, error) {
+		if ai := authOf(r); ai != nil && !ai.scopes["admin"] {
+			return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may replace the whole configuration")
+		}
+		return f(w, r)
+	}
+}
+
 // allowsMonitors reports whether the caller may change all of them.
 func (s *Server) allowsMonitors(ai *authInfo, names []string) bool {
 	for _, n := range names {

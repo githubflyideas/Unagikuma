@@ -6,6 +6,12 @@
 - Anyone who is not an administrator (a viewer, an operator, a read-only token) no longer sees passwords and tokens in `GET /api/v1/config`, a monitor's options or a webhook channel's address. Failed-check text is cleaned where it is made.
 - A monitor with `basic=`, `bearer=` or a user and password in its address now gets the clear-text warning.
 - An HTTP monitor's `header.*` values are no longer sent to another host when the page redirects there.
+- A test run (`POST /api/v1/probe`) by anyone but an administrator can no longer use `${secret:…}`, lift the cloud-metadata guard, reach this machine's own address or see the reply bytes.
+- Replacing or rolling back the whole configuration needs an administrator; the config diff hides secrets from everyone else.
+- A live event stream ends once its account is deleted or signed out.
+- First-account setup and sign-in take only a JSON body and refuse cross-site requests.
+- Changing a password limits wrong guesses of the current one like sign-in does.
+- A daily or weekly maintenance window starts at its written time on the day the clocks change (it was an hour off).
 
 **Alert channels**
 - New `gmail-api` and `msgraph-mail` channels send mail through the Gmail API and Microsoft Graph, for mailboxes that no longer take a password over SMTP. Setup is in the manual.

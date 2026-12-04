@@ -13,6 +13,7 @@ import (
 func postAs(e *env, ip, path string, body any) *httptest.ResponseRecorder {
 	b, _ := json.Marshal(body)
 	req := httptest.NewRequest("POST", path, strings.NewReader(string(b)))
+	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = ip + ":4000"
 	rec := httptest.NewRecorder()
 	e.srv.Handler().ServeHTTP(rec, req)

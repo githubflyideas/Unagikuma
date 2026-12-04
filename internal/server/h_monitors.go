@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1121,6 +1122,19 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	if spec.Name == "" {
 		spec.Name = "probe-test"
 	}
+	ai := authOf(r)
+	admin := ai == nil || ai.scopes["admin"]
+	if !admin {
+		// A test runs from this machine with the administrator's credentials
+		// and network: others may not use saved secrets, switch off the
+		// metadata guard or reach the machine itself, and see no reply bytes.
+		if usesSecret(spec.Target) || slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return usesSecret(o.Value) }) {
+			return nil, errSecretAdmin
+		}
+		if slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return o.Key == "allow-metadata" }) || reachesThisMachine(spec.Target) {
+			return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may test this machine's own address or lift the cloud-metadata guard")
+		}
+	}
 	cur := s.app.Config()
 	text := strings.TrimRight(cur.Text, "\n") + "\n" + spec.Render() + "\n"
 	if old := cur.Config.FindMonitor(spec.Name); old != nil {
@@ -1147,6 +1161,9 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	ctx, cancel := context.WithTimeout(r.Context(), ps.Timeout+5*time.Second)
 	defer cancel()
 	res := s.app.Engine().ProbeOnce(ctx, ps)
+	if !admin {
+		res.Evidence = nil
+	}
 	return resultJSON(res), nil
 }
 

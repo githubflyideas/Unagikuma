@@ -493,6 +493,9 @@ func (s *Server) configDiff(w http.ResponseWriter, r *http.Request) (any, error)
 	if err != nil {
 		return nil, err
 	}
+	if readOnly(r) {
+		a, b = redactConfig(a), redactConfig(b)
+	}
 	return map[string]any{"unified": config.UnifiedDiff(a, b)}, nil
 }
 

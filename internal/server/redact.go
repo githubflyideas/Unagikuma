@@ -1,7 +1,9 @@
 package server
 
 import (
+	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
@@ -65,4 +67,27 @@ func redactOpts(opts map[string]string) map[string]string {
 func secretOpt(k string) bool {
 	k = strings.ToLower(k)
 	return isSecretKey(k) || k == "bearer" || k == "basic"
+}
+
+// reachesThisMachine reports a target that names this machine: localhost or a loopback address.
+func reachesThisMachine(target string) bool {
+	t := target
+	if i := strings.Index(t, "://"); i >= 0 {
+		t = t[i+3:]
+	}
+	if i := strings.IndexAny(t, "/?#"); i >= 0 {
+		t = t[:i]
+	}
+	if i := strings.LastIndex(t, "@"); i >= 0 {
+		t = t[i+1:]
+	}
+	if h, _, err := net.SplitHostPort(t); err == nil {
+		t = h
+	}
+	t = strings.Trim(strings.ToLower(t), "[]")
+	if t == "localhost" || strings.HasSuffix(t, ".localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(t)
+	return err == nil && (ip.IsLoopback() || ip.IsUnspecified())
 }

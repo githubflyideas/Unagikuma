@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"io"
+	"mime"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -135,6 +136,19 @@ func rateLimited(wait time.Duration) *APIError {
 	s := int((wait + time.Second - 1) / time.Second)
 	return &APIError{Status: http.StatusTooManyRequests, Code: CodeRateLimited, Message: "too many requests", format: "too many requests",
 		Extra: map[string]any{"retry_after_s": max(1, s)}}
+}
+
+// jsonBodyOnly guards the requests that have no CSRF token to check (setup
+// and sign-in): a page on another site can post a form or text/plain
+// without asking the browser first, but not a JSON body.
+func jsonBodyOnly(r *http.Request) error {
+	if mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); mt != "application/json" {
+		return Errorf(http.StatusUnsupportedMediaType, CodeInvalid, "send the body as application/json")
+	}
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		return Errorf(http.StatusForbidden, CodeForbidden, "requests from another site are refused")
+	}
+	return nil
 }
 
 // decodeJSON reads a JSON body of at most maxBytes into v, rejecting

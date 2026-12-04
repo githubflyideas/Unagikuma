@@ -63,6 +63,7 @@ func TestDeviceLinkLetsNewBrowserSignInDuringLock(t *testing.T) {
 	}
 	b, _ := json.Marshal(map[string]string{"username": "admin", "password": "secret123"})
 	req := httptest.NewRequest("POST", "/api/v1/session", strings.NewReader(string(b)))
+	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = "203.0.113.9:4000"
 	req.AddCookie(dev)
 	out := httptest.NewRecorder()
@@ -73,6 +74,7 @@ func TestDeviceLinkLetsNewBrowserSignInDuringLock(t *testing.T) {
 	// The link is for that account only.
 	b, _ = json.Marshal(map[string]string{"username": "someone-else", "password": "x"})
 	req = httptest.NewRequest("POST", "/api/v1/session", strings.NewReader(string(b)))
+	req.Header.Set("Content-Type", "application/json")
 	req.RemoteAddr = "203.0.113.9:4000"
 	req.AddCookie(dev)
 	out = httptest.NewRecorder()
