@@ -154,6 +154,14 @@ func runHTTP(ctx context.Context, s Spec) Result {
 			if len(via) > 10 {
 				return errors.New("more than 10 redirects")
 			}
+			// Headers the monitor was given are for its own host: a redirect elsewhere does not get them.
+			if r.URL.Host != via[0].URL.Host {
+				for k := range o {
+					if name, ok := strings.CutPrefix(k, "header."); ok {
+						r.Header.Del(name)
+					}
+				}
+			}
 			return nil
 		}
 	}
