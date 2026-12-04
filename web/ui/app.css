@@ -1149,7 +1149,7 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
    (the time is the status cell's tooltip), the heartbeat bars get a little narrower and the monitor column may be too. */
 @media (max-width: 1120px) {
   .tbl.mon-table .hide-md { display: none; }
-  .tbl.mon-table td.mon-name { min-width: 120px; }
+  .tbl.mon-table td.mon-name { min-width: 96px; }
   .mon-beats { min-width: 72px; width: 80px; }
   .tbl.mon-table .beats { min-width: 72px; gap: 1px; }
   .tbl.mon-table .beats i { min-width: 1px; }
