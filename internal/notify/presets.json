@@ -27,9 +27,9 @@
       "Tags": "{{if eq .Kind \"RECOVERY\"}}white_check_mark{{else}}rotating_light{{end}}",
       "Authorization": "{{if .token}}Bearer {{.token}}{{end}}"
     },
-    "body": "{{.Body}}",
+    "body": "{{if .Monitor}}{{.Monitor}}\n{{end}}{{.Body}}",
     "limits": {
-      "body_bytes": 4000
+      "body_bytes": 3800
     },
     "group": "push",
     "docs": "https://docs.ntfy.sh/publish/"

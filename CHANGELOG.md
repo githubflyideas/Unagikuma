@@ -18,6 +18,8 @@
 - A channel that sends over HTTP takes `proxy=`, `ca-file=` and `insecure=yes`, for networks that need a proxy and services with a private CA. Alerts used to go out without any proxy.
 - Channels are checked once a day without sending a message (Gmail, Microsoft 365, Telegram, Discord, Twilio, SMTP login). A channel that stops working, a token that ran out or a password that was changed, is a system notice with the reason, and another when it works again. `notify.verify-interval`, 0 turns it off.
 - New `jsm` (Jira Service Management alerts, opened and closed by incident) and `keep` channel presets.
+- ntfy messages name the monitor in the body too, not only in the title header.
+- A check line no longer shows empty brackets when the check has no depth.
 - An SMTP server's final refusal (relay denied, message refused, wrong login) is not tried again; the next channel takes the alert.
 
 **Tests**
