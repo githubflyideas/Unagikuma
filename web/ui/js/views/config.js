@@ -1,6 +1,6 @@
 // monitors.conf: the file (read-only), its history and imports.
 import { html, useState } from '../lib.js';
-import { t, tn, fmtTime, detailText } from '../i18n.js';
+import { t, tn, tip, fmtTime, detailText } from '../i18n.js';
 import { api, get, post, del, getCSRF, me } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Field, Modal, Card, PRODUCT, toast, toastError, confirmDialog, useDocTitle } from '../ui.js';
 
@@ -386,9 +386,9 @@ export function ConfigView({ tab }) {
   useDocTitle(t('ui.nav.config'));
   return html`<div class="page">
     <div class="tabs">
-      <a href="#/config/import" class=${tab === 'import' ? 'on' : ''}>${t('ui.import.tab')}</a>
+      <a href="#/config/import" class=${tab === 'import' ? 'on' : ''} title=${tip('ui.import.tab')}>${t('ui.import.tab')}</a>
       <a href="#/config/edit" class=${tab === 'edit' ? 'on' : ''}>monitors.conf</a>
-      <a href="#/config/history" class=${tab === 'history' ? 'on' : ''}>${t('ui.config.history')}</a>
+      <a href="#/config/history" class=${tab === 'history' ? 'on' : ''} title=${tip('ui.config.history')}>${t('ui.config.history')}</a>
     </div>
     ${tab === 'history' ? html`<${HistoryTab} />` : tab === 'import' ? html`<${ImportTab} />` : html`<${EditTab} />`}
   </div>`;

@@ -1,6 +1,6 @@
 // Settings: general, tunables, API tokens, secrets, keywords, system.
 import { html, useState, useEffect, useMemo } from '../lib.js';
-import { t, tn, dur, fmtTime, currentLang, langList } from '../i18n.js';
+import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
 import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import { DELIVERY_KEYS } from './alerts.js';
@@ -706,7 +706,7 @@ export function Settings({ tab, user, advanced, phone }) {
     default: body = html`<${General} /><${System} />`;
   }
   return html`<div class="page">
-    ${tabs.length > 1 && html`<div class="tabs">${tabs.map(k => html`<a href=${base + k} class=${tab === k ? 'on' : ''}>${t('ui.set.tab.' + k)}</a>`)}</div>`}
+    ${tabs.length > 1 && html`<div class="tabs">${tabs.map(k => html`<a href=${base + k} class=${tab === k ? 'on' : ''} title=${tip('ui.set.tab.' + k)}>${t('ui.set.tab.' + k)}</a>`)}</div>`}
     ${body}
   </div>`;
 }

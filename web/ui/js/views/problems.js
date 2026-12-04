@@ -1,6 +1,6 @@
 // Problems: open incidents split by whether someone is on them.
 import { html, useState } from '../lib.js';
-import { t, tn, dur, detailText } from '../i18n.js';
+import { t, tn, tip, dur, detailText } from '../i18n.js';
 import { get, post, del } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Ago, Dot, Modal, Field, toast, toastError, reasonText, enc, href, useDocTitle, shortId } from '../ui.js';
 
@@ -179,7 +179,7 @@ function SetupIssues() {
 
 const TABS = [['unhandled', 'ui.inc.tab.unhandled'], ['handled', 'ui.inc.tab.handled'], ['resolved', 'ui.inc.tab.resolved'], ['all', 'ui.inc.tab.all']];
 
-const ProblemTabs = ({ tab }) => html`<div class="tabs">${TABS.map(([k, label]) => html`<a href=${'#/problems/' + k} class=${tab === k ? 'on' : ''}>${t(label)}</a>`)}</div>`;
+const ProblemTabs = ({ tab }) => html`<div class="tabs">${TABS.map(([k, label]) => html`<a href=${'#/problems/' + k} class=${tab === k ? 'on' : ''} title=${tip(label)}>${t(label)}</a>`)}</div>`;
 
 
 export function Problems({ tab }) {

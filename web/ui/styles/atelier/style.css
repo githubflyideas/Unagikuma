@@ -19,6 +19,7 @@
 :root[data-style="atelier"] .brand { position: absolute; z-index: 60; inset-block-start: 18px; inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); flex-direction: row; gap: 12px; padding: 0; align-items: center; text-align: start; font-family: var(--serif); font-style: italic; font-size: 22px; letter-spacing: .04em; color: var(--accent); }
 :root[data-style="atelier"] .brand img { width: 52px; height: 52px; border-radius: 50%; padding: 5px; background: var(--panel); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--panel), 0 0 0 5.5px var(--accent); }
 :root[data-style="atelier"] .brand .edition { font-style: normal; font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+:root[data-style="atelier"] .brand .edition-ver { letter-spacing: 0.04em; }
 :root[data-style="atelier"] .shell.mini .brand > div { display: revert; }
 /* index tabs on the right edge */
 :root[data-style="atelier"] .nav { position: fixed; z-index: 60; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
@@ -100,7 +101,8 @@
    at most), the book moves left to make room, and the list's card has no
    inner margin, so the whole monitor table (to its Edit buttons) fits. */
 @media (min-width: 1280px) {
-  :root[data-style="atelier"] .main { padding-inline: 24px 248px; }
+  /* The book runs up to the index tabs (196px wide) with a small gap. */
+  :root[data-style="atelier"] .main { padding-inline: 24px 196px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
   :root[data-style="atelier"] .top .crumbs { padding-inline-start: 236px; }
   :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 196px; padding-inline-end: 6px; font-size: 13.5px; letter-spacing: .02em; gap: 10px; }
@@ -113,4 +115,6 @@
 }
 @media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 116px 212px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
 :root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
-:root[data-style="atelier"] .top .search { flex: 0 1 400px; }
+:root[data-style="atelier"] .top .search { flex: 0 1 520px; }
+/* The brand line ends before the page title, which starts 236px or more from the brand's edge. */
+:root[data-style="atelier"] .brand > div:last-child { max-width: 168px; }

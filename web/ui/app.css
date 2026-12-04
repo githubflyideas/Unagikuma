@@ -1123,3 +1123,34 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 .tbl td.mon-name, .tbl td.mon-name .name { max-width: 28rem; overflow: hidden; text-overflow: ellipsis; }
 /* The bars keep their height when the list below them is long. */
 .main > .top, .main > .page-foot { flex-shrink: 0; }
+
+/* v3.2.13: one layout for the monitor list in every language. The columns
+   that hold short data (status, latency, uptime, changed, Edit) take what
+   their data needs, and a header wraps onto a second line instead of
+   widening its column. The monitor column takes the rest and cuts its
+   long second line with an ellipsis (the full text is the cell's title).
+   The table then fits its card without a sideways scroll at any width
+   where the columns are shown. Nothing here depends on the language. */
+.tbl.mon-table th { white-space: nowrap; vertical-align: bottom; }
+.tbl.mon-table th .th-sort { white-space: nowrap; text-align: inherit; }
+.tbl.mon-table th.act { white-space: nowrap; }
+.tbl.mon-table td.mon-name { width: 100%; max-width: 0; min-width: 160px; overflow: hidden; }
+.tbl.mon-table td.mon-name .row { min-width: 0; }
+.tbl.mon-table td.mon-name .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A search box and a brand line shorter than their text show an ellipsis, not a cut word. */
+.search input, .search input::placeholder { text-overflow: ellipsis; }
+.search input { min-width: 0; }
+.search select.sort { min-width: 0; max-width: 11em; text-overflow: ellipsis; }
+.brand > div:last-child { min-width: 0; }
+.brand .edition { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.brand .edition-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+.brand .edition-ver { flex: 0 0 auto; letter-spacing: 0.02em; }
+/* Narrower than 1120px the list drops its "changed" column for every language alike
+   (the time is the status cell's tooltip), the heartbeat bars get a little narrower and the monitor column may be too. */
+@media (max-width: 1120px) {
+  .tbl.mon-table .hide-md { display: none; }
+  .tbl.mon-table td.mon-name { min-width: 80px; }
+  .mon-beats { min-width: 72px; width: 80px; }
+  .tbl.mon-table .beats { min-width: 72px; gap: 1px; }
+  .tbl.mon-table .beats i { min-width: 1px; }
+}

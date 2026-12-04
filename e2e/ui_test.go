@@ -44,9 +44,12 @@ pay IN HTTP https://pay.example.com/checkout title="Payment gateway"
 `
 
 // TestUILocales checks every language: the Modern Dashboard menu stays
-// on one row at 1024 and 1280, and the Craftsman Workshop monitor table
-// does not clip its Edit column. Screenshots are written to
-// UNAGIKUMA_E2E_OUT when set.
+// on one row at 1024 and 1280; in every style the monitor list fits its
+// card without a sideways scroll, every column shown lies inside it, the
+// header elements do not overlap and the search box and brand line end in
+// an ellipsis when cut. At 1280 the version is fully visible and table
+// headers, navigation, tabs, chips and buttons stay on one line.
+// Screenshots are written to UNAGIKUMA_E2E_OUT when set.
 func TestUILocales(t *testing.T) {
 	need := os.Getenv("UNAGIKUMA_E2E_UI") == "1"
 	if err := exec.Command("node", "-e", "require.resolve('playwright')").Run(); err != nil {

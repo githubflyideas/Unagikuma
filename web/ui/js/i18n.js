@@ -75,6 +75,13 @@ export function t(key, params) {
   return fill(s === undefined ? key : s, params);
 }
 
+// tip is the longer wording kept for a shortened label (key_hint),
+// or the label itself when that key is not in the catalog.
+export function tip(key, params) {
+  const h = t(key + '_hint', params);
+  return h !== key + '_hint' ? h : t(key, params);
+}
+
 // tn picks the plural form for n; {n} is filled automatically.
 export function tn(key, n, params) {
   const form = rules.select(n);
