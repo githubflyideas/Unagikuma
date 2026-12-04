@@ -26,6 +26,9 @@ func ScrubText(s string) string {
 	s = anyURL.ReplaceAllStringFunc(s, scrubURL)
 	s = credPair.ReplaceAllStringFunc(s, func(m string) string {
 		k, v, _ := strings.Cut(m, "=")
+		if strings.HasPrefix(v, "${") {
+			return m
+		}
 		// A closing bracket or full stop after the value is the text's, not the secret's.
 		keep := v[len(strings.TrimRight(v, ".,;:)]}>")):]
 		return k + "=***" + keep

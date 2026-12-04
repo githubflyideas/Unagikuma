@@ -70,6 +70,8 @@ func (s *Server) channels(w http.ResponseWriter, r *http.Request) (any, error) {
 		for k, v := range c.Opts {
 			if (isSecretKey(k) || (k == "url" && c.Kind != "webhook")) && !strings.Contains(v, "${") {
 				v = "***"
+			} else if k == "url" {
+				v = notify.ScrubText(v)
 			}
 			opts[k] = v
 		}

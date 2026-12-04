@@ -14,6 +14,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/observation"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
@@ -177,6 +178,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 	if r.Depth == "L1" {
 		out.Flags = append(out.Flags, "weak")
 	}
+	out.Detail = notify.ScrubText(out.Detail)
 	if r.Held {
 		out.Flags = append(out.Flags, "held")
 	}
@@ -214,6 +216,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 		}
 		out.Incident = ib
 	}
+	out.Target = notify.ScrubText(out.Target)
 	return out
 }
 
@@ -554,6 +557,9 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 		opts := map[string]string{}
 		for k, v := range m.Opts {
 			opts[k] = v
+		}
+		if readOnly(r) {
+			opts, text = redactOpts(opts), redactConfig(text)
 		}
 		out["opts"] = opts
 		out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": "monitors.conf"}

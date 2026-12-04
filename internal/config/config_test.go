@@ -197,6 +197,8 @@ func TestWarnings(t *testing.T) {
 	cases := map[string]string{
 		soa + "c IN CHANNEL telegram token=123:abc chat=1\n":       "plaintext_secret",
 		soa + "c IN CHANNEL feishu url=https://open.feishu.cn/x\n": "plaintext_secret",
+		soa + "m IN HTTP https://bob:pw@x.example\n":               "plaintext_secret",
+		soa + "m IN HTTP https://x.example bearer=abcdef\n":        "plaintext_secret",
 		soa + "a IN UDP h:nameserver\n":                            "keyword_l0",
 		soa + "a IN UDP h:ntp\n":                                   "reflective_unauthorized",
 		soa + "a IN UDP h:snmptrap\n":                              "", // stateful with default interval 15m: no clamp needed

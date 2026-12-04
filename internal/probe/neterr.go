@@ -11,6 +11,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/notify"
 )
 
 // classify maps a network error to a vote and reason. udp selects the UDP
@@ -48,7 +50,7 @@ func classify(err error, udp bool, o opts) Result {
 	case errors.Is(err, syscall.ECONNRESET):
 		return fail(ReasonProtoError, "connection reset by the peer")
 	}
-	return fail(ReasonProtoError, "%v", rootErr(err))
+	return fail(ReasonProtoError, "%s", notify.ScrubText(rootErr(err).Error()))
 }
 
 func isTimeout(err error) bool {
