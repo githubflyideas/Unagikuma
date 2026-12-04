@@ -22,7 +22,7 @@ function fieldLabel(k) {
 // (group); the built-in kinds are listed here.
 const TYPE_ORDER = ['chat', 'push', 'sms', 'voice', 'email', 'whatsapp', 'incident', 'automation', 'custom'];
 const NATIVE_TYPE = {
-  feishu: 'chat', dingtalk: 'chat', wecom: 'chat', telegram: 'chat', slack: 'chat', discord: 'chat', email: 'email',
+  feishu: 'chat', dingtalk: 'chat', wecom: 'chat', telegram: 'chat', slack: 'chat', discord: 'chat', email: 'email', 'gmail-api': 'email', 'msgraph-mail': 'email',
   'aliyun-sms': 'sms', 'tencent-sms': 'sms', 'twilio-sms': 'sms', 'custom-sms': 'sms',
   'aliyun-voice': 'voice', 'tencent-voice': 'voice', 'twilio-voice': 'voice', 'custom-voice': 'voice',
   webhook: 'custom', group: 'custom', log: 'custom',
@@ -30,7 +30,7 @@ const NATIVE_TYPE = {
 const typeOf = (k) => NATIVE_TYPE[k.kind] || k.group || 'custom';
 const nameOf = (k) => k.kind.replace(/^webhook:/, '');
 // How widely used a kind is: the order of the default menu.
-const COMMON = ['feishu', 'dingtalk', 'wecom', 'email', 'webhook', 'telegram', 'slack', 'discord', 'teams', 'aliyun-sms', 'aliyun-voice',
+const COMMON = ['feishu', 'dingtalk', 'wecom', 'email', 'gmail-api', 'msgraph-mail', 'webhook', 'telegram', 'slack', 'discord', 'teams', 'aliyun-sms', 'aliyun-voice',
   'tencent-sms', 'tencent-voice', 'twilio-sms', 'twilio-voice', 'custom-sms', 'custom-voice', 'googlechat', 'mattermost', 'matrix', 'rocketchat',
   'line', 'signal', 'webex', 'zulip', 'pagerduty', 'opsgenie', 'datadog', 'grafanaoncall', 'splunk', 'gitlab', 'github', 'ntfy', 'gotify', 'bark',
   'pushover', 'pushbullet', 'apprise', 'homeassistant', 'serverchan', 'pushplus', 'wxpusher', 'onebot', 'kakaowork', 'chatwork', 'whatsapp', 'zapi',

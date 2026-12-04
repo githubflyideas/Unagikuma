@@ -22,6 +22,9 @@ type Sender struct {
 	Log *slog.Logger
 	// Instance names this unagikuma in the User-Agent.
 	Instance string
+	// noTokenCache: a request preview must not leave its stand-in access
+	// token where a real delivery would find it.
+	noTokenCache bool
 }
 
 func (s *Sender) client() *http.Client {
@@ -78,6 +81,14 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 		if err != nil {
 			classify(&a, err)
 		}
+		return a
+	}
+	if isMailAPIKind(ch.Kind) {
+		if err := s.sendMailAPI(ctx, ch, m); err != nil {
+			classify(&a, err)
+			return a
+		}
+		a.OK = true
 		return a
 	}
 	if isCloudKind(ch.Kind) {
@@ -216,7 +227,7 @@ func isSecretField(kind, key string) bool {
 	switch key {
 	case "url":
 		return kind != "webhook"
-	case "token", "secret", "password", "key", "sendkey", "routing-key", "api-key", "device-key", "user-key", "access-key-secret", "secret-key", "auth-token":
+	case "token", "secret", "password", "key", "sendkey", "routing-key", "api-key", "device-key", "user-key", "access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token":
 		return true
 	}
 	return false
@@ -251,6 +262,14 @@ func ValidateChannel(kind string, opts map[string]string) error {
 	}
 	if kind == "email" {
 		return validateEmail(opts)
+	}
+	if isMailAPIKind(kind) {
+		if _, err := mail.ParseAddress(opts["from"]); err != nil {
+			return fmt.Errorf("from is not an e-mail address")
+		}
+		if l, err := mail.ParseAddressList(opts["to"]); err != nil || len(l) == 0 {
+			return fmt.Errorf("to is not a list of e-mail addresses")
+		}
 	}
 	return nil
 }

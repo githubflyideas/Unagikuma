@@ -1,4 +1,13 @@
 # Changelog
+## v3.2.14 — 2026-12-04
+
+**Alert channels**
+- New `gmail-api` and `msgraph-mail` channels send mail through the Gmail API and Microsoft Graph, for mailboxes that no longer take a password over SMTP. Setup is in the manual.
+- An SMTP server's final refusal (relay denied, message refused, wrong login) is not tried again; the next channel takes the alert.
+
+**Tests**
+- Every channel kind is held to the same failure rules, the alert chain is tested end to end, and every preset must carry the fields filled in and keep to its declared limits.
+
 ## v3.2.13 — 2026-12-04
 
 **UI**
