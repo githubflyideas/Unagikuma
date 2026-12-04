@@ -6,6 +6,8 @@
 
 **Alert channels**
 - New `gmail-api` and `msgraph-mail` channels send mail through the Gmail API and Microsoft Graph, for mailboxes that no longer take a password over SMTP. Setup is in the manual.
+- A channel that sends over HTTP takes `proxy=`, `ca-file=` and `insecure=yes`, for networks that need a proxy and services with a private CA. Alerts used to go out without any proxy.
+- Channels are checked once a day without sending a message (Gmail, Microsoft 365, Telegram, Discord, Twilio, SMTP login). A channel that stops working, a token that ran out or a password that was changed, is a system notice with the reason, and another when it works again. `notify.verify-interval`, 0 turns it off.
 - An SMTP server's final refusal (relay denied, message refused, wrong login) is not tried again; the next channel takes the alert.
 
 **Tests**

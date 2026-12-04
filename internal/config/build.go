@@ -692,7 +692,8 @@ func (b *builder) plaintext(p Pos, kind string, values map[string]string) {
 		if k == "auth" && snmpAuthNames[strings.ToLower(v)] {
 			continue // SNMPv3 auth= names the algorithm, not a credential
 		}
-		if secretKeys[k] || (k == "url" && webhookKinds[kind]) {
+		// A channel's proxy= can carry a user and password; a monitor's is left as it was.
+		if secretKeys[k] || (k == "url" && webhookKinds[kind]) || (k == "proxy" && kind != "") {
 			b.warnf(p, "plaintext_secret", "%s looks like a credential written in clear text; use ${secret:NAME}", k)
 		}
 	}

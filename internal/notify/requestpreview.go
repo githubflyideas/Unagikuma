@@ -132,6 +132,9 @@ func fillStandIns(kind string, o map[string]string) {
 			continue
 		}
 		for _, f := range k.Fields {
+			if isNetworkKey(f.Key) {
+				continue // the preview goes nowhere
+			}
 			v := o[f.Key]
 			if v != "" && v != "***" && !strings.Contains(v, "${") {
 				continue

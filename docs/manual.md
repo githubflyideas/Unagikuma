@@ -310,6 +310,10 @@ Functions: `upper`, `lower`, `trunc 20 .Name`, `join ", " .Tags`, `json .Tags`, 
 
   Nothing else is needed: whatever mail system the machine runs (postfix, sendmail, exim, OpenSMTPD, msmtp, ssmtp, nullmailer, dma) installs a `sendmail` command, and that is used, with its own relay, queue and retries. It is looked for in `/usr/sbin`, `/usr/lib`, `/usr/bin`, `/usr/local/sbin` and `/usr/local/bin`; `program=` names another place (only a mail system's own command, such as `/usr/bin/msmtp`, is accepted). Without `from=` the mail system chooses the sender, as it does for Nagios. The message counts as sent once the mail system has accepted it; whether it then reaches the mailbox depends on that mail system, so try **Test** once after setting it up. Not available on Windows.
 
+- **Proxy and certificates of a channel.** A channel that sends over HTTP takes `proxy=` (`http://proxy:3128`, `socks5://…`, or `env` to follow `HTTPS_PROXY`; a user and password in it are kept as a secret), `ca-file=` (a PEM file with the CA that signed the service's certificate, added to the system's) and `insecure=yes` (no certificate check; use `ca-file=` where you can). E-mail over SMTP does not go through a proxy.
+
+- **Channel checks.** Once a day (`notify.verify-interval`, `0` turns it off) every channel that can be asked is checked without sending a message: Gmail and Microsoft 365 get an access token, Telegram's bot, Discord's webhook and Twilio's account are looked up, and an SMTP server is signed in to. A channel that stops working is a system notice with the reason, and another when it works again; one that stays broken is told again after a week. Other channels cannot be checked without sending and are left out.
+
 - **E-mail through an API.** `gmail-api` and `msgraph-mail` send mail through the provider's API, for accounts where SMTP with a password is no longer allowed.
 
   ```text

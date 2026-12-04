@@ -56,6 +56,12 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 		return a
 	}
 	m = scrubMessage(m)
+	ns, err := s.withNetwork(ch)
+	if err != nil {
+		classify(&a, err)
+		return a
+	}
+	s = ns
 	switch ch.Kind {
 	case "log":
 		title, body := Render(m)
@@ -205,6 +211,9 @@ func Kinds() []KindInfo {
 	// A contact group is resolved by the engine, not sent here.
 	out = append(out, KindInfo{Kind: "group", Label: "Contact group", Fields: []Field{{Key: "members", Type: "text", Required: true, Placeholder: "ops-feishu,ops-sms"}}})
 	for i := range out {
+		if k := strings.TrimPrefix(out[i].Kind, "webhook:"); hasNetworkOptions(k) {
+			out[i].Fields = append(append([]Field(nil), out[i].Fields...), networkFields...)
+		}
 		if d, ok := nativeDocs[out[i].Kind]; ok {
 			out[i].Docs = d
 		}
@@ -228,7 +237,7 @@ func isSecretField(kind, key string) bool {
 	switch key {
 	case "url":
 		return kind != "webhook"
-	case "token", "secret", "password", "key", "sendkey", "routing-key", "api-key", "device-key", "user-key", "access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token":
+	case "token", "secret", "password", "key", "sendkey", "routing-key", "api-key", "device-key", "user-key", "access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token", "proxy":
 		return true
 	}
 	return false
@@ -241,7 +250,10 @@ func ValidateChannel(kind string, opts map[string]string) error {
 		if !ok {
 			return fmt.Errorf("unknown preset %q", opts["preset"])
 		}
-		return validateFields(p.Fields, opts, map[string]bool{"preset": true, "template": true, "success-match": true})
+		if err := validateNetwork(opts); err != nil {
+			return err
+		}
+		return validateFields(p.Fields, opts, map[string]bool{"preset": true, "template": true, "success-match": true, "proxy": true, "ca-file": true, "insecure": true})
 	}
 	info, ok := kindInfo(kind)
 	if !ok {
@@ -251,6 +263,12 @@ func ValidateChannel(kind string, opts map[string]string) error {
 	// the provider, a log line) was always accepted and is still: it does
 	// nothing there.
 	extra := map[string]bool{"template": true}
+	if hasNetworkOptions(kind) {
+		extra["proxy"], extra["ca-file"], extra["insecure"] = true, true, true
+		if err := validateNetwork(opts); err != nil {
+			return err
+		}
+	}
 	if kind == "webhook" || isCustomKind(kind) {
 		for k := range opts {
 			if strings.HasPrefix(k, "header.") {

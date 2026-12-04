@@ -29,21 +29,6 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 	if strings.EqualFold(o["via"], "sendmail") {
 		return nil, sendSendmail(ctx, o, m)
 	}
-	host := o["host"]
-	port := o["port"]
-	mode := strings.ToLower(o["tls"])
-	if mode == "" {
-		mode = "starttls"
-		if port == "465" {
-			mode = "tls"
-		}
-	}
-	if port == "" {
-		port = map[string]string{"tls": "465", "none": "25"}[mode]
-		if port == "" {
-			port = "587"
-		}
-	}
 	from, err := mail.ParseAddress(o["from"])
 	if err != nil {
 		return nil, fmt.Errorf("invalid from address")
@@ -52,45 +37,11 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 	if err != nil || len(to) == 0 {
 		return nil, fmt.Errorf("invalid to addresses")
 	}
-	deadline, ok := ctx.Deadline()
-	if !ok {
-		deadline = time.Now().Add(30 * time.Second)
-	}
-	d := net.Dialer{Deadline: deadline}
-	addr := net.JoinHostPort(host, port)
-	var conn net.Conn
-	tlsCfg := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
-	if mode == "tls" {
-		conn, err = tls.DialWithDialer(&d, "tcp", addr, tlsCfg)
-	} else {
-		conn, err = d.DialContext(ctx, "tcp", addr)
-	}
+	c, closeAll, err := smtpConnect(ctx, o)
 	if err != nil {
-		return nil, fmt.Errorf("connect %s: %v", addr, rootCause(err))
+		return nil, err
 	}
-	defer conn.Close()
-	_ = conn.SetDeadline(deadline)
-	c, err := smtp.NewClient(conn, host)
-	if err != nil {
-		return nil, fmt.Errorf("SMTP greeting: %v", err)
-	}
-	defer c.Close()
-	if mode == "starttls" {
-		if okExt, _ := c.Extension("STARTTLS"); !okExt {
-			return nil, errors.New("server does not offer STARTTLS (set tls=none only for a local relay)")
-		}
-		if err := c.StartTLS(tlsCfg); err != nil {
-			return nil, fmt.Errorf("STARTTLS: %v", err)
-		}
-	}
-	if user := o["username"]; user != "" {
-		if mode == "none" {
-			return nil, errors.New("refusing to send credentials without TLS")
-		}
-		if err := c.Auth(smtp.PlainAuth("", user, o["password"], host)); err != nil {
-			return nil, smtpFailure("authentication failed", err)
-		}
-	}
+	defer closeAll()
 	if err := c.Mail(from.Address); err != nil {
 		return nil, smtpFailure("MAIL FROM rejected", err)
 	}
@@ -131,6 +82,70 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 		return bounces, smtpFailure("message rejected", err)
 	}
 	return bounces, c.Quit()
+}
+
+// smtpConnect opens the connection to the server and gets as far as being
+// signed in: greeting, STARTTLS where asked, the login. closeAll ends it.
+func smtpConnect(ctx context.Context, o map[string]string) (c *smtp.Client, closeAll func(), err error) {
+	host := o["host"]
+	port := o["port"]
+	mode := strings.ToLower(o["tls"])
+	if mode == "" {
+		mode = "starttls"
+		if port == "465" {
+			mode = "tls"
+		}
+	}
+	if port == "" {
+		port = map[string]string{"tls": "465", "none": "25"}[mode]
+		if port == "" {
+			port = "587"
+		}
+	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(30 * time.Second)
+	}
+	d := net.Dialer{Deadline: deadline}
+	addr := net.JoinHostPort(host, port)
+	var conn net.Conn
+	tlsCfg := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
+	if mode == "tls" {
+		conn, err = tls.DialWithDialer(&d, "tcp", addr, tlsCfg)
+	} else {
+		conn, err = d.DialContext(ctx, "tcp", addr)
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("connect %s: %v", addr, rootCause(err))
+	}
+	_ = conn.SetDeadline(deadline)
+	c, err = smtp.NewClient(conn, host)
+	if err != nil {
+		conn.Close()
+		return nil, nil, fmt.Errorf("SMTP greeting: %v", err)
+	}
+	closeAll = func() { c.Close(); conn.Close() }
+	if mode == "starttls" {
+		if okExt, _ := c.Extension("STARTTLS"); !okExt {
+			closeAll()
+			return nil, nil, errors.New("server does not offer STARTTLS (set tls=none only for a local relay)")
+		}
+		if err := c.StartTLS(tlsCfg); err != nil {
+			closeAll()
+			return nil, nil, fmt.Errorf("STARTTLS: %v", err)
+		}
+	}
+	if user := o["username"]; user != "" {
+		if mode == "none" {
+			closeAll()
+			return nil, nil, errors.New("refusing to send credentials without TLS")
+		}
+		if err := c.Auth(smtp.PlainAuth("", user, o["password"], host)); err != nil {
+			closeAll()
+			return nil, nil, smtpFailure("authentication failed", err)
+		}
+	}
+	return c, closeAll, nil
 }
 
 // isFinalSMTP: the server answered 5xx, which it will answer again.

@@ -43,7 +43,7 @@ func isSecretKey(k string) bool {
 	}
 	switch k {
 	case "token", "secret", "password", "sendkey", "device-key", "user-key", "routing-key", "api-key", "community",
-		"access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token":
+		"access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token", "proxy":
 		return true
 	}
 	return false
