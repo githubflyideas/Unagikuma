@@ -24,6 +24,7 @@ type capturedReq struct {
 	method, path, rawQuery, contentType, auth string
 	body                                      map[string]any
 	rawBody                                   []byte
+	header                                    http.Header
 }
 
 // specServer replies with the given status/body and records the request.
@@ -32,7 +33,7 @@ func specServer(t *testing.T, status int, reply string, got *capturedReq) *httpt
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		*got = capturedReq{method: r.Method, path: r.URL.Path, rawQuery: r.URL.RawQuery,
-			contentType: r.Header.Get("Content-Type"), auth: r.Header.Get("Authorization"), rawBody: b}
+			contentType: r.Header.Get("Content-Type"), auth: r.Header.Get("Authorization"), rawBody: b, header: r.Header.Clone()}
 		_ = json.Unmarshal(b, &got.body)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
@@ -183,5 +184,50 @@ func TestOpsgenieSpecShapes(t *testing.T) {
 	a = specDeliver(t, srv3, "opsgenie", params, msg)
 	if a.OK || !a.Permanent || !strings.Contains(a.Error, "Invalid API key") {
 		t.Fatalf("documented error shape mishandled: %+v", a)
+	}
+}
+
+func TestJiraServiceManagementSpecShapes(t *testing.T) {
+	params := map[string]string{"api-key": "key-1"}
+	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
+	var got capturedReq
+	srv := specServer(t, 202, `{"result":"Request will be processed","took":0.1,"requestId":"r1"}`, &got)
+	defer srv.Close()
+	if a := specDeliver(t, srv, "jsm", params, msg); !a.OK {
+		t.Fatalf("documented 202 success rejected: %+v", a)
+	}
+	if got.path != "/jsm/ops/integration/v2/alerts" || got.auth != "GenieKey key-1" || got.body["alias"] != "unagikuma-home:e1:7" ||
+		!strings.Contains(got.body["message"].(string), "T") || !strings.Contains(got.body["description"].(string), "B") {
+		t.Fatalf("create off-contract: %s auth %q %v", got.path, got.auth, got.body)
+	}
+	msg.Kind = "RECOVERY"
+	var got2 capturedReq
+	srv2 := specServer(t, 202, `{"result":"Request will be processed","took":0.1,"requestId":"r2"}`, &got2)
+	defer srv2.Close()
+	if a := specDeliver(t, srv2, "jsm", params, msg); !a.OK || got2.path != "/jsm/ops/integration/v2/alerts/unagikuma-home:e1:7/close" ||
+		!strings.Contains(got2.rawQuery, "identifierType=alias") {
+		t.Fatalf("close off-contract: %+v %s?%s", a, got2.path, got2.rawQuery)
+	}
+}
+
+func TestKeepSpecShapes(t *testing.T) {
+	params := map[string]string{"api-key": "key-1"}
+	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
+	var got capturedReq
+	srv := specServer(t, 202, `{}`, &got)
+	defer srv.Close()
+	if a := specDeliver(t, srv, "keep", params, msg); !a.OK {
+		t.Fatalf("success rejected: %+v", a)
+	}
+	if got.path != "/alerts/event" || got.header.Get("X-Api-Key") != "key-1" || got.body["status"] != "firing" || got.body["severity"] != "critical" ||
+		got.body["fingerprint"] != "unagikuma-home:e1:7" || !strings.Contains(got.body["name"].(string), "T") {
+		t.Fatalf("firing off-contract: %s %v", got.path, got.body)
+	}
+	msg.Kind = "RECOVERY"
+	var got2 capturedReq
+	srv2 := specServer(t, 202, `{}`, &got2)
+	defer srv2.Close()
+	if a := specDeliver(t, srv2, "keep", params, msg); !a.OK || got2.body["status"] != "resolved" || got2.body["fingerprint"] != "unagikuma-home:e1:7" {
+		t.Fatalf("resolved off-contract: %+v %v", a, got2.body)
 	}
 }

@@ -235,7 +235,7 @@ func TestWebhookJSONEscaping(t *testing.T) {
 }
 
 func TestPresets(t *testing.T) {
-	if len(presets) != 112 {
+	if len(presets) != 114 {
 		t.Fatalf("%d presets", len(presets))
 	}
 	cap := &capture{}
@@ -329,7 +329,7 @@ func TestValidateChannel(t *testing.T) {
 	if err := ValidateChannel("feishu", map[string]string{"url": "${secret:hook}"}); err != nil {
 		t.Errorf("references must pass: %v", err)
 	}
-	if len(Kinds()) != 11+len(cloudKinds)+len(mailAPIKinds)+1+112 {
+	if len(Kinds()) != 11+len(cloudKinds)+len(mailAPIKinds)+1+114 {
 		t.Errorf("kinds %d", len(Kinds()))
 	}
 }
