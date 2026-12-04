@@ -115,8 +115,27 @@ function tableClip() {
       wrapRight: Math.round(wr.right),
       sideLeft: sr ? Math.round(sr.left) : 0,
       text: (last.innerText || '').trim(),
+      // The sticky Edit cell must be opaque, or the columns scrolled
+      // under it show through around the button.
+      actBg: getComputedStyle(last).backgroundColor,
+      headBg: (() => { const h = document.querySelector('.tbl thead th.act'); return h ? getComputedStyle(h).backgroundColor : 'none'; })(),
+      // Navigation labels shown in full (no word cut at the tab edge).
+      navCut: [...document.querySelectorAll('nav.nav a .lbl')].filter((l) => {
+        if (getComputedStyle(l).opacity === '0' || l.offsetParent === null) return false;
+        const r = l.getBoundingClientRect();
+        return l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1 || r.right > window.innerWidth + 1;
+      }).map((l) => (l.innerText || '').trim()),
     };
   });
+}
+
+// transparent reports a CSS colour that lets what is under it show through.
+function transparent(c) {
+  if (!c || c === 'transparent') return true;
+  const m = c.match(/rgba?\(([^)]*)\)/);
+  if (!m) return false;
+  const parts = m[1].split(/[ ,\/]+/).filter(Boolean);
+  return parts.length === 4 && parseFloat(parts[3]) < 1;
 }
 
 await step('first run creates the admin', async () => {
@@ -178,6 +197,16 @@ for (const lang of langsRun) {
         if (!t.present || t.empty) throw new Error(w.name + ': monitor table has no rows (cannot check the Edit column)');
         if (t.clipped) {
           throw new Error(w.name + ': Edit column clipped (act ' + t.actRight + ' wrap ' + t.wrapRight + ' text ' + JSON.stringify(t.text) + ')');
+        }
+        // A phone shows one card per monitor: the Edit cell is not sticky there.
+        if (!w.mobile && (transparent(t.actBg) || (t.headBg !== 'none' && transparent(t.headBg)))) {
+          await shot('atelier', lang, w.name, pal);
+          throw new Error(w.name + ': the sticky Edit column is see-through (cell ' + t.actBg + ', head ' + t.headBg + ')');
+        }
+        // On a phone the menu is a drawer, off screen until opened.
+        if (!w.mobile && t.navCut.length) {
+          await shot('atelier', lang, w.name, pal);
+          throw new Error(w.name + ': navigation labels cut: ' + t.navCut.join(' | '));
         }
         await shot('atelier', lang, w.name, pal);
       }

@@ -31,10 +31,12 @@
 :root[data-style="retail"] .pill.critical { background: var(--critical-soft); color: color-mix(in srgb, var(--critical) 80%, var(--text)); }
 :root[data-style="retail"] .pill.unknown { background: var(--unknown-soft); color: color-mix(in srgb, var(--unknown) 78%, var(--text)); }
 :root[data-style="retail"] .pill.maintenance { background: var(--maint-soft); color: color-mix(in srgb, var(--maint) 78%, var(--text)); }
-:root[data-style="retail"] .tbl th { background: transparent; text-transform: none; letter-spacing: 0; font-size: 12.5px; border-bottom-color: var(--border-strong); }
+:root[data-style="retail"] .tbl th:not(.act) { background: transparent; } :root[data-style="retail"] .tbl th { text-transform: none; letter-spacing: 0; font-size: 12.5px; border-bottom-color: var(--border-strong); }
 :root[data-style="retail"] .page.list .card.scroll thead th, :root[data-style="retail"] .tbl thead th { background: var(--accent); color: var(--accent-text); }
 :root[data-style="retail"] .tbl tbody tr:nth-child(even) td { background: none; }
 :root[data-style="retail"] .tbl tr.click:hover td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+/* The sticky Edit cell stays opaque on plain rows (the hover and critical rows below are opaque already). */
+:root[data-style="retail"] .tbl tbody tr td.act { background: var(--panel); }
 :root[data-style="retail"] .pub .overall { border-radius: 16px; }
 :root[data-style="retail"] .kpi, :root[data-style="retail"] .sum-now { border-radius: 20px; }
 

@@ -63,3 +63,45 @@ func TestConfigValidateHidesDataDir(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestConfigPathOnlyForAdmin: GET /api/v1/config and /api/v1/system give
+// the full configuration path (it names the data directory) only to an
+// administrator; a read or write token sees the file's base name.
+func TestConfigPathOnlyForAdmin(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	dir := e.app.DataDir()
+	full := filepath.Join(dir, "monitors.conf")
+	paths := func(do func(method, path string, body, out any) int) (string, string) {
+		t.Helper()
+		var cfg struct{ Path string }
+		var sys struct {
+			ConfigPath string `json:"config_path"`
+		}
+		if c := do("GET", "/api/v1/config", nil, &cfg); c != 200 {
+			t.Fatalf("GET config: %d", c)
+		}
+		if c := do("GET", "/api/v1/system", nil, &sys); c != 200 {
+			t.Fatalf("GET system: %d", c)
+		}
+		return cfg.Path, sys.ConfigPath
+	}
+	session := func(method, path string, body, out any) int { return e.do(method, path, body, out) }
+	if c, s := paths(session); c != full || s != full {
+		t.Fatalf("admin session: config %q system %q, want %q", c, s, full)
+	}
+	for _, scope := range []string{"read", "write", "admin"} {
+		var tok struct{ Token string }
+		if c := e.do("POST", "/api/v1/tokens", map[string]any{"name": "p_" + scope, "scopes": []string{scope}}, &tok); c != 200 {
+			t.Fatalf("token %s: %d", scope, c)
+		}
+		want := "monitors.conf"
+		if scope == "admin" {
+			want = full
+		}
+		b := bearer{e, tok.Token}
+		if c, s := paths(b.do); c != want || s != want {
+			t.Fatalf("%s token: config %q system %q, want %q", scope, c, s, want)
+		}
+	}
+}

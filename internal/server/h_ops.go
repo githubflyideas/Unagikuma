@@ -406,7 +406,7 @@ func (s *Server) configGet(w http.ResponseWriter, r *http.Request) (any, error) 
 		diags = []config.Diagnostic{}
 	}
 	w.Header().Set("ETag", cur.ETag())
-	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.app.ConfigPath(), "mode": mode, "text": cur.Text,
+	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.configPathFor(r), "mode": mode, "text": cur.Text,
 		"diagnostics": diags, "banner": s.app.Banner()}, nil
 }
 
