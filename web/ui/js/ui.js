@@ -250,7 +250,10 @@ export function Field({ label, hint, children, error }) {
 }
 
 export function Seg({ value, options, onChange, label }) {
-  return html`<div class="seg" role="tablist" aria-label=${label}>${options.map(([v, text]) => html`<button type="button" role="tab" aria-selected=${v === value} class=${v === value ? 'on' : ''} onClick=${() => onChange(v)}>${text}</button>`)}</div>`;
+  return html`<div class="seg" role="tablist" aria-label=${label}>${options.map((opt) => {
+    const [v, text, title] = opt;
+    return html`<button type="button" role="tab" aria-selected=${v === value} class=${v === value ? 'on' : ''} title=${title || text} onClick=${() => onChange(v)}>${text}</button>`;
+  })}</div>`;
 }
 
 export function Copy({ text, label }) {

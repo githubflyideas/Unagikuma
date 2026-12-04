@@ -1,7 +1,7 @@
 // Alerting: notification channels and the contact directory. The alert
 // channels are where every alert goes, unless a monitor names its own.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { t, has, currentLang } from '../i18n.js';
+import { t, tip, has, currentLang } from '../i18n.js';
 import { get, post, del, put, ifMatch, me, listOf } from '../api.js';
 import { ContactsTab, IssueDot, NewAddresses, addressKey } from './contacts.js';
 import { PeriodsTab } from './periods.js';
@@ -503,9 +503,9 @@ export function Alerts({ tab }) {
   useDocTitle(t('ui.nav.alerts'));
   return html`<div class="page">
     <div class="tabs">
-      <a href="#/alerts/channels" class=${tab === 'channels' ? 'on' : ''}>${t('ui.ch.tab')}</a>
-      <a href="#/alerts/contacts" class=${tab === 'contacts' ? 'on' : ''}>${t('ui.dir.tab')}</a>
-      <a href="#/alerts/periods" class=${tab === 'periods' ? 'on' : ''}>${t('ui.per.tab')}</a>
+      <a href="#/alerts/channels" class=${tab === 'channels' ? 'on' : ''} title=${tip('ui.ch.tab')}>${t('ui.ch.tab')}</a>
+      <a href="#/alerts/contacts" class=${tab === 'contacts' ? 'on' : ''} title=${tip('ui.dir.tab')}>${t('ui.dir.tab')}</a>
+      <a href="#/alerts/periods" class=${tab === 'periods' ? 'on' : ''} title=${tip('ui.per.tab')}>${t('ui.per.tab')}</a>
     </div>
     ${tab === 'contacts' ? html`<${ContactsTab} />` : tab === 'periods' ? html`<${PeriodsTab} />` : html`<${ChannelsTab} />`}
   </div>`;

@@ -2,7 +2,7 @@
 // search and status chips. A row opens the monitor's page; ticked rows can
 // be checked now, paused, resumed or deleted together.
 import { html, useState, useEffect, useMemo, useRef } from '../lib.js';
-import { t, tn, fmtNum, fmtTime } from '../i18n.js';
+import { t, tn, tip, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
 import { onLive } from '../live.js';
@@ -39,7 +39,7 @@ function durSeconds(v) {
 }
 
 export function MonitorTabs({ tab }) {
-  return html`<div class="tabs"><a href="#/monitors" class=${tab === 'list' ? 'on' : ''}>${t('ui.mon.tab_list')}</a><a href="#/expiry" class=${tab === 'expiry' ? 'on' : ''}>${t('ui.exp.title')}</a></div>`;
+  return html`<div class="tabs"><a href="#/monitors" class=${tab === 'list' ? 'on' : ''} title=${tip('ui.mon.tab_list')}>${t('ui.mon.tab_list')}</a><a href="#/expiry" class=${tab === 'expiry' ? 'on' : ''} title=${tip('ui.exp.title')}>${t('ui.exp.title')}</a></div>`;
 }
 
 const PAGE = 200;
@@ -57,7 +57,7 @@ export function Monitors({ query }) {
   const sortKey = sort.replace(/^-/, ''), sortDesc = sort.startsWith('-');
   const list = useFetch(() => get('/monitors?sort=' + sortKey + (sortDesc ? '&order=desc' : '')), [sort]);
   const sortBy = (k) => replaceRoute(monitorsPath(q, sortKey === k && !sortDesc ? '-' + k : k));
-  const Th = ({ k, cls, children }) => html`<th class=${cls || ''} aria-sort=${sortKey === k ? (sortDesc ? 'descending' : 'ascending') : 'none'}>
+  const Th = ({ k, cls, title, children }) => html`<th class=${cls || ''} title=${title || ''} aria-sort=${sortKey === k ? (sortDesc ? 'descending' : 'ascending') : 'none'}>
     <button type="button" class=${'th-sort' + (sortKey === k ? ' on' : '')} onClick=${() => sortBy(k)}>${children}<span aria-hidden="true">${sortKey === k ? (sortDesc ? ' ▴' : ' ▾') : ''}</span></button></th>`;
   const beats = useFetch(() => get('/monitors/heartbeats?range=24h&cells=36'), []);
   useLive(['heartbeat'], beats.reload, 5000);
@@ -261,8 +261,8 @@ export function Monitors({ query }) {
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
-        : html`<button class="btn primary" onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
-          <a class="btn" href="#/monitors/new">${t('ui.mon.add')}</a>`}
+        : html`<button class="btn primary" title=${tip('ui.mon.quick_add')} onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
+          <a class="btn" href="#/monitors/new" title=${tip('ui.mon.add')}>${t('ui.mon.add')}</a>`}
       ${editing && html`<${Modal} title=${tn('ui.mon.edit_title', picked.length)} onClose=${() => setEditing(null)}>
       <form class="form" onSubmit=${change}>
         <p class="muted small">${t('ui.mon.edit_hint')}</p>
@@ -289,7 +289,7 @@ export function Monitors({ query }) {
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>
         ${CHIPS.filter(s => counts[s]).map(s => html`<button class=${'chip' + (status === s ? ' on' : '')} onClick=${() => setStatus(s)}>${t('status.' + s)} <b>${fmtNum(counts[s])}</b></button>`)}
       </div>
-      <${Seg} value=${view} onChange=${changeView} options=${[['list', t('ui.mon.view_list')], ['hive', t('ui.mon.view_hive')]]} />
+      <${Seg} value=${view} onChange=${changeView} options=${[['list', t('ui.mon.view_list'), tip('ui.mon.view_list')], ['hive', t('ui.mon.view_hive'), tip('ui.mon.view_hive')]]} />
       ${groupNames.length > 1 && html`<select value=${termOf('group')} onChange=${(e) => setTerm('group', e.target.value)} aria-label=${t('ui.group')}>
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groupNames.map(g => html`<option value=${g.toLowerCase()}>${g}</option>`)}</select>`}
@@ -302,14 +302,14 @@ export function Monitors({ query }) {
     </div>
     <${ErrorBox} error=${list.error} retry=${list.reload} />
     <div class="card scroll"><div class="bd flush tbl-wrap">
-      ${!list.data ? html`<${Loading} />` : !total ? html`<${Empty} title=${t('ui.mon.none')}><p>${t('ui.mon.none_hint')}</p>${me.member ? html`<p class="small muted">${t('ui.member.shared_on_master', { name: me.masterName })}</p>` : html`<a class="btn primary" href="#/monitors/new">${t('ui.mon.add')}</a>`}<//>` :
+      ${!list.data ? html`<${Loading} />` : !total ? html`<${Empty} title=${t('ui.mon.none')}><p>${t('ui.mon.none_hint')}</p>${me.member ? html`<p class="small muted">${t('ui.member.shared_on_master', { name: me.masterName })}</p>` : html`<a class="btn primary" href="#/monitors/new" title=${tip('ui.mon.add')}>${t('ui.mon.add')}</a>`}<//>` :
         !rows.length ? html`<${Empty} title=${t('ui.mon.no_match')} /> ` :
         view === 'hive' ? html`<div class="row" style=${{ padding: '12px 16px 0' }}><${Legend} /></div><${Hive} rows=${rows} />` :
         html`<table class="tbl mon-table">
           <thead><tr>
             <th class="sel"><input type="checkbox" checked=${allPicked} onChange=${toggleAll} aria-label=${t('ui.mon.select_all')} title=${t('ui.mon.select_all')} /></th>
-            <${Th} k="status">${t('ui.status')}<//><${Th} k="name">${t('ui.monitor')}<//><th class="hide-sm">${t('ui.mon.last24h')}</th>
-            <${Th} k="latency" cls="right hide-sm">${t('ui.latency')}<//><${Th} k="uptime" cls="right">${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm hide-md">${t('ui.mon.changed')}<//><th class="act"></th>
+            <${Th} k="status">${t('ui.status')}<//><${Th} k="name">${t('ui.monitor')}<//><th class="hide-sm" title=${t('ui.mon.window24h')}>${t('ui.mon.last24h')}</th>
+            <${Th} k="latency" cls="right hide-sm" title=${tip('ui.latency')}>${t('ui.latency')}<//><${Th} k="uptime" cls="right" title=${t('ui.mon.window24h')}>${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm hide-md" title=${tip('ui.mon.changed')}>${t('ui.mon.changed')}<//><th class="act"></th>
           </tr></thead>
           <tbody>${tbody}</tbody>
         </table>${rows.length > shown ? html`<div class="row" style=${{ justifyContent: 'center', padding: '12px' }}>

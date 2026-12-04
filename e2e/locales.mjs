@@ -1,6 +1,8 @@
 // Locale × width checks: the Modern Dashboard top menu stays on one
 // row (overflow goes into More), and the Craftsman Workshop monitor
-// table keeps its Edit column on screen. Screenshots go to OUTDIR.
+// table keeps its Edit column on screen. At 1280, table headers and
+// chrome labels (nav, tabs, chips, buttons) stay on one line, and the
+// brand line always shows the version in full. Screenshots go to OUTDIR.
 // Usage: node e2e/locales.mjs http://127.0.0.1:PORT OUTDIR
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -179,12 +181,115 @@ function listLayout() {
       if (input) res.placeholder = getComputedStyle(input).textOverflow;
     }
     const ed = document.querySelector('.brand .edition');
-    if (vis(ed)) res.editionEllipsis = getComputedStyle(ed).textOverflow === 'ellipsis';
+    const edLabel = document.querySelector('.brand .edition-label') || ed;
+    if (vis(edLabel)) res.editionEllipsis = getComputedStyle(edLabel).textOverflow === 'ellipsis';
     for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
       const a = parts[i][1], b = parts[j][1];
       if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) res.overlaps.push(parts[i][0] + '/' + parts[j][0]);
     }
     return res;
+  });
+}
+
+function visibleEl(el) {
+  if (!el) return false;
+  const cs = getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+  if (el.offsetParent === null && cs.position !== 'fixed' && cs.position !== 'sticky') return false;
+  const b = el.getBoundingClientRect();
+  return b.width >= 1 && b.height >= 1 && b.bottom > 0 && b.top < window.innerHeight && b.right > 0 && b.left < window.innerWidth;
+}
+
+// lineCount is the number of text rows drawn for an element (1 is one line).
+function lineCount(el) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  const rects = [...range.getClientRects()].filter((r) => r.width >= 1 && r.height >= 1);
+  if (!rects.length) return 0;
+  const tops = [];
+  for (const r of rects) {
+    if (!tops.some((t) => Math.abs(t - r.top) < 3)) tops.push(r.top);
+  }
+  return tops.length;
+}
+
+function chromeFit() {
+  return page.evaluate(() => {
+    const visibleEl = (el) => {
+      if (!el) return false;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+      if (el.offsetParent === null && cs.position !== 'fixed' && cs.position !== 'sticky') return false;
+      const b = el.getBoundingClientRect();
+      return b.width >= 1 && b.height >= 1 && b.bottom > 0 && b.top < window.innerHeight && b.right > 0 && b.left < window.innerWidth;
+    };
+    const lineCount = (el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()].filter((r) => r.width >= 1 && r.height >= 1);
+      if (!rects.length) return 0;
+      const tops = [];
+      for (const r of rects) {
+        if (!tops.some((t) => Math.abs(t - r.top) < 3)) tops.push(r.top);
+      }
+      return tops.length;
+    };
+    const wrap = (el, n) => {
+      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      if (!text || n <= 1) return null;
+      return text.slice(0, 40) + ' (' + n + ' lines)';
+    };
+    const headers = [];
+    for (const el of document.querySelectorAll('.tbl thead th')) {
+      if (!visibleEl(el)) continue;
+      const n = lineCount(el);
+      const w = wrap(el, n);
+      if (w) headers.push(w);
+    }
+    const chrome = [];
+    const sels = ['nav.nav a .lbl', 'nav.top-nav a .lbl', '.tabs a', '.seg button', '.mon-head .btn', '.mon-head a.btn', '.chips .chip'];
+    for (const sel of sels) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (!visibleEl(el)) continue;
+        const n = lineCount(el);
+        const w = wrap(el, n);
+        if (w) chrome.push((sel.split(' ')[0]) + ': ' + w);
+      }
+    }
+    const ed = document.querySelector('.brand .edition');
+    let version = { shown: false, ok: true, why: '' };
+    if (visibleEl(ed)) {
+      const ver = ed.querySelector('.edition-ver');
+      const title = ed.getAttribute('title') || '';
+      const m = title.match(/·\s*(\S+)\s*$/);
+      const want = m ? m[1] : '';
+      if (!ver) {
+        const text = (ed.innerText || '').replace(/\s+/g, ' ').trim();
+        const clipped = ed.scrollWidth > ed.clientWidth + 1;
+        const has = !want || text.toLowerCase().includes(want.toLowerCase());
+        version = { shown: true, ok: has && !clipped, why: !has ? ('version missing from brand line: ' + JSON.stringify(text)) : (clipped ? 'brand line cuts the version' : '') };
+      } else {
+        const text = (ver.innerText || '').replace(/\s+/g, ' ').trim();
+        const b = ver.getBoundingClientRect();
+        let why = '';
+        if (want && !text.toLowerCase().includes(want.toLowerCase())) why = 'version text incomplete: ' + JSON.stringify(text);
+        if (ver.scrollWidth > ver.clientWidth + 1) why = why || 'version element is clipped';
+        const box = document.querySelector('.brand > div:last-child') || ed;
+        const br = box.getBoundingClientRect();
+        if (b.right > br.right + 1 || b.left < br.left - 1) why = why || 'version clipped by the brand box';
+        let p = ver.parentElement;
+        while (p && p !== document.body) {
+          const cs = getComputedStyle(p);
+          if (cs.overflowX === 'hidden' || cs.overflowX === 'clip') {
+            const pr = p.getBoundingClientRect();
+            if (b.right > pr.right + 1 || b.left < pr.left - 1) why = why || 'version clipped by ' + (p.className || p.tagName);
+          }
+          p = p.parentElement;
+        }
+        version = { shown: true, ok: !why, why };
+      }
+    }
+    return { headers, chrome, version };
   });
 }
 
@@ -198,9 +303,43 @@ async function assertListLayout(style, lang, w, pal) {
   if (L.overlaps.length) bad.push('header elements overlap: ' + L.overlaps.join(', '));
   if (!w.mobile && L.placeholder && L.placeholder !== 'ellipsis') bad.push('search box cuts its text without an ellipsis (' + L.placeholder + ')');
   if (!L.editionEllipsis) bad.push('the brand line is cut without an ellipsis');
+  if (!w.mobile) {
+    const C = await chromeFit();
+    if (C.version.shown && !C.version.ok) bad.push('version not fully visible: ' + C.version.why);
+    if (w.width === 1280) {
+      if (C.headers.length) bad.push('table headers wrap: ' + C.headers.join('; '));
+      if (C.chrome.length) bad.push('labels wrap: ' + C.chrome.join('; '));
+    }
+  }
   if (bad.length) {
     await shot(style, lang, w.name, pal);
     throw new Error(w.name + ': ' + bad.join(' | '));
+  }
+}
+
+async function assertChromePages(style, lang, w, pal) {
+  if (w.width !== 1280) return;
+  const pages = ['/#/alerts', '/#/events', '/#/config', '/#/problems', '/#/notices', '/#/settings', '/#/advanced'];
+  for (const hash of pages) {
+    await page.goto(base + hash);
+    // Either the top menu or a visible side menu (the side nav is hidden in
+    // Modern Dashboard, and Playwright would otherwise wait on that hidden node).
+    await page.waitForFunction(() => {
+      return [...document.querySelectorAll('nav.top-nav, .chrome-side nav.nav')].some((el) => {
+        const cs = getComputedStyle(el);
+        return el.getClientRects().length > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) !== 0;
+      });
+    }, { timeout: 8000 });
+    await page.waitForTimeout(400);
+    const C = await chromeFit();
+    const bad = [];
+    if (C.version.shown && !C.version.ok) bad.push('version not fully visible: ' + C.version.why);
+    if (C.chrome.length) bad.push('labels wrap: ' + C.chrome.join('; '));
+    if (C.headers.length) bad.push('table headers wrap: ' + C.headers.join('; '));
+    if (bad.length) {
+      await shot(style, lang, w.name, pal);
+      throw new Error(w.name + ' ' + hash + ': ' + bad.join(' | '));
+    }
   }
 }
 
@@ -275,6 +414,7 @@ for (const lang of langsRun) {
           throw new Error(w.name + ': navigation labels cut: ' + t.navCut.join(' | '));
         }
         await assertListLayout('atelier', lang, w, pal);
+        await assertChromePages('atelier', lang, w, pal);
         await shot('atelier', lang, w.name, pal);
       }
     });
@@ -290,6 +430,7 @@ for (const lang of langsRun) {
           await page.waitForSelector('.tbl', { timeout: 8000 });
           await page.waitForTimeout(500);
           await assertListLayout(style, lang, w, pal);
+          await assertChromePages(style, lang, w, pal);
         }
       });
     }

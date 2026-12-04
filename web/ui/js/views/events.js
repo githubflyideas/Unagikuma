@@ -1,6 +1,6 @@
 // Event log and notification log.
 import { html, useState } from '../lib.js';
-import { t, fmtTime } from '../i18n.js';
+import { t, tip, fmtTime } from '../i18n.js';
 import { get, qs, me } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle } from '../ui.js';
 
@@ -105,8 +105,8 @@ export function Events({ tab }) {
   useDocTitle(t('ui.nav.events'));
   return html`<div class="page list">
     <div class="tabs">
-      <a href="#/events/events" class=${tab === 'events' ? 'on' : ''}>${t('ui.events.tab')}</a>
-      ${!me.groups && html`<a href="#/events/notifications" class=${tab === 'notifications' ? 'on' : ''}>${t('ui.notif.tab')}</a>`}
+      <a href="#/events/events" class=${tab === 'events' ? 'on' : ''} title=${tip('ui.events.tab')}>${t('ui.events.tab')}</a>
+      ${!me.groups && html`<a href="#/events/notifications" class=${tab === 'notifications' ? 'on' : ''} title=${tip('ui.notif.tab')}>${t('ui.notif.tab')}</a>`}
     </div>
     ${tab === 'notifications' && !me.groups ? html`<${NotificationsTab} />` : html`<${EventsTab} />`}
   </div>`;

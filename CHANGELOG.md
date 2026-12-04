@@ -2,13 +2,14 @@
 ## v3.2.13 — 2026-12-04
 
 **UI**
-- The monitor list has one layout for every language and every style. Its short columns (status, latency, uptime, changed, Edit) take the width their data needs, a column header wraps onto a second line instead of widening its column, and the monitor column takes the rest and cuts its long second line with an ellipsis (the full line is its tooltip). The table now fits its card without a sideways scroll at 1280px in all 16 languages and all four styles. Before, English, German, French, Russian and others needed up to 260px of scrolling, and the uptime and changed columns were clipped or out of sight.
+- The monitor list has one layout for every language and every style. Its short columns (status, latency, uptime, changed, Edit) take the width their data needs, and the monitor column takes the rest and cuts its long second line with an ellipsis (the full line is its tooltip). The table now fits its card without a sideways scroll at 1280px in all 16 languages and all four styles. Before, English, German, French, Russian and others needed up to 260px of scrolling, and the uptime and changed columns were clipped or out of sight.
+- Column headers and other chrome labels (navigation, tabs, filter chips, buttons) use the shortest natural wording in every language, with the same rule and no per-language layout. Qualifiers such as the 24-hour window, "and notifications", "and import" or "certificate validity" move into the tooltip (and, for the 24-hour columns, a shared "last 24 hours" hint). Headers stay on one line at 1280px.
 - Below 1120px the list drops its "changed" column in every language (the time is the status cell's tooltip) and the heartbeat bars get narrower, so the list fits at 1024px too.
 - Craftsman Workshop: the book runs up to the index tabs; the 60px that stayed empty between them is used by the table.
-- The brand line (edition and version) ends in an ellipsis before the page title instead of running over it (it did in German and Russian), with the full text as its tooltip. The search box and its sort menu share their width; the placeholder ends in an ellipsis when it is cut.
+- The brand line always shows the version in full. When the registered or unregistered label is too long, only that label ends in an ellipsis (the full text, including the version, stays in the tooltip). Before, German and Russian cut the version. The search box and its sort menu share their width; the placeholder ends in an ellipsis when it is cut.
 
 **Tests**
-- The language test checks, for all 16 languages at 1280, 1024 and on a phone and in every style: no sideways scroll of the table or the page, every column shown inside the card, no header element on top of another, and an ellipsis on the search box and brand line.
+- The language test checks, for all 16 languages at 1280, 1024 and on a phone and in every style: no sideways scroll of the table or the page, every column shown inside the card, no header element on top of another, an ellipsis on the search box and on the brand label when it is cut, and the version fully visible. At 1280px, table headers, navigation, tabs, chips and buttons stay on one line, including on the alerts, events, configuration, problems, notices and settings pages.
 
 ## v3.2.12 — 2026-12-04
 

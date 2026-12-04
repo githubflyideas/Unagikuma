@@ -1,7 +1,7 @@
 // Notices and status: announced changes, the status pages and the daily
 // status report: what is told to people, apart from the alerts themselves.
 import { html, useState } from '../lib.js';
-import { t, tn } from '../i18n.js';
+import { t, tn, tip } from '../i18n.js';
 import { get, post, put, me, ifMatch, listOf } from '../api.js';
 import { NoticesTab } from './notices.js';
 import { useFetch, Loading, ErrorBox, toast, toastError, useDocTitle, Field } from '../ui.js';
@@ -129,7 +129,7 @@ export const NOTICE_TABS = [['pages', 'ui.notice.tab'], ['report', 'ui.report.ta
 export function Notices({ tab }) {
   useDocTitle(t('ui.nav.notices'));
   return html`<div class="page">
-    <div class="tabs">${NOTICE_TABS.map(([k, label]) => html`<a href=${'#/notices/' + k} class=${tab === k ? 'on' : ''}>${t(label)}</a>`)}</div>
+    <div class="tabs">${NOTICE_TABS.map(([k, label]) => html`<a href=${'#/notices/' + k} class=${tab === k ? 'on' : ''} title=${tip(label)}>${t(label)}</a>`)}</div>
     ${tab === 'report' ? html`<${ReportTab} />` : tab === 'screens' ? html`<${ScreensTab} />` : html`<${NoticesTab} />`}
   </div>`;
 }

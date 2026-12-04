@@ -1,6 +1,6 @@
 // Application shell: session, navigation and routing.
 import { html, render, useState, useEffect, useLayoutEffect, useRef } from './lib.js';
-import { t, tn, setLang, detectLang, loadLanguages, langList, currentLang, fmtTime, detailText } from './i18n.js';
+import { t, tn, tip, setLang, detectLang, loadLanguages, langList, currentLang, fmtTime, detailText } from './i18n.js';
 import { get, post, del, setCSRF, setMe, me, onUnauthorized } from './api.js';
 import { startLive, stopLive, onConnection } from './live.js';
 import { useRoute, href, Toasts, ConfirmHost, useFetch, useLive, errText, Field, replaceRoute, monitorsPath, MON_SORTS, PRODUCT, Modal } from './ui.js';
@@ -232,8 +232,10 @@ function Shell({ user, onLogout, onLang }) {
   const cyclePalette = (e) => { e.preventDefault(); e.stopPropagation(); changePalette(nextPalette(palette)); };
   const paletteTip = t('ui.palette.cycle', { name: t('ui.theme.' + palette) });
   const logoBtn = html`<button type="button" class="logo-cycle" title=${paletteTip} aria-label=${paletteTip} onClick=${cyclePalette}><${Logo} /></button>`;
-  const editionText = (me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered')) + (me.version ? ' · ' + me.version : '');
-  const edition = html`<div class="edition small muted" title=${editionText}>${editionText}</div>`;
+  const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
+  const editionVer = me.version || '';
+  const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
+  const edition = html`<div class="edition small muted" title=${editionText}><span class="edition-label">${editionLabel}</span>${editionVer ? html`<span class="edition-ver"> · ${editionVer}</span>` : ''}</div>`;
   const brandBlock = (cls) => html`<div class=${cls}>${logoBtn}<div><a href="#/">${PRODUCT}${edition}</a></div></div>`;
   const nodeName = ov.data && ov.data.instance ? html`<div class="host ellipsis" title=${ov.data.instance}>${ov.data.instance}</div>` : null;
   const runMode = html`<${RunMode} ov=${ov.data} live=${live} />`;
@@ -291,7 +293,7 @@ function Shell({ user, onLogout, onLang }) {
   // Everyone has Settings for their own account (password).
   const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings') || me.role === 'admin'));
   const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''}>
-          <span class="ico" title=${mini ? t(key) : ''}>${ico}</span><span class="lbl">${t(key)}</span>
+          <span class="ico" title=${mini ? tip(key) : ''}>${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
@@ -413,7 +415,7 @@ function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues 
   }, [open]);
 
   const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>
-          <span class="ico">${ico}</span><span class="lbl">${t(key)}</span>
+          <span class="ico">${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
