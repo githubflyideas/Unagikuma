@@ -5,7 +5,7 @@ Fixed checks that score Unagikuma, written from each service's or protocol's pub
 - CI (`ci.yml`, job `eval`): every check that passes in `expected-unagikuma.txt` must still pass. The scores are in the run summary.
 - A check that starts passing is reported; add it to `expected-unagikuma.txt`.
 
-Run locally as root: `sh eval/channels/eval.sh` or `sh eval/monitors/eval.sh`.
+Run locally: `sh eval/hostlist/eval.sh`, and as root `sh eval/channels/eval.sh` or `sh eval/monitors/eval.sh`.
 
 ## channels
 
@@ -22,3 +22,11 @@ Known failures: the SMTP password is not sent without TLS, which the part3 stand
 One check per scenario against stand-ins on this machine; the verdict (up or down) must be the one any monitor should reach. Each `monitors.conf` line runs through Unagikuma's checks.
 
 26 scenarios: HTTP status, accepted status, refused, unknown host, timeout, redirects and a redirect loop, keyword present, missing and required absent, JSON value, basic auth, POST body, custom header, expired, untrusted and wrong-name certificates, ignoring TLS errors, TCP open and closed, DNS answer and NXDOMAIN.
+
+## hostlist
+
+Importing a list of hosts from another system, through the public API only: reading the list (from text or from a link, with a bearer token, basic or a header), the monitors that come out of it, and what the audit keeps. The checks are written before the feature and not edited to suit it.
+
+76 checks: only an administrator may use it; ids and addresses that are refused and the rest kept; suggestions from the device class and the list's own hint; every kind (ping, ssh, tcp, http, https, snmp) with its name and record; the same list imported twice makes no duplicate, a new kind or port is added; text from the list cannot add records or options; links refused (redirects, loopback, cloud metadata, other schemes, credentials in the address, too big, too slow); the link's secret part and any credential never reach the audit or the configuration.
+
+Needs a network address other than loopback on the machine (the stand-in for the source system).
