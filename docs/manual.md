@@ -247,6 +247,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | E-mail through an API | `gmail-api`, `msgraph-mail`, `webhook preset=sendgrid`, `resend`, `brevo` | for Gmail and Microsoft 365, which no longer take a password over SMTP: the app's credentials (below); for the others an `api-key=` |
 | SMS and calls | `aliyun-sms`, `aliyun-voice`, `tencent-sms`, `tencent-voice`, `twilio-sms`, `twilio-voice`, `webhook preset=clicksend` | the provider's keys, and for Aliyun and Tencent Cloud an approved template |
 | PagerDuty, Opsgenie, Datadog | `webhook preset=pagerduty`, `opsgenie`, `datadog` | `routing-key=`, `api-key=` (Datadog: also `site=`) |
+| Jira Service Management, Keep | `webhook preset=jsm`, `keep` | `api-key=` (Keep: also `server=` for a self-hosted Keep) |
 | ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `pushbullet`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
 | Apprise | `webhook preset=apprise` | `server=` of an Apprise API and the `key=` of a configuration saved there (`tag=` picks some of its services) |
 | Team chat | `webhook preset=rocketchat`, `zohocliq`, `pumble`, `stackfield`, `webex`, `zulip`, `nextcloudtalk`, `clickup`, `signal`, `threema` | the incoming webhook `url=`, or the bot token and the room, stream or channel |

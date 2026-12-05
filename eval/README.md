@@ -1,0 +1,24 @@
+# Evals
+
+Fixed checks that score Unagikuma, written from each service's or protocol's public behaviour. They are frozen (`FROZEN.sha256`): the checks are not edited to suit the code.
+
+- CI (`ci.yml`, job `eval`): every check that passes in `expected-unagikuma.txt` must still pass. The scores are in the run summary.
+- A check that starts passing is reported; add it to `expected-unagikuma.txt`.
+
+Run locally as root: `sh eval/channels/eval.sh` or `sh eval/monitors/eval.sh`.
+
+## channels
+
+One problem alert and one recovery per channel, against stand-ins for the services on this machine, checked against each service's public API: the request and the credential, the sender reporting success, the monitor named, the recovery differing or closing the alert.
+
+- part1: 25 common channels, 100 checks.
+- part2: 68 more channels, 272 checks.
+- part3: AlertNow, Heii On-Call, SquadCast, Apprise, Aliyun SMS, SMTP, 24 checks.
+
+Known failures: the SMTP password is not sent without TLS, which the part3 stand-in does not offer (4 checks).
+
+## monitors
+
+One check per scenario against stand-ins on this machine; the verdict (up or down) must be the one any monitor should reach. Each `monitors.conf` line runs through Unagikuma's checks.
+
+26 scenarios: HTTP status, accepted status, refused, unknown host, timeout, redirects and a redirect loop, keyword present, missing and required absent, JSON value, basic auth, POST body, custom header, expired, untrusted and wrong-name certificates, ignoring TLS errors, TCP open and closed, DNS answer and NXDOMAIN.

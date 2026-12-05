@@ -2,6 +2,7 @@ package notify
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -15,6 +16,8 @@ import (
 const detailCap = 512
 
 // sanitize strips control characters (except newlines) and truncates.
+var emptyBrackets = regexp.MustCompile(`\s*[(（]\s*[)）]`)
+
 func sanitize(s string, n int) string {
 	var b strings.Builder
 	count := 0
@@ -145,7 +148,11 @@ func renderMonitor(m *Message, icon, head string) (title, body string) {
 	}
 	var lines []string
 	if m.Type != "" {
-		lines = append(lines, i18n.T(lang, "msg.check", "type", m.Type, "target", m.Target, "depth", m.Depth))
+		check := i18n.T(lang, "msg.check", "type", m.Type, "target", m.Target, "depth", m.Depth)
+		if m.Depth == "" { // no depth: no empty brackets
+			check = emptyBrackets.ReplaceAllString(check, "")
+		}
+		lines = append(lines, check)
 	}
 	if m.Kind == "RECOVERY" {
 		if m.Body != "" {

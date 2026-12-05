@@ -1,4 +1,14 @@
 # Changelog
+## Unreleased
+
+**Changes**
+- New `jsm` (Jira Service Management alerts, opened and closed by incident) and `keep` channel presets.
+- ntfy messages name the monitor in the body too, not only in the title header.
+- A check line no longer shows empty brackets when the check has no depth.
+
+**Tests**
+- `eval/`: frozen checks run in CI, for 99 alert channels (396 checks) and 26 monitor-check scenarios (HTTP, keyword, JSON, auth, TLS, TCP, DNS). A check that passed before must still pass.
+
 ## v3.2.14 — 2026-12-04
 
 **Security**
