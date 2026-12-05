@@ -20,7 +20,11 @@ func (e *Engine) StorageFailing(on bool, since time.Time, why string, lost int64
 	e.do(func() {
 		now := e.now()
 		if on {
-			e.openSystem(SystemStorage, now, e.text("storage_failing", since, why, lost))
+			id := "storage_failing"
+			if l := strings.ToLower(why); strings.Contains(l, "locked") || strings.Contains(l, "busy") {
+				id = "storage_locked" // another program holds the database, the disk is fine
+			}
+			e.openSystem(SystemStorage, now, e.text(id, since, why, lost))
 			return
 		}
 		e.resolveSystem(SystemStorage, now, "")

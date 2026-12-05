@@ -406,9 +406,11 @@ func (s *Server) configGet(w http.ResponseWriter, r *http.Request) (any, error) 
 		diags = []config.Diagnostic{}
 	}
 	w.Header().Set("ETag", cur.ETag())
+	// The configuration text holds the channels' addresses, request bodies
+	// and other credentials in forms no pattern catches: administrators only.
 	text := cur.Text
 	if readOnly(r) {
-		text = redactConfig(text)
+		text = ""
 	}
 	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.configPathFor(r), "mode": mode, "text": text,
 		"diagnostics": diags, "banner": s.app.Banner()}, nil
@@ -494,7 +496,7 @@ func (s *Server) configDiff(w http.ResponseWriter, r *http.Request) (any, error)
 		return nil, err
 	}
 	if readOnly(r) {
-		a, b = redactConfig(a), redactConfig(b)
+		return nil, errConfigAdmin
 	}
 	return map[string]any{"unified": config.UnifiedDiff(a, b)}, nil
 }

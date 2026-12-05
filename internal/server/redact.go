@@ -23,7 +23,7 @@ func readOnly(r *http.Request) bool {
 func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string) {
 	var opts []config.Opt
 	for _, o := range spec.Opts {
-		if o.Value == "***" && secretOpt(o.Key) {
+		if o.Value == "***" && hiddenOpt(o.Key) {
 			if v := cur[o.Key]; v != "" {
 				o.Value = v
 			} else {
@@ -55,13 +55,21 @@ func redactConfig(text string) string {
 
 func redactOpts(opts map[string]string) map[string]string {
 	for k, v := range opts {
-		if secretOpt(k) && !strings.Contains(v, "${") {
+		if hiddenOpt(k) && !strings.Contains(v, "${") {
 			opts[k] = "***"
 		} else {
 			opts[k] = notify.ScrubText(v)
 		}
 	}
 	return opts
+}
+
+// hiddenOpt are the options a non-administrator reads as ***: passwords and
+// tokens, and what a check sends (a request body, headers, bytes), which
+// can carry them in any form.
+func hiddenOpt(k string) bool {
+	k = strings.ToLower(k)
+	return secretOpt(k) || k == "body" || k == "send" || k == "send-hex" || strings.HasPrefix(k, "header.")
 }
 
 func secretOpt(k string) bool {

@@ -132,3 +132,46 @@ func TestIdempotentCreate(t *testing.T) {
 		t.Fatalf("bad create retried: %d", code)
 	}
 }
+
+// A channel whose token is changed keeps the same line in the file (the
+// token lives in the secret store), yet its etag must change: a second
+// save made from the old form fails instead of overwriting the first.
+func TestChannelETagFollowsSecret(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	etag := func() string {
+		var list []map[string]any
+		e.do("GET", "/api/v1/channels", nil, &list)
+		for _, c := range list {
+			if c["name"] == "tg" {
+				return c["etag"].(string)
+			}
+		}
+		t.Fatalf("no channel tg: %v", list)
+		return ""
+	}
+	save := func(token, tag string) int {
+		h := []string{}
+		if tag != "" {
+			h = []string{"If-Match", tag}
+		}
+		return e.do("POST", "/api/v1/channels", map[string]any{"name": "tg", "kind": "telegram",
+			"opts": map[string]string{"token": token, "chat": "42"}}, nil, h...)
+	}
+	if code := save("123456789:AAEfirst_token_value_abcdefghijklmn", ""); code != 200 {
+		t.Fatalf("create: %d", code)
+	}
+	old := etag()
+	if code := save("123456789:AAEsecond_token_value_abcdefghijkl", old); code != 200 {
+		t.Fatalf("save with the current etag: %d", code)
+	}
+	if etag() == old {
+		t.Fatal("changing the token left the etag as it was")
+	}
+	if code := save("123456789:AAEthird_token_value_abcdefghijklm", old); code != 412 {
+		t.Fatalf("save with a stale etag: %d", code)
+	}
+	if v, _ := e.app.SecretStore().Get("ch_tg_token"); v != "123456789:AAEsecond_token_value_abcdefghijkl" {
+		t.Fatalf("stale save replaced the token: %q", v)
+	}
+}

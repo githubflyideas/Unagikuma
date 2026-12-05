@@ -130,7 +130,7 @@ func runRestore(args []string) error {
 	// and checked (databases this version can open, a configuration
 	// without errors), then put in place with the replaced files kept.
 	now := time.Now()
-	st, err := backup.StageChecked(f, *data, pass, now, func(dir string) error { return app.CheckRestore(dir, checkOptions()) })
+	st, err := backup.StageChecked(f, *data, pass, now, func(dir string) error { return app.CheckRestore(dir, *data, checkOptions()) })
 	if err != nil {
 		return err
 	}

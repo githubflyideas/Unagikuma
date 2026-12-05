@@ -200,6 +200,9 @@ type Deps struct {
 	// message (nil: channels are not checked). checked is false for a kind
 	// that cannot be asked.
 	Verify func(ctx context.Context, ch notify.Channel) (checked bool, err error)
+	// Broken reports that the configuration could not be loaded and
+	// nothing is monitored (nil: never).
+	Broken func() bool
 	Log    *slog.Logger
 }
 
