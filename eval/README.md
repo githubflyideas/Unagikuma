@@ -29,4 +29,6 @@ Importing a list of hosts from another system, through the public API only: read
 
 76 checks: only an administrator may use it; ids and addresses that are refused and the rest kept; suggestions from the device class and the list's own hint; every kind (ping, ssh, tcp, http, https, snmp) with its name and record; the same list imported twice makes no duplicate, a new kind or port is added; text from the list cannot add records or options; links refused (redirects, loopback, cloud metadata, other schemes, credentials in the address, too big, too slow); the link's secret part and any credential never reach the audit or the configuration.
 
+Known failures (5): the checks for the ssh and tcp records and the IPv6 ssh record expect one space between `TCP` and the address, but the file writer aligns columns and writes two; the two audit checks cannot read the audit of an unregistered installation. The records are right and the audit is covered by `internal/server/hostlist_audit_test.go`.
+
 Needs a network address other than loopback on the machine (the stand-in for the source system).
