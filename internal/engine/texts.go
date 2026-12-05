@@ -92,6 +92,7 @@ var plainTexts = map[string]struct {
 	"report_more":            {"sys.report_more", []string{"n"}},
 	"report_services":        {"sys.report_services", []string{"n"}},
 	"report_title":           {"sys.report_title", []string{"down", "hosts", "bad", "services"}},
+	"report_title_broken":    {"sys.report_title_broken", nil},
 	"report_title_ok":        {"sys.report_title_ok", []string{"hosts", "services"}},
 }
 
@@ -112,6 +113,9 @@ var customTexts = map[string]func(c *textArgs) string{
 	},
 	"master_unreachable": func(c *textArgs) string {
 		return c.t("sys.master_unreachable", "master", c.args[0], "time", c.at(1))
+	},
+	"storage_locked": func(c *textArgs) string {
+		return c.t("sys.storage_locked", "time", c.at(0), "error", c.args[1], "lost", c.args[2])
 	},
 	"storage_failing": func(c *textArgs) string {
 		return c.t("sys.storage_failing", "time", c.at(0), "error", c.args[1], "lost", c.args[2])

@@ -256,9 +256,19 @@ type unpacker struct {
 	m                   *Manifest
 	allowed             map[string]bool
 	done                []stagedFile
+	written             int64 // bytes the entries so far declared
 }
 
 type stagedFile struct{ tmp, dst string }
+
+// Unpacking leaves diskReserve free; files other than the databases (the
+// configuration, keys, identity) are never larger than maxSmallFile.
+const (
+	diskReserve  = 256 << 20
+	maxSmallFile = 16 << 20
+)
+
+var freeSpace = diskFree
 
 func (u *unpacker) cleanup() {
 	for _, s := range u.done {
@@ -296,6 +306,16 @@ func (u *unpacker) entry(h *tar.Header, tr *tar.Reader) error {
 			return fmt.Errorf("manifest: %w", err)
 		}
 		return nil
+	}
+	if !strings.HasSuffix(h.Name, ".db") && h.Size > maxSmallFile {
+		return fmt.Errorf("%s in the backup is too large (%d bytes)", h.Name, h.Size)
+	}
+	// The size is declared up front and the tar reader holds the entry to
+	// it, so an archive that unpacks to more than the disk can take is
+	// refused before it fills the disk the running server needs.
+	u.written += h.Size
+	if free, ok := freeSpace(u.dataDir); ok && uint64(u.written)+diskReserve > free {
+		return fmt.Errorf("not enough disk space to unpack this backup: %s needs %d MB, %d MB are free", h.Name, h.Size>>20, free>>20)
 	}
 	dst := filepath.Join(u.dataDir, filepath.FromSlash(h.Name))
 	isConfig := h.Name == configEntry || h.Name == legacyConfigEntry

@@ -291,7 +291,7 @@ function Shell({ user, onLogout, onLang }) {
   // has its own place in the sidebar.
   // An account limited to groups works with their monitors only.
   // Everyone has Settings for their own account (password).
-  const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings') || me.role === 'admin'));
+  const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings' && path !== '/config') || me.role === 'admin'));
   const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''}>
           <span class="ico" title=${mini ? tip(key) : ''}>${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}

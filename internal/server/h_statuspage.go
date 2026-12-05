@@ -475,7 +475,7 @@ func (s *Server) statusPageUpdate(w http.ResponseWriter, r *http.Request) (any, 
 	if _, err := config.ParseSelector(sel); err != nil {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "select: %v", err)
 	}
-	st, err := s.editConfig(r, "edit status page "+name, ifMatch(r, name, func(f *config.File) error {
+	st, err := s.editConfig(r, "edit status page "+name, s.ifMatch(r, name, func(f *config.File) error {
 		rec, ok := f.Record(name)
 		if !ok || rec.Type != "STATUSPAGE" {
 			return fmt.Errorf("no status page %s", name)

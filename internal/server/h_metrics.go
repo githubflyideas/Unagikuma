@@ -25,6 +25,11 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	if s.app.SupersededBy() != nil && !s.app.IsMember() {
 		state = "replaced by a newer master"
 	}
+	// Repair mode answers 200: the web UI must stay up to fix the file, and
+	// a restart would not fix it. The status says nothing is monitored.
+	if code == http.StatusOK && s.app.InRepair() {
+		state = "repair"
+	}
 	out := map[string]any{"status": state, "version": s.app.Version(), "uptime_s": int(s.now().Sub(s.app.Started()).Seconds())}
 	if wh := s.app.Store().WriteHealth(); wh.Failing {
 		// Still serving (a restart would not free the disk), but not well:

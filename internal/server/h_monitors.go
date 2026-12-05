@@ -559,11 +559,13 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 		for k, v := range m.Opts {
 			opts[k] = v
 		}
-		if readOnly(r) {
-			opts, text = redactOpts(opts), redactConfig(text)
-		}
 		out["opts"] = opts
-		out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": "monitors.conf"}
+		if readOnly(r) {
+			// The record's text is the configuration: administrators only.
+			out["opts"] = redactOpts(opts)
+		} else {
+			out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": "monitors.conf"}
+		}
 		out["description"] = m.Description
 		out["timeout_s"] = m.Timeout.Seconds()
 		out["retry_s"] = m.Retry.Seconds()
@@ -613,7 +615,16 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	evs := make([]evRow, 0, len(ev))
 	for _, e := range ev {
-		evs = append(evs, evRow{Site: e.Site, SourceEpoch: e.SourceEpoch, OriginalID: e.OriginalID, At: e.At, Node: e.Node, Result: resultJSON(e.Result)})
+		res := resultJSON(e.Result)
+		if ro := readOnly(r); ro && res.Evidence != nil {
+			// The bytes a check sent can hold its credentials (an address's
+			// query, headers, a body): administrators only.
+			res.Evidence.RequestHex = ""
+			for i, f := range res.Evidence.Decoded {
+				res.Evidence.Decoded[i].Value = notify.ScrubText(f.Value)
+			}
+		}
+		evs = append(evs, evRow{Site: e.Site, SourceEpoch: e.SourceEpoch, OriginalID: e.OriginalID, At: e.At, Node: e.Node, Result: res})
 	}
 	out["evidence"] = evs
 	incs, _ := s.app.Store().Incidents("all", name, 0, 10, s.historySite(r))
@@ -827,7 +838,7 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	if err := groupOfNewRecord(authOf(r), &spec); err != nil {
 		return nil, err
 	}
-	st, err := s.editConfig(r, req.Message, s.guardExec(authOf(r), ifMatch(r, name, func(f *config.File) error {
+	st, err := s.editConfig(r, req.Message, s.guardExec(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
 		if spec.Name != name {
 			if err := f.RenameRecord(name, spec.Name); err != nil {
 				return err
@@ -849,7 +860,7 @@ func (s *Server) monitorDelete(w http.ResponseWriter, r *http.Request) (any, err
 	if !s.allowsMonitor(authOf(r), name) {
 		return nil, errOutsideAreas
 	}
-	st, err := s.editConfig(r, "delete "+name, ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
+	st, err := s.editConfig(r, "delete "+name, s.ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
 	if err != nil {
 		return nil, s.configError(err)
 	}
@@ -885,7 +896,7 @@ func (s *Server) monitorBulkDelete(w http.ResponseWriter, r *http.Request) (any,
 	st, err := s.editConfig(r, msg, func(f *config.File) error {
 		for _, name := range req.Names {
 			if want := req.ETags[name]; want != "" {
-				if cur := f.RecordETag(name); cur == "" || !etagListHas(want, cur) {
+				if cur := s.etagOf(f, name); cur == "" || !etagListHas(want, cur) {
 					return errPrecondition{cur}
 				}
 			}

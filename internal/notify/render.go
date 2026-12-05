@@ -15,9 +15,12 @@ import (
 // strings) carried into messages.
 const detailCap = 512
 
-// sanitize strips control characters (except newlines) and truncates.
-var emptyBrackets = regexp.MustCompile(`\s*[(（]\s*[)）]`)
+// depthMark stands in for an absent depth so only its brackets are removed.
+const depthMark = "\x00depth\x00"
 
+var emptyBrackets = regexp.MustCompile(`\s*[(（]\s*\x00depth\x00\s*[)）]|\s*\x00depth\x00`)
+
+// sanitize strips control characters (except newlines) and truncates.
 func sanitize(s string, n int) string {
 	var b strings.Builder
 	count := 0
@@ -148,9 +151,12 @@ func renderMonitor(m *Message, icon, head string) (title, body string) {
 	}
 	var lines []string
 	if m.Type != "" {
-		check := i18n.T(lang, "msg.check", "type", m.Type, "target", m.Target, "depth", m.Depth)
-		if m.Depth == "" { // no depth: no empty brackets
+		var check string
+		if m.Depth == "" { // no depth: drop its brackets, not ones in the target
+			check = i18n.T(lang, "msg.check", "type", m.Type, "target", m.Target, "depth", depthMark)
 			check = emptyBrackets.ReplaceAllString(check, "")
+		} else {
+			check = i18n.T(lang, "msg.check", "type", m.Type, "target", m.Target, "depth", m.Depth)
 		}
 		lines = append(lines, check)
 	}

@@ -17,10 +17,15 @@ const backupConfigName = "monitors.conf in the backup"
 // CheckRestore is the check a backup unpacked into dir must pass before it
 // replaces an installation, from the web UI or the restore command alike:
 // its databases must be ones this version can open, and its configuration
-// must have no errors (references to secrets are fine: they come with it).
-func CheckRestore(dir string, opts config.Options) error {
+// must have no errors (references to secrets are fine: they come with it),
+// and its saved secrets must open with the key it brings or the one in
+// keyDir.
+func CheckRestore(dir, keyDir string, opts config.Options) error {
 	if err := store.CheckSchema(dir); err != nil {
 		return fmt.Errorf("this backup cannot be used with this version, so nothing was changed: %v", err)
+	}
+	if err := store.CheckRestoreKey(dir, keyDir); err != nil {
+		return fmt.Errorf("nothing was changed: %v", err)
 	}
 	src, err := os.ReadFile(filepath.Join(dir, "monitors.conf"))
 	if err != nil {
@@ -44,4 +49,4 @@ func CheckRestore(dir string, opts config.Options) error {
 }
 
 // CheckRestore is the package CheckRestore with this installation's checks.
-func (a *App) CheckRestore(dir string) error { return CheckRestore(dir, a.validators()) }
+func (a *App) CheckRestore(dir string) error { return CheckRestore(dir, a.DataDir(), a.validators()) }

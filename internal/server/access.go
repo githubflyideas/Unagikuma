@@ -97,6 +97,8 @@ func (s *Server) allowsMonitors(ai *authInfo, names []string) bool {
 	return true
 }
 
+var errConfigAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may read the configuration text: it holds passwords and tokens")
+
 var errExecAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change EXEC checks: they run programs on the probe nodes")
 
 // execDefs maps every EXEC monitor to what it runs and where.
