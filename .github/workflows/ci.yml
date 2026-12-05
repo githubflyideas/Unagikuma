@@ -114,3 +114,17 @@ jobs:
         run: make dist VERSION=ci
       - name: windows vet
         run: GOOS=windows go vet ./...
+  eval:
+    # The frozen evals in eval/: a check that passed before must still pass.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: alert channels
+        # Root: the stand-ins take the services' host names and ports 80, 443 and 2525.
+        run: sudo env "PATH=$PATH" "HOME=$HOME" sh eval/channels/eval.sh unagikuma

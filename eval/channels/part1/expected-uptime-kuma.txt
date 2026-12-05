@@ -1,0 +1,100 @@
+PASS  telegram    down: request per the service's API, credential in place, sender reports success
+PASS  telegram    down: message names the monitor
+PASS  telegram    up: request per the service's API, credential in place, sender reports success
+PASS  telegram    up: message names the monitor and differs from the down one
+PASS  discord     down: request per the service's API, credential in place, sender reports success
+PASS  discord     down: message names the monitor
+PASS  discord     up: request per the service's API, credential in place, sender reports success
+PASS  discord     up: message names the monitor and differs from the down one
+PASS  slack       down: request per the service's API, credential in place, sender reports success
+PASS  slack       down: message names the monitor
+PASS  slack       up: request per the service's API, credential in place, sender reports success
+PASS  slack       up: message names the monitor and differs from the down one
+PASS  teams       down: request per the service's API, credential in place, sender reports success
+PASS  teams       down: message names the monitor
+PASS  teams       up: request per the service's API, credential in place, sender reports success
+PASS  teams       up: message names the monitor and differs from the down one
+PASS  mattermost  down: request per the service's API, credential in place, sender reports success
+PASS  mattermost  down: message names the monitor
+PASS  mattermost  up: request per the service's API, credential in place, sender reports success
+PASS  mattermost  up: message names the monitor and differs from the down one
+PASS  rocketchat  down: request per the service's API, credential in place, sender reports success
+PASS  rocketchat  down: message names the monitor
+PASS  rocketchat  up: request per the service's API, credential in place, sender reports success
+PASS  rocketchat  up: message names the monitor and differs from the down one
+PASS  googlechat  down: request per the service's API, credential in place, sender reports success
+PASS  googlechat  down: message names the monitor
+PASS  googlechat  up: request per the service's API, credential in place, sender reports success
+PASS  googlechat  up: message names the monitor and differs from the down one
+PASS  feishu      down: request per the service's API, credential in place, sender reports success
+PASS  feishu      down: message names the monitor
+PASS  feishu      up: request per the service's API, credential in place, sender reports success
+PASS  feishu      up: message names the monitor and differs from the down one
+PASS  dingtalk    down: request per the service's API, credential in place, sender reports success
+PASS  dingtalk    down: message names the monitor
+PASS  dingtalk    up: request per the service's API, credential in place, sender reports success
+PASS  dingtalk    up: message names the monitor and differs from the down one
+PASS  wecom       down: request per the service's API, credential in place, sender reports success
+PASS  wecom       down: message names the monitor
+PASS  wecom       up: request per the service's API, credential in place, sender reports success
+PASS  wecom       up: message names the monitor and differs from the down one
+PASS  gotify      down: request per the service's API, credential in place, sender reports success
+PASS  gotify      down: message names the monitor
+PASS  gotify      up: request per the service's API, credential in place, sender reports success
+PASS  gotify      up: message names the monitor and differs from the down one
+PASS  ntfy        down: request per the service's API, credential in place, sender reports success
+PASS  ntfy        down: message names the monitor
+PASS  ntfy        up: request per the service's API, credential in place, sender reports success
+PASS  ntfy        up: message names the monitor and differs from the down one
+PASS  pushover    down: request per the service's API, credential in place, sender reports success
+PASS  pushover    down: message names the monitor
+PASS  pushover    up: request per the service's API, credential in place, sender reports success
+PASS  pushover    up: message names the monitor and differs from the down one
+PASS  pagerduty   down: request per the service's API, credential in place, sender reports success
+PASS  pagerduty   down: message names the monitor
+PASS  pagerduty   up: request per the service's API, credential in place, sender reports success
+PASS  pagerduty   up: resolves the open alert
+PASS  opsgenie    down: request per the service's API, credential in place, sender reports success
+PASS  opsgenie    down: message names the monitor
+PASS  opsgenie    up: request per the service's API, credential in place, sender reports success
+PASS  opsgenie    up: resolves the open alert
+PASS  matrix      down: request per the service's API, credential in place, sender reports success
+PASS  matrix      down: message names the monitor
+PASS  matrix      up: request per the service's API, credential in place, sender reports success
+PASS  matrix      up: message names the monitor and differs from the down one
+PASS  serverchan  down: request per the service's API, credential in place, sender reports success
+PASS  serverchan  down: message names the monitor
+PASS  serverchan  up: request per the service's API, credential in place, sender reports success
+PASS  serverchan  up: message names the monitor and differs from the down one
+PASS  pushplus    down: request per the service's API, credential in place, sender reports success
+PASS  pushplus    down: message names the monitor
+PASS  pushplus    up: request per the service's API, credential in place, sender reports success
+PASS  pushplus    up: message names the monitor and differs from the down one
+PASS  bark        down: request per the service's API, credential in place, sender reports success
+PASS  bark        down: message names the monitor
+PASS  bark        up: request per the service's API, credential in place, sender reports success
+PASS  bark        up: message names the monitor and differs from the down one
+PASS  line        down: request per the service's API, credential in place, sender reports success
+PASS  line        down: message names the monitor
+PASS  line        up: request per the service's API, credential in place, sender reports success
+PASS  line        up: message names the monitor and differs from the down one
+PASS  pushbullet  down: request per the service's API, credential in place, sender reports success
+PASS  pushbullet  down: message names the monitor
+PASS  pushbullet  up: request per the service's API, credential in place, sender reports success
+PASS  pushbullet  up: message names the monitor and differs from the down one
+PASS  pushdeer    down: request per the service's API, credential in place, sender reports success
+PASS  pushdeer    down: message names the monitor
+PASS  pushdeer    up: request per the service's API, credential in place, sender reports success
+PASS  pushdeer    up: message names the monitor and differs from the down one
+PASS  webhook     down: request per the service's API, credential in place, sender reports success
+PASS  webhook     down: message names the monitor
+PASS  webhook     up: request per the service's API, credential in place, sender reports success
+PASS  webhook     up: message names the monitor and differs from the down one
+PASS  jsm         down: request per the service's API, credential in place, sender reports success
+PASS  jsm         down: message names the monitor
+PASS  jsm         up: request per the service's API, credential in place, sender reports success
+PASS  jsm         up: resolves the open alert
+PASS  keep        down: request per the service's API, credential in place, sender reports success
+PASS  keep        down: message names the monitor
+PASS  keep        up: request per the service's API, credential in place, sender reports success
+PASS  keep        up: message names the monitor and differs from the down one

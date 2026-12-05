@@ -1,0 +1,24 @@
+PASS  alertnow   down: delivered per the API, credential valid, sender reports success
+PASS  alertnow   down: content per the API
+FAIL  alertnow   up: delivered per the API, credential valid, sender reports success
+FAIL  alertnow   up: content per the API
+PASS  heii       down: delivered per the API, credential valid, sender reports success
+PASS  heii       down: content per the API
+PASS  heii       up: delivered per the API, credential valid, sender reports success
+PASS  heii       up: content per the API
+PASS  squadcast  down: delivered per the API, credential valid, sender reports success
+PASS  squadcast  down: content per the API
+PASS  squadcast  up: delivered per the API, credential valid, sender reports success
+PASS  squadcast  up: content per the API
+PASS  apprise    down: delivered per the API, credential valid, sender reports success
+PASS  apprise    down: content per the API
+PASS  apprise    up: delivered per the API, credential valid, sender reports success
+PASS  apprise    up: content per the API
+PASS  aliyunsms  down: delivered per the API, credential valid, sender reports success
+PASS  aliyunsms  down: content per the API
+PASS  aliyunsms  up: delivered per the API, credential valid, sender reports success
+PASS  aliyunsms  up: content per the API
+PASS  smtp       down: delivered per the API, credential valid, sender reports success
+PASS  smtp       down: content per the API
+PASS  smtp       up: delivered per the API, credential valid, sender reports success
+PASS  smtp       up: content per the API

@@ -1,0 +1,25 @@
+name: eval-calibrate
+# The evals are calibrated on Uptime Kuma 2.5.13: it must still get its
+# expected results whenever the checks change. Fetched at run time; no
+# Uptime Kuma code is kept in this repository.
+on:
+  pull_request:
+    paths: ['eval/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  uptime-kuma:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Uptime Kuma 2.5.13
+        run: |
+          git clone --depth 1 -b 2.5.13 https://github.com/louislam/uptime-kuma "$RUNNER_TEMP/kuma"
+          cd "$RUNNER_TEMP/kuma" && npm ci --omit=dev --ignore-scripts && npm rebuild @louislam/sqlite3
+          pip install apprise==2.3.0
+      - name: alert channels
+        run: sudo env "PATH=$PATH" "HOME=$HOME" sh eval/channels/eval.sh uptime-kuma "$RUNNER_TEMP/kuma"
