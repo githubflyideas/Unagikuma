@@ -102,6 +102,15 @@ var (
 	groupRe = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}_.-]{0,39}$`)
 )
 
+// Classes returns the checks suggested for each device class.
+func Classes() map[string][]string {
+	out := make(map[string][]string, len(classSuggest))
+	for k, v := range classSuggest {
+		out[k] = append([]string(nil), v...)
+	}
+	return out
+}
+
 // ValidID says whether id can be the first part of a monitor name.
 func ValidID(id string) bool { return idRe.MatchString(id) }
 

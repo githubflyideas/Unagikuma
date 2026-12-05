@@ -82,7 +82,7 @@ func (s *Server) hostlistPreview(w http.ResponseWriter, r *http.Request) (any, e
 			}
 		}
 	}
-	return map[string]any{"hosts": hosts, "skipped": skipped, "existing": existing, "kinds": hostlist.Kinds, "sha256": digest, "source": source}, nil
+	return map[string]any{"hosts": hosts, "skipped": skipped, "existing": existing, "kinds": hostlist.Kinds, "classes": hostlist.Classes(), "sha256": digest, "source": source}, nil
 }
 
 type hostlistSkip struct {

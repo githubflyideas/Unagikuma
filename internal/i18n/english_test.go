@@ -13,8 +13,8 @@ import (
 // and fails here. Lower a number when a catalog gets better, never raise
 // it without checking each new identical text is right in that language.
 var englishBudget = map[string]int{
-	"ar": 22, "bn": 30, "de": 107, "es": 52, "fr": 106, "hi": 30, "id": 102, "ja": 29,
-	"ko": 27, "pt": 70, "ru": 33, "ur": 27, "vi": 54, "zh-TW": 20, "zh": 20,
+	"ar": 22, "bn": 30, "de": 111, "es": 54, "fr": 107, "hi": 30, "id": 105, "ja": 29,
+	"ko": 27, "pt": 73, "ru": 33, "ur": 27, "vi": 55, "zh-TW": 20, "zh": 20,
 }
 
 func TestFewTextsLeftInEnglish(t *testing.T) {

@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**New**
+- Config, Host list: fetch a list of hosts from a link (http or https; none, basic, bearer or header sign-in, used once and not stored) or a file, choose the checks for each host in a table, and add them as monitors named `<id>-ping`, `<id>-snmp`, `<id>-<kind>-<port>`. Existing checks are skipped and never changed.
+
 **Security**
 - Viewers, operators and read tokens no longer see a monitor's request body, `send`/`header.*` options, saved request bytes or decoded secrets in its evidence. The configuration text and the config diff are for administrators only; the Config page is hidden from everyone else.
 - A request body that stops arriving is cut off after 30 seconds (10 minutes at most for one body); the event stream and downloads are not affected.
