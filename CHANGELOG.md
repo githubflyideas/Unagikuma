@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.15 — 2026-12-05
 
 **Changes**
 - New `jsm` (Jira Service Management alerts, opened and closed by incident) and `keep` channel presets.
