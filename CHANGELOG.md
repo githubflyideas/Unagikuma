@@ -7,8 +7,7 @@
 - A check line no longer shows empty brackets when the check has no depth.
 
 **Tests**
-- `eval/channels`: the alert-channel checks, calibrated on Uptime Kuma 2.5.13 and frozen, run in CI. A check that passed before must still pass.
-- `eval/monitors`: 26 monitor-check scenarios (HTTP, keyword, JSON, auth, TLS, TCP, DNS), calibrated the same way.
+- `eval/`: frozen checks run in CI, for 99 alert channels (396 checks) and 26 monitor-check scenarios (HTTP, keyword, JSON, auth, TLS, TCP, DNS). A check that passed before must still pass.
 
 ## v3.2.14 — 2026-12-04
 

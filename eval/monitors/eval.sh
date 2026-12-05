@@ -1,22 +1,15 @@
 #!/bin/sh
-# Monitor-check eval. As root:
-#   eval.sh unagikuma          score this tree; fail on any scenario that passed before
-#   eval.sh uptime-kuma <dir>  score Uptime Kuma 2.5.13 in <dir>, the reference
+# Monitor-check eval: score this tree, and fail on any scenario that passed
+# before. As root: host names in /etc/hosts, ports 443 and 8443-8445.
 set -eu
 cd "$(dirname "$0")"
 here=$(pwd)
-product=$1
+product=unagikuma
 sha256sum -c --quiet FROZEN.sha256
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-if [ "$product" = unagikuma ]; then
-	(cd ../.. && go build -o "$work/driver" ./eval/monitors/driver)
-	target=$work/driver run=unagikuma
-else
-	target=$(cd "$2" && pwd) run=kuma
-	# The server refuses to start without its built web UI; the checks do not need it.
-	[ -f "$target/dist/index.html" ] || { mkdir -p "$target/dist" && echo "<!doctype html>" >"$target/dist/index.html"; }
-fi
+(cd ../.. && go build -o "$work/driver" ./eval/monitors/driver)
+target=$work/driver run=unagikuma
 
 # Certificates: a trusted CA; www and other.test signed by it; an expired one
 # signed by it; a self-signed one nobody trusts.

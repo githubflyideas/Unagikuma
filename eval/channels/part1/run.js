@@ -1,4 +1,4 @@
-// node run.js kuma <kumaDir> | node run.js unagikuma <driverBinary>
+// node run.js unagikuma <driverBinary>
 // Starts a stand-in for every service on 127.0.0.1:443 (hosts mapped in /etc/hosts,
 // certificate from a local CA the drivers trust), sends one down and one up alert per
 // service, and checks each request against the service's public API. 100 checks.
@@ -33,10 +33,10 @@ function send(c, ev) {
   // A clean environment: no proxy of this machine, only the local CA added.
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, NO_PROXY: "*", no_proxy: "*", NODE_OPTIONS: "--use-openssl-ca",
     NODE_EXTRA_CA_CERTS: path.join(H, "ca.crt"), SSL_CERT_FILE: path.join(H, "bundle.crt") };
-  const cmd = product === "kuma" ? ["node", [path.join(H, "kuma-driver.js"), target, c.id, ev]] : [target, [path.join(H, "unagi.json"), c.id, ev]];
+  const cmd = [target, [path.join(H, "unagi.json"), c.id, ev]];
   // Asynchronous: the stand-ins answer from this same process meanwhile.
   return new Promise((resolve) => {
-    const p = spawn(cmd[0], cmd[1], { env, cwd: product === "kuma" ? target : H }); // Kuma finds its files from its own directory
+    const p = spawn(cmd[0], cmd[1], { env, cwd: H });
     let stderr = "";
     p.stderr.on("data", (d) => (stderr += d));
     const t = setTimeout(() => p.kill("SIGKILL"), 60000);

@@ -1,4 +1,4 @@
-// node run.js kuma <kumaDir> | node run.js unagikuma <driverBinary>
+// node run.js unagikuma <driverBinary>
 // Stand-ins: HTTPS on 127.0.0.1:443, plain HTTP on :80 (Aliyun accepts both), SMTP on :2525.
 // 4 checks per channel: down delivered (credential where the API wants it, sender reports success),
 // down content, up delivered, up content.
@@ -77,9 +77,9 @@ function onSmtp(sock) { // minimal SMTP: EHLO, AUTH PLAIN/LOGIN, MAIL, RCPT, DAT
 function send(c, ev) {
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, NO_PROXY: "*", no_proxy: "*", NODE_OPTIONS: "--use-openssl-ca",
     NODE_EXTRA_CA_CERTS: path.join(H, "ca.crt"), SSL_CERT_FILE: path.join(H, "bundle.crt"), REQUESTS_CA_BUNDLE: path.join(H, "bundle.crt") };
-  const cmd = product === "kuma" ? ["node", [path.join(H, "kuma-driver.js"), target, c.id, ev]] : [target, [path.join(H, "unagi.json"), c.id, ev]];
+  const cmd = [target, [path.join(H, "unagi.json"), c.id, ev]];
   return new Promise((resolve) => {
-    const p = spawn(cmd[0], cmd[1], { env, cwd: product === "kuma" ? target : H });
+    const p = spawn(cmd[0], cmd[1], { env, cwd: H });
     let err = "";
     p.stderr.on("data", (d) => (err += d));
     const t = setTimeout(() => p.kill("SIGKILL"), 60000);

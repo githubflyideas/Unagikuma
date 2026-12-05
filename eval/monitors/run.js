@@ -1,4 +1,4 @@
-// node run.js kuma <kumaDir> | node run.js unagikuma <driverBinary>
+// node run.js unagikuma <driverBinary>
 // Starts the stand-ins, has the product run every scenario once, and scores
 // its verdicts against "want". Needs root: host names in /etc/hosts, port 443.
 const https = require("https"), net = require("net"), dgram = require("dgram"), fs = require("fs"), path = require("path"), { spawn } = require("child_process");
@@ -39,9 +39,9 @@ function dns(msg, rinfo, sock) { // A record for a.dns.test, NXDOMAIN otherwise
 function drive() {
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, NO_PROXY: "*", no_proxy: "*", NODE_OPTIONS: "--use-openssl-ca",
     NODE_EXTRA_CA_CERTS: path.join(H, "ca.crt"), SSL_CERT_FILE: path.join(H, "bundle.crt") };
-  const cmd = product === "kuma" ? ["node", [path.join(H, "kuma-driver.js"), target]] : [target, [path.join(H, "unagi.conf")]];
+  const cmd = [target, [path.join(H, "unagi.conf")]];
   return new Promise((resolve) => {
-    const p = spawn(cmd[0], cmd[1], { env, cwd: product === "kuma" ? target : H });
+    const p = spawn(cmd[0], cmd[1], { env, cwd: H });
     let out = "", err = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
