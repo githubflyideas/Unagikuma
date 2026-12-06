@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.2.16 — 2026-12-06
 
 **Security**
 - A test run by someone who is not an administrator is refused at the connection if it leads to this machine itself (a name that resolves to loopback, a redirect), not only by the written address.
