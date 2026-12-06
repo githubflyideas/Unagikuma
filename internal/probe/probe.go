@@ -241,7 +241,7 @@ func parseDuration(s string) (time.Duration, error) {
 }
 
 // commonOpts are accepted by every type.
-var commonOpts = map[string]bool{"family": true, "allow-metadata": true, "on-filtered": true, "authorized": true}
+var commonOpts = map[string]bool{"family": true, "allow-metadata": true, "on-filtered": true, "authorized": true, NoLocal: true}
 
 // rejectUnknown reports options the type does not know. prefixes allow
 // families like header.<name>.

@@ -131,3 +131,5 @@ jobs:
         run: sudo env "PATH=$PATH" "HOME=$HOME" sh eval/channels/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: monitor checks
         run: sudo env "PATH=$PATH" "HOME=$HOME" sh eval/monitors/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: redaction and local address
+        run: sh eval/redaction/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
