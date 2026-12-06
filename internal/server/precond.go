@@ -3,8 +3,10 @@ package server
 import (
 	"bytes"
 	"crypto/sha256"
+	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,13 +29,13 @@ func (e errPrecondition) Error() string { return "the record was changed by some
 
 // ifMatch wraps a structured edit of record name with the request's
 // If-Match check. It runs inside the edit, on the text being changed.
-func ifMatch(r *http.Request, name string, change func(f *config.File) error) func(f *config.File) error {
+func (s *Server) ifMatch(r *http.Request, name string, change func(f *config.File) error) func(f *config.File) error {
 	want := strings.TrimSpace(r.Header.Get("If-Match"))
 	if want == "" {
 		return change
 	}
 	return func(f *config.File) error {
-		cur := f.RecordETag(name)
+		cur := s.etagOf(f, name)
 		if cur == "" || (want != "*" && !etagListHas(want, cur)) {
 			return errPrecondition{cur}
 		}
@@ -52,26 +54,83 @@ func etagListHas(list, tag string) bool {
 	return false
 }
 
-// recordETags returns the etags of the records of the running file,
-// computed once per version.
+var secretRef = regexp.MustCompile(`\$\{secret:([^}]+)\}`)
+
+// recordSecrets names the secrets a record refers to.
+func recordSecrets(r config.Record) []string {
+	var out []string
+	add := func(v string) {
+		for _, m := range secretRef.FindAllStringSubmatch(v, -1) {
+			out = append(out, m[1])
+		}
+	}
+	add(r.Target)
+	for _, o := range r.Opts {
+		add(o.Value)
+	}
+	return out
+}
+
+// withSecrets folds the stamps of the secrets a record uses into its
+// etag: a new token leaves the line as it was but must still make an
+// older copy of the record stale.
+func (s *Server) withSecrets(tag string, names []string) string {
+	if tag == "" || len(names) == 0 || s.app.SecretStore() == nil {
+		return tag
+	}
+	h := sha256.New()
+	h.Write([]byte(tag))
+	for _, n := range names {
+		h.Write([]byte("\x00" + n + "=" + s.app.SecretStore().Stamp(n)))
+	}
+	return fmt.Sprintf(`"%x"`, h.Sum(nil)[:12])
+}
+
+// etagOf is the etag of record name in f, secrets included.
+func (s *Server) etagOf(f *config.File, name string) string {
+	r, ok := f.Record(name)
+	if !ok {
+		return ""
+	}
+	return s.withSecrets(f.RecordETag(name), recordSecrets(r))
+}
+
+// recordETags returns the etags of the records of the running file. The
+// text part is computed once per version; secret stamps are read each time.
 func (s *Server) recordETags() map[string]string {
 	cur := s.app.Config()
 	s.etags.mu.Lock()
-	defer s.etags.mu.Unlock()
 	if s.etags.sha != cur.SHA || s.etags.m == nil {
 		f := cur.File
 		if f == nil {
 			f, _ = config.Parse("", []byte(cur.Text))
 		}
-		s.etags.sha, s.etags.m = cur.SHA, f.RecordETags()
+		s.etags.sha, s.etags.m, s.etags.refs = cur.SHA, f.RecordETags(), map[string][]string{}
+		for name := range s.etags.m {
+			if r, ok := f.Record(name); ok {
+				if refs := recordSecrets(r); len(refs) > 0 {
+					s.etags.refs[name] = refs
+				}
+			}
+		}
 	}
-	return s.etags.m
+	base, refs := s.etags.m, s.etags.refs
+	s.etags.mu.Unlock()
+	if len(refs) == 0 {
+		return base
+	}
+	out := make(map[string]string, len(base))
+	for k, v := range base {
+		out[k] = s.withSecrets(v, refs[k])
+	}
+	return out
 }
 
 type etagCache struct {
-	mu  sync.Mutex
-	sha string
-	m   map[string]string
+	mu   sync.Mutex
+	sha  string
+	m    map[string]string
+	refs map[string][]string
 }
 
 // savedRecord is the answer to a write of one record: the new file

@@ -225,6 +225,18 @@ func (x *Secrets) Get(name string) (string, error) {
 	return string(v), nil
 }
 
+// Stamp changes whenever a secret is put again ("" when there is none):
+// a digest of its ciphertext, sealed afresh on every Put. It reveals nothing
+// of the value.
+func (x *Secrets) Stamp(name string) string {
+	var val string
+	if x.s.core.QueryRow(`SELECT value FROM secrets WHERE name=?`, name).Scan(&val) != nil {
+		return ""
+	}
+	h := sha256.Sum256([]byte(val))
+	return hex.EncodeToString(h[:8])
+}
+
 // Has reports whether a secret exists.
 func (x *Secrets) Has(name string) bool {
 	var n int
@@ -303,5 +315,66 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 		return err
 	}
 	x.kek = newKEK
+	return nil
+}
+
+// CheckRestoreKey refuses a backup unpacked into dir whose saved secrets
+// could not be opened after the restore: the key is the backup's own
+// unagikuma.key, else UNAGIKUMA_SECRET_KEY, else the one in keyDir (the
+// installation being restored over). A backup made without a passphrase
+// leaves the key out.
+func CheckRestoreKey(dir, keyDir string) error {
+	path := filepath.Join(dir, "core.db")
+	if _, err := os.Stat(path); err != nil {
+		return nil
+	}
+	db, err := sql.Open("sqlite", "file:"+path+"?mode=ro")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	rows, err := db.Query(`SELECT DISTINCT key_id FROM secrets`)
+	if err != nil {
+		return nil // no secrets table: nothing sealed
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) == nil {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	var kek []byte
+	readKey := func(d string) []byte {
+		b, err := os.ReadFile(filepath.Join(d, "unagikuma.key"))
+		if err != nil {
+			return nil
+		}
+		k, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(b)))
+		if err != nil || len(k) != 32 {
+			return nil
+		}
+		return k
+	}
+	if kek = readKey(dir); kek == nil {
+		if v := os.Getenv("UNAGIKUMA_SECRET_KEY"); v != "" {
+			kek, _ = base64.StdEncoding.DecodeString(strings.TrimSpace(v))
+		} else {
+			kek = readKey(keyDir)
+		}
+	}
+	const how = "make the backup again with a passphrase (it then carries the key), or restore it on the server it came from"
+	if len(kek) != 32 {
+		return fmt.Errorf("this backup holds saved secrets (passwords, tokens) but not the key that opens them; %s", how)
+	}
+	for _, id := range ids {
+		if id != keyID(kek) {
+			return fmt.Errorf("this backup holds saved secrets (passwords, tokens) sealed with a key this server does not have; %s", how)
+		}
+	}
 	return nil
 }

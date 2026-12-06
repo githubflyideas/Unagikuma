@@ -1,4 +1,19 @@
 # Changelog
+## Unreleased
+
+**Security**
+- Viewers, operators and read tokens no longer see a monitor's request body, `send`/`header.*` options, saved request bytes or decoded secrets in its evidence. The configuration text and the config diff are for administrators only; the Config page is hidden from everyone else.
+- A request body that stops arriving is cut off after 30 seconds (10 minutes at most for one body); the event stream and downloads are not affected.
+- A restore that would unpack more than the free disk space, or a configuration or key file over 16 MB, is refused before it is written.
+- A restore whose saved secrets cannot be opened (a backup made without a passphrase, restored on another server) is refused and says why.
+
+**Fixes**
+- Changing only a channel's token now changes its etag, and a save made from an older copy fails with 412 before the token is written.
+- A check line keeps brackets that are part of the address (`/f()`); only the empty depth brackets go.
+- In repair mode the daily report says monitors.conf has errors and nothing is monitored, and `/healthz` answers `repair`.
+- A monitor's state is written by the background writer: another program locking the database no longer holds up checks and alerts. The storage alert names a locked database as such.
+- The first start after a restore is no longer reported as an abnormal exit.
+
 ## v3.2.15 — 2026-12-05
 
 **Changes**

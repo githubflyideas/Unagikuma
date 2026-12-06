@@ -257,7 +257,7 @@ func (a *App) newMaster() error {
 	a.engine = engine.New(engine.Deps{
 		Clock: o.Now, Probe: o.Probe, Send: a.send, Sink: &sink{a: a, Store: st},
 		InContainer: netscope.InContainer(), Remote: a.master, Log: o.Log,
-		FirstFailure: a.firstFailure, Verify: a.sender.Verify,
+		FirstFailure: a.firstFailure, Verify: a.sender.Verify, Broken: a.InRepair,
 	})
 	a.master.SetSink(a.engine)
 	return nil
@@ -310,6 +310,9 @@ func (a *App) loadState() error {
 	if _, err := os.Stat(a.dataPath(".db-epoch-reset")); err != nil {
 		return nil
 	}
+	// The restored database is a copy of a running server, so it says that
+	// server never shut down: this start follows a restore, not a crash.
+	st.PrevClean = true
 	if err := st.RotateDBEpoch(source); err != nil {
 		return err
 	}
@@ -676,6 +679,14 @@ func (a *App) watchStorage() {
 	wh := a.store.WriteHealth()
 	failing := wh.Failing && a.now().Sub(wh.Since) >= a.Config().Config.Tunables.Duration("storage.write-alert")
 	a.engine.StorageFailing(failing, wh.Since, wh.Error, wh.Lost)
+}
+
+// InRepair reports repair mode: monitors.conf has errors, there is no
+// earlier good version, and nothing is monitored.
+func (a *App) InRepair() bool {
+	a.cfg.mu.Lock()
+	defer a.cfg.mu.Unlock()
+	return a.cfg.inRepair
 }
 
 // Banner returns the configuration banner, if any.

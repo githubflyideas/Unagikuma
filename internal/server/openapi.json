@@ -8895,7 +8895,8 @@
                       "type": "integer"
                     },
                     "text": {
-                      "type": "string"
+                      "type": "string",
+                      "description": "The configuration file. Empty for anyone who is not an administrator."
                     }
                   },
                   "required": [
@@ -9259,7 +9260,8 @@
         "tags": [
           "config"
         ],
-        "x-token-scope": "read"
+        "x-token-scope": "read",
+        "description": "Administrators only."
       }
     },
     "/api/v1/config/history": {
@@ -15666,10 +15668,30 @@
                                     "type": "string"
                                   },
                                   "request_hex": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "description": "The bytes the check sent. Administrators only."
                                   },
                                   "response_hex": {
                                     "type": "string"
+                                  },
+                                  "decoded": {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "value": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "value"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "type": "array"
                                   }
                                 },
                                 "required": [
@@ -15898,7 +15920,8 @@
                         "line",
                         "text"
                       ],
-                      "type": "object"
+                      "type": "object",
+                      "description": "The monitor's lines in monitors.conf. Administrators only."
                     },
                     "retry_s": {
                       "type": "number"
@@ -15934,7 +15957,6 @@
                     "opts",
                     "parent_states",
                     "path",
-                    "record",
                     "retry_s",
                     "row",
                     "timeout_s",
@@ -30429,7 +30451,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "status": {
-                      "description": "ok, degraded (results are not being written), or replaced by a newer master.",
+                      "description": "ok, degraded (results are not being written), repair (monitors.conf has errors and nothing is monitored), or replaced by a newer master.",
                       "type": "string"
                     },
                     "storage": {

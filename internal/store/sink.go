@@ -23,28 +23,16 @@ func mustJSON(v any) string {
 	return string(b)
 }
 
-// SaveState persists a monitor's runtime state.
-func (s *Store) SaveState(r engine.StateRecord) {
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
-	_, err := s.core.Exec(`INSERT INTO monitor_state(name,state,status,reason,detail,latency_ms,last_check,last_change,incident_id,def_hash)
-		VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET state=excluded.state,status=excluded.status,reason=excluded.reason,
-		detail=excluded.detail,latency_ms=excluded.latency_ms,last_check=excluded.last_check,last_change=excluded.last_change,
-		incident_id=excluded.incident_id,def_hash=excluded.def_hash`,
-		r.Name, mustJSON(r.State), r.Status, r.Reason, r.Detail, r.LatencyMS, ms(r.LastCheck), ms(r.LastChange), r.IncidentID, r.DefHash)
-	s.logErr("save state", err)
-}
+// SaveState persists a monitor's runtime state (batched: the engine loop
+// never waits for the database, and a write that fails is retried).
+func (s *Store) SaveState(r engine.StateRecord) { s.batch.add(item{state: &r}) }
 
-// DeleteState forgets a monitor.
-func (s *Store) DeleteState(name string) {
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
-	_, err := s.core.Exec(`DELETE FROM monitor_state WHERE name=?`, name)
-	s.logErr("delete state", err)
-}
+// DeleteState forgets a monitor (batched, in order with SaveState).
+func (s *Store) DeleteState(name string) { s.batch.add(item{unstate: name}) }
 
 // States loads every persisted monitor state (for engine.Restore).
 func (s *Store) States() ([]engine.StateRecord, error) {
+	s.batch.flushNow() // states still queued are part of the answer
 	rows, err := s.core.Query(`SELECT name,state,status,reason,detail,latency_ms,last_check,last_change,incident_id,def_hash FROM monitor_state`)
 	if err != nil {
 		return nil, err
@@ -288,6 +276,8 @@ type item struct {
 	counter  string
 	n        int
 	monitor  string // with counter: also listed as a saved alert
+	state    *engine.StateRecord
+	unstate  string
 	value    *valueItem
 }
 
@@ -708,6 +698,15 @@ func (b *batcher) flushCore(items []item) bool {
 			e := it.evidence
 			_, err = tx.Exec(`INSERT INTO evidence(monitor,node,at,result) VALUES(?,?,?,?)`, e.name, e.node, ms(e.at), mustJSON(e.r))
 			touched[[2]string{e.name, e.node}] = true
+		case it.state != nil:
+			r := it.state
+			_, err = tx.Exec(`INSERT INTO monitor_state(name,state,status,reason,detail,latency_ms,last_check,last_change,incident_id,def_hash)
+				VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET state=excluded.state,status=excluded.status,reason=excluded.reason,
+				detail=excluded.detail,latency_ms=excluded.latency_ms,last_check=excluded.last_check,last_change=excluded.last_change,
+				incident_id=excluded.incident_id,def_hash=excluded.def_hash`,
+				r.Name, mustJSON(r.State), r.Status, r.Reason, r.Detail, r.LatencyMS, ms(r.LastCheck), ms(r.LastChange), r.IncidentID, r.DefHash)
+		case it.unstate != "":
+			_, err = tx.Exec(`DELETE FROM monitor_state WHERE name=?`, it.unstate)
 		case it.value != nil:
 			_, err = tx.Exec(`INSERT INTO value_samples(monitor,def_hash,at,v) VALUES(?,?,?,?)`, it.value.monitor, it.value.defHash, ms(it.value.at), it.value.v)
 		case it.counter != "":

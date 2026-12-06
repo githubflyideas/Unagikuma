@@ -161,6 +161,24 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 	if probs := notify.TemplateProblems(kind, req.Opts); len(probs) > 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%s", strings.Join(probs, "; "))
 	}
+	// If-Match is checked before any secret is written: the token lives
+	// outside the file, and a stale form must not replace it. Inside the
+	// edit only the line is checked again, as this save changes the stamp.
+	checked := req.Name
+	if rename {
+		checked = req.From
+	}
+	lineTag := ""
+	if want := strings.TrimSpace(r.Header.Get("If-Match")); want != "" {
+		f := s.app.Config().File
+		cur := ""
+		if f != nil {
+			cur, lineTag = s.etagOf(f, checked), f.RecordETag(checked)
+		}
+		if cur == "" || (want != "*" && !etagListHas(want, cur)) {
+			return nil, s.configError(errPrecondition{cur})
+		}
+	}
 	var opts []config.Opt
 	for _, k := range keys {
 		v := req.Opts[k]
@@ -179,18 +197,19 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 		}
 	}
 	spec := config.RecordSpec{Name: req.Name, Type: "CHANNEL", Target: kind, Opts: opts}
-	checked := spec.Name
-	if rename {
-		checked = req.From
-	}
-	st, err := s.editConfig(r, req.Message, ifMatch(r, checked, func(f *config.File) error {
+	st, err := s.editConfig(r, req.Message, func(f *config.File) error {
+		if lineTag != "" {
+			if cur := f.RecordETag(checked); cur != lineTag {
+				return errPrecondition{s.etagOf(f, checked)}
+			}
+		}
 		if rename {
 			if err := f.RenameChannel(req.From, req.Name); err != nil {
 				return err
 			}
 		}
 		return f.UpsertRecord(spec)
-	}))
+	})
 	if err != nil {
 		return nil, s.configError(err)
 	}
@@ -208,7 +227,7 @@ func (s *Server) channelDelete(w http.ResponseWriter, r *http.Request) (any, err
 	if s.app.EffectiveConfig().FindChannel(name) == nil {
 		return nil, notFound("channel")
 	}
-	st, err := s.editConfig(r, "delete channel "+name, ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
+	st, err := s.editConfig(r, "delete channel "+name, s.ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
 	if err != nil {
 		return nil, s.configError(err)
 	}
@@ -487,7 +506,7 @@ func (s *Server) policySave(w http.ResponseWriter, r *http.Request) (any, error)
 		}
 	}
 	spec := config.RecordSpec{Name: req.Name, Type: "POLICY", Opts: opts}
-	st, err := s.editConfig(r, req.Message, ifMatch(r, spec.Name, func(f *config.File) error { return f.UpsertRecord(spec) }))
+	st, err := s.editConfig(r, req.Message, s.ifMatch(r, spec.Name, func(f *config.File) error { return f.UpsertRecord(spec) }))
 	if err != nil {
 		return nil, s.configError(err)
 	}

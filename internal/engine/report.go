@@ -178,7 +178,12 @@ func (e *Engine) report(now time.Time, policy string) Report {
 	r := Report{Policy: policy}
 	down := len(byState["down"]) + len(byState["unreachable"])
 	r.OK = down == 0 && len(bad) == 0
-	if r.OK {
+	if e.deps.Broken != nil && e.deps.Broken() {
+		// Nothing is monitored: an empty report is not a good one.
+		r.OK = false
+		r.Title = e.text("report_title_broken")
+		b = append([]string{e.text("report_title_broken"), ""}, b...)
+	} else if r.OK {
 		r.Title = e.text("report_title_ok", len(hosts), len(svcs))
 	} else {
 		r.Title = e.text("report_title", down, len(hosts), len(bad), len(svcs))
