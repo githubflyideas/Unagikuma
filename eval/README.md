@@ -22,3 +22,7 @@ Known failures: the SMTP password is not sent without TLS, which the part3 stand
 One check per scenario against stand-ins on this machine; the verdict (up or down) must be the one any monitor should reach. Each `monitors.conf` line runs through Unagikuma's checks.
 
 26 scenarios: HTTP status, accepted status, refused, unknown host, timeout, redirects and a redirect loop, keyword present, missing and required absent, JSON value, basic auth, POST body, custom header, expired, untrusted and wrong-name certificates, ignoring TLS errors, TCP open and closed, DNS answer and NXDOMAIN.
+
+## redaction
+
+What a caller without administrator rights can read or reach: the configuration text and monitor a read token gets (values in quotes with spaces), and a test run by a write token, which must not reach this machine by loopback address forms or by a redirect (the administrator's own test still does). 18 checks. A name that resolves to loopback is covered by a unit test, not here: it needs a hosts entry the eval cannot count on.

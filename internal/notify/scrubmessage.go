@@ -13,6 +13,9 @@ import (
 var (
 	anyURL   = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'<>]+`)
 	credPair = regexp.MustCompile(`(?i)\b(pass(?:word|wd)?|pwd|secret|token|api[_-]?key|access[_-]?key|auth)=("[^"]*"|'[^']*'|[^\s&;,"']+)`)
+	// A driver's connection string (user:password@tcp(host)/db) and a JSON reply carrying a credential.
+	dsnPair  = regexp.MustCompile(`[A-Za-z0-9_.\-]+:[^\s@/]+@((?:tcp|udp|unix)\()`)
+	jsonPair = regexp.MustCompile(`(?i)"(pass(?:word|wd)?|pwd|secret|token|api[_-]?key|access[_-]?key|auth)"(\s*:\s*)"[^"]*"`)
 	bearer   = regexp.MustCompile(`(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=\-]{8,}`)
 )
 
@@ -33,6 +36,8 @@ func ScrubText(s string) string {
 		keep := v[len(strings.TrimRight(v, ".,;:)]}>")):]
 		return k + "=***" + keep
 	})
+	s = dsnPair.ReplaceAllString(s, "***@$1")
+	s = jsonPair.ReplaceAllString(s, `"$1"$2"***"`)
 	s = bearer.ReplaceAllString(s, "$1 ***")
 	return botToken.ReplaceAllString(s, "bot***")
 }

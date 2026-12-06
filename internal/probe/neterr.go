@@ -77,6 +77,14 @@ func rootErr(err error) error {
 // errMetadata guards cloud metadata endpoints.
 var errMetadata = errors.New("refusing to reach a cloud metadata address (set allow-metadata=yes if this is intended)")
 
+// errLocal: a test run by someone who is not an administrator may not reach
+// this machine itself, however the address is written or where a redirect leads.
+var errLocal = errors.New("refusing to reach this machine's own address from a test by a non-administrator")
+
+// NoLocal is set by the server, never by a record, on a test run by a caller
+// who is not an administrator.
+const NoLocal = "no-local"
+
 var metadataAddrs = []netip.Addr{
 	netip.MustParseAddr("169.254.169.254"),
 	netip.MustParseAddr("100.100.100.200"),
@@ -167,6 +175,9 @@ func resolve(ctx context.Context, host string, o opts) (netip.Addr, error) {
 		if isMetadata(a) && !o.on("allow-metadata") {
 			return netip.Addr{}, errMetadata
 		}
+		if o.on(NoLocal) && (a.IsLoopback() || a.IsUnspecified()) {
+			return netip.Addr{}, errLocal
+		}
 		return a, nil
 	}
 	if a, err := netip.ParseAddr(host); err == nil {
@@ -210,7 +221,7 @@ func resolveDial(ctx context.Context, host string, o opts) ([]netip.Addr, error)
 	}
 	for _, a := range addrs {
 		a = a.Unmap()
-		if a.Is4() != first.Is4() && (!isMetadata(a) || o.on("allow-metadata")) {
+		if a.Is4() != first.Is4() && (!isMetadata(a) || o.on("allow-metadata")) && !(o.on(NoLocal) && (a.IsLoopback() || a.IsUnspecified())) {
 			return append(out, a), nil
 		}
 	}

@@ -2,6 +2,8 @@
 ## Unreleased
 
 **Security**
+- A test run by someone who is not an administrator is refused at the connection if it leads to this machine itself (a name that resolves to loopback, a redirect), not only by the written address.
+- Connection strings (`user:password@tcp(host)/db`) and JSON passwords or tokens in a failed check's text are hidden in alerts and reports.
 - Viewers, operators and read tokens no longer see a monitor's request body, `send`/`header.*` options, saved request bytes or decoded secrets in its evidence. The configuration text and the config diff are for administrators only; the Config page is hidden from everyone else.
 - A request body that stops arriving is cut off after 30 seconds (10 minutes at most for one body); the event stream and downloads are not affected.
 - A restore that would unpack more than the free disk space, or a configuration or key file over 16 MB, is refused before it is written.

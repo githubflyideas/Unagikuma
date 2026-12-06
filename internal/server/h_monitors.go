@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"sort"
@@ -1169,6 +1170,15 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%v", err)
 	}
 	app.ApplyProbeDefaults(&ps, s.app.EffectiveConfig().Tunables)
+	if !admin {
+		// The name check above sees only the text: the dial refuses the
+		// machine's own address whatever a name or a redirect leads to.
+		ps.Opts = maps.Clone(ps.Opts)
+		if ps.Opts == nil {
+			ps.Opts = map[string]string{}
+		}
+		ps.Opts[probe.NoLocal] = "yes"
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), ps.Timeout+5*time.Second)
 	defer cancel()
 	res := s.app.Engine().ProbeOnce(ctx, ps)
