@@ -133,14 +133,19 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 		return nil, err
 	}
 	_, trusted := s.deviceTrusted(r, req.Username)
-	if err := s.allowLogin(r, req.Username, trusted); err != nil {
+	// This machine itself signs in ahead of the network: like a known
+	// device it skips the locks a flood trips, and it hashes in the
+	// loopback lane, so the owner with shell access always gets in.
+	tier := s.loginTier(r, trusted)
+	known := tier != store.TierGeneral
+	if err := s.allowLogin(r, req.Username, known); err != nil {
 		return nil, err
 	}
-	u, err := s.app.Store().AuthenticateTrusted(req.Username, req.Password, trusted)
+	u, err := s.app.Store().AuthenticateTier(req.Username, req.Password, tier)
 	if err != nil {
 		// A refused sign-in was already counted by allowLogin; an attempt
 		// whose password was not checked (busy, a store error) is given back.
-		if !errors.Is(err, store.ErrNotFound) && !trusted {
+		if !errors.Is(err, store.ErrNotFound) && !known {
 			s.releaseLogin(r, req.Username)
 		}
 		if errors.Is(err, store.ErrBusy) {

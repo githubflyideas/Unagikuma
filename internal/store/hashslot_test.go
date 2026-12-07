@@ -8,10 +8,11 @@ import (
 	"time"
 )
 
-// TestHashSlotsBound: no more than maxHashes password hashes run at once.
+// TestHashSlotsBound: no more than the general lane's cap of
+// unauthenticated password hashes run at once.
 func TestHashSlotsBound(t *testing.T) {
 	var releases []func()
-	for range maxHashes {
+	for range tierCap[TierGeneral] {
 		releases = append(releases, hashSlot())
 	}
 	got := make(chan struct{})
@@ -34,10 +35,10 @@ func TestHashSlotsBound(t *testing.T) {
 
 // TestHashSlotsBoundUnderBurst: a burst of hashes arriving together —
 // failed sign-ins from many addresses at once, the case the backstop
-// exists for — never runs more than maxHashes at a time, and every
-// waiter is served in the end.
+// exists for — never runs more than the general cap at a time, and
+// every waiter is served in the end.
 func TestHashSlotsBoundUnderBurst(t *testing.T) {
-	const burst = 4 * maxHashes
+	burst := 4 * tierCap[TierGeneral]
 	var inFlight, peak atomic.Int64
 	var wg sync.WaitGroup
 	for range burst {
@@ -58,10 +59,10 @@ func TestHashSlotsBoundUnderBurst(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if p := peak.Load(); p > maxHashes {
-		t.Fatalf("peak concurrent hashes %d exceeds the bound %d", p, maxHashes)
-	} else if p < maxHashes {
-		t.Fatalf("peak concurrent hashes %d: the burst never filled the bound %d", p, maxHashes)
+	if p := peak.Load(); p > int64(tierCap[TierGeneral]) {
+		t.Fatalf("peak concurrent hashes %d exceeds the general bound %d", p, tierCap[TierGeneral])
+	} else if p < int64(tierCap[TierGeneral]) {
+		t.Fatalf("peak concurrent hashes %d: the burst never filled the general bound %d", p, tierCap[TierGeneral])
 	}
 }
 
@@ -91,11 +92,13 @@ func TestCheckPasswordBurstStaysBounded(t *testing.T) {
 	}
 }
 
-// TestHashAcquireTimeout: when every slot is held, a waiter with a
-// short deadline gets ErrBusy instead of blocking.
+// TestHashAcquireTimeout: when the general lane is full, a general
+// waiter with a short deadline gets ErrBusy instead of blocking —
+// even while the reserved lanes sit idle. An attacker without a
+// device cookie gains nothing from the reservation.
 func TestHashAcquireTimeout(t *testing.T) {
 	var releases []func()
-	for range maxHashes {
+	for range tierCap[TierGeneral] {
 		releases = append(releases, hashSlot())
 	}
 	t.Cleanup(func() {
@@ -103,67 +106,91 @@ func TestHashAcquireTimeout(t *testing.T) {
 			r()
 		}
 	})
-	_, err := hashes.acquire(false, 50*time.Millisecond)
-	if !errors.Is(err, ErrBusy) {
-		t.Fatalf("busy acquire: %v, want ErrBusy", err)
+	if _, err := hashes.acquire(TierGeneral, 50*time.Millisecond); !errors.Is(err, ErrBusy) {
+		t.Fatalf("busy general acquire: %v, want ErrBusy", err)
 	}
 }
 
-// TestTrustedHashJumpsQueue: a trusted waiter is served before a
-// general waiter already in line, once a slot frees.
-func TestTrustedHashJumpsQueue(t *testing.T) {
-	var releases []func()
-	for range maxHashes {
-		releases = append(releases, hashSlot())
+// TestHashReservedLanes: with the general lane full of flood hashes,
+// a trusted-device check and a loopback check each take their
+// reserved slot at once; a second check in either reserved lane
+// waits, and a freed general slot does not leak into a reserved
+// lane's queue.
+func TestHashReservedLanes(t *testing.T) {
+	var general []func()
+	for range tierCap[TierGeneral] {
+		general = append(general, hashSlot())
 	}
-	generalStarted := make(chan struct{})
-	generalGot := make(chan struct{})
-	go func() {
-		close(generalStarted)
-		rel, err := hashes.acquire(false, 2*time.Second)
-		if err != nil {
-			t.Errorf("general: %v", err)
-			return
+	defer func() {
+		for _, r := range general {
+			r()
 		}
-		close(generalGot)
-		rel()
 	}()
-	<-generalStarted
-	// The general waiter is in the queue (or about to be).
-	time.Sleep(20 * time.Millisecond)
 
-	trustedGot := make(chan struct{})
-	trustedHold := make(chan struct{})
+	trusted, err := hashes.acquire(TierTrusted, 50*time.Millisecond)
+	if err != nil {
+		t.Fatalf("trusted acquire during a full general lane: %v", err)
+	}
+	trustedReleased := false
+	defer func() {
+		if !trustedReleased {
+			trusted()
+		}
+	}()
+	loopback, err := hashes.acquire(TierLoopback, 50*time.Millisecond)
+	if err != nil {
+		t.Fatalf("loopback acquire during a full general lane: %v", err)
+	}
+	defer loopback()
+
+	// Each reserved lane holds one hash; the next waits.
+	if _, err := hashes.acquire(TierTrusted, 50*time.Millisecond); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second trusted acquire: %v, want ErrBusy", err)
+	}
+	if _, err := hashes.acquire(TierLoopback, 50*time.Millisecond); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second loopback acquire: %v, want ErrBusy", err)
+	}
+
+	// A trusted waiter is not served by a freed general slot: the
+	// lanes do not leak into each other.
+	trustedGot := make(chan func(), 1)
 	go func() {
-		rel, err := hashes.acquire(true, 2*time.Second)
+		rel, err := hashes.acquire(TierTrusted, 2*time.Second)
 		if err != nil {
-			t.Errorf("trusted: %v", err)
+			t.Errorf("trusted waiter: %v", err)
+			trustedGot <- nil
 			return
 		}
-		close(trustedGot)
-		<-trustedHold
-		rel()
+		trustedGot <- rel
 	}()
-	time.Sleep(20 * time.Millisecond)
-	releases[0]()
-	releases = releases[1:]
+	time.Sleep(20 * time.Millisecond) // let the waiter queue
+	general[0]()
+	general = general[1:]
 	select {
-	case <-trustedGot:
+	case rel := <-trustedGot:
+		if rel != nil {
+			rel()
+		}
+		t.Fatal("trusted waiter was served by a freed general slot")
+	case <-time.After(50 * time.Millisecond):
+	}
+	// The freed general slot serves the general lane again.
+	rel, err := hashes.acquire(TierGeneral, 50*time.Millisecond)
+	if err != nil {
+		t.Fatalf("general acquire after a release: %v", err)
+	}
+	general = append(general, rel)
+
+	// Releasing the trusted hash hands its slot to the trusted waiter.
+	trusted()
+	trustedReleased = true
+	select {
+	case rel := <-trustedGot:
+		if rel == nil {
+			t.Fatal("trusted waiter failed")
+		}
+		rel()
 	case <-time.After(2 * time.Second):
-		t.Fatal("trusted waiter was not served first")
-	}
-	select {
-	case <-generalGot:
-		t.Fatal("general waiter was served at the same time as trusted")
-	case <-time.After(20 * time.Millisecond):
-	}
-	close(trustedHold)
-	for _, r := range releases {
-		r()
-	}
-	select {
-	case <-generalGot:
-	case <-time.After(2 * time.Second):
-		t.Fatal("general waiter was not served after the trusted one")
+		t.Fatal("trusted waiter was not served after the trusted release")
 	}
 }

@@ -44,15 +44,40 @@ func sha(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// maxHashes is how many password hashes may run at the same time. Each
-// argon2id hash takes argonMemory (64 MiB). Two slots keep a flood's
-// hashing memory under 2 × 64 MiB = 128 MiB, handed back after every
-// hash, which a small VM (512 MiB) can afford. A hash takes about a
-// tenth of a second; further callers wait up to hashWait, then the
-// check returns ErrBusy instead of blocking without bound. Callers
-// with a trusted device cookie are queued ahead of the rest so a
-// legitimate sign-in is not stuck behind a flood.
-const maxHashes = 2
+// HashTier is the priority lane a password check hashes in. A flood
+// of unauthenticated attempts must never starve the owner: general
+// attempts are capped as they always were, and one slot each is
+// reserved for a device that has already signed in and for this
+// machine itself (loopback), which network attempts cannot occupy.
+type HashTier int
+
+const (
+	// TierGeneral is an unauthenticated attempt from the network.
+	TierGeneral HashTier = iota
+	// TierTrusted carries a valid device cookie for the account.
+	TierTrusted
+	// TierLoopback comes from this machine itself.
+	TierLoopback
+)
+
+// maxHashes is how many password hashes may run at the same time.
+// Each argon2id hash takes argonMemory (64 MiB). General attempts
+// keep their two slots, so a flood's hashing memory stays under
+// 2 × 64 MiB = 128 MiB, handed back when the gate goes idle, which a small
+// VM (512 MiB) can afford; the trusted and loopback lanes add one
+// reserved slot each on top, reached only by a valid device cookie
+// or from this machine, so the higher peak needs the owner or a
+// known device signing in during the flood. A hash takes about a
+// tenth of a second; callers past their lane's cap wait up to
+// hashWait, then the check returns ErrBusy instead of blocking
+// without bound. Queueing alone could not protect a legitimate
+// sign-in: on a small CPU the two flood hashes in flight outlast
+// the wait, so the lanes are reserved, not just ordered.
+const maxHashes = 4
+
+// tierCap is how many hashes each lane may run at once; the caps sum
+// to maxHashes, so every lane's slot is there when it is needed.
+var tierCap = [3]int{2, 1, 1}
 
 // hashWait is how long a password check waits for a free slot.
 const hashWait = 3 * time.Second
@@ -63,12 +88,11 @@ func HashWait() time.Duration { return hashWait }
 // ErrBusy means the password-hash queue did not free a slot in time.
 var ErrBusy = errors.New("password check is busy")
 
-// hashGate is a bounded semaphore with a trusted-first waiter queue.
+// hashGate is a bounded semaphore with a reserved lane per tier.
 type hashGate struct {
-	mu      sync.Mutex
-	used    int
-	trusted []chan struct{}
-	general []chan struct{}
+	mu     sync.Mutex
+	held   [3]int
+	queues [3][]chan struct{}
 }
 
 var hashes = &hashGate{}
@@ -82,84 +106,92 @@ func dropCh(q []chan struct{}, ch chan struct{}) []chan struct{} {
 	return q
 }
 
-// enter takes a slot when one is free (it returns nil) or queues the
-// caller and returns the channel the slot will be handed over on.
-func (g *hashGate) enter(trusted bool) chan struct{} {
+func (g *hashGate) total() int {
+	return g.held[TierGeneral] + g.held[TierTrusted] + g.held[TierLoopback]
+}
+
+// enter takes a slot in the caller's lane when one is free (it
+// returns nil) or queues the caller and returns the channel the slot
+// will be handed over on.
+func (g *hashGate) enter(tier HashTier) chan struct{} {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.used < maxHashes {
-		g.used++
+	if g.held[tier] < tierCap[tier] && g.total() < maxHashes {
+		g.held[tier]++
 		return nil
 	}
 	ch := make(chan struct{}, 1)
-	if trusted {
-		g.trusted = append(g.trusted, ch)
-	} else {
-		g.general = append(g.general, ch)
-	}
+	g.queues[tier] = append(g.queues[tier], ch)
 	return ch
 }
 
-func (g *hashGate) acquire(trusted bool, wait time.Duration) (func(), error) {
-	ch := g.enter(trusted)
+func (g *hashGate) acquire(tier HashTier, wait time.Duration) (func(), error) {
+	ch := g.enter(tier)
 	if ch == nil {
-		return g.release, nil
+		return func() { g.release(tier) }, nil
 	}
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {
 	case <-ch:
-		return g.release, nil
+		return func() { g.release(tier) }, nil
 	case <-timer.C:
-		g.cancel(ch)
+		g.cancel(ch, tier)
 		return nil, ErrBusy
 	}
 }
 
-func (g *hashGate) cancel(ch chan struct{}) {
+func (g *hashGate) cancel(ch chan struct{}, tier HashTier) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	select {
 	case <-ch:
-		// A slot was handed over just as we gave up; pass it on or drop it.
-		g.handOffOrDec()
+		// A slot was handed over just as we gave up; pass it on.
+		g.held[tier]--
+		g.handOff()
 		return
 	default:
 	}
-	g.trusted = dropCh(g.trusted, ch)
-	g.general = dropCh(g.general, ch)
+	g.queues[tier] = dropCh(g.queues[tier], ch)
 }
 
-func (g *hashGate) release() {
+func (g *hashGate) release(tier HashTier) {
 	g.mu.Lock()
-	g.handOffOrDec()
+	g.held[tier]--
+	g.handOff()
+	idle := g.total() == 0
 	g.mu.Unlock()
-	debug.FreeOSMemory()
+	// Hand the hashing memory back only once the gate is idle.
+	// Doing it after every hash makes a flood trigger a full GC per
+	// completion, stealing the small CPU the reserved lanes are
+	// trying to sign in on; while hashes keep running the arena is
+	// simply reused, so the memory bound is unchanged.
+	if idle {
+		debug.FreeOSMemory()
+	}
 }
 
-func (g *hashGate) handOffOrDec() {
-	if len(g.trusted) > 0 {
-		ch := g.trusted[0]
-		g.trusted = g.trusted[1:]
-		ch <- struct{}{}
-		return
+// handOff gives a freed slot to the highest-priority waiter whose
+// lane has room: loopback first, then trusted, then general.
+func (g *hashGate) handOff() {
+	for _, tier := range []HashTier{TierLoopback, TierTrusted, TierGeneral} {
+		if len(g.queues[tier]) > 0 && g.held[tier] < tierCap[tier] && g.total() < maxHashes {
+			ch := g.queues[tier][0]
+			g.queues[tier] = g.queues[tier][1:]
+			g.held[tier]++
+			ch <- struct{}{}
+			return
+		}
 	}
-	if len(g.general) > 0 {
-		ch := g.general[0]
-		g.general = g.general[1:]
-		ch <- struct{}{}
-		return
-	}
-	g.used--
 }
 
-// hashSlot waits for a free slot with no deadline (used when hashing a
-// new password) and returns its release.
+// hashSlot waits for a general slot with no deadline (used when
+// hashing a new password) and returns its release.
 func hashSlot() func() {
-	if ch := hashes.enter(false); ch != nil {
+	if ch := hashes.enter(TierGeneral); ch != nil {
 		<-ch
 	}
-	return hashes.release
+	return func() { hashes.release(TierGeneral) }
 }
 
 // dummyHash is checked against when the account does not exist, so the
@@ -195,15 +227,14 @@ func ValidHash(hash string) bool {
 // hashWait for a hash slot; a timeout is reported as a failed check.
 // Prefer CheckPasswordErr when the caller must distinguish a busy queue.
 func CheckPassword(hash, pw string) bool {
-	ok, _ := CheckPasswordErr(hash, pw, false)
+	ok, _ := CheckPasswordErr(hash, pw, TierGeneral)
 	return ok
 }
 
 // CheckPasswordErr verifies a password, waiting up to hashWait for a
-// hash slot. trusted callers are served ahead of the general queue.
-// A timeout returns ErrBusy.
-func CheckPasswordErr(hash, pw string, trusted bool) (bool, error) {
-	rel, err := hashes.acquire(trusted, hashWait)
+// slot in the caller's lane. A timeout returns ErrBusy.
+func CheckPasswordErr(hash, pw string, tier HashTier) (bool, error) {
+	rel, err := hashes.acquire(tier, hashWait)
 	if err != nil {
 		return false, err
 	}
@@ -475,13 +506,13 @@ func (s *Store) SetPassword(userID int64, password string) error {
 
 // Authenticate checks a username and password.
 func (s *Store) Authenticate(username, password string) (*User, error) {
-	return s.AuthenticateTrusted(username, password, false)
+	return s.AuthenticateTier(username, password, TierGeneral)
 }
 
-// AuthenticateTrusted is Authenticate, with the password check placed
-// at the front of the hash queue when trusted is set (a device that
-// has already signed in as this user).
-func (s *Store) AuthenticateTrusted(username, password string, trusted bool) (*User, error) {
+// AuthenticateTier is Authenticate, with the password check hashing
+// in the caller's lane: a device that has already signed in as this
+// user, or this machine itself, is not stuck behind a flood.
+func (s *Store) AuthenticateTier(username, password string, tier HashTier) (*User, error) {
 	var u User
 	var hash string
 	var prefs sql.NullString
@@ -489,7 +520,7 @@ func (s *Store) AuthenticateTrusted(username, password string, trusted bool) (*U
 	err := s.core.QueryRow(`SELECT id,username,password,prefs,role,areas,groups FROM users WHERE username=? AND disabled=0`, username).Scan(&u.ID, &u.Username, &hash, &prefs, &u.Role, &areas, &groups)
 	if errors.Is(err, sql.ErrNoRows) {
 		// Spend the same time as a real check so usernames cannot be probed.
-		if _, err := CheckPasswordErr(dummyHash(), password, trusted); errors.Is(err, ErrBusy) {
+		if _, err := CheckPasswordErr(dummyHash(), password, tier); errors.Is(err, ErrBusy) {
 			return nil, err
 		}
 		return nil, ErrNotFound
@@ -497,7 +528,7 @@ func (s *Store) AuthenticateTrusted(username, password string, trusted bool) (*U
 	if err != nil {
 		return nil, err
 	}
-	ok, err := CheckPasswordErr(hash, password, trusted)
+	ok, err := CheckPasswordErr(hash, password, tier)
 	if err != nil {
 		return nil, err
 	}

@@ -273,8 +273,9 @@ type apiFunc func(w http.ResponseWriter, r *http.Request) (any, error)
 // checked before the password is, so a locked key costs no password
 // check at all — checking one is the expensive part (argon2id). A
 // success clears the count (see sessionLogin). A previously successful
-// device cookie skips these locks and the per-source rate so a flood
-// against the account cannot lock the real user out.
+// device cookie, and this machine itself, skip these locks and the
+// per-source rate so a flood against the account cannot lock the real
+// user out.
 const (
 	loginMaxFails   = 5
 	loginFailWindow = time.Minute
@@ -495,6 +496,47 @@ func isLoopback(r *http.Request) bool {
 	}
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
+}
+
+// loopbackClient reports whether the effective client is this machine
+// itself: a direct loopback request, or one relayed by a trusted
+// proxy on this machine whose forwarded client (the right-most
+// X-Forwarded-For entry, the one the proxy appended) is loopback.
+// A proxied flood from the network never qualifies: its forwarded
+// client is the remote address, whatever it claims further left.
+func (s *Server) loopbackClient(r *http.Request) bool {
+	if isLoopback(r) {
+		return true
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return false
+	}
+	peer := net.ParseIP(host)
+	if peer == nil || !peer.IsLoopback() || s.opts.TrustedProxy == nil || !s.opts.TrustedProxy(peer) {
+		return false
+	}
+	xff := r.Header.Get("X-Forwarded-For")
+	if xff == "" {
+		return false
+	}
+	parts := strings.Split(xff, ",")
+	client := net.ParseIP(strings.TrimSpace(parts[len(parts)-1]))
+	return client != nil && client.IsLoopback()
+}
+
+// loginTier is the hash lane a sign-in attempt hashes in: this
+// machine itself first, then a device that has already signed in,
+// then everyone else.
+func (s *Server) loginTier(r *http.Request, trustedDevice bool) store.HashTier {
+	switch {
+	case s.loopbackClient(r):
+		return store.TierLoopback
+	case trustedDevice:
+		return store.TierTrusted
+	default:
+		return store.TierGeneral
+	}
 }
 
 func qInt(r *http.Request, k string, def int) int {

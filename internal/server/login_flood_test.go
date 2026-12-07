@@ -3,6 +3,8 @@ package server
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -168,5 +170,123 @@ func TestIPv6Same64ShareLimit(t *testing.T) {
 	}
 	if rec := loginFrom(e, c, "admin", "secret123"); rec.Code != http.StatusOK {
 		t.Fatalf("different /64: %d %s, want 200", rec.Code, rec.Body)
+	}
+}
+
+// TestLoopbackBypassesAccountLock: failures against the account from
+// other addresses lock new callers out, but this machine itself
+// still gets in with the correct password, no device cookie needed.
+func TestLoopbackBypassesAccountLock(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	e.srv.login.SetRate(1e6, 1e6)
+
+	for i := 0; i < loginMaxFails; i++ {
+		ip := fmt.Sprintf("198.51.100.%d", i+1)
+		if c := loginFrom(e, ip, "admin", "wrong-password").Code; c != http.StatusUnauthorized {
+			t.Fatalf("failure %d: %d, want 401", i+1, c)
+		}
+	}
+	if rec := loginFrom(e, "203.0.113.9", "admin", "secret123"); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("new address during account lock: %d, want 429", rec.Code)
+	}
+	if rec := loginFrom(e, "127.0.0.1", "admin", "secret123"); rec.Code != http.StatusOK {
+		t.Fatalf("loopback during account lock: %d %s, want 200", rec.Code, rec.Body)
+	}
+}
+
+// loginVia is loginFrom against a chosen handler, with an optional
+// X-Forwarded-For header (a relayed request).
+func loginVia(h http.Handler, ip, xff, user, password string) *httptest.ResponseRecorder {
+	b, _ := json.Marshal(map[string]string{"username": user, "password": password})
+	req := httptest.NewRequest("POST", "/api/v1/session", strings.NewReader(string(b)))
+	req.RemoteAddr = net.JoinHostPort(ip, "4000")
+	req.Header.Set("Content-Type", "application/json")
+	if xff != "" {
+		req.Header.Set("X-Forwarded-For", xff)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+// TestProxiedFloodDoesNotInheritLoopback: behind a trusted proxy on
+// this machine, every request arrives from 127.0.0.1, but priority
+// follows the forwarded client. A remote flood relayed by the proxy
+// locks the account and stays locked out itself — claiming loopback
+// further left in X-Forwarded-For gains nothing — while a genuine
+// loopback sign-in, direct or relayed, still gets in.
+func TestProxiedFloodDoesNotInheritLoopback(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	srv := New(e.app, Options{
+		Log:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+		TrustedProxy: func(ip net.IP) bool { return ip.IsLoopback() },
+	})
+	defer srv.Close()
+	srv.login.SetRate(1e6, 1e6)
+	h := srv.Handler()
+
+	lockAccount := func() {
+		t.Helper()
+		for i := 0; i < loginMaxFails; i++ {
+			xff := fmt.Sprintf("198.51.100.%d", i+1)
+			if c := loginVia(h, "127.0.0.1", xff, "admin", "wrong-password").Code; c != http.StatusUnauthorized {
+				t.Fatalf("proxied failure %d: %d, want 401", i+1, c)
+			}
+		}
+	}
+	lockAccount()
+	// The relayed remote client is locked out, even claiming
+	// loopback in the part of X-Forwarded-For it controls.
+	if rec := loginVia(h, "127.0.0.1", "203.0.113.9", "admin", "secret123"); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("proxied remote during account lock: %d, want 429", rec.Code)
+	}
+	if rec := loginVia(h, "127.0.0.1", "127.0.0.1, 203.0.113.9", "admin", "secret123"); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("proxied remote claiming loopback: %d, want 429", rec.Code)
+	}
+	// Genuine loopback gets in: relayed with a loopback forwarded
+	// client, and direct. Each success clears the account lock, so
+	// re-lock between the two.
+	if rec := loginVia(h, "127.0.0.1", "127.0.0.1", "admin", "secret123"); rec.Code != http.StatusOK {
+		t.Fatalf("relayed loopback during account lock: %d %s, want 200", rec.Code, rec.Body)
+	}
+	lockAccount()
+	if rec := loginVia(h, "127.0.0.1", "", "admin", "secret123"); rec.Code != http.StatusOK {
+		t.Fatalf("direct loopback during account lock: %d %s, want 200", rec.Code, rec.Body)
+	}
+}
+
+// TestLoopbackClient pins the tier-1 judgement: only a genuinely
+// local effective client qualifies.
+func TestLoopbackClient(t *testing.T) {
+	trusted := &Server{opts: Options{TrustedProxy: func(ip net.IP) bool { return ip.IsLoopback() }}}
+	plain := &Server{}
+	cases := []struct {
+		name string
+		srv  *Server
+		ip   string
+		xff  string
+		want bool
+	}{
+		{"direct loopback", plain, "127.0.0.1", "", true},
+		{"direct loopback v6", plain, "::1", "", true},
+		{"direct remote", plain, "203.0.113.9", "", false},
+		{"loopback peer, forwarded remote, untrusted proxy", plain, "127.0.0.1", "203.0.113.9", false},
+		{"loopback peer, forwarded remote, trusted proxy", trusted, "127.0.0.1", "203.0.113.9", false},
+		{"loopback peer, forwarded loopback, trusted proxy", trusted, "127.0.0.1", "127.0.0.1", true},
+		{"loopback peer, loopback claimed left, trusted proxy", trusted, "127.0.0.1", "127.0.0.1, 203.0.113.9", false},
+		{"loopback peer, no forwarded client, trusted proxy", trusted, "127.0.0.1", "", true},
+		{"remote trusted proxy, forwarded loopback", &Server{opts: Options{TrustedProxy: func(net.IP) bool { return true }}}, "203.0.113.1", "127.0.0.1", false},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest("POST", "/api/v1/session", nil)
+		req.RemoteAddr = net.JoinHostPort(c.ip, "4000")
+		if c.xff != "" {
+			req.Header.Set("X-Forwarded-For", c.xff)
+		}
+		if got := c.srv.loopbackClient(req); got != c.want {
+			t.Errorf("%s: loopbackClient = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
