@@ -7,9 +7,11 @@
 - `SERVICE` (is a systemd, Windows or launchd service running; administrators only), `MANUAL` (a status set by hand with `status=up|down`) and `COMPOSITE` (up while all, or `need=`, of its `members=` are up).
 - The new checks are scored by `eval/protocols`, `eval/services`, `eval/builtin`, `eval/extra` (gRPC, Docker, certificate expiry) and `eval/push` (38, 9, 20, 15 and 7 scenarios, run in CI).
 - `eval/hostile` (117 scenarios) points every protocol check at nine misbehaving peers and requires "down" within the timeout and under 128 MiB.
+- `eval/misconfig` (38 scenarios) feeds the `check` command settings a person could get wrong.
 
 **Security**
 - The Redis, SMTP, SSH and WebSocket checks (and the Redis INFO reply) read a line without a limit: a service sending endless data without a line end made the monitor use over 2 GiB in 3 seconds. A line is now read to 8 KiB at most; longer is "not this protocol".
+- Timings are checked when the file is loaded: an interval must be between 1 s and 30 d, a retry at least 500 ms, a timeout between 100 ms and 10 min (it was only required to be above 0), and an HTTP `method=` must be one HTTP knows. A file with a value outside these now fails the check, and the line is named. Files that use values inside the range are unchanged.
 
 ## v3.2.16 — 2026-12-06
 

@@ -514,7 +514,7 @@ func TestRnameAndQuote(t *testing.T) {
 // Service checks are written by name and run as TCP checks that speak the
 // service's protocol; containers are local checks.
 func TestServiceTypes(t *testing.T) {
-	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )
 cache IN REDIS 10.0.0.20 password=${secret:redis}
 db    IN POSTGRES db.lan:6432 user=mon database=app
 my    IN MYSQL [2001:db8::5]
@@ -547,7 +547,7 @@ web   IN DOCKER nginx
 		t.Errorf("postgres written %q host %q", m.Written, m.Host())
 	}
 	for _, bad := range []string{"x IN REDIS 10.0.0.1:99999", "x IN MYSQL user@db", "x IN GRPC http://api"} {
-		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\n"+bad+"\n")
+		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\n"+bad+"\n")
 		if !HasErrors(diags) {
 			t.Errorf("accepted %q", bad)
 		}
@@ -558,7 +558,7 @@ web   IN DOCKER nginx
 // check: the address may be a URL, a host or host:port, and the profile
 // gives the page and the port the address leaves out.
 func TestAppMonitors(t *testing.T) {
-	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )
 web   IN APP 10.0.0.5 app=nginx
 web2  IN APP 10.0.0.6:8080 app=nginx field=waiting warn=100
 web3  IN APP https://status.example.com/ngx app=nginx
@@ -585,7 +585,7 @@ lb    IN APP http://10.0.0.7:8404 app=haproxy select=proxy=www
 		}
 	}
 	for _, bad := range []string{"x IN APP 10.0.0.1", "x IN APP 10.0.0.1 app=nope", "x IN APP user@10.0.0.1 app=nginx", "x IN APP ftp://h app=nginx"} {
-		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\n"+bad+"\n")
+		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\n"+bad+"\n")
 		if !HasErrors(diags) {
 			t.Errorf("accepted %q", bad)
 		}
@@ -595,7 +595,7 @@ lb    IN APP http://10.0.0.7:8404 app=haproxy select=proxy=www
 // A REDIS monitor may judge a number of INFO: the option reaches the
 // probe spec (its values are checked by the probe, see TestRedisInfo).
 func TestRedisInfoField(t *testing.T) {
-	src := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\ncache IN REDIS 10.0.0.20 field=used_memory warn=1GB crit=2GB\n"
+	src := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\ncache IN REDIS 10.0.0.20 field=used_memory warn=1GB crit=2GB\n"
 	_, cfg, diags := load(t, src)
 	if HasErrors(diags) {
 		t.Fatalf("%v", diags)
@@ -607,7 +607,7 @@ func TestRedisInfoField(t *testing.T) {
 
 // A query is written in quotes and reaches the probe spec whole.
 func TestSQLQueryOption(t *testing.T) {
-	src := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\n" +
+	src := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\n" +
 		`orders IN POSTGRES db1 user=monitor database=shop query="SELECT count(*) FROM orders WHERE created_at > now() - interval '5 minutes'" crit=<1` + "\n"
 	_, cfg, diags := load(t, src)
 	if HasErrors(diags) {
@@ -622,7 +622,7 @@ func TestSQLQueryOption(t *testing.T) {
 // The newer service types are TCP checks with proto=, SIP and RADIUS are
 // UDP checks with their own template; each has its default port.
 func TestMoreServiceTypes(t *testing.T) {
-	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )
 mail  IN SMTP      mx.lan
 ws    IN WEBSOCKET app.lan:8080 path=/ws
 bus   IN MQTT      [2001:db8::7] tls=yes
@@ -659,7 +659,7 @@ auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
 		}
 	}
 	for _, bad := range []string{"x IN SMTP mx.lan:99999"} {
-		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\n"+bad+"\n")
+		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\n"+bad+"\n")
 		if !HasErrors(diags) {
 			t.Errorf("accepted %q", bad)
 		}
@@ -667,7 +667,7 @@ auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
 }
 
 func TestServiceManualComposite(t *testing.T) {
-	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )
 web   IN HTTP https://example.com/
 db    IN TCP db.lan:5432
 ngx   IN SERVICE nginx
@@ -693,7 +693,7 @@ half  IN COMPOSITE members=web,db,ngx need=2
 	if m := cfg.FindMonitor("half"); m == nil || len(m.Members) != 3 || m.MembersNeed != 2 {
 		t.Errorf("composite min: %+v", m)
 	}
-	head := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\nweb IN HTTP https://example.com/\n"
+	head := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 5m 1 )\nweb IN HTTP https://example.com/\n"
 	for _, bad := range []string{
 		"x IN SERVICE", "x IN MANUAL somewhere status=up",
 		"x IN COMPOSITE", "x IN COMPOSITE members=ghost", "x IN COMPOSITE members=x", "x IN COMPOSITE members=web need=2",
@@ -703,6 +703,37 @@ half  IN COMPOSITE members=web,db,ngx need=2
 		_, _, diags := load(t, head+bad+"\n")
 		if !HasErrors(diags) {
 			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+
+func TestTimingBounds(t *testing.T) {
+	cases := []struct {
+		head, body string
+		ok         bool
+	}{
+		{"$FILE revision=1 interval=1s timeout=500ms attempts=1", "a IN TCP 127.0.0.1:1", true},
+		{"$FILE revision=1 interval=999ms timeout=500ms attempts=1", "a IN TCP 127.0.0.1:1", false},
+		{"$FILE revision=1 interval=31d timeout=5s attempts=1", "a IN TCP 127.0.0.1:1", false},
+		{"$FILE revision=1 interval=1m retry=500ms timeout=100ms attempts=1", "a IN TCP 127.0.0.1:1", true},
+		{"$FILE revision=1 interval=1m retry=100ms timeout=5s attempts=1", "a IN TCP 127.0.0.1:1", false},
+		{"$FILE revision=1 interval=1h timeout=10m attempts=1", "a IN TCP 127.0.0.1:1", true},
+		{"$FILE revision=1 interval=1h timeout=11m attempts=1", "a IN TCP 127.0.0.1:1", false},
+		{"@ IN SOA t. admin.localhost. ( 2026102801 1m 15s 1ms 1 )", "a IN TCP 127.0.0.1:1", false},
+		{"$FILE revision=1 interval=1m timeout=5s attempts=1", "a IN TCP 127.0.0.1:1 timeout=1ms", false},
+		{"$FILE revision=1 interval=1m timeout=5s attempts=1", "a IN TCP 127.0.0.1:1 retry=1ms", false},
+		{"$FILE revision=1 interval=1m timeout=5s attempts=1", "a IN TCP 127.0.0.1:1 timeout=30s", true},
+	}
+	for _, c := range cases {
+		_, _, diags := Load("monitors.conf", []byte(c.head+"\n"+c.body+"\n"), Options{})
+		bad := false
+		for _, d := range diags {
+			if d.Severity == SevError {
+				bad = true
+			}
+		}
+		if bad == c.ok {
+			t.Errorf("%q / %q: ok=%v, diagnostics %v", c.head, c.body, c.ok, diags)
 		}
 	}
 }

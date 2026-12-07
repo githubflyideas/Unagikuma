@@ -487,6 +487,9 @@ func (b *builder) fileHeader(d Directive) {
 				b.errf(t.Pos, "invalid_duration", "invalid duration %q", v)
 				continue
 			}
+			if !b.span(t.Pos, k, dur) {
+				continue
+			}
 			switch k {
 			case "interval":
 				b.cfg.Defaults.Interval = dur
@@ -536,6 +539,8 @@ func (b *builder) soa(r Record) {
 		d, err := tunables.ParseDuration(vals[2+i].Value)
 		if err != nil || d <= 0 {
 			b.errf(vals[2+i].Pos, "invalid_duration", "invalid duration %q", vals[2+i].Value)
+			d = []time.Duration{time.Minute, 15 * time.Second, 5 * time.Second}[i]
+		} else if !b.span(vals[2+i].Pos, []string{"interval", "retry", "timeout"}[i], d) {
 			d = []time.Duration{time.Minute, 15 * time.Second, 5 * time.Second}[i]
 		}
 		durs[i] = d
@@ -829,6 +834,17 @@ func (o *monOpts) common() {
 	}
 	o.dur("retry", &m.Retry, false)
 	o.dur("timeout", &m.Timeout, false)
+	for _, k := range []string{"retry", "timeout"} {
+		if _, ok := m.Opts[k]; ok {
+			d := m.Retry
+			if k == "timeout" {
+				d = m.Timeout
+			}
+			if d > 0 {
+				b.span(o.pos(k), k, d)
+			}
+		}
+	}
 	o.num("attempts", &m.Attempts, 1, 100)
 	o.num("recover-attempts", &m.RecoverAttempts, 1, 100)
 	o.enum("on-insufficient", &m.OnInsufficient, "unknown", "critical")
@@ -2001,4 +2017,32 @@ func (b *builder) checkMembers() {
 			visit(m, nil)
 		}
 	}
+}
+
+// How short and how long a check's timing may be. Below the floor a check
+// hammers the service it watches (or, for a timeout, fails every time);
+// above the ceiling it holds a connection for hours or never runs.
+const (
+	minEvery   = time.Second
+	maxEvery   = 30 * 24 * time.Hour
+	minRetry   = 500 * time.Millisecond
+	minTimeout = 100 * time.Millisecond
+	maxTimeout = 10 * time.Minute
+)
+
+// span reports an interval, retry or timeout outside its bounds. It says
+// whether the value is usable.
+func (b *builder) span(pos Pos, name string, d time.Duration) bool {
+	lo, hi := minEvery, maxEvery
+	switch name {
+	case "timeout":
+		lo, hi = minTimeout, maxTimeout
+	case "retry":
+		lo = minRetry // a retry follows a failure and attempts is at most 100
+	}
+	if d < lo || d > hi {
+		b.errf(pos, "out_of_range", "%s %s is out of range: it must be between %s and %s", name, d, lo, hi)
+		return false
+	}
+	return true
 }

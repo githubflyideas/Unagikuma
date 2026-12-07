@@ -42,6 +42,11 @@ func validateHTTP(target string, o opts) error {
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return fmt.Errorf("target must be an http:// or https:// URL")
 	}
+	switch m := strings.ToUpper(o.str("method", http.MethodGet)); m {
+	case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
+	default:
+		return fmt.Errorf("method: want GET, HEAD, POST, PUT, PATCH, DELETE or OPTIONS, got %q", o.str("method", ""))
+	}
 	if _, err := parseStatus(o.str("expect", "")); err != nil {
 		return err
 	}
