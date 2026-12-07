@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/sha1"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -18,7 +19,7 @@ import (
 func smtpReply(br *bufio.Reader) (int, []string, error) {
 	var lines []string
 	for n := 0; n < 100; n++ {
-		l, err := br.ReadString('\n')
+		l, err := readLine(br, lineCap)
 		if err != nil {
 			return 0, lines, err
 		}
@@ -87,7 +88,7 @@ func sshCheck(conn net.Conn, r Result) Result {
 	br := bufio.NewReaderSize(conn, 512)
 	// The server may send text lines before its identification string.
 	for n := 0; n < 20; n++ {
-		l, err := br.ReadString('\n')
+		l, err := readLine(br, lineCap)
 		if err != nil {
 			return protoFail(r, "SSH banner", err)
 		}
@@ -136,7 +137,7 @@ func websocketCheck(conn net.Conn, host string, o opts, r Result) Result {
 		return protoFail(r, "upgrade request", err)
 	}
 	br := bufio.NewReader(conn)
-	status, err := br.ReadString('\n')
+	status, err := readLine(br, lineCap)
 	if err != nil {
 		return protoFail(r, "upgrade request", err)
 	}
@@ -147,7 +148,7 @@ func websocketCheck(conn net.Conn, host string, o opts, r Result) Result {
 	}
 	hdr := map[string]string{}
 	for n := 0; n < 100; n++ {
-		l, err := br.ReadString('\n')
+		l, err := readLine(br, lineCap)
 		if err != nil {
 			return protoFail(r, "upgrade reply", err)
 		}
@@ -171,4 +172,27 @@ func websocketCheck(conn net.Conn, host string, o opts, r Result) Result {
 	_, _ = conn.Write(fr)
 	r.Detail = "WebSocket upgrade accepted on " + oneLine(path)
 	return r
+}
+
+// lineCap is the longest line any protocol check reads from a peer. Every
+// protocol it speaks answers in short lines; a peer sending more is not
+// speaking it, and reading on would let it fill the monitor's memory.
+const lineCap = 8 << 10
+
+var errLineTooLong = errors.New("line too long: not this protocol")
+
+// readLine is br.ReadString('\n') that gives up once a line passes max bytes.
+func readLine(br *bufio.Reader, max int) (string, error) {
+	var buf []byte
+	for {
+		frag, err := br.ReadSlice('\n')
+		if len(buf)+len(frag) > max {
+			return "", errLineTooLong
+		}
+		buf = append(buf, frag...)
+		if err == bufio.ErrBufferFull {
+			continue
+		}
+		return string(buf), err
+	}
 }

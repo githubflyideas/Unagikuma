@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/md5"
 	"encoding/binary"
+	"errors"
 	"net"
 	"strings"
 	"testing"
@@ -240,5 +241,19 @@ func TestMoreProtoValidation(t *testing.T) {
 	}
 	if err := Validate(Spec{Type: "UDP", Target: "10.0.0.1:5060", Opts: map[string]string{"template": "sip", "secret": "x"}}); err == nil {
 		t.Error("secret accepted on sip")
+	}
+}
+
+func TestReadLineCapped(t *testing.T) {
+	br := bufio.NewReaderSize(strings.NewReader("ok\r\n"+strings.Repeat("A", 1<<20)), 512)
+	if l, err := readLine(br, lineCap); err != nil || l != "ok\r\n" {
+		t.Fatalf("short line: %q, %v", l, err)
+	}
+	if _, err := readLine(br, lineCap); !errors.Is(err, errLineTooLong) {
+		t.Fatalf("1 MiB without a line end: %v", err)
+	}
+	long := strings.Repeat("B", lineCap-2) + "\r\n"
+	if l, err := readLine(bufio.NewReaderSize(strings.NewReader(long), 512), lineCap); err != nil || l != long {
+		t.Fatalf("a line at the cap: %d bytes, %v", len(l), err)
 	}
 }

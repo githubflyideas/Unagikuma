@@ -164,7 +164,7 @@ func respCommand(args ...string) []byte {
 func redisCheck(conn net.Conn, o opts, r Result) Result {
 	br := bufio.NewReader(conn)
 	line := func() (string, error) {
-		s, err := br.ReadString('\n')
+		s, err := readLine(br, lineCap)
 		return strings.TrimRight(s, "\r\n"), err
 	}
 	if pw := o.str("password", ""); pw != "" {
@@ -311,7 +311,7 @@ func redisInfo(conn net.Conn, br *bufio.Reader, o opts, r Result) Result {
 	if _, err := conn.Write(respCommand("INFO")); err != nil {
 		return protoFail(r, "INFO", err)
 	}
-	head, err := br.ReadString('\n')
+	head, err := readLine(br, lineCap)
 	if err != nil {
 		return protoFail(r, "INFO", err)
 	}
