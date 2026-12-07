@@ -1,0 +1,78 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 1 (0x1)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: CN=monitor-eval
+        Validity
+            Not Before: Dec  7 01:55:01 2026 GMT
+            Not After : Dec  9 01:55:01 2026 GMT
+        Subject: CN=www.mon.test
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:9b:6f:86:25:08:ae:9a:94:a8:28:4c:ef:f7:94:
+                    8f:ab:48:34:f5:54:11:09:c1:53:2d:a6:0e:9f:90:
+                    65:ad:17:1f:1f:67:e1:6a:26:a9:05:ab:7e:cc:a4:
+                    2b:fb:c8:e5:2e:79:ba:c9:28:af:9f:f0:19:ae:3b:
+                    2f:cb:24:ec:95:7e:77:da:69:df:5f:a8:28:ee:de:
+                    ac:ad:c8:28:bd:ab:56:ce:6a:60:21:2b:1f:ed:51:
+                    7b:02:65:e6:55:81:fb:57:8a:30:d5:5f:ad:14:09:
+                    db:95:33:99:a3:27:d0:94:ae:4a:fb:9a:ba:fb:76:
+                    f1:c2:41:51:23:e3:96:f8:e1:ce:cb:38:73:b1:f4:
+                    8c:e8:42:37:ea:13:e8:a4:e2:4b:6b:a8:bc:04:a1:
+                    17:93:bf:65:dc:ff:2f:c3:23:51:74:7d:c7:81:00:
+                    b6:40:40:14:a6:e3:3f:0a:cb:dd:81:7b:89:4c:7f:
+                    76:09:59:f4:b7:3c:e8:6f:c2:53:f2:ec:6c:6b:8f:
+                    4c:b0:b1:d3:12:79:89:00:5c:b2:0f:f3:9e:17:5b:
+                    1d:4d:61:d3:42:30:69:b7:18:73:02:ab:d4:75:70:
+                    b5:3d:82:09:68:d4:f1:71:dc:b8:6a:d0:84:d7:9e:
+                    85:80:2f:b0:e9:94:24:13:ac:e6:f4:80:bd:94:bf:
+                    38:6f
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Subject Alternative Name: 
+                DNS:www.mon.test
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication
+            X509v3 Subject Key Identifier: 
+                68:42:E5:18:2B:69:F2:62:39:11:A4:41:44:60:28:EE:5D:DE:9A:77
+            X509v3 Authority Key Identifier: 
+                5A:EE:93:B7:2C:93:08:46:1D:AA:A7:62:08:33:43:65:B5:6A:37:D5
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        a4:0d:29:f8:f9:0d:70:35:e9:75:d8:da:bf:cf:fd:f2:80:8b:
+        4e:4f:6d:22:6f:e9:dc:26:d7:52:6e:d1:f2:f4:b0:37:71:75:
+        03:ab:43:2c:76:14:b1:41:85:21:60:2c:39:00:01:09:ac:4c:
+        a0:eb:75:e6:5f:b8:07:d8:d4:c3:0d:bd:76:9b:aa:00:35:86:
+        f4:3a:15:a0:1f:d9:6f:0c:ce:87:d5:d6:32:cc:a2:ae:e0:e4:
+        f9:ce:a2:fc:9d:10:1b:a6:ca:61:22:a6:f0:6f:1d:b7:75:e6:
+        84:58:ae:fd:5b:fd:eb:78:82:6d:eb:1f:2c:17:ed:07:5c:96:
+        62:5d:d3:74:d2:30:3d:bc:81:1f:8a:c4:a4:83:59:76:cc:35:
+        2a:4c:19:cd:ca:79:4b:13:02:f0:ef:86:de:01:5e:79:bb:34:
+        a6:56:fa:ac:57:8e:3e:51:9b:a2:66:8b:01:63:d3:4d:08:00:
+        fe:62:52:14:34:97:90:c7:d8:f4:c5:95:e5:ce:a8:3b:dc:3a:
+        fc:ee:11:18:85:33:29:68:b3:8a:5d:24:a9:a7:b6:f3:70:44:
+        6b:4c:fd:fa:cc:dd:c6:9a:76:95:0c:f3:69:34:54:fc:5c:f6:
+        6d:23:74:a5:ab:1f:3d:90:44:dc:eb:a2:d0:2c:cf:2b:e4:2c:
+        7a:69:76:08
+-----BEGIN CERTIFICATE-----
+MIIDGTCCAgGgAwIBAgIBATANBgkqhkiG9w0BAQsFADAXMRUwEwYDVQQDDAxtb25p
+dG9yLWV2YWwwHhcNMjYxMjA3MDE1NTAxWhcNMjYxMjA5MDE1NTAxWjAXMRUwEwYD
+VQQDDAx3d3cubW9uLnRlc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIB
+AQCbb4YlCK6alKgoTO/3lI+rSDT1VBEJwVMtpg6fkGWtFx8fZ+FqJqkFq37MpCv7
+yOUuebrJKK+f8BmuOy/LJOyVfnfaad9fqCju3qytyCi9q1bOamAhKx/tUXsCZeZV
+gftXijDVX60UCduVM5mjJ9CUrkr7mrr7dvHCQVEj45b44c7LOHOx9IzoQjfqE+ik
+4ktrqLwEoReTv2Xc/y/DI1F0fceBALZAQBSm4z8Ky92Be4lMf3YJWfS3POhvwlPy
+7Gxrj0ywsdMSeYkAXLIP854XWx1NYdNCMGm3GHMCq9R1cLU9gglo1PFx3Lhq0ITX
+noWAL7DplCQTrOb0gL2UvzhvAgMBAAGjcDBuMBcGA1UdEQQQMA6CDHd3dy5tb24u
+dGVzdDATBgNVHSUEDDAKBggrBgEFBQcDATAdBgNVHQ4EFgQUaELlGCtp8mI5EaRB
+RGAo7l3emncwHwYDVR0jBBgwFoAUWu6TtyyTCEYdqqdiCDNDZbVqN9UwDQYJKoZI
+hvcNAQELBQADggEBAKQNKfj5DXA16XXY2r/P/fKAi05PbSJv6dwm11Ju0fL0sDdx
+dQOrQyx2FLFBhSFgLDkAAQmsTKDrdeZfuAfY1MMNvXabqgA1hvQ6FaAf2W8MzofV
+1jLMoq7g5PnOovydEBumymEipvBvHbd15oRYrv1b/et4gm3rHywX7QdclmJd03TS
+MD28gR+KxKSDWXbMNSpMGc3KeUsTAvDvht4BXnm7NKZW+qxXjj5Rm6JmiwFj000I
+AP5iUhQ0l5DH2PTFleXOqDvcOvzuERiFMylos4pdJKmntvNwRGtM/frM3caadpUM
+82k0VPxc9m0jdKWrHz2QRNzrotAszyvkLHppdgg=
+-----END CERTIFICATE-----
