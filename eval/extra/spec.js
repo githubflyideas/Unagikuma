@@ -18,4 +18,5 @@ add("docker-missing", "down", `IN DOCKER ghost socket=${SOCK}`);
 add("cert-long-left", "up", `IN HTTP https://127.0.0.1:${TLS_LONG}/ cert-days=14`);
 add("cert-no-threshold", "up", `IN HTTP https://127.0.0.1:${TLS_SOON}/`);
 add("cert-expiring-soon", "down", `IN HTTP https://127.0.0.1:${TLS_SOON}/ cert-days=14`, "extra");
+add("cert-critical-soon", "down", `IN HTTP https://127.0.0.1:${TLS_SOON}/ cert-critical-days=7`);
 module.exports = { C, G, TLS_SOON, TLS_LONG, SOCK };

@@ -5,7 +5,7 @@
 - Service checks on a TCP connection: `SMTP` (greeting, EHLO, optional login), `WEBSOCKET` (upgrade on `path=`), `MQTT` (CONNECT, optional login), `AMQP` (RabbitMQ connection.start), `MONGODB` (hello), `SSH` (identification line), `KAFKA` (ApiVersions), `MSSQL` (TDS pre-login) and `ORACLE` (TNS connect for `service=`). Also written `TCP host:port proto=smtp`. `AMQP`, `MONGODB`, `SSH`, `KAFKA`, `MSSQL` and `ORACLE` do not log in.
 - UDP checks: `SIP` (OPTIONS, expects 2xx; the `sip` keyword now runs it) and `RADIUS` (Status-Server signed with `secret=`, expects Access-Accept with a valid response authenticator).
 - `SERVICE` (is a systemd, Windows or launchd service running; administrators only), `MANUAL` (a status set by hand with `status=up|down`) and `COMPOSITE` (up while all, or `need=`, of its `members=` are up).
-- The new checks are scored by `eval/protocols`, `eval/services`, `eval/builtin`, `eval/extra` (gRPC, Docker, certificate expiry) and `eval/push` (38, 9, 20, 14 and 7 scenarios, run in CI).
+- The new checks are scored by `eval/protocols`, `eval/services`, `eval/builtin`, `eval/extra` (gRPC, Docker, certificate expiry) and `eval/push` (38, 9, 20, 15 and 7 scenarios, run in CI).
 ## v3.2.16 — 2026-12-06
 
 **Security**

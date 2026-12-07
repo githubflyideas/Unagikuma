@@ -11,4 +11,5 @@ PASS  docker-restarting        want down
 PASS  docker-missing           want down
 PASS  cert-long-left           want up
 PASS  cert-no-threshold        want up
+PASS  cert-critical-soon       want down
 FAIL  cert-expiring-soon       want down
