@@ -137,3 +137,7 @@ jobs:
         run: sh eval/protocols/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: service and manual checks
         run: sh eval/services/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: service checks (real Redis, PostgreSQL, MariaDB, snmpd)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq redis-server postgresql mariadb-server snmpd
+          sudo env "PATH=$PATH" "HOME=$HOME" sh eval/builtin/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
