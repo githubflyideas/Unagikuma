@@ -1,4 +1,9 @@
 # Changelog
+## v3.4.0 — 2026-12-07
+
+**New**
+- Config, Host list: fetch a list of hosts from a link (http or https; none, basic, bearer or header sign-in, used once and not stored) or a file, choose the checks for each host in a table, and add them as monitors named `<id>-ping`, `<id>-snmp`, `<id>-<kind>-<port>`. Existing checks are skipped and never changed.
+
 ## v3.3.0 — 2026-12-07
 
 **New monitor types**

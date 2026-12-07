@@ -12,10 +12,11 @@ import (
 // city names; a new untranslated text pushes the count over the budget
 // and fails here. Lower a number when a catalog gets better, never raise
 // it without checking each new identical text is right in that language.
-// (+2 each: the product names SQL Server and Oracle.)
+// (+2 each: the product names SQL Server and Oracle; the host-list page adds
+// de +4, es +2, fr +1, id +3, pt +3, vi +1.)
 var englishBudget = map[string]int{
-	"ar": 24, "bn": 32, "de": 109, "es": 54, "fr": 108, "hi": 32, "id": 104, "ja": 31,
-	"ko": 29, "pt": 72, "ru": 35, "ur": 29, "vi": 56, "zh-TW": 22, "zh": 22,
+	"ar": 24, "bn": 32, "de": 113, "es": 56, "fr": 109, "hi": 32, "id": 107, "ja": 31,
+	"ko": 29, "pt": 75, "ru": 35, "ur": 29, "vi": 57, "zh-TW": 22, "zh": 22,
 }
 
 func TestFewTextsLeftInEnglish(t *testing.T) {
