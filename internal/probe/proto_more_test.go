@@ -257,3 +257,29 @@ func TestReadLineCapped(t *testing.T) {
 		t.Fatalf("a line at the cap: %d bytes, %v", len(l), err)
 	}
 }
+
+func TestSendBudget(t *testing.T) {
+	big := strings.Repeat("a", MaxRunBytes+1)
+	for _, c := range []struct {
+		s  Spec
+		ok bool
+	}{
+		{Spec{Type: "TCP", Target: "127.0.0.1:1", Opts: map[string]string{"send": strings.Repeat("a", MaxRunBytes)}}, true},
+		{Spec{Type: "TCP", Target: "127.0.0.1:1", Opts: map[string]string{"send": big}}, false},
+		{Spec{Type: "HTTP", Target: "http://127.0.0.1:1/", Opts: map[string]string{"method": "POST", "body": big}}, false},
+		{Spec{Type: "UDP", Target: "127.0.0.1:1", Opts: map[string]string{"template": "raw", "send": strings.Repeat("a", MaxDatagram)}}, true},
+		{Spec{Type: "UDP", Target: "127.0.0.1:1", Opts: map[string]string{"template": "raw", "send": strings.Repeat("a", MaxDatagram+1)}}, false},
+		{Spec{Type: "PING", Target: "127.0.0.1", Opts: map[string]string{"count": "20", "interval": "1ms"}}, false},
+	} {
+		if err := Validate(c.s); (err == nil) != c.ok {
+			t.Errorf("%s %v: %v", c.s.Type, c.s.Opts["template"], err)
+		}
+	}
+	ping := Spec{Type: "PING", Target: "127.0.0.1", Opts: map[string]string{"count": "20", "size": "1400"}}
+	if n := SendBytes(ping); n != 20*1428 {
+		t.Errorf("ping sends %d bytes", n)
+	}
+	if CheckRate(ping, 1, time.Second) == nil || CheckRate(ping, 1, 10*time.Second) != nil || CheckRate(ping, 100, 0) != nil {
+		t.Error("rate limit misjudged")
+	}
+}

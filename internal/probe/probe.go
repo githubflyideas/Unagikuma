@@ -63,6 +63,18 @@ func Run(ctx context.Context, s Spec) (r Result) {
 
 // Validate checks a spec's type-specific options statically.
 func Validate(s Spec) error {
+	if err := validateType(s); err != nil {
+		return err
+	}
+	if strings.ToUpper(s.Type) == "UDP" && strings.EqualFold(s.Opts["template"], "raw") {
+		if n := SendBytes(s) - headerBytes; n > MaxDatagram {
+			return fmt.Errorf("a UDP payload of %d bytes would fragment: at most %d", n, MaxDatagram)
+		}
+	}
+	return checkRunBytes(s)
+}
+
+func validateType(s Spec) error {
 	o := opts(s.Opts)
 	switch strings.ToUpper(s.Type) {
 	case "HTTP":
