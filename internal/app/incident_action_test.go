@@ -9,6 +9,30 @@ import (
 	"time"
 )
 
+func TestAckCommentRejectsURLs(t *testing.T) {
+	for _, c := range []string{
+		"see https://example.com/x?token=abc",
+		"curl http://user:pass@db1/health",
+		"runbook at www.example.com/runbook",
+		"FTP://files.example.com/dump",
+	} {
+		err := (&App{}).ActOnIncident(context.Background(), 1, IncidentAction{Action: "ack", Actor: "alice", Comment: c}, "web")
+		if !errors.Is(err, ErrCommentURL) {
+			t.Errorf("%q: got %v, want ErrCommentURL", c, err)
+		}
+	}
+	for _, c := range []string{
+		"db1 is down, checking",
+		"example.com looks fine from here",
+		"restarted it, watching 24/7",
+		"",
+	} {
+		if commentURL.MatchString(c) {
+			t.Errorf("%q: plain text matched as URL", c)
+		}
+	}
+}
+
 func TestCrossSiteActionReturnsToSource(t *testing.T) {
 	makeSite := func(name, other string) *App {
 		text := strings.Replace(testConfig, "SOA unagikuma.", "SOA "+name+".", 1) + other + " IN NODE other\n"

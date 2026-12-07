@@ -4,6 +4,7 @@
 **Security**
 - Access checks around monitor evidence, configuration previews, incident reports and push addresses were strengthened.
 - Sign-ins from this machine itself, and from a device that has already signed in, check their password in reserved lanes, so a flood of wrong passwords from the network cannot keep the owner out on a small machine. Behind a trusted reverse proxy, priority follows the forwarded client, so a relayed flood gains nothing.
+- Incident comments are plain text: a comment containing a URL is refused, with the reason stated.
 
 **Fixed**
 - `unagikuma probe` and quick-add accept every monitor type name (`smtp`, `websocket`, `domain`, `sip`, …), not only the older shorthand list. The type list is read from one place, so a new type works in both at once.

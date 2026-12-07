@@ -280,6 +280,9 @@ func pathID(r *http.Request) (int64, error) {
 }
 
 func engineErr(err error) error {
+	if errors.Is(err, app.ErrCommentURL) {
+		return Errorf(http.StatusBadRequest, CodeInvalid, "%s", err.Error())
+	}
 	if errors.Is(err, app.ErrSourceUnavailable) {
 		return Errorf(http.StatusServiceUnavailable, CodeConflict, "incident source unavailable")
 	}

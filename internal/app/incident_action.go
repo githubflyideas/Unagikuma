@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,6 +20,12 @@ import (
 const SiteIncidentActionPath = "/api/v1/agent/incident-action"
 
 var ErrSourceUnavailable = errors.New("incident source unavailable")
+
+// ErrCommentURL reports a comment containing a URL: incident comments are
+// plain text, so a pasted link can never carry a credential into the record.
+var ErrCommentURL = errors.New("incident comments are plain text: URLs are not allowed")
+
+var commentURL = regexp.MustCompile(`(?i)([a-z][a-z0-9+.\-]*://|\bwww\.)\S+`)
 
 type IncidentAction struct {
 	GlobalID  string `json:"global_id"`
@@ -36,6 +43,9 @@ func (op IncidentAction) valid() bool {
 func (a *App) ActOnIncident(ctx context.Context, id int64, op IncidentAction, via string) error {
 	if !op.valid() {
 		return fmt.Errorf("invalid incident action")
+	}
+	if commentURL.MatchString(op.Comment) {
+		return ErrCommentURL
 	}
 	row, err := a.store.Incident(id)
 	if err != nil {
