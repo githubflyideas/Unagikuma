@@ -143,3 +143,5 @@ jobs:
           sudo env "PATH=$PATH" "HOME=$HOME" sh eval/builtin/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: gRPC, Docker and certificate checks
         run: sh eval/extra/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: push monitor checks
+        run: sh eval/push/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
