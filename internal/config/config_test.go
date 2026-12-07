@@ -618,3 +618,50 @@ func TestSQLQueryOption(t *testing.T) {
 		t.Fatalf("%+v", m)
 	}
 }
+
+// The newer service types are TCP checks with proto=, SIP and RADIUS are
+// UDP checks with their own template; each has its default port.
+func TestMoreServiceTypes(t *testing.T) {
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+mail  IN SMTP      mx.lan
+ws    IN WEBSOCKET app.lan:8080 path=/ws
+bus   IN MQTT      [2001:db8::7] tls=yes
+mq    IN AMQP      mq.lan
+mongo IN MONGODB   m.lan
+sh    IN SSH       h.lan
+kf    IN KAFKA     k.lan:9093
+sql   IN MSSQL     s.lan
+ora   IN ORACLE    o.lan service=XE
+pbx   IN SIP       10.0.0.4
+auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
+`
+	_, cfg, diags := load(t, src)
+	for _, d := range diags {
+		if d.Severity == SevError {
+			t.Fatalf("%v", d)
+		}
+	}
+	want := map[string][3]string{
+		"mail": {"TCP", "mx.lan:25", "smtp"}, "ws": {"TCP", "app.lan:8080", "websocket"}, "bus": {"TCP", "[2001:db8::7]:1883", "mqtt"},
+		"mq": {"TCP", "mq.lan:5672", "amqp"}, "mongo": {"TCP", "m.lan:27017", "mongodb"}, "sh": {"TCP", "h.lan:22", "ssh"},
+		"kf": {"TCP", "k.lan:9093", "kafka"}, "sql": {"TCP", "s.lan:1433", "mssql"}, "ora": {"TCP", "o.lan:1521", "oracle"},
+	}
+	for name, w := range want {
+		m := cfg.FindMonitor(name)
+		if m == nil || m.Type != w[0] || m.Target != w[1] || m.Opts["proto"] != w[2] {
+			t.Errorf("%s: %+v", name, m)
+		}
+	}
+	for name, w := range map[string][2]string{"pbx": {"10.0.0.4:5060", "sip"}, "auth": {"10.0.0.5:1812", "radius"}} {
+		m := cfg.FindMonitor(name)
+		if m == nil || m.Type != "UDP" || m.Target != w[0] || m.UDP == nil || m.UDP.Template != w[1] {
+			t.Errorf("%s: %+v", name, m)
+		}
+	}
+	for _, bad := range []string{"x IN SMTP mx.lan:99999"} {
+		_, _, diags := load(t, "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\n"+bad+"\n")
+		if !HasErrors(diags) {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

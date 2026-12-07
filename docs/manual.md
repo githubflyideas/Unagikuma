@@ -218,6 +218,15 @@ orders IN POSTGRES db1 user=monitor password=${secret:pg} database=shop query="S
 conn   IN MYSQL    db2 user=monitor password=${secret:my} query="SELECT COUNT(*) FROM information_schema.processlist" warn=150
 ```
 
+More services are checked by speaking the first part of their own protocol. `SMTP` expects the 220 greeting and an answer to EHLO, and logs in (AUTH PLAIN) when `user=` and `password=` are given; `MQTT` sends CONNECT (with `user=` and `password=` when given) and expects CONNACK accepted; `WEBSOCKET` upgrades on `path=` (default `/`); `AMQP` expects `connection.start`, `MONGODB` a `hello` answer with `ok: 1`, `SSH` the `SSH-2.0` line, `KAFKA` an `ApiVersions` answer without error, `MSSQL` a TDS pre-login answer and `ORACLE` a TNS ACCEPT for `service=`. These last six do not log in. `tls=yes` wraps the connection in TLS. The default ports are 25, 80, 1883, 5672, 27017, 22, 9092, 1433 and 1521. Over UDP, `SIP` sends OPTIONS and expects a 2xx answer, and `RADIUS` sends a Status-Server request signed with `secret=` and expects Access-Accept (a server that does not know the secret stays silent, so the check times out):
+
+```
+mail  IN SMTP      mail1 user=monitor password=${secret:smtp}
+bus   IN MQTT      broker1 tls=yes
+auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
+pbx   IN SIP       10.0.0.4
+```
+
 Open the page only to the monitoring host. `select=label=value` narrows a metrics page to one proxy, topic or the like. The profiles are data files (`internal/appprofile/profiles/`). Each says the version of the application it was last run against (shown in the monitor form); `scripts/live/start.sh` starts those applications and `go test -tags live ./internal/probe` runs every profile against them. To add an application, see [value-types](value-types.md) for the types a field may have.
 ## Alerting
 

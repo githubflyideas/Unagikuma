@@ -1004,7 +1004,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if strings.Contains(strings.Trim(r.Target, "[]"), "/") || (strings.Count(r.Target, ":") == 1) {
 			b.errf(p, "invalid_target", "PING target is a host name or address, without a port")
 		}
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC":
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
 		b.serviceTarget(m, r, p)
 	case "APP":
 		b.appTarget(m, r, p)
@@ -1015,7 +1015,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if _, ok := m.Opts["scope"]; !ok {
 			m.Scope = "lan"
 		}
-	case "DNS", "NTP", "SNMP", "SYSLOG":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
 		b.udpServiceTarget(m, r, p, explicitInterval)
 	case "UDP":
 		host, word, err := net.SplitHostPort(r.Target)
@@ -1145,6 +1145,13 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		word = port
 	}
+	if kw == "sip" || kw == "radius" {
+		// The keyword's own template may be the delivery check: these types
+		// always run their own.
+		if _, ok := m.Opts["template"]; !ok {
+			m.Opts["template"] = kw
+		}
+	}
 	m.Type = "UDP"
 	b.udp(m, p, host, word, kw, explicitInterval)
 	if port != "" {
@@ -1159,7 +1166,8 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 }
 
 // protoPorts are the default ports of the service checks.
-var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051"}
+var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051",
+	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521"}
 
 func portOr(u *UDPTarget) int {
 	if u == nil {

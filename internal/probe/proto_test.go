@@ -437,7 +437,7 @@ func TestDocker(t *testing.T) {
 
 func TestProtoValidation(t *testing.T) {
 	bad := []map[string]string{
-		{"proto": "oracle"},
+		{"proto": "ldap"},
 		{"user": "x"},
 		{"proto": "postgres", "tls": "yes"},
 		{"proto": "redis", "ssl": "yes"},

@@ -81,7 +81,7 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 			return spec, fmt.Errorf("%s needs a target", words[0])
 		}
 		typ, target = "PING", words[1]
-	case "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "docker":
+	case "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "smtp", "websocket", "mqtt", "amqp", "mongodb", "ssh", "kafka", "mssql", "oracle", "sip", "radius", "docker":
 		if len(words) < 2 {
 			return spec, fmt.Errorf("%s needs a target", words[0])
 		}
@@ -138,13 +138,13 @@ func deriveName(typ, target string, used map[string]bool) string {
 		if h, p, err := net.SplitHostPort(target); err == nil {
 			base, suffix = h, "-"+p
 		}
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC":
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {
 			h = hh
 		}
 		base, suffix = h, "-"+strings.ToLower(typ)
-	case "DNS", "NTP", "SNMP", "SYSLOG":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {
 			h = hh
@@ -170,7 +170,7 @@ func deriveName(typ, target string, used map[string]bool) string {
 // target, or the target alone.
 func quickWords(first string) int {
 	switch strings.ToLower(first) {
-	case "icmp", "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "docker":
+	case "icmp", "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "smtp", "websocket", "mqtt", "amqp", "mongodb", "ssh", "kafka", "mssql", "oracle", "sip", "radius", "docker":
 		return 2
 	}
 	return 1
