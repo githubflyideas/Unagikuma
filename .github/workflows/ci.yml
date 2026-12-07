@@ -147,3 +147,5 @@ jobs:
         run: sh eval/push/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: hostile peer checks
         run: sh eval/hostile/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: bad setting checks
+        run: sh eval/misconfig/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
