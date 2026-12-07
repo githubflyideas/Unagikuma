@@ -22,6 +22,13 @@ const hasPort = (type) => type in DEFAULT_PORT;
 const NO_TARGET = ['PUSH', 'MANUAL', 'COMPOSITE'];
 // Options a new monitor of the type must have.
 const REQUIRED_OPTS = { MANUAL: [['status', 'up']], COMPOSITE: [['members', '']] };
+// The option rows after the type changes: rows the old type added and the
+// person left as they were go, the new type's required rows come in.
+const optsForType = (f, next) => {
+  const added = REQUIRED_OPTS[f.type] || [];
+  const kept = f.opts.filter(o => o.k.trim() && !added.some(([k, v]) => o.k === k && o.v === v));
+  return [...kept, ...(REQUIRED_OPTS[next] || []).filter(([k]) => !kept.some(o => o.k === k)).map(([k, v]) => ({ k, v }))];
+};
 // TCP starts at 80 (the port is always written out); these are offered as a list and any other number can be typed.
 const TCP_START_PORT = '80';
 const COMMON_PORTS = [[21, 'FTP'], [22, 'SSH'], [23, 'Telnet'], [25, 'SMTP'], [53, 'DNS'], [80, 'HTTP'], [110, 'POP3'], [143, 'IMAP'], [389, 'LDAP'], [443, 'HTTPS'], [465, 'SMTPS'],
@@ -250,7 +257,7 @@ export function MonitorEditor({ name }) {
       <div class="hd"><h2>${editing ? t('ui.mon.edit_title', { name }) : t('ui.mon.add')}</h2></div>
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
-          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: [...f.opts.filter(o => o.k.trim()), ...(REQUIRED_OPTS[e.target.value] || []).filter(([k]) => !f.opts.some(o => o.k === k)).map(([k, v]) => ({ k, v }))] })} disabled=${editing && f.type === 'PUSH'}>
+          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value) })} disabled=${editing && f.type === 'PUSH'}>
             ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
