@@ -129,7 +129,6 @@ func ValidGroup(s string) bool { return groupRe.MatchString(s) }
 // Text cleans free text for a record: control characters, quotes,
 // backslashes and "${" (a reference) are removed, and it is cut to max runes.
 func Text(s string, max int) string {
-	s = strings.ReplaceAll(s, "${", "")
 	var b strings.Builder
 	for _, r := range s {
 		switch {
@@ -140,7 +139,14 @@ func Text(s string, max int) string {
 			b.WriteRune(r)
 		}
 	}
-	out := strings.Join(strings.Fields(b.String()), " ")
+	s = b.String()
+	// "${" opens a reference; remove it until none is left. One pass is
+	// not enough: removing one can join a "$" and a "{" that stood apart,
+	// and the quotes and backslashes deleted above can do the same.
+	for strings.Contains(s, "${") {
+		s = strings.ReplaceAll(s, "${", "")
+	}
+	out := strings.Join(strings.Fields(s), " ")
 	if rs := []rune(out); len(rs) > max {
 		out = string(rs[:max])
 	}
