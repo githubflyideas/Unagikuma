@@ -145,3 +145,5 @@ jobs:
         run: sh eval/extra/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: push monitor checks
         run: sh eval/push/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: hostile peer checks
+        run: sh eval/hostile/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
