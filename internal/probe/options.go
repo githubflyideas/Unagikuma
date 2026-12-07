@@ -73,6 +73,15 @@ func OptionsFor(typ string) []string {
 	case "EXEC":
 		addMap(execOpts)
 		net = false
+	case "SERVICE":
+		addMap(serviceOpts)
+		net = false
+	case "MANUAL":
+		addMap(manualOpts)
+		net = false
+	case "COMPOSITE":
+		add("members", "need")
+		net = false
 	default:
 		net = false
 	}

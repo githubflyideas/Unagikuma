@@ -227,6 +227,14 @@ auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
 pbx   IN SIP       10.0.0.4
 ```
 
+A SERVICE monitor asks the service manager of the machine it runs on (systemd, the Windows service control manager or launchd) whether a service is running; it only reads the state. Only administrators may add or change one, as with EXEC. A MANUAL monitor has no check: it holds the status you write, `status=up` or `status=down`, with `message=` as the reason; change it by editing the line. A COMPOSITE monitor is judged from other monitors: `members=` names them, and it is up while all of them are up, or while `need=` of them are. Members that are paused or in maintenance are not counted, and until enough members have been checked the composite stays unknown. A composite has its own incident and notifications, separate from its members', and members may be composites (not in a loop):
+
+```
+nginx IN SERVICE nginx
+hold  IN MANUAL  status=down message="database move until 18:00"
+site  IN COMPOSITE members=web1,web2,web3 need=2
+```
+
 Open the page only to the monitoring host. `select=label=value` narrows a metrics page to one proxy, topic or the like. The profiles are data files (`internal/appprofile/profiles/`). Each says the version of the application it was last run against (shown in the monitor form); `scripts/live/start.sh` starts those applications and `go test -tags live ./internal/probe` runs every profile against them. To add an application, see [value-types](value-types.md) for the types a field may have.
 ## Alerting
 

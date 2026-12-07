@@ -88,6 +88,9 @@ func (e *Engine) row(name string, now time.Time) (MonitorRow, bool) {
 	if m.Push {
 		r.Type = "PUSH"
 	}
+	if m.Composite {
+		r.Type = "COMPOSITE"
+	}
 	if vs := e.values[name]; vs != nil && vs.tr != nil && vs.defHash == m.DefHash {
 		o := m.Probe.Opts
 		r.Value = &ValueView{Current: vs.last.Value, Ref: vs.last.Ref, HasRef: vs.last.HasRef, Unit: vs.tr.Rules.Unit,
@@ -279,7 +282,7 @@ func (e *Engine) CheckNow(name string) error {
 	err := ErrNotFound
 	if !e.do(func() {
 		m, rt := e.monitors[name], e.states[name]
-		if m == nil || rt == nil || m.Push {
+		if m == nil || rt == nil || m.passive() {
 			return
 		}
 		now := e.now()

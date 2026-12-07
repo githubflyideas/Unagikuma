@@ -266,7 +266,7 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 		Quorum:  engine.QuorumRule{Spec: m.Quorum, OnNodeLoss: m.OnNodeLoss, OnInsufficient: m.OnInsufficient, Weak: weak},
 		Handler: m.Opts["handler"],
 	}
-	if clustered && m.Type != "PUSH" {
+	if clustered && m.Type != "PUSH" && m.Type != "COMPOSITE" {
 		ms.Nodes = append([]string(nil), sites...)
 		ms.PartialEscalate = m.PartialEscalate
 		// A node with a wrong clock cannot judge a time server or how
@@ -279,6 +279,11 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 	}
 	for _, t := range m.Tags {
 		ms.Tags = append(ms.Tags, t.String())
+	}
+	if m.Type == "COMPOSITE" {
+		// Judged from the members' states, which have already had their attempts.
+		ms.Composite, ms.Members, ms.Need = true, append([]string(nil), m.Members...), m.MembersNeed
+		ms.Attempts, ms.RecoverAttempts = 1, 1
 	}
 	if m.Type == "PUSH" {
 		ms.Push, ms.PushPeriod, ms.PushGrace = true, m.Period, m.Grace

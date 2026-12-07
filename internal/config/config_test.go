@@ -665,3 +665,44 @@ auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
 		}
 	}
 }
+
+func TestServiceManualComposite(t *testing.T) {
+	src := `@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )
+web   IN HTTP https://example.com/
+db    IN TCP db.lan:5432
+ngx   IN SERVICE nginx
+hold  IN MANUAL status=down message="moving the database"
+site  IN COMPOSITE members=web,db
+half  IN COMPOSITE members=web,db,ngx need=2
+`
+	_, cfg, diags := load(t, src)
+	for _, d := range diags {
+		if d.Severity == SevError {
+			t.Fatalf("%v", d)
+		}
+	}
+	if m := cfg.FindMonitor("ngx"); m == nil || m.Type != "SERVICE" || m.Target != "nginx" {
+		t.Errorf("service: %+v", m)
+	}
+	if m := cfg.FindMonitor("hold"); m == nil || m.Type != "MANUAL" || m.Target != "" || m.Opts["status"] != "down" {
+		t.Errorf("manual: %+v", m)
+	}
+	if m := cfg.FindMonitor("site"); m == nil || len(m.Members) != 2 || m.MembersNeed != 0 {
+		t.Errorf("composite: %+v", m)
+	}
+	if m := cfg.FindMonitor("half"); m == nil || len(m.Members) != 3 || m.MembersNeed != 2 {
+		t.Errorf("composite min: %+v", m)
+	}
+	head := "@ IN SOA t. admin.localhost. ( 2026102801 1h 1h 1h 1 )\nweb IN HTTP https://example.com/\n"
+	for _, bad := range []string{
+		"x IN SERVICE", "x IN MANUAL somewhere status=up",
+		"x IN COMPOSITE", "x IN COMPOSITE members=ghost", "x IN COMPOSITE members=x", "x IN COMPOSITE members=web need=2",
+		"x IN COMPOSITE members=web need=0", "x IN COMPOSITE members=web warn=5", "x IN COMPOSITE web members=web",
+		"x IN COMPOSITE members=y\ny IN COMPOSITE members=x",
+	} {
+		_, _, diags := load(t, head+bad+"\n")
+		if !HasErrors(diags) {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

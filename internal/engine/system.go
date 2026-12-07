@@ -153,7 +153,7 @@ func (e *Engine) onLocalNet(ev LocalNetEvent, now time.Time) {
 	spread := min(e.cfg.Tunables.Duration("localnet.recheck-spread"), time.Duration(len(names))*100*time.Millisecond)
 	for _, name := range names {
 		rt := e.states[name]
-		if m := e.monitors[name]; m != nil && !m.Paused && !m.Push && !rt.Running {
+		if m := e.monitors[name]; m != nil && !m.Paused && !m.passive() && !rt.Running {
 			e.schedule(name, now.Add(delay+Spread(name, spread)))
 			timeout = max(timeout, m.Probe.Timeout)
 		}
@@ -197,7 +197,7 @@ func (e *Engine) releaseHold(since, now time.Time) {
 		held++
 		e.decide(Decision{At: now, Monitor: name, Step: LedReleased, Class: ClassNetwork, HoldStart: since, HoldEnd: now,
 			Note: "local outage lasted longer than localnet.max-hold: judged normally again"})
-		if m := e.monitors[name]; m != nil && !m.Paused && !m.Push && !rt.Running {
+		if m := e.monitors[name]; m != nil && !m.Paused && !m.passive() && !rt.Running {
 			e.schedule(name, now.Add(Spread(name, max(spread, time.Second))))
 		}
 	}
@@ -358,7 +358,7 @@ func (e *Engine) onInterruption(in Interruption, now time.Time) {
 		// the wake-up is not a burst.
 		spread := e.cfg.Tunables.Duration("suspend.recheck-spread")
 		for _, name := range e.sortedMonitorNames() {
-			if m := e.monitors[name]; m != nil && !m.Paused && !m.Push {
+			if m := e.monitors[name]; m != nil && !m.Paused && !m.passive() {
 				if rt := e.states[name]; rt != nil && !rt.Running {
 					e.schedule(name, now.Add(Spread(name, max(spread, time.Second))))
 				}

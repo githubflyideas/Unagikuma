@@ -97,7 +97,7 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 	for _, name := range e.sched.PopDue(now) {
 		m := e.monitors[name]
 		rt := e.states[name]
-		if m == nil || rt == nil || m.Paused || m.Push || rt.Running || !e.participates(m) {
+		if m == nil || rt == nil || m.Paused || m.passive() || rt.Running || !e.participates(m) {
 			continue // participates: not assigned to a different receiving site
 		}
 		key := spacingKey(m)
@@ -418,7 +418,7 @@ func observationFromResult(at time.Time, s probe.Spec, r probe.Result, scope net
 
 // targetHost extracts the host part of a probe target.
 func targetHost(s probe.Spec) string {
-	if strings.EqualFold(s.Type, "EXEC") || strings.EqualFold(s.Type, "DOCKER") {
+	if isLocalCheck(s.Type) {
 		return s.Opts["address"] // the target is a plugin or a container
 	}
 	t := s.Target

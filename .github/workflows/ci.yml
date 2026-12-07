@@ -135,3 +135,5 @@ jobs:
         run: sh eval/redaction/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: protocol checks
         run: sh eval/protocols/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: service and manual checks
+        run: sh eval/services/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
