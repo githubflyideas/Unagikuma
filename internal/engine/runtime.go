@@ -51,7 +51,12 @@ type MonitorSpec struct {
 
 	// Push monitors are not probed: they expect a call to Push within
 	// PushPeriod + PushGrace.
-	Push       bool
+	Push bool
+	// Composite: judged from the states of Members, not probed (see
+	// composite.go). Need is how many of them must be up.
+	Composite  bool
+	Members    []string
+	Need       int
 	PushPeriod time.Duration
 	PushGrace  time.Duration
 
@@ -307,6 +312,7 @@ type monRuntime struct {
 	LastChange  time.Time
 	LastResult  probe.Result
 	LastVerdict Verdict
+	CompKey     string // the last composite verdict written (see composite.go)
 	// PartialKey/PartialSince: the failing nodes of a running partial
 	// failure and since when (for the regional escalation).
 	PartialKey   string
@@ -526,6 +532,7 @@ func (e *Engine) onTick() {
 		e.onOverload(*ev, now)
 	}
 	e.checkPushDeadlines(now)
+	e.evalComposites(now)
 	e.expireDeps(now)
 	e.checkMaint(now)
 	e.checkNodes(now)

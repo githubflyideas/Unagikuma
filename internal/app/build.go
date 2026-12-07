@@ -180,33 +180,10 @@ func pingDefaults(spec *probe.Spec, ts tunables.Set) {
 // validators are the config.Options hooks.
 func (a *App) validators() config.Options {
 	return config.Options{
-		AllowEnv:    a.opts.AllowEnv,
-		Location:    a.opts.Location,
-		SecretKnown: a.secrets.Has,
-		ValidateMonitor: func(m *config.Monitor) error {
-			s, err := ProbeSpec(m, nil)
-			if err != nil {
-				return err
-			}
-			// Unresolved references cannot be validated statically. A
-			// password option keeps the reference itself: its check only
-			// needs to know one is set (an SNMPv3 auth= without auth-pass=
-			// is an error, with ${secret:…} it is not).
-			for k, v := range s.Opts {
-				if strings.Contains(v, "${") && !strings.HasSuffix(k, "-pass") {
-					delete(s.Opts, k)
-				}
-			}
-			if strings.Contains(s.Target, "${") {
-				return nil
-			}
-			if h := m.Opts["handler"]; h != "" {
-				if err := probe.ValidateHandler(h); err != nil {
-					return fmt.Errorf("handler: %v", err)
-				}
-			}
-			return probe.Validate(s)
-		},
+		AllowEnv:        a.opts.AllowEnv,
+		Location:        a.opts.Location,
+		SecretKnown:     a.secrets.Has,
+		ValidateMonitor: ValidateMonitor,
 		ValidateChannel: ValidateChannel,
 		ChannelWarnings: notify.TemplateProblems,
 	}
@@ -266,7 +243,7 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 		Quorum:  engine.QuorumRule{Spec: m.Quorum, OnNodeLoss: m.OnNodeLoss, OnInsufficient: m.OnInsufficient, Weak: weak},
 		Handler: m.Opts["handler"],
 	}
-	if clustered && m.Type != "PUSH" {
+	if clustered && m.Type != "PUSH" && m.Type != "COMPOSITE" {
 		ms.Nodes = append([]string(nil), sites...)
 		ms.PartialEscalate = m.PartialEscalate
 		// A node with a wrong clock cannot judge a time server or how
@@ -279,6 +256,11 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 	}
 	for _, t := range m.Tags {
 		ms.Tags = append(ms.Tags, t.String())
+	}
+	if m.Type == "COMPOSITE" {
+		// Judged from the members' states, which have already had their attempts.
+		ms.Composite, ms.Members, ms.Need = true, append([]string(nil), m.Members...), m.MembersNeed
+		ms.Attempts, ms.RecoverAttempts = 1, 1
 	}
 	if m.Type == "PUSH" {
 		ms.Push, ms.PushPeriod, ms.PushGrace = true, m.Period, m.Grace
@@ -554,4 +536,35 @@ func ValidateChannel(kind string, opts map[string]string) error {
 		}
 	}
 	return notify.ValidateChannel(kind, opts)
+}
+
+// ValidateMonitor is the check of one monitor's own options, before any run:
+// the probe's rules, then how much it would send. "unagikuma check" and the
+// server apply the same one.
+func ValidateMonitor(m *config.Monitor) error {
+	s, err := ProbeSpec(m, nil)
+	if err != nil {
+		return err
+	}
+	// Unresolved references cannot be validated statically. A
+	// password option keeps the reference itself: its check only
+	// needs to know one is set (an SNMPv3 auth= without auth-pass=
+	// is an error, with ${secret:…} it is not).
+	for k, v := range s.Opts {
+		if strings.Contains(v, "${") && !strings.HasSuffix(k, "-pass") {
+			delete(s.Opts, k)
+		}
+	}
+	if strings.Contains(s.Target, "${") {
+		return nil
+	}
+	if h := m.Opts["handler"]; h != "" {
+		if err := probe.ValidateHandler(h); err != nil {
+			return fmt.Errorf("handler: %v", err)
+		}
+	}
+	if err := probe.Validate(s); err != nil {
+		return err
+	}
+	return probe.CheckRate(s, m.Attempts, m.Interval)
 }

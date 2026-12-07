@@ -69,7 +69,7 @@ func (e *Engine) apply(cfg Config) {
 			rt.Since = now // resumed: watched again from now
 			resumed = true
 		}
-		if m.Paused || m.Push {
+		if m.Paused || m.passive() {
 			e.sched.Remove(m.Name)
 			continue
 		}

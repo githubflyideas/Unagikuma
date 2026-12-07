@@ -1159,10 +1159,10 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 		return nil, s.configError(&app.InvalidError{Diags: diags})
 	}
 	m := cfg.FindMonitor(spec.Name)
-	if m == nil || m.Type == "PUSH" {
+	if m == nil || m.Type == "PUSH" || m.Type == "COMPOSITE" {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "nothing to probe")
 	}
-	if ai := authOf(r); m.Type == "EXEC" && ai != nil && !ai.scopes["admin"] {
+	if ai := authOf(r); (m.Type == "EXEC" || m.Type == "SERVICE") && ai != nil && !ai.scopes["admin"] {
 		return nil, errExecAdmin
 	}
 	ps, err := app.ProbeSpec(m, s.app.Resolver())

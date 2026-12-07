@@ -138,7 +138,7 @@ var catalog = []*Entry{
 	{Keyword: "radius", Port: 1812, Service: "RADIUS authentication", ServiceZH: "RADIUS 认证", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Note: "ASA literal = 1645; Status-Server needs a shared secret"},
 	{Keyword: "radius-acct", Port: 1813, Service: "RADIUS accounting", ServiceZH: "RADIUS 计费", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Note: "ASA literal = 1646"},
 	{Keyword: "kerberos", Port: 88, Service: "Kerberos", ServiceZH: "Kerberos", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Note: "ASA literal = 750 (ASA <= 9.20)"},
-	{Keyword: "sip", Port: 5060, Service: "SIP", ServiceZH: "SIP", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Stateful: true},
+	{Keyword: "sip", Port: 5060, Service: "SIP", ServiceZH: "SIP", Sources: []string{SrcASA}, Template: "sip", Depth: L3, Since: "v0.2", Stateful: true},
 	{Keyword: "nfs", Port: 2049, Service: "NFS (RPC NULL)", ServiceZH: "NFS", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2"},
 	{Keyword: "secureid-udp", Port: 5510, Service: "SecurID", ServiceZH: "SecurID", Sources: []string{SrcASA}, Template: "l1", Depth: L1, Since: "v0.1"},
 	{Keyword: "pcanywhere-status", Port: 5632, Service: "pcAnywhere status", ServiceZH: "pcAnywhere 状态", Sources: []string{SrcASA}, Template: "l1", Depth: L1, Since: "v0.1"},

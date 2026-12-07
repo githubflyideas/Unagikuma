@@ -31,8 +31,10 @@ func validatePing(o opts) error {
 	if _, err := o.intOpt("size", 32, 8, 1400); err != nil {
 		return err
 	}
-	if _, err := o.durOpt("interval", 0); err != nil {
+	if gap, err := o.durOpt("interval", 0); err != nil {
 		return err
+	} else if o.has("interval") && gap < MinEchoGap {
+		return fmt.Errorf("interval=%s: the gap between echoes is at least %s", gap, MinEchoGap)
 	}
 	if _, err := o.durOpt("rtt", 0); err != nil {
 		return err

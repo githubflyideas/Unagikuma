@@ -152,11 +152,17 @@ type Monitor struct {
 	Attempts        int
 	RecoverAttempts int
 
-	Nodes           []string // nodes that check it (regions expanded); empty = every probing node
-	Area            string   // the $SCOPE it is written under, "" when global
-	Parents         []string // monitors this one depends on (parent=)
-	Device          string   // host it is listed under (device=), "" = its target host
-	parentPos       Pos
+	Nodes     []string // nodes that check it (regions expanded); empty = every probing node
+	Area      string   // the $SCOPE it is written under, "" when global
+	Parents   []string // monitors this one depends on (parent=)
+	Device    string   // host it is listed under (device=), "" = its target host
+	parentPos Pos
+
+	// COMPOSITE: the monitors it is judged from, and how many of them must
+	// be up (0 = all).
+	Members         []string
+	MembersNeed     int
+	membersPos      Pos
 	Quorum          string
 	OnInsufficient  string
 	OnFiltered      string
@@ -303,7 +309,8 @@ type StatusPage struct {
 
 // Monitor types and their shorthands.
 var monitorTypes = map[string]bool{"HTTP": true, "TCP": true, "PING": true, "UDP": true, "DNS": true, "NTP": true, "SNMP": true, "SYSLOG": true, "PUSH": true, "EXEC": true,
-	"REDIS": true, "POSTGRES": true, "MYSQL": true, "GRPC": true, "DOCKER": true, "DOMAIN": true, "APP": true}
+	"REDIS": true, "POSTGRES": true, "MYSQL": true, "GRPC": true, "SERVICE": true, "MANUAL": true, "COMPOSITE": true,
+	"SMTP": true, "WEBSOCKET": true, "MQTT": true, "AMQP": true, "MONGODB": true, "SSH": true, "KAFKA": true, "MSSQL": true, "ORACLE": true, "SIP": true, "RADIUS": true, "DOCKER": true, "DOMAIN": true, "APP": true}
 
 // IsMonitorType reports whether t (upper case) is a monitor record type.
 func IsMonitorType(t string) bool { return monitorTypes[t] }

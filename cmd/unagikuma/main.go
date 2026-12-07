@@ -507,13 +507,7 @@ func configFile(args []string) string {
 // command) apply to a configuration without a running installation.
 func checkOptions() config.Options {
 	return config.Options{
-		ValidateMonitor: func(m *config.Monitor) error {
-			s, err := app.ProbeSpec(m, nil)
-			if err != nil || strings.Contains(s.Target, "${") {
-				return err
-			}
-			return probe.Validate(s)
-		},
+		ValidateMonitor: app.ValidateMonitor,
 		ValidateChannel: app.ValidateChannel,
 		ChannelWarnings: app.ChannelWarnings,
 	}

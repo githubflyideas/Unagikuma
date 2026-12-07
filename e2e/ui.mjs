@@ -111,6 +111,25 @@ await step('a second monitor of the same check offers to share it', async () => 
   if (errors.length) throw new Error(errors.join(' | '));
 });
 
+await step('changing the type drops the rows the old type added', async () => {
+  await page.goto(base + '/#/monitors/new');
+  await page.reload();
+  await page.waitForSelector('form select');
+  await page.selectOption('form select', 'MANUAL');
+  const has = (v) => page.evaluate((x) => [...document.querySelectorAll('form input')].some((i) => i.value === x), v);
+  await page.waitForFunction(() => [...document.querySelectorAll('form input')].some((i) => i.value === 'up'));
+  await page.selectOption('form select', 'COMPOSITE');
+  await page.waitForFunction(() => [...document.querySelectorAll('form select')].some((x) => x.options[x.selectedIndex]?.text === 'Members (members)'));
+  if (await has('status')) throw new Error('the status row of MANUAL stayed');
+  await page.selectOption('form select', 'TCP');
+  if (await page.locator('form input[placeholder=Value]').count()) throw new Error('an option row of COMPOSITE stayed');
+  await page.selectOption('form select', 'MANUAL');
+  await page.fill('form input[pattern]', 'manual-flag');
+  await page.click('form button.primary');
+  await until('the manual monitor to be saved', async () => (await api('/monitors')).items.some((m) => m.name === 'manual-flag'));
+  if (errors.length) throw new Error(errors.join(' | '));
+});
+
 await step('a monitor is put in a group', async () => {
   await page.goto(base + '/#/monitors/same-check-b/edit');
   await page.waitForSelector('form select >> nth=1');

@@ -7,16 +7,28 @@ import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, en
 // Check types, grouped for the type menu.
 const TYPE_GROUPS = [
   ['web', ['HTTP', 'APP', 'TCP', 'PING', 'DOMAIN']],
-  ['network', ['DNS', 'NTP', 'SNMP', 'SYSLOG', 'UDP']],
-  ['service', ['REDIS', 'POSTGRES', 'MYSQL', 'GRPC', 'DOCKER']],
-  ['other', ['EXEC', 'PUSH']],
+  ['network', ['DNS', 'NTP', 'SNMP', 'SYSLOG', 'SIP', 'RADIUS', 'UDP']],
+  ['service', ['REDIS', 'POSTGRES', 'MYSQL', 'MONGODB', 'MSSQL', 'ORACLE', 'GRPC', 'SMTP', 'MQTT', 'AMQP', 'KAFKA', 'WEBSOCKET', 'SSH', 'DOCKER']],
+  ['other', ['EXEC', 'SERVICE', 'PUSH', 'MANUAL', 'COMPOSITE']],
 ];
 
 // Types checked on a host and a port: the port has its own field and is
 // left out of the target when it is the default (10.0.0.53, not
 // 10.0.0.53:53). TCP has no default port.
-const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514', REDIS: '6379', POSTGRES: '5432', MYSQL: '3306', GRPC: '50051' };
+const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514', REDIS: '6379', POSTGRES: '5432', MYSQL: '3306', GRPC: '50051',
+  SIP: '5060', RADIUS: '1812', SMTP: '25', WEBSOCKET: '80', MQTT: '1883', AMQP: '5672', MONGODB: '27017', SSH: '22', KAFKA: '9092', MSSQL: '1433', ORACLE: '1521' };
 const hasPort = (type) => type in DEFAULT_PORT;
+// Types with nothing to reach: PUSH waits for a call, MANUAL holds a status, COMPOSITE follows other monitors.
+const NO_TARGET = ['PUSH', 'MANUAL', 'COMPOSITE'];
+// Options a new monitor of the type must have.
+const REQUIRED_OPTS = { MANUAL: [['status', 'up']], COMPOSITE: [['members', '']] };
+// The option rows after the type changes: rows the old type added and the
+// person left as they were go, the new type's required rows come in.
+const optsForType = (f, next) => {
+  const added = REQUIRED_OPTS[f.type] || [];
+  const kept = f.opts.filter(o => o.k.trim() && !added.some(([k, v]) => o.k === k && o.v === v));
+  return [...kept, ...(REQUIRED_OPTS[next] || []).filter(([k]) => !kept.some(o => o.k === k)).map(([k, v]) => ({ k, v }))];
+};
 // TCP starts at 80 (the port is always written out); these are offered as a list and any other number can be typed.
 const TCP_START_PORT = '80';
 const COMMON_PORTS = [[21, 'FTP'], [22, 'SSH'], [23, 'Telnet'], [25, 'SMTP'], [53, 'DNS'], [80, 'HTTP'], [110, 'POP3'], [143, 'IMAP'], [389, 'LDAP'], [443, 'HTTPS'], [465, 'SMTPS'],
@@ -84,8 +96,9 @@ const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], R
 
 const PLACEHOLDER = {
   HTTP: 'https://example.com/health', APP: '10.0.0.5 or http://10.0.0.5:8404', TCP: 'db.example.lan:5432', PING: '192.168.1.1', UDP: '10.0.0.1:ntp',
-  DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '',
-  REDIS: '10.0.0.20:6379', POSTGRES: 'db.example.lan:5432', MYSQL: 'db.example.lan:3306', GRPC: 'api.example.lan:50051', DOCKER: 'nginx', DOMAIN: 'example.com',
+  DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '', SERVICE: 'nginx', MANUAL: '', COMPOSITE: '',
+  REDIS: '10.0.0.20:6379', POSTGRES: 'db.example.lan:5432', MYSQL: 'db.example.lan:3306', GRPC: 'api.example.lan:50051',
+  SIP: '10.0.0.4', RADIUS: '10.0.0.5', SMTP: 'mail.example.lan', WEBSOCKET: 'app.example.lan', MQTT: 'broker.example.lan', AMQP: 'mq.example.lan', MONGODB: 'db.example.lan', SSH: 'host.example.lan', KAFKA: 'kafka.example.lan', MSSQL: 'db.example.lan', ORACLE: 'db.example.lan', DOCKER: 'nginx', DOMAIN: 'example.com',
 };
 
 // An example value of each option, shown in the value box; what the
@@ -175,7 +188,7 @@ export function MonitorEditor({ name }) {
   // the same thing (they can share one check), and how many watch the host.
   const draftKey = f ? JSON.stringify([f.type, f.target, f.port, f.opts]) : '';
   useEffect(() => {
-    if (!f || f.type === 'PUSH' || !f.target.trim()) { setSame(null); return undefined; }
+    if (!f || NO_TARGET.includes(f.type) || !f.target.trim()) { setSame(null); return undefined; }
     const timer = setTimeout(() => {
       post('/monitors/same_check', { record: { ...record(), name: 'x' }, exclude: name || '' }).then(setSame, () => setSame(null));
     }, 400);
@@ -211,7 +224,7 @@ export function MonitorEditor({ name }) {
     for (const k of ['title', 'group', 'tags', 'policy', 'region', 'description']) if (f[k].trim()) opts[k] = f[k].trim();
     if (f.mute) opts.mute = 'yes';
     else if (f.sys) opts['system-channel'] = 'yes';
-    let target = f.type === 'PUSH' ? '' : f.target.trim();
+    let target = NO_TARGET.includes(f.type) ? '' : f.target.trim();
     if (hasPort(f.type)) target = joinHostPort(target, f.port.trim());
     return { name: f.name.trim() || suggestName(f), type: f.type, target, interval: f.interval.trim(), opts };
   }
@@ -244,14 +257,14 @@ export function MonitorEditor({ name }) {
       <div class="hd"><h2>${editing ? t('ui.mon.edit_title', { name }) : t('ui.mon.add')}</h2></div>
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
-          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '' })} disabled=${editing && f.type === 'PUSH'}>
+          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value) })} disabled=${editing && f.type === 'PUSH'}>
             ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
           <${Field} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
           <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
         </div>
-        ${f.type !== 'PUSH' && !hasPort(f.type) && html`<${Field} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
+        ${!NO_TARGET.includes(f.type) && !hasPort(f.type) && html`<${Field} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
           <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
         ${hasPort(f.type) && html`<div class="two">
           <${Field} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
@@ -338,7 +351,7 @@ export function MonitorEditor({ name }) {
         ${err && html`<div class="banner error"><div>${errText(err)}${diags && html`<ul class="small">${diags.map(d => html`<li class="ltr">${d.pos.line}:${d.pos.col} ${d.message}</li>`)}</ul>`}</div></div>`}
         ${probe && (probe.error ? html`<div class="banner error">${errText(probe.error)}</div>` : html`<${ProbeResult} r=${probe} />`)}
         <div class="row">
-          ${f.type !== 'PUSH' && html`<button type="button" class="btn" onClick=${test} disabled=${probing || !f.target}>${probing ? html`<span class="spin"></span>` : ''} ${t('ui.mon.test_now')}</button>`}
+          ${!NO_TARGET.includes(f.type) && html`<button type="button" class="btn" onClick=${test} disabled=${probing || !f.target}>${probing ? html`<span class="spin"></span>` : ''} ${t('ui.mon.test_now')}</button>`}
           <div class="spacer"></div>
           <a class="btn" href=${editing ? '#/monitors/' + enc(name) : '#/monitors'}>${t('ui.cancel')}</a>
           <button class="btn primary" disabled=${busy}>${t('ui.save')}</button>

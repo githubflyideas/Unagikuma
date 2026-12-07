@@ -133,3 +133,21 @@ jobs:
         run: sudo env "PATH=$PATH" "HOME=$HOME" sh eval/monitors/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
       - name: redaction and local address
         run: sh eval/redaction/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: protocol checks
+        run: sh eval/protocols/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: service and manual checks
+        run: sh eval/services/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: service checks (real Redis, PostgreSQL, MariaDB, snmpd)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq redis-server postgresql mariadb-server snmpd
+          sudo env "PATH=$PATH" "HOME=$HOME" sh eval/builtin/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: gRPC, Docker and certificate checks
+        run: sh eval/extra/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: push monitor checks
+        run: sh eval/push/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: hostile peer checks
+        run: sh eval/hostile/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: bad setting checks
+        run: sh eval/misconfig/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: send budget checks
+        run: sh eval/budget/eval.sh unagikuma | tee -a "$GITHUB_STEP_SUMMARY"

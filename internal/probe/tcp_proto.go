@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -18,10 +19,14 @@ import (
 // (and TLS-wrapped when tls=yes): they speak enough of the service's own
 // protocol to prove it answers, and log in when credentials are given.
 
-var protoNames = map[string]bool{"redis": true, "postgres": true, "mysql": true, "grpc": true}
+var protoNames = map[string]bool{"redis": true, "postgres": true, "mysql": true, "grpc": true,
+	"smtp": true, "websocket": true, "mqtt": true, "amqp": true, "mongodb": true, "ssh": true, "kafka": true, "mssql": true, "oracle": true}
+
+// protoList is protoNames as the error message gives it.
+const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mongodb, ssh, kafka, mssql or oracle"
 
 // protoOpts are the options each protocol accepts on top of the TCP ones.
-var protoOpts = map[string]bool{"proto": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true,
+var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true,
 	// A number read from the service (Redis INFO) and the rules judging it.
 	"field": true, "query": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true}
 
@@ -36,7 +41,7 @@ func validateProto(o opts) error {
 		return nil
 	}
 	if !protoNames[p] {
-		return fmt.Errorf("unknown proto %q (redis, postgres, mysql or grpc)", p)
+		return fmt.Errorf("unknown proto %q (%s)", p, protoList)
 	}
 	for _, k := range []string{"send", "send-hex", "expect", "expect-hex", "expect-regex"} {
 		if o.has(k) {
@@ -56,6 +61,17 @@ func validateProto(o opts) error {
 			return fmt.Errorf("ssl applies to postgres and mysql; use tls=yes for %s", p)
 		}
 	}
+	if (o.has("user") || o.has("password")) && !protoLogin[p] {
+		return fmt.Errorf("user and password do not apply to proto=%s", p)
+	}
+	if o.has("path") && p != "websocket" {
+		return errors.New("path applies to proto=websocket")
+	}
+	if p == "websocket" {
+		if v := o.str("path", "/"); !strings.HasPrefix(v, "/") || strings.ContainsAny(v, " \r\n") {
+			return errors.New("path must start with / and have no spaces")
+		}
+	}
 	if o.has("role") && p != "redis" {
 		return errors.New("role applies to proto=redis")
 	}
@@ -65,8 +81,11 @@ func validateProto(o opts) error {
 	if err := validateRedisInfo(o, p); err != nil {
 		return err
 	}
-	if o.has("service") && p != "grpc" {
-		return errors.New("service applies to proto=grpc")
+	if o.has("service") && p != "grpc" && p != "oracle" {
+		return errors.New("service applies to proto=grpc and proto=oracle")
+	}
+	if p == "oracle" && o.has("service") && !oracleService.MatchString(o.str("service", "")) {
+		return errors.New("service must be a service name (letters, digits and . _ - $ #, at most 64)")
 	}
 	if o.has("database") && p != "postgres" && p != "mysql" {
 		return fmt.Errorf("database applies to postgres and mysql")
@@ -86,6 +105,24 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 		res = mysqlCheck(ctx, conn, host, o, r)
 	case "grpc":
 		res = grpcCheck(ctx, conn, host, o, r)
+	case "smtp":
+		res = smtpCheck(conn, o, r)
+	case "websocket":
+		res = websocketCheck(conn, host, o, r)
+	case "mqtt":
+		res = mqttCheck(conn, o, r)
+	case "amqp":
+		res = amqpCheck(conn, r)
+	case "mongodb":
+		res = mongoCheck(conn, r)
+	case "ssh":
+		res = sshCheck(conn, r)
+	case "kafka":
+		res = kafkaCheck(conn, r)
+	case "mssql":
+		res = mssqlCheck(conn, r)
+	case "oracle":
+		res = oracleCheck(conn, o, r)
 	default:
 		return failKeep(r, ReasonConfig, "unknown proto")
 	}
@@ -96,6 +133,11 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 	res.Metrics["latency_ms"] = ms(res.Latency)
 	return res
 }
+
+// protoLogin lists the protocols that take user= and password=.
+var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true}
+
+var oracleService = regexp.MustCompile(`^[A-Za-z0-9._$#-]{1,64}$`)
 
 // protoFail turns an I/O error during a protocol exchange into a result.
 func protoFail(r Result, what string, err error) Result {
@@ -122,7 +164,7 @@ func respCommand(args ...string) []byte {
 func redisCheck(conn net.Conn, o opts, r Result) Result {
 	br := bufio.NewReader(conn)
 	line := func() (string, error) {
-		s, err := br.ReadString('\n')
+		s, err := readLine(br, lineCap)
 		return strings.TrimRight(s, "\r\n"), err
 	}
 	if pw := o.str("password", ""); pw != "" {
@@ -269,7 +311,7 @@ func redisInfo(conn net.Conn, br *bufio.Reader, o opts, r Result) Result {
 	if _, err := conn.Write(respCommand("INFO")); err != nil {
 		return protoFail(r, "INFO", err)
 	}
-	head, err := br.ReadString('\n')
+	head, err := readLine(br, lineCap)
 	if err != nil {
 		return protoFail(r, "INFO", err)
 	}

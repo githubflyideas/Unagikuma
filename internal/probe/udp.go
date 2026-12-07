@@ -42,6 +42,8 @@ var templateOpts = map[string]map[string]bool{
 	"sunrpc":   {"expect-program": true},
 	"syslog":   {"host-check": true},
 	"l1":       {"host-check": true},
+	"sip":      {},
+	"radius":   {"secret": true},
 	"raw": {"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true, "expect-len": true,
 		"accept-from": true, "src-port": true, "host-check": true},
 }
@@ -138,6 +140,8 @@ func validateUDP(s Spec, o opts) error {
 		return err
 	case "snmp":
 		return validateSNMP(o)
+	case "radius":
+		return validateRADIUS(o)
 	case "raw":
 		return validateRaw(o)
 	case "echo":
@@ -194,6 +198,10 @@ func runUDP(ctx context.Context, s Spec) Result {
 		r = runSunRPC(ctx, p, o)
 	case "raw":
 		r = runRaw(ctx, p, o)
+	case "sip":
+		r = runSIP(ctx, p, o)
+	case "radius":
+		r = runRADIUS(ctx, p, o)
 	case "syslog":
 		r = runL1(ctx, p, o, syslogMessage())
 	case "snmptrap":

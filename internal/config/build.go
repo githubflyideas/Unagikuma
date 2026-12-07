@@ -487,6 +487,9 @@ func (b *builder) fileHeader(d Directive) {
 				b.errf(t.Pos, "invalid_duration", "invalid duration %q", v)
 				continue
 			}
+			if !b.span(t.Pos, k, dur) {
+				continue
+			}
 			switch k {
 			case "interval":
 				b.cfg.Defaults.Interval = dur
@@ -536,6 +539,8 @@ func (b *builder) soa(r Record) {
 		d, err := tunables.ParseDuration(vals[2+i].Value)
 		if err != nil || d <= 0 {
 			b.errf(vals[2+i].Pos, "invalid_duration", "invalid duration %q", vals[2+i].Value)
+			d = []time.Duration{time.Minute, 15 * time.Second, 5 * time.Second}[i]
+		} else if !b.span(vals[2+i].Pos, []string{"interval", "retry", "timeout"}[i], d) {
 			d = []time.Duration{time.Minute, 15 * time.Second, 5 * time.Second}[i]
 		}
 		durs[i] = d
@@ -829,6 +834,17 @@ func (o *monOpts) common() {
 	}
 	o.dur("retry", &m.Retry, false)
 	o.dur("timeout", &m.Timeout, false)
+	for _, k := range []string{"retry", "timeout"} {
+		if _, ok := m.Opts[k]; ok {
+			d := m.Retry
+			if k == "timeout" {
+				d = m.Timeout
+			}
+			if d > 0 {
+				b.span(o.pos(k), k, d)
+			}
+		}
+	}
 	o.num("attempts", &m.Attempts, 1, 100)
 	o.num("recover-attempts", &m.RecoverAttempts, 1, 100)
 	o.enum("on-insufficient", &m.OnInsufficient, "unknown", "critical")
@@ -935,7 +951,7 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 	if _, ok := m.Opts["degraded"]; ok && m.Degraded > 0 && m.Timeout > 0 && m.Degraded >= m.Timeout {
 		b.warnf(r.NamePos, "degraded_ge_timeout", "degraded %s can never be reached: the check gives up at timeout %s", m.Degraded, m.Timeout)
 	}
-	if m.Timeout >= m.Interval && m.Type != "PUSH" {
+	if m.Timeout >= m.Interval && m.Type != "PUSH" && m.Type != "COMPOSITE" {
 		b.warnf(r.NamePos, "timeout_ge_interval", "timeout %s is not shorter than the interval %s", m.Timeout, m.Interval)
 	}
 	m.Refs = b.refs(r.NamePos, m.Opts)
@@ -955,7 +971,10 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 			}
 		}
 	}
-	if b.opt.ValidateMonitor != nil && m.Type != "PUSH" {
+	if m.Type == "COMPOSITE" {
+		b.composite(m, r)
+	}
+	if b.opt.ValidateMonitor != nil && m.Type != "PUSH" && m.Type != "COMPOSITE" {
 		if err := b.opt.ValidateMonitor(m); err != nil {
 			b.errf(r.NamePos, "invalid_option", "%s: %v", m.Name, err)
 		}
@@ -984,6 +1003,13 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		b.pushTarget(m, r, p)
 		return
 	}
+	if m.Type == "MANUAL" || m.Type == "COMPOSITE" {
+		// Nothing to reach: a status held by hand, or the members' states.
+		if r.TargetOK && r.Target != "" {
+			b.errf(r.TypePos, "invalid_target", "%s has no target (see members= and status=)", m.Type)
+		}
+		return
+	}
 	if !r.TargetOK || r.Target == "" {
 		b.errf(r.TypePos, "missing_target", "%s needs a target", m.Type)
 		return
@@ -1004,7 +1030,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if strings.Contains(strings.Trim(r.Target, "[]"), "/") || (strings.Count(r.Target, ":") == 1) {
 			b.errf(p, "invalid_target", "PING target is a host name or address, without a port")
 		}
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC":
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
 		b.serviceTarget(m, r, p)
 	case "APP":
 		b.appTarget(m, r, p)
@@ -1015,7 +1041,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if _, ok := m.Opts["scope"]; !ok {
 			m.Scope = "lan"
 		}
-	case "DNS", "NTP", "SNMP", "SYSLOG":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
 		b.udpServiceTarget(m, r, p, explicitInterval)
 	case "UDP":
 		host, word, err := net.SplitHostPort(r.Target)
@@ -1145,6 +1171,13 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		word = port
 	}
+	if kw == "sip" || kw == "radius" {
+		// The keyword's own template may be the delivery check: these types
+		// always run their own.
+		if _, ok := m.Opts["template"]; !ok {
+			m.Opts["template"] = kw
+		}
+	}
 	m.Type = "UDP"
 	b.udp(m, p, host, word, kw, explicitInterval)
 	if port != "" {
@@ -1159,7 +1192,8 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 }
 
 // protoPorts are the default ports of the service checks.
-var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051"}
+var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051",
+	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521"}
 
 func portOr(u *UDPTarget) int {
 	if u == nil {
@@ -1638,6 +1672,7 @@ func (b *builder) crossRefs() {
 		}
 	}
 	b.checkParents()
+	b.checkMembers()
 	b.checkSameChecks()
 	b.applyMonitorPolicies()
 	for _, n := range b.cfg.Nodes {
@@ -1911,4 +1946,103 @@ func (b *builder) maint(r Record) {
 		b.warnf(r.NamePos, "empty_select", "MAINT %s selects no monitor", r.Name)
 	}
 	b.cfg.Maints = append(b.cfg.Maints, mt)
+}
+
+// composite reads members= and min= of a COMPOSITE monitor, which is judged
+// from the states of other monitors and takes no check options.
+func (b *builder) composite(m *Monitor, r Record) {
+	m.membersPos = r.NamePos
+	for k := range m.Opts {
+		if !metaOpts[k] && !paramOpts[k] && k != "members" && k != "need" {
+			b.errf(r.NamePos, "invalid_option", "%s: a COMPOSITE monitor takes no %s= (it is judged from members=, and need= says how many must be up)", m.Name, k)
+		}
+	}
+	seen := map[string]bool{}
+	for _, n := range strings.Split(m.Opts["members"], ",") {
+		if n = strings.TrimSpace(n); n == "" || seen[n] {
+			continue
+		}
+		seen[n] = true
+		m.Members = append(m.Members, n)
+	}
+	if len(m.Members) == 0 {
+		b.errf(r.NamePos, "invalid_option", "%s: a COMPOSITE monitor needs members=a,b,c", m.Name)
+		return
+	}
+	if v, ok := m.Opts["need"]; ok {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > len(m.Members) {
+			b.errf(r.NamePos, "invalid_value", "%s: need must be a number from 1 to %d (the members)", m.Name, len(m.Members))
+			return
+		}
+		m.MembersNeed = n
+	}
+}
+
+// checkMembers verifies members=: they must name other monitors, and
+// composites must not contain each other.
+func (b *builder) checkMembers() {
+	for _, m := range b.cfg.Monitors {
+		for _, n := range m.Members {
+			switch {
+			case n == m.Name:
+				b.errf(m.membersPos, "invalid_value", "%s cannot be its own member", m.Name)
+			case b.cfg.FindMonitor(n) == nil:
+				b.errf(m.membersPos, "unknown_member", "%s: member %q is not a monitor", m.Name, n)
+			}
+		}
+	}
+	state := map[string]int{} // 1 = on the path, 2 = done
+	var visit func(m *Monitor, path []string) bool
+	visit = func(m *Monitor, path []string) bool {
+		switch state[m.Name] {
+		case 1:
+			b.errf(m.membersPos, "member_loop", "members loop: %s", strings.Join(append(path, m.Name), " → "))
+			return true
+		case 2:
+			return false
+		}
+		state[m.Name] = 1
+		for _, n := range m.Members {
+			if mm := b.cfg.FindMonitor(n); mm != nil && mm != m && visit(mm, append(path, m.Name)) {
+				state[m.Name] = 2
+				return true
+			}
+		}
+		state[m.Name] = 2
+		return false
+	}
+	for _, m := range b.cfg.Monitors {
+		if state[m.Name] == 0 && len(m.Members) > 0 {
+			visit(m, nil)
+		}
+	}
+}
+
+// How short and how long a check's timing may be. Below the floor a check
+// hammers the service it watches (or, for a timeout, fails every time);
+// above the ceiling it holds a connection for hours or never runs.
+const (
+	minEvery   = time.Second
+	maxEvery   = 30 * 24 * time.Hour
+	minRetry   = 500 * time.Millisecond
+	minTimeout = 100 * time.Millisecond
+	maxTimeout = 10 * time.Minute
+)
+
+// span reports an interval, retry or timeout outside its bounds. It says
+// whether the value is usable.
+func (b *builder) span(pos Pos, name string, d time.Duration) bool {
+	lo, hi := minEvery, maxEvery
+	switch name {
+	case "timeout":
+		lo, hi = minTimeout, maxTimeout
+	case "retry":
+		lo = minRetry // a retry follows a failure and attempts is at most 100
+	}
+	if d < lo || d > hi {
+		b.errf(pos, "out_of_range", "%s %s is out of range: it must be between %s and %s", name, d, lo, hi)
+		return false
+	}
+	return true
 }

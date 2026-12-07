@@ -179,7 +179,7 @@ func (e *Engine) inferScope(spec probe.Spec, r probe.Result) netscope.Scope {
 	if s, known := netscope.OfHost(targetHost(spec)); known {
 		return s
 	}
-	if (strings.EqualFold(spec.Type, "EXEC") || strings.EqualFold(spec.Type, "DOCKER")) && spec.Opts["address"] == "" {
+	if isLocalCheck(spec.Type) && spec.Opts["address"] == "" {
 		return netscope.LAN // a local check, not a path to the internet
 	}
 	return netscope.WAN
@@ -300,4 +300,14 @@ func reasonClass(reason string) string {
 		return "value" // the service answers; a number it reports is beyond its limit
 	}
 	return "protocol"
+}
+
+// isLocalCheck reports whether a check type looks at this machine, not at
+// an address: its target is a plugin, a container, a service or nothing.
+func isLocalCheck(t string) bool {
+	switch strings.ToUpper(t) {
+	case "EXEC", "DOCKER", "SERVICE", "MANUAL":
+		return true
+	}
+	return false
 }
