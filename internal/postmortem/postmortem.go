@@ -127,9 +127,10 @@ func Build(st *store.Store, id int64, o Options) (*Report, error) {
 		return nil, ErrNotFound
 	}
 	r := &Report{Lang: o.Lang, Generated: o.Now, Incident: *inc, Coverage: o.Coverage, loc: o.Location}
-	// A report is made to be shared: no password or token of the address.
-	r.Coverage.Target = notify.ScrubText(r.Coverage.Target)
-	r.Incident.Detail = notify.ScrubText(r.Incident.Detail)
+	// A report is made to be shared: its free texts are cleaned before
+	// the story is assembled from them (see scrub.go).
+	scrubCoverage(&r.Coverage)
+	scrubIncident(&r.Incident)
 	s := inc.State
 	r.DetectedAt, r.ResolvedAt, r.AckedAt = s.OpenedAt, s.ResolvedAt, s.FirstAckedAt
 	end := s.ResolvedAt
@@ -146,6 +147,7 @@ func Build(st *store.Store, id int64, o Options) (*Report, error) {
 	r.FailedAt = failureStart(rounds, s.OpenedAt)
 
 	decisions, _ := st.Decisions(id, inc.Monitor, r.FailedAt.Add(-LeadUp), end.Add(10*time.Minute))
+	scrubDecisions(decisions)
 	r.Decisions = decisions
 	for _, d := range decisions {
 		if d.Step == engine.LedQueued && d.Class != "" && r.Class == "" {
@@ -153,6 +155,7 @@ func Build(st *store.Store, id int64, o Options) (*Report, error) {
 		}
 	}
 	r.Deliveries, _ = st.DeliveriesOf(id)
+	scrubDeliveries(r.Deliveries)
 	for _, d := range r.Deliveries {
 		if !d.OK || r.NotifiedAt.After(time.Time{}) {
 			continue
@@ -175,6 +178,7 @@ func Build(st *store.Store, id int64, o Options) (*Report, error) {
 	}
 
 	changes := r.leadUpChanges(st)
+	scrubAuditEntries(changes)
 	if o.OwnChangesOnly {
 		var own []store.AuditEntry
 		for _, a := range changes {
@@ -505,7 +509,7 @@ func liveness(st *store.Store, rounds []store.RoundRow, from, to time.Time, inte
 		if code == "abnormal_exit" || code == "clock_changed" || code == "hold_released" {
 			mark = "warn"
 		}
-		l.Events = append(l.Events, Entry{At: ev.At, What: o.t("sys_event", "what", ev.Message), Mark: mark})
+		l.Events = append(l.Events, Entry{At: ev.At, What: o.t("sys_event", "what", notify.ScrubText(ev.Message)), Mark: mark})
 	}
 	var in []store.RoundRow
 	for _, rr := range rounds {

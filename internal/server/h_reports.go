@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/notify"
 )
 
 // tactical summarises hosts and services by state, split into unhandled
@@ -141,7 +142,7 @@ func (s *Server) expiry(w http.ResponseWriter, r *http.Request) (any, error) {
 		}
 		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
 			if d, ok := m.Metrics[key]; ok {
-				out = append(out, row{m.Name, m.Title, what, m.Target, d, m.Status})
+				out = append(out, row{m.Name, m.Title, what, notify.ScrubText(m.Target), d, m.Status})
 			}
 		}
 	}

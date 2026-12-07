@@ -12,6 +12,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
+	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -67,7 +68,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 	out := map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": layout, "counts": counts, "unhandled": ov.Unhandled,
 		"degraded": ov.Degraded, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": s.expiringSoon(cfg),
-		"open_system": ov.OpenSystem, "pending_notifications": ov.PendingIntents, "banner": s.app.Banner(),
+		"open_system": ov.OpenSystem, "pending_notifications": ov.PendingIntents, "banner": s.bannerFor(r),
 		"alerting_configured": alertingConfigured(cfg), "dns": dnsInUse(), "nodes": nodes, "paths": paths, "tactical": s.tactical(r), "script_problems": s.scriptCount(),
 		"superseded": s.app.SupersededBy(), "term": s.app.Term(), "contact_issues": len(s.app.ChannelIssues()),
 		"people": len(s.app.Directory().People()), "status_pages": len(cfg.StatusPages), "announcements": announcementCount(s), "storage": s.app.Store().WriteHealth(),
@@ -96,7 +97,7 @@ func (s *Server) overviewHealth(ov engine.Overview) map[string]any {
 		"gateway":     map[string]any{"addr": h.Gateway, "ok": h.GatewayOK, "state": h.GatewayState, "rtt_ms": float64(h.GatewayRTT) / 1e6, "note": h.GatewayNote},
 		"exit":        exitJSON(h),
 		"dns_down":    h.DNSDown,
-		"heartbeat":   map[string]any{"configured": hb.Configured, "target": hb.Target, "last_ok": tp(hb.LastOK), "last_error": hb.LastError},
+		"heartbeat":   map[string]any{"configured": hb.Configured, "target": hb.Target, "last_ok": tp(hb.LastOK), "last_error": notify.ScrubText(hb.LastError)},
 		"anomalies":   ov.Anomalies,
 		"interrupted": nil,
 	}
@@ -158,7 +159,7 @@ func (x *channelHealth) count(ok bool, errText string) {
 	if !ok {
 		x.Failed24h++
 		if x.LastError == "" {
-			x.LastError = errText
+			x.LastError = notify.ScrubText(errText)
 		}
 	}
 }
@@ -411,9 +412,33 @@ func (s *Server) configGet(w http.ResponseWriter, r *http.Request) (any, error) 
 	text := cur.Text
 	if readOnly(r) {
 		text = ""
+		diags = scrubDiags(diags)
 	}
 	return map[string]any{"serial": cur.Serial, "etag": cur.ETag(), "path": s.configPathFor(r), "mode": mode, "text": text,
-		"diagnostics": diags, "banner": s.app.Banner()}, nil
+		"diagnostics": diags, "banner": s.bannerFor(r)}, nil
+}
+
+// scrubDiags cleans diagnostic messages for a caller who may not read
+// the configuration text they were made from.
+func scrubDiags(diags []config.Diagnostic) []config.Diagnostic {
+	out := make([]config.Diagnostic, len(diags))
+	for i, d := range diags {
+		d.Msg = notify.ScrubText(d.Msg)
+		out[i] = d
+	}
+	return out
+}
+
+// bannerFor is the configuration banner as this caller may read it.
+func (s *Server) bannerFor(r *http.Request) *app.Banner {
+	b := s.app.Banner()
+	if b == nil || !readOnly(r) {
+		return b
+	}
+	c := *b
+	c.Message = notify.ScrubText(c.Message)
+	c.Diags = scrubDiags(c.Diags)
+	return &c
 }
 
 func (s *Server) configPut(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -452,7 +477,14 @@ func (s *Server) configValidate(w http.ResponseWriter, r *http.Request) (any, er
 			s.log.Info("config validate", "diag", d.Error())
 		}
 	}
-	out := map[string]any{"diagnostics": diags, "diff": config.UnifiedDiff(s.app.Config().Text, req.Text)}
+	diff := config.UnifiedDiff(s.app.Config().Text, req.Text)
+	if readOnly(r) {
+		// The diff quotes the current configuration, whose text is
+		// administrators only; diagnostics and the change list remain.
+		diff = ""
+		diags = scrubDiags(diags)
+	}
+	out := map[string]any{"diagnostics": diags, "diff": diff}
 	if !config.HasErrors(diags) {
 		changes := config.Diff(s.app.EffectiveConfig(), cfg)
 		if changes == nil {

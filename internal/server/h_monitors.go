@@ -617,12 +617,19 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 	evs := make([]evRow, 0, len(ev))
 	for _, e := range ev {
 		res := resultJSON(e.Result)
-		if ro := readOnly(r); ro && res.Evidence != nil {
-			// The bytes a check sent can hold its credentials (an address's
-			// query, headers, a body): administrators only.
-			res.Evidence.RequestHex = ""
-			for i, f := range res.Evidence.Decoded {
-				res.Evidence.Decoded[i].Value = notify.ScrubText(f.Value)
+		if readOnly(r) {
+			res.Detail = notify.ScrubText(res.Detail)
+			if res.Evidence != nil {
+				// The bytes a check exchanged can hold credentials in forms
+				// no pattern catches (an address's query, headers, a body, a
+				// reply that echoes one): administrators only. The peer is
+				// usually an address, but some checks record a source URL.
+				res.Evidence.Peer = notify.ScrubText(res.Evidence.Peer)
+				res.Evidence.RequestHex = ""
+				res.Evidence.ResponseHex = ""
+				for i, f := range res.Evidence.Decoded {
+					res.Evidence.Decoded[i].Value = notify.ScrubText(f.Value)
+				}
 			}
 		}
 		evs = append(evs, evRow{Site: e.Site, SourceEpoch: e.SourceEpoch, OriginalID: e.OriginalID, At: e.At, Node: e.Node, Result: res})
@@ -661,6 +668,16 @@ func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error
 	m := s.app.EffectiveConfig().FindMonitor(name)
 	if m == nil || m.Type != "PUSH" || !s.app.IsPushReceiver(name) || !seesMonitor(r, name) {
 		return nil, notFound("push monitor")
+	}
+	// The push address is a credential: it lets its holder report this
+	// monitor's state without signing in. Only a caller who may change
+	// the monitor (and so could rotate the address anyway) reads it.
+	ai := authOf(r)
+	if ai == nil || !ai.scopes["write"] {
+		return nil, Errorf(http.StatusForbidden, CodeForbidden, "only callers who may change this monitor may read its push address")
+	}
+	if !s.allowsMonitor(ai, name) {
+		return nil, errOutsideAreas
 	}
 	tok, err := s.app.Store().PushToken(name)
 	if err != nil {

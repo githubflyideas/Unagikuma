@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+
+**Security**
+- Access checks around monitor evidence, configuration previews, incident reports and push addresses were strengthened.
+
 ## v3.4.0 — 2026-12-07
 
 **New**

@@ -44,7 +44,7 @@ func (s *Server) monitorRoutes() {
 	s.handle("GET /api/v1/monitors/{name}", "read", s.monitorDetail)
 	s.handle("GET /api/v1/monitors/{name}/latency", "read", s.monitorLatency)
 	s.handle("GET /api/v1/monitors/{name}/timeline", "read", s.monitorTimeline)
-	s.handle("GET /api/v1/monitors/{name}/push", "read", s.monitorPush)
+	s.handle("GET /api/v1/monitors/{name}/push", "write", s.monitorPush)
 	s.handle("POST /api/v1/monitors/{name}/push/rotate", "write", s.monitorPushRotate)
 	s.handle("POST /api/v1/monitors", "write", s.monitorCreate)
 	s.handle("POST /api/v1/monitors/bulk_delete", "write", s.monitorBulkDelete)
