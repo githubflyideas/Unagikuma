@@ -21,7 +21,7 @@ Known failures: the SMTP password is not sent without TLS, which the part3 stand
 
 One check per scenario against stand-ins on this machine; the verdict (up or down) must be the one any monitor should reach. Each `monitors.conf` line runs through Unagikuma's checks.
 
-26 scenarios: HTTP status, accepted status, refused, unknown host, timeout, redirects and a redirect loop, keyword present, missing and required absent, JSON value, basic auth, POST body, custom header, expired, untrusted and wrong-name certificates, ignoring TLS errors, TCP open and closed, DNS answer and NXDOMAIN.
+26 scenarios in two tiers: 24 core (what the common monitoring tools all conclude the same way) and 2 extra (a JSON value, which only some do). Both are scored. HTTP status, accepted status, refused, unknown host, timeout, redirects and a redirect loop, keyword present, missing and required absent, JSON value, basic auth, POST body, custom header, expired, untrusted and wrong-name certificates, ignoring TLS errors, TCP open and closed, DNS answer and NXDOMAIN.
 
 ## redaction
 

@@ -58,18 +58,20 @@ function drive() {
   await listen(https.createServer(tls("self"), site), 8444);
   await listen(https.createServer(tls("other"), site), 8445);
   await listen(net.createServer((s) => s.end()), 7001);
-  const d = dgram.createSocket("udp4"); d.on("message", (m, r) => dns(m, r, d)); await listen(d, 5300, "udp");
+  const d = dgram.createSocket("udp4"); d.on("message", (m, r) => dns(m, r, d)); await listen(d, 53, "udp");
   const orig = fs.readFileSync("/etc/hosts", "utf8");
   fs.writeFileSync("/etc/hosts", orig.replace(/.*# monitor-eval\n?/g, "") + "127.0.0.1 " + HOSTS.join(" ") + " # monitor-eval\n");
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { fs.writeFileSync("/etc/hosts", orig); process.exit(1); });
   let got = {};
   try { got = await drive(); } finally { fs.writeFileSync("/etc/hosts", orig); up.forEach((s) => s.close()); }
-  let score = 0;
+  const score = { core: 0, extra: 0 }, total = { core: 0, extra: 0 };
   for (const c of C) {
-    const v = got[c.id] || "no verdict";
-    if (v === c.want) score++;
+    const tier = c.tier || "core", v = got[c.id] || "no verdict";
+    total[tier]++;
+    if (v === c.want) score[tier]++;
     console.log(`${v === c.want ? "PASS" : "FAIL"}  ${c.id.padEnd(24)} want ${c.want}${v === c.want ? "" : "  -- got " + v}`);
   }
-  console.log(`\n${product}: ${score}/${C.length}`);
+  console.log(`\ncore ${score.core}/${total.core}, extra ${score.extra}/${total.extra}`);
+  console.log(`${product}: ${score.core + score.extra}/${C.length}`);
   process.exit(0);
 })();

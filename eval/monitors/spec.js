@@ -1,5 +1,6 @@
 // Monitor-check eval: one check per scenario against a stand-in on this machine.
-// "want" is what any monitor must conclude.
+// "want" is what any monitor must conclude. "tier" is "core" (the default) for what the common
+// monitoring tools all do, "extra" for what only some do; both are scored.
 const W = "https://www.mon.test";
 const C = [
   // HTTP status
@@ -17,8 +18,8 @@ const C = [
   { id: "keyword-present", want: "up", unagi: `IN HTTP ${W}/ok keyword=Welcome` },
   { id: "keyword-missing", want: "down", unagi: `IN HTTP ${W}/ok keyword=Goodbye` },
   { id: "keyword-must-be-absent", want: "down", unagi: `IN HTTP ${W}/ok absent=Welcome` },
-  { id: "json-match", want: "up", unagi: `IN HTTP ${W}/json json-path=$.status json-expect=ok` },
-  { id: "json-mismatch", want: "down", unagi: `IN HTTP ${W}/json json-path=$.status json-expect=degraded` },
+  { id: "json-match", tier: "extra", want: "up", unagi: `IN HTTP ${W}/json json-path=$.status json-expect=ok` },
+  { id: "json-mismatch", tier: "extra", want: "down", unagi: `IN HTTP ${W}/json json-path=$.status json-expect=degraded` },
   // requests the server insists on
   { id: "basic-auth", want: "up", unagi: `IN HTTP ${W}/auth basic=u:p` },
   { id: "basic-auth-missing", want: "down", unagi: `IN HTTP ${W}/auth` },
@@ -33,7 +34,7 @@ const C = [
   { id: "tcp-open", want: "up", unagi: "IN TCP 127.0.0.1:7001" },
   { id: "tcp-closed", want: "down", unagi: "IN TCP 127.0.0.1:7002" },
   // DNS
-  { id: "dns-resolves", want: "up", unagi: "IN UDP 127.0.0.1:5300 template=dns query=a.dns.test qtype=A" },
-  { id: "dns-nxdomain", want: "down", unagi: "IN UDP 127.0.0.1:5300 template=dns query=nx.dns.test qtype=A" },
+  { id: "dns-resolves", want: "up", unagi: "IN UDP 127.0.0.1:53 template=dns query=a.dns.test qtype=A" },
+  { id: "dns-nxdomain", want: "down", unagi: "IN UDP 127.0.0.1:53 template=dns query=nx.dns.test qtype=A" },
 ];
 module.exports = { C, HOSTS: ["www.mon.test", "expired.mon.test", "self.mon.test", "wrong.mon.test", "other.test"] };
