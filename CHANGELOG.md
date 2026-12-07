@@ -4,6 +4,10 @@
 **Security**
 - Access checks around monitor evidence, configuration previews, incident reports and push addresses were strengthened.
 
+**Fixed**
+- `unagikuma probe` and quick-add accept every monitor type name (`smtp`, `websocket`, `domain`, `sip`, …), not only the older shorthand list. The type list is read from one place, so a new type works in both at once.
+- The channel request preview accepts a preset in its stored form (`webhook` with `preset=`) as well as the form's `webhook:<name>` kind; it no longer reports the custom webhook's `url` as an unknown option of the preset (Jira Service Management, Keep, and every other preset).
+
 ## v3.4.0 — 2026-12-07
 
 **New**

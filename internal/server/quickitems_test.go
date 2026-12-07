@@ -3,6 +3,8 @@ package server
 import (
 	"strings"
 	"testing"
+
+	"github.com/githubflyideas/unagikuma/internal/config"
 )
 
 func TestQuickTypes(t *testing.T) {
@@ -20,6 +22,20 @@ func TestQuickTypes(t *testing.T) {
 	}
 	if _, err := quickRecord("ping 1.1.1.1 , udp 8.8.8.8:53", used); err == nil || !strings.Contains(err.Error(), "one target per line") {
 		t.Fatalf("two targets on a line: %v", err)
+	}
+	// Every type the configuration accepts is a type word here too, from
+	// config's list rather than a copy that drifts behind a new type.
+	for _, typ := range config.MonitorTypes() {
+		spec, err := quickRecord(strings.ToLower(typ)+" target.example", map[string]bool{})
+		if err != nil || spec.Type != typ {
+			t.Errorf("quickRecord(%s …): %+v %v", strings.ToLower(typ), spec, err)
+		}
+	}
+	// The types with no target take none.
+	for _, line := range []string{"manual status=down", "push period=5m", "composite members=a,b"} {
+		if _, err := quickRecord(line, map[string]bool{}); err != nil {
+			t.Errorf("quickRecord(%q): %v", line, err)
+		}
 	}
 }
 

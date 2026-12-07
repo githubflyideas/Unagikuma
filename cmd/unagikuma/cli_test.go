@@ -15,6 +15,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/config"
 )
 
 // capture runs f with stdout and stderr redirected, and returns both.
@@ -263,16 +265,34 @@ func readFile(p string) string { b, _ := os.ReadFile(p); return string(b) }
 
 func TestQuickLine(t *testing.T) {
 	for in, want := range map[string]string{
-		"https://example.com": "probe IN HTTP https://example.com",
-		"example.com/health":  "probe IN PING example.com/health",
-		"db:5432":             "probe IN TCP db:5432",
-		"udp 10.0.0.1:ntp":    "probe IN UDP 10.0.0.1:ntp",
-		"10.0.0.1:ntp":        "probe IN UDP 10.0.0.1:ntp",
-		"ping 192.168.1.1":    "probe IN PING 192.168.1.1",
-		"https example.com":   "probe IN HTTP https://example.com",
-		"tcp db:5432 tls=yes": "probe IN TCP db:5432 tls=yes",
-		"dns example.com x=1": "probe IN DNS example.com x=1",
+		"https://example.com":      "probe IN HTTP https://example.com",
+		"example.com/health":       "probe IN PING example.com/health",
+		"db:5432":                  "probe IN TCP db:5432",
+		"udp 10.0.0.1:ntp":         "probe IN UDP 10.0.0.1:ntp",
+		"10.0.0.1:ntp":             "probe IN UDP 10.0.0.1:ntp",
+		"ping 192.168.1.1":         "probe IN PING 192.168.1.1",
+		"https example.com":        "probe IN HTTP https://example.com",
+		"tcp db:5432 tls=yes":      "probe IN TCP db:5432 tls=yes",
+		"dns example.com x=1":      "probe IN DNS example.com x=1",
+		"smtp mail.example.com":    "probe IN SMTP mail.example.com",
+		"websocket ws.example.com": "probe IN WEBSOCKET ws.example.com",
+		"domain example.com":       "probe IN DOMAIN example.com",
+		"sip pbx.example.com":      "probe IN SIP pbx.example.com",
+		"radius 10.0.0.1 secret=x": "probe IN RADIUS 10.0.0.1 secret=x",
+		"manual status=down":       "probe IN MANUAL status=down",
 	} {
+		if got := quickLine(strings.Fields(in)); got != want {
+			t.Errorf("quickLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+	// Every type the configuration accepts is a type word here: the list
+	// is config's, not a copy that can drift behind a new type.
+	for _, typ := range config.MonitorTypes() {
+		in := strings.ToLower(typ) + " target.example"
+		want := "probe IN " + typ + " target.example"
+		if typ == "HTTP" {
+			want = "probe IN HTTP https://target.example"
+		}
 		if got := quickLine(strings.Fields(in)); got != want {
 			t.Errorf("quickLine(%q) = %q, want %q", in, got, want)
 		}

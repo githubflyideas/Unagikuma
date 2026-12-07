@@ -42,9 +42,20 @@ var ErrNoHTTP = errors.New("this channel does not send an HTTP request")
 // start.
 func PreviewRequest(kind string, opts map[string]string, lang, instance string) (*RequestPreview, error) {
 	ch := Channel{Name: "preview", Kind: kind, Opts: map[string]string{}}
+	// A preset arrives as the form's webhook:<name> kind or in its stored
+	// form, kind webhook with preset= among the options. Normalise to the
+	// form kind first, so the stand-ins and the validation below are the
+	// preset's own fields either way.
+	preset := opts["preset"]
 	if p, ok := strings.CutPrefix(kind, "webhook:"); ok {
 		ch.Kind = "webhook"
-		ch.Opts["preset"] = p
+		if preset == "" {
+			preset = p
+		}
+	}
+	if ch.Kind == "webhook" && preset != "" {
+		kind = "webhook:" + preset
+		ch.Opts["preset"] = preset
 	}
 	for k, v := range opts {
 		ch.Opts[k] = v

@@ -643,6 +643,11 @@ func runProbe(args []string) error {
 		fmt.Fprintln(os.Stderr, "warning:", d.Msg)
 	}
 	m := cfg.Monitors[0]
+	if m.Type == "PUSH" || m.Type == "COMPOSITE" {
+		// Judged by pushes arriving / by its members: there is no one
+		// check to run now.
+		return fmt.Errorf("%s is judged over time, not by one check: probe cannot run it once", m.Type)
+	}
 	spec, err := app.ProbeSpec(m, nil)
 	if err != nil {
 		return err
@@ -732,11 +737,12 @@ func probeTokens(args []string) []string {
 }
 
 // quickLine turns "udp host:ntp k=v" / "https://x" into a record line.
+// A leading type word is any type the configuration accepts, read from
+// config's list so a new type works here the day it exists.
 func quickLine(f []string) string {
 	typ, rest := "", f
-	switch strings.ToLower(f[0]) {
-	case "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog":
-		typ, rest = strings.ToUpper(f[0]), f[1:]
+	if up := strings.ToUpper(f[0]); up == "HTTPS" || config.IsMonitorType(up) {
+		typ, rest = up, f[1:]
 		if typ == "HTTPS" {
 			typ = "HTTP"
 		}

@@ -3,10 +3,9 @@ package server
 import (
 	"net/http"
 
+	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
-
-var optionTypes = []string{"HTTP", "TCP", "PING", "UDP", "DNS", "NTP", "SNMP", "SYSLOG", "PUSH", "EXEC", "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "SIP", "RADIUS", "SERVICE", "MANUAL", "COMPOSITE", "DOCKER", "DOMAIN", "APP"}
 
 // monitorOptions lists, per monitor type, the options the monitor form
 // offers: the check's own ones, then those of the monitor that apply to
@@ -15,7 +14,7 @@ var optionTypes = []string{"HTTP", "TCP", "PING", "UDP", "DNS", "NTP", "SNMP", "
 // either.
 func (s *Server) monitorOptions(w http.ResponseWriter, r *http.Request) (any, error) {
 	out := map[string][]string{}
-	for _, typ := range optionTypes {
+	for _, typ := range config.MonitorTypes() {
 		opts := probe.OptionsFor(typ)
 		switch typ {
 		case "PUSH":

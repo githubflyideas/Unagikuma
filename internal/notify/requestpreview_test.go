@@ -6,6 +6,30 @@ import (
 	"testing"
 )
 
+// A preset channel is stored as kind webhook with preset= in its options;
+// the preview must accept that form exactly as the form's webhook:<name>
+// kind, and validate against the preset's own fields — not fill in the
+// custom webhook's url and then call it unknown.
+func TestPreviewRequestPresetStoredForm(t *testing.T) {
+	for _, k := range Kinds() {
+		name, ok := strings.CutPrefix(k.Kind, "webhook:")
+		if !ok {
+			continue
+		}
+		pv, err := PreviewRequest("webhook", map[string]string{"preset": name}, "en", "host1")
+		if err != nil || pv.Method == "" || pv.URL == "" {
+			t.Errorf("%s stored form: %v %+v", name, err, pv)
+		}
+	}
+	pv, err := PreviewRequest("webhook", map[string]string{"preset": "jsm", "api-key": "JSMKEY-SECRET"}, "en", "host1")
+	if err != nil || pv.Method != "POST" || !strings.Contains(pv.URL, "api.atlassian.com/jsm/ops/integration/v2/alerts") {
+		t.Fatalf("jsm stored form: %v %+v", err, pv)
+	}
+	if strings.Contains(pv.URL+pv.Body, "JSMKEY-SECRET") {
+		t.Errorf("jsm preview shows the key: %s %s", pv.URL, pv.Body)
+	}
+}
+
 // Every kind that sends an HTTP request shows it for an example problem,
 // from an empty form as well, and never shows a credential.
 func TestPreviewRequestEveryKind(t *testing.T) {

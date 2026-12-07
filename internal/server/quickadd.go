@@ -21,6 +21,7 @@ var nameUnsafe = regexp.MustCompile(`[^a-z0-9_.-]+`)
 //	tcp db.lan:5432 / db.lan:5432  → TCP
 //	udp 10.1.1.1:snmp / 10.1.1.1:ntp → UDP keyword
 //	dns|ntp|snmp|syslog host[:port] → shorthand
+//	<type> target                   → any monitor type (smtp, domain, …)
 //	ping host / host                → PING
 //
 // followed by optional key=value options (name= sets the record name).
@@ -75,21 +76,24 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 	if n := quickWords(words[0]); len(words) > n {
 		return spec, fmt.Errorf("one target per line: %q is left over", strings.Join(words[n:], " "))
 	}
-	switch strings.ToLower(words[0]) {
-	case "icmp":
-		if len(words) < 2 {
-			return spec, fmt.Errorf("%s needs a target", words[0])
-		}
-		typ, target = "PING", words[1]
-	case "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "smtp", "websocket", "mqtt", "amqp", "mongodb", "ssh", "kafka", "mssql", "oracle", "sip", "radius", "service", "docker":
-		if len(words) < 2 {
-			return spec, fmt.Errorf("%s needs a target", words[0])
-		}
-		typ, target = strings.ToUpper(words[0]), words[1]
-		if typ == "HTTPS" {
+	// A leading type word is any type the configuration accepts, read
+	// from config's list so a new type works here the day it exists.
+	if up := strings.ToUpper(words[0]); up == "ICMP" || up == "HTTPS" || config.IsMonitorType(up) {
+		typ = up
+		switch typ {
+		case "ICMP":
+			typ = "PING"
+		case "HTTPS":
 			typ = "HTTP"
 		}
-	default:
+		if len(words) < 2 {
+			if typ != "PUSH" && typ != "MANUAL" && typ != "COMPOSITE" {
+				return spec, fmt.Errorf("%s needs a target", words[0])
+			}
+		} else {
+			target = words[1]
+		}
+	} else {
 		target = words[0]
 	}
 	if typ == "" {
@@ -171,8 +175,7 @@ func deriveName(typ, target string, used map[string]bool) string {
 // quickWords is how many words the target of a line takes: a type and its
 // target, or the target alone.
 func quickWords(first string) int {
-	switch strings.ToLower(first) {
-	case "icmp", "http", "https", "tcp", "udp", "ping", "dns", "ntp", "snmp", "syslog", "redis", "postgres", "mysql", "grpc", "smtp", "websocket", "mqtt", "amqp", "mongodb", "ssh", "kafka", "mssql", "oracle", "sip", "radius", "service", "docker":
+	if up := strings.ToUpper(first); up == "ICMP" || up == "HTTPS" || config.IsMonitorType(up) {
 		return 2
 	}
 	return 1

@@ -2,7 +2,9 @@ package config
 
 import (
 	"encoding/json"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -314,6 +316,12 @@ var monitorTypes = map[string]bool{"HTTP": true, "TCP": true, "PING": true, "UDP
 
 // IsMonitorType reports whether t (upper case) is a monitor record type.
 func IsMonitorType(t string) bool { return monitorTypes[t] }
+
+// MonitorTypes lists every monitor record type, sorted. Surfaces that
+// accept a type name (the probe command, quick-add, the monitor form)
+// read this list instead of keeping their own, so a new type is accepted
+// everywhere at once.
+func MonitorTypes() []string { return slices.Sorted(maps.Keys(monitorTypes)) }
 
 // FindMonitor returns a monitor by name.
 func (c *Config) FindMonitor(name string) *Monitor {
