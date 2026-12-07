@@ -46,7 +46,7 @@ func unmarshalDetail(s string, v *map[string]any) error { return json.Unmarshal(
 // who may do what, remove things, or move the whole installation.
 var highRisk = []string{
 	"user.", "token.", "secret.", "session.login_failed", "settings.", "registration.",
-	"backup.restore", "backup.download", "export.", "import.", "config.rollback", "config.bump",
+	"backup.restore", "backup.download", "export.", "import.", "hostlist.import", "config.rollback", "config.bump",
 	"cluster.", "node.", "system.hold_released", "system.abnormal_exit", "system.clock_changed",
 	"audit.", "maintenance.", "silence", "monitor.delete", "channel.delete", "policy.delete",
 	"people.delete", "contact.delete",

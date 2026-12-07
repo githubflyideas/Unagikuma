@@ -150,6 +150,8 @@ func (s *Server) reportRoutes() {
 	s.handle("GET /api/v1/reports/weekly", "read", global(s.weeklyReport))
 	s.handle("POST /api/v1/reports/weekly/send", "write", global(s.sendWeeklyReport))
 	s.handle("POST /api/v1/import/{source}", "admin", s.kumaImport)
+	s.handle("POST /api/v1/hostlist/preview", "admin", global(s.hostlistPreview))
+	s.handle("POST /api/v1/hostlist/import", "admin", global(s.hostlistImport))
 	s.handle("GET /api/v1/status_pages", "read", s.statusPages)
 }
 
