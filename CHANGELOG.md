@@ -1,4 +1,10 @@
 # Changelog
+## Unreleased
+
+**Fixed**
+- ServerChan channels now reach all three ServerChan generations: the sendkey's shape picks the endpoint (Turbo, ServerChan³, Max), where before every key went to the Turbo endpoint and newer keys were refused there. A key that claims a newer generation but does not parse is reported instead of being sent to the wrong place.
+- PagerDuty channels gained a region choice (US/EU), matching Opsgenie's: an EU account's events now go to the EU endpoint, where its routing key is accepted.
+
 ## v3.5.0 — 2026-12-08
 
 **New**

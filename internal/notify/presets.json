@@ -127,7 +127,7 @@
       }
     ],
     "method": "POST",
-    "url": "https://sctapi.ftqq.com/{{pathescape .sendkey}}.send",
+    "url": "{{serverchanURL .sendkey}}",
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"desp\":\"{{.Body}}\"}",
     "success": {
@@ -137,7 +137,8 @@
     "limits": {
       "title": 32
     },
-    "group": "push"
+    "group": "push",
+    "docs": "https://sct.ftqq.com/r/13172"
   },
   {
     "name": "pushplus",
@@ -240,10 +241,19 @@
         "key": "routing-key",
         "type": "secret",
         "required": true
+      },
+      {
+        "key": "region",
+        "type": "select",
+        "options": [
+          "us",
+          "eu"
+        ],
+        "default": "us"
       }
     ],
     "method": "POST",
-    "url": "https://events.pagerduty.com/v2/enqueue",
+    "url": "https://events.{{if eq .region \"eu\"}}eu.{{end}}pagerduty.com/v2/enqueue",
     "content_type": "json",
     "body": "{\"routing_key\":\"{{index . \"routing-key\"}}\",\"event_action\":\"{{if eq .Kind \"RECOVERY\"}}resolve{{else}}trigger{{end}}\",\"dedup_key\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"payload\":{\"summary\":\"{{.Title}}\",\"source\":\"{{if .Instance}}{{.Instance}}{{else}}unagikuma{{end}}\",\"severity\":\"{{if eq .Priority \"low\"}}warning{{else}}critical{{end}}\",\"custom_details\":{\"body\":\"{{.Body}}\"}}}",
     "limits": {

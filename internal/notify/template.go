@@ -207,6 +207,33 @@ var funcs = template.FuncMap{
 	},
 	"urlquery":   url.QueryEscape,
 	"pathescape": url.PathEscape,
+	// serverchanURL routes a ServerChan sendkey to its generation's
+	// endpoint: Turbo keys (SCT…) go to sctapi.ftqq.com, ServerChan³
+	// keys (sctp<uid>t…) to <uid>.push.ft07.com, Max keys
+	// (scx-<uid>-…) to <uid>.max.ft07.com. A key that claims a newer
+	// generation but does not parse is an error, never a silent
+	// fallback to the Turbo endpoint.
+	"serverchanURL": func(key string) (string, error) {
+		key = strings.TrimSpace(key)
+		esc := url.PathEscape(key)
+		switch {
+		case strings.HasPrefix(key, "sctp"):
+			rest := key[len("sctp"):]
+			uid, _, ok := strings.Cut(rest, "t")
+			if !ok || uid == "" || strings.Trim(uid, "0123456789") != "" {
+				return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan³ key (sctp<uid>t…)", key)
+			}
+			return "https://" + uid + ".push.ft07.com/send/" + esc + ".send", nil
+		case strings.HasPrefix(key, "scx-"):
+			uid, _, ok := strings.Cut(key[len("scx-"):], "-")
+			if !ok || uid == "" {
+				return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan Max key (scx-<uid>-…)", key)
+			}
+			return "https://" + uid + ".max.ft07.com/" + esc + ".send", nil
+		default:
+			return "https://sctapi.ftqq.com/" + esc + ".send", nil
+		}
+	},
 	"trunc": func(n int, s string) string {
 		if r := []rune(s); len(r) > n {
 			return string(r[:n]) + "…"

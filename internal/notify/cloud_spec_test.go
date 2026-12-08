@@ -5,7 +5,8 @@ package notify
 // the request matches the vendor's documented contract (method, path,
 // auth placement, required fields) and replies with the vendor's
 // documented response shapes — success and error — so a preset drifting
-// from the published API fails here. Sources (checked 2026-11-24):
+// from the published API fails here. Sources (checked 2026-11-24,
+// re-audited against the latest docs 2026-12-08):
 // pushover.net/api, pushplus.plus/doc/guide/api.html,
 // doc2.ft07.com ServerChan API/SDK docs,
 // developer.pagerduty.com Events API v2 (trigger + overview),
@@ -229,5 +230,54 @@ func TestKeepSpecShapes(t *testing.T) {
 	defer srv2.Close()
 	if a := specDeliver(t, srv2, "keep", params, msg); !a.OK || got2.body["status"] != "resolved" || got2.body["fingerprint"] != "unagikuma-home:e1:7" {
 		t.Fatalf("resolved off-contract: %+v %v", a, got2.body)
+	}
+}
+
+// ServerChan has three generations with different endpoints, chosen by
+// sendkey shape: Turbo (SCT…) sctapi.ftqq.com, ServerChan³ (sctp<uid>t…)
+// <uid>.push.ft07.com, Max (scx-<uid>-…) <uid>.max.ft07.com. A key sent
+// to the wrong generation's endpoint is refused there.
+func TestServerChanKeyRouting(t *testing.T) {
+	cases := []struct{ key, host, path string }{
+		{"SCT12345", "sctapi.ftqq.com", "/SCT12345.send"},
+		{"sctp42tAbCdEf", "42.push.ft07.com", "/send/sctp42tAbCdEf.send"},
+		{"scx-42-AbCdEf", "42.max.ft07.com", "/scx-42-AbCdEf.send"},
+	}
+	for _, c := range cases {
+		var got capturedReq
+		srv := specServer(t, 200, `{"code":0,"message":""}`, &got)
+		a := specDeliver(t, srv, "serverchan", map[string]string{"sendkey": c.key},
+			Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1"})
+		srv.Close()
+		if !a.OK || got.path != c.path || !strings.Contains(got.rawQuery, "orig_host="+c.host) {
+			t.Fatalf("key %s routed to %s?%s, want %s%s (%+v)", c.key, got.path, got.rawQuery, c.host, c.path, a)
+		}
+	}
+	// A key claiming a newer generation but not parsing must fail at
+	// render time, not fall back to the Turbo endpoint.
+	for _, key := range []string{"sctpXYZ", "sctptabc", "scx--abc", "scx-42"} {
+		var got capturedReq
+		srv := specServer(t, 200, `{"code":0}`, &got)
+		a := specDeliver(t, srv, "serverchan", map[string]string{"sendkey": key},
+			Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1"})
+		srv.Close()
+		if a.OK || got.path != "" {
+			t.Fatalf("malformed key %s must not be sent anywhere: %+v path %s", key, a, got.path)
+		}
+	}
+}
+
+// PagerDuty accounts live in a US or EU service region; the Events API
+// endpoint differs and a key is only accepted in its own region.
+func TestPagerDutyRegionEndpoint(t *testing.T) {
+	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
+	for region, host := range map[string]string{"us": "events.pagerduty.com", "eu": "events.eu.pagerduty.com"} {
+		var got capturedReq
+		srv := specServer(t, 202, `{"status":"success"}`, &got)
+		a := specDeliver(t, srv, "pagerduty", map[string]string{"routing-key": "rk", "region": region}, msg)
+		srv.Close()
+		if !a.OK || !strings.Contains(got.rawQuery, "orig_host="+host) {
+			t.Fatalf("region %s went to %s, want %s (%+v)", region, got.rawQuery, host, a)
+		}
 	}
 }
