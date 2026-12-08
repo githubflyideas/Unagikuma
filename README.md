@@ -2,34 +2,35 @@
 
 <p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
 
-**Yet another uptime check tool: u(ptime) + nagi(os) + kuma(Uptime Kuma).**
+**Self-hosted monitoring in one file.** Run it on one machine. Add more machines later and it becomes a cluster. Same program, nothing to migrate.
 
-**Best of both worlds:** one file on one machine works out of the box, and when you want more, join other machines and it becomes a cluster. Same program, nothing to migrate.
+The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run their own websites and servers and want to know at once when something goes down, without a flood of alerts.
 
-Friendly, self-hosted monitoring: know the moment your websites and servers go down, without the noise.
-
-**English** · [中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+**English** · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
 
 **▶ [Try the live demo (read-only, sample data)](https://githubflyideas.github.io/Unagikuma/)**
+
+![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v34.gif)
 
 ![The monitor list of a five-site cluster: what Los Angeles, Munich, Tokyo, Paris and Singapore each see](docs/images/screen-monitors.png)
 
 ## Why Unagikuma
 
-- **Ready in about 30 seconds.** Download one file, run it, open your browser.
-- **One file, nothing else to install.** Works on Linux, macOS, Windows and FreeBSD. No Node.js, Docker or database needed; on Windows, `unagikuma service install` runs it as a service.
+- **Download, run, open your browser.** No installer and no account with a cloud service.
+- **One file, nothing else to install.** Works on Linux, macOS, Windows and FreeBSD. No Node.js or Docker, and no separate database server to install or run (storage is embedded); on Windows, `unagikuma service install` runs it as a service.
 - **Several places, one view.** Add machines and they become a cluster: one shared configuration, and each site checks on its own and shows what the others see.
 - **Changes with a safety net.** Every configuration change is a version. Compare it with the current one and restore any earlier version; the restore is itself a new version.
 - **Every change on record.** The audit log lists who changed what, before and after, and its chain of hashes shows if an entry was altered. Reading it needs a registration.
-- **Checks what matters.** Websites, servers, ports, ping, DNS, SSL certificates and domain expiry.
+- **31 monitor types.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, script checks, Docker, gRPC, Redis, PostgreSQL, MySQL, domain expiry, and service checks for SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP and RADIUS. A monitor can also watch a system service, hold a status set by hand, or combine other monitors.
 - **Watches numbers too.** Switch port traffic and temperatures over SNMP (v3 included), any value in a JSON reply, the numbers of well-known applications (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO and more), a Redis INFO field or a number a SQL query returns, with limits, conditions of two fields and sudden-change alerts against the same time yesterday.
-- **Alerts where you already are.** Email, SMS and calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, Apprise; and any webhook. Each can have its own message template.
+- **132 ways to send an alert.** Email, SMS and voice calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; and any webhook. Each can have its own message template.
 - **Status pages** to keep your users in the loop.
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
+- **A whole host list at once.** Under **Config › Host list**, fetch a list of hosts from a link or a file, choose the checks for each host in a table, and add them together. Hosts already here are skipped and never changed.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
-- **Free to start.** Everything works unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 3 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration. A licence lifts the limits it states and never gives fewer.
+- **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 3 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do the extra interface styles after their trial and your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
 - **Themes and styles.** Perfume, Country, Industrial, Calm and Passion colours and the classic interface style are free; the three other styles each have a free seven-day trial; status colours mean the same in each.
-- **Speaks your language.** The interface comes in 15 languages.
+- **Speaks your language.** The interface comes in 16 languages.
 
 ## Quick start
 
@@ -41,13 +42,13 @@ Friendly, self-hosted monitoring: know the moment your websites and servers go d
 ./unagikuma
 ```
 
-On Windows, run `unagikuma.exe`.
+On Windows, run `unagikuma.exe`. On macOS the binary is not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once, or right-click it in Finder and choose *Open*.
 
 **3.** Open http://localhost:8077 in your browser and create your admin account.
 
 **4.** Click **Add monitor**, enter a website address, and you're done.
 
-> Opening it from another computer? Use `http://<server-address>:8077` and enter the **Setup token** that the program printed when it first started.
+> Opening it from another computer? Use `http://<server-address>:8077` and enter the **Setup token** from the file `setup-token` in the data directory. The log says where that file is.
 
 ## Verifying downloads
 
@@ -75,9 +76,9 @@ modules the binary was built from; its checksum is part of the signed
 
 ## One machine, two machines, a cluster
 
-- **One machine:** run the file, add a monitor, done. No database, no agents.
+- **One machine:** run the file, add a monitor, done. No separate database server and no agents to install.
 - **Two machines:** paste a join code under **Run mode**. Each machine checks and alerts on its own, so either one can go down without silencing your alerts.
-- **A cluster:** add as many sites as you like. Every alert shows what each site sees, so you can tell "down everywhere" from "down from here".
+- **A cluster:** add more sites, within the node limit of your licence (3 nodes free, the master included). Every alert shows what each site sees, so you can tell "down everywhere" from "down from here".
 - **Accounts:** sign-in accounts belong to one machine and are not copied between machines. Before a standby can take over, create the accounts you need on it (**Settings › Users**).
 
 ![A failing monitor with each site's result](docs/images/screen-site-view.png)
@@ -86,7 +87,7 @@ modules the binary was built from; its checksum is part of the signed
 
 - **Your own network is down?** One message about the network, not one per monitor.
 - **A host is down?** Its services are not reported one by one.
-- **At most three alerts a minute per channel;** the rest arrive as one summary. Recoveries always go out at once.
+- **Rate limits with a summary.** By default a channel sends at most 20 messages a minute, and one person is sent at most 20 alerts a minute; what is held back arrives as one summary that lists every held alert. Messages about the system itself always go out.
 
 ## Moving from another tool
 
@@ -103,7 +104,7 @@ Or on the command line: look first with `--dry-run` (nothing is changed), then r
 ./unagikuma import gatus     --dry-run config.yaml
 ```
 
-Checkmate and Gatus: HTTP checks are moved. Anything that cannot be moved exactly is listed and stops the import, so nothing is half-done.
+Checkmate and Gatus: HTTP, port, ping and DNS checks are moved, with their settings. Anything that cannot be carried over is listed with the reason, and only that monitor is left out; the rest still import, and the report names what was not carried over.
 
 ## Forgot your password?
 

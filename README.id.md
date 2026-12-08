@@ -2,30 +2,34 @@
 
 <p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
 
-**Satu lagi alat pemantau uptime: u(ptime) + nagi(os) + kuma(Uptime Kuma).**
+**Pemantauan self-hosted dalam satu file.** Jalankan di satu mesin. Tambahkan mesin lain nanti dan jadilah klaster. Program yang sama, tanpa migrasi.
 
-**Sekali dayung, dua tiga pulau terlampaui:** satu file di satu mesin langsung jalan; saat butuh lebih, gabungkan mesin lain dan jadilah klaster. Program yang sama, tanpa migrasi.
+Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang mengelola situs dan server sendiri dan ingin langsung tahu saat ada yang mati, tanpa banjir peringatan.
 
-Pemantauan self-hosted yang mudah: langsung tahu saat situs atau server Anda mati, tanpa notifikasi berlebihan.
-
-[English](README.md) · [中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · **Bahasa Indonesia** · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · **Bahasa Indonesia** · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
 
 **▶ [Demo daring (hanya baca, data contoh)](https://githubflyideas.github.io/Unagikuma/)**
+
+![Menjalankan Unagikuma, membuka browser, melihat daftar monitor dan impor daftar host](docs/images/tour-v34.gif)
 
 ![Daftar monitor klaster lima situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
 
 ## Mengapa Unagikuma
 
-- **Siap dalam sekitar 30 detik.** Unduh satu file, jalankan, lalu buka browser.
-- **Cukup satu file, tidak perlu memasang apa pun lagi.** Berjalan di Linux, macOS, Windows, dan FreeBSD. Tidak perlu Node.js, Docker, atau database; di Windows, `unagikuma service install` menjalankannya sebagai layanan.
+- **Unduh, jalankan, lalu buka browser.** Tanpa penginstal dan tanpa akun layanan cloud.
+- **Cukup satu file, tidak perlu memasang apa pun lagi.** Berjalan di Linux, macOS, Windows, dan FreeBSD. Tidak perlu Node.js atau Docker, dan tidak perlu server database terpisah (penyimpanan tertanam); di Windows, `unagikuma service install` menjalankannya sebagai layanan.
 - **Banyak lokasi, satu tampilan.** Tambahkan mesin dan jadilah klaster: satu konfigurasi bersama, tiap situs memeriksa sendiri dan menampilkan apa yang dilihat situs lain.
 - **Perubahan dengan jaring pengaman.** Setiap perubahan konfigurasi adalah satu versi. Bandingkan dengan versi saat ini dan pulihkan versi mana pun sebelumnya; pemulihan itu sendiri menjadi versi baru.
 - **Setiap perubahan tercatat.** Log audit menunjukkan siapa mengubah apa, sebelum dan sesudahnya, dan rantai hash-nya menunjukkan bila sebuah entri diubah. Untuk membacanya perlu registrasi.
-- **Memeriksa hal yang penting.** Situs web, server, port, ping, DNS, sertifikat SSL, dan masa berlaku domain.
-- **Peringatan di tempat Anda biasa berada.** Email, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhook, dan lainnya.
+- **31 jenis monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, pemeriksaan skrip, Docker, gRPC, Redis, PostgreSQL, MySQL, masa berlaku domain, dan pemeriksaan layanan SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP, dan RADIUS. Monitor juga bisa mengawasi layanan sistem, memegang status yang dipasang manual, atau menggabungkan monitor lain.
+- **132 cara mengirim peringatan.** Email, SMS, dan panggilan suara; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; dan webhook apa pun. Tiap kanal bisa punya templat pesan sendiri.
 - **Halaman status** agar pengguna Anda selalu tahu kabar terbaru.
 - **Mudah pindah.** Bawa monitor Anda dari Uptime Kuma, Nagios, Checkmate, atau Gatus, lewat halaman web atau baris perintah.
-- **Berbicara dalam bahasa Anda.** Antarmuka tersedia dalam 15 bahasa.
+- **Satu daftar host sekaligus.** Di **Konfigurasi › Daftar host**, ambil daftar host dari tautan atau file, pilih pemeriksaan tiap host dalam tabel, lalu tambahkan bersama. Host yang sudah ada dilewati dan tidak pernah diubah.
+- **Mengawasi angka juga.** Lalu lintas port switch dan suhu lewat SNMP (termasuk v3), nilai apa pun dalam balasan JSON, angka aplikasi terkenal (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO, dan lainnya), field Redis INFO, atau angka hasil kueri SQL, dengan batas dan peringatan perubahan mendadak.
+- **Mudah dicadangkan.** Unduh konfigurasi saja atau semuanya dalam satu arsip terenkripsi, dan pulihkan dari halaman yang sama.
+- **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 3 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga gaya antarmuka tambahan setelah masa coba dan nama, logo, serta footer halaman status Anda sendiri.
+- **Berbicara dalam bahasa Anda.** Antarmuka tersedia dalam 16 bahasa.
 
 ## Mulai cepat
 
@@ -39,17 +43,37 @@ Pemantauan self-hosted yang mudah: langsung tahu saat situs atau server Anda mat
 
 Di Windows, jalankan `unagikuma.exe`.
 
+Di macOS binernya belum dinotarisasi, jadi jalan pertama diblokir: jalankan sekali `xattr -d com.apple.quarantine ./unagikuma`, atau klik kanan di Finder dan pilih *Open*.
+
 **3.** Buka http://localhost:8077 di browser dan buat akun admin Anda.
 
 **4.** Klik **Tambah monitor**, masukkan alamat situs web, selesai.
 
-> Membukanya dari komputer lain? Buka `http://<alamat-server>:8077` dan masukkan **Token penyiapan** yang ditampilkan program saat pertama kali dijalankan.
+> Membukanya dari komputer lain? Buka `http://<alamat-server>:8077` dan masukkan **Token penyiapan** dari file `setup-token` di direktori data. Log menyebutkan di mana file itu.
+
+## Memeriksa unduhan
+
+Setiap rilis menerbitkan `SHA256SUMS` di samping arsipnya, dan file checksum itu sendiri ditandatangani dengan [cosign](https://docs.sigstore.dev) tanpa kunci (identitas penandatangan adalah alur kerja rilis di GitHub — tidak ada kunci privat yang bisa hilang). Untuk memeriksa unduhan:
+
+```sh
+# 1. Tanda tangan pada SHA256SUMS asli:
+cosign verify-blob SHA256SUMS \
+  --signature SHA256SUMS.sig \
+  --certificate SHA256SUMS.pem \
+  --certificate-identity-regexp 'https://github.com/githubflyideas/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+
+# 2. Arsip yang diunduh cocok dengan checksum yang ditandatangani:
+sha256sum -c SHA256SUMS
+```
+
+Rilis juga menyertakan daftar komponen perangkat lunak (`unagikuma-<version>-sbom.cdx.json`, CycloneDX 1.6) berisi modul Go yang dipakai membangun binernya; checksum-nya termasuk dalam `SHA256SUMS` yang ditandatangani.
 
 ## Satu mesin, dua mesin, klaster
 
-- **Satu mesin:** jalankan file, tambahkan monitor, selesai. Tanpa basis data, tanpa agen.
+- **Satu mesin:** jalankan file, tambahkan monitor, selesai. Tanpa server database terpisah dan tanpa agen untuk dipasang.
 - **Dua mesin:** tempel kode bergabung di **Mode operasi**. Setiap mesin memeriksa dan memberi peringatan sendiri, jadi jika satu mati peringatan tetap jalan.
-- **Klaster:** tambahkan situs sebanyak yang Anda mau. Setiap peringatan menampilkan apa yang dilihat tiap situs, sehingga "mati di mana-mana" bisa dibedakan dari "mati dari sini saja".
+- **Klaster:** tambahkan situs lain, dalam batas node lisensi Anda (3 node gratis, termasuk master). Setiap peringatan menampilkan apa yang dilihat tiap situs, sehingga "mati di mana-mana" bisa dibedakan dari "mati dari sini saja".
 - **Akun:** akun masuk milik satu mesin dan tidak disalin antarmesin. Sebelum standby dapat mengambil alih, buat akun yang Anda perlukan di sana (**Pengaturan › Pengguna**).
 
 ![Monitor yang gagal beserta hasil dari setiap situs](docs/images/screen-site-view.png)
@@ -58,7 +82,7 @@ Di Windows, jalankan `unagikuma.exe`.
 
 - **Jaringan sendiri putus?** Satu pesan tentang jaringan, bukan satu per monitor.
 - **Host mati?** Layanan di atasnya tidak dilaporkan satu per satu.
-- **Paling banyak tiga peringatan per menit per kanal;** sisanya datang sebagai satu ringkasan. Pemulihan selalu langsung dikirim.
+- **Batas laju dengan ringkasan.** Secara bawaan satu kanal mengirim paling banyak 20 pesan per menit, dan satu orang dikirimi paling banyak 20 peringatan per menit; yang ditahan datang sebagai satu ringkasan yang mencantumkan setiap peringatan yang ditahan. Pesan tentang sistem itu sendiri selalu dikirim.
 
 ## Pindah dari alat lain
 
@@ -75,7 +99,7 @@ Atau lewat baris perintah: lihat dulu dengan `--dry-run` (tidak ada yang diubah)
 ./unagikuma import gatus     --dry-run config.yaml
 ```
 
-Checkmate dan Gatus: pemeriksaan HTTP dipindahkan. Yang tidak bisa dipindahkan persis akan dicantumkan dan menghentikan impor, jadi tidak ada yang setengah jadi.
+Checkmate dan Gatus: pemeriksaan HTTP, port, ping, dan DNS dipindahkan beserta pengaturannya. Yang tidak bisa dipindahkan dicantumkan dengan alasannya, dan hanya monitor itu yang ditinggalkan; sisanya tetap diimpor, dan laporan menyebut apa yang tidak ikut.
 
 ## Lupa kata sandi?
 

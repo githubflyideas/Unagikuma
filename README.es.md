@@ -2,30 +2,34 @@
 
 <p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
 
-**Otra herramienta más para comprobar la disponibilidad: u(ptime) + nagi(os) + kuma(Uptime Kuma).**
+**Monitorización autoalojada en un solo archivo.** Ejecútalo en una máquina. Añade más máquinas después y se convierte en un clúster. El mismo programa, nada que migrar.
 
-**Lo mejor de ambos mundos:** un archivo en una máquina funciona al momento; cuando quieras más, une otras máquinas y se convierte en un clúster. El mismo programa, nada que migrar.
+El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan sus propias webs y servidores y quieren saberlo en cuanto algo cae, sin una avalancha de alertas.
 
-Monitorización autoalojada y sencilla: entérate en cuanto tus webs o servidores caen, sin ruido.
-
-[English](README.md) · [中文](README.zh.md) · [हिन्दी](README.hi.md) · **Español** · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · **Español** · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
 
 **▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/Unagikuma/)**
+
+![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores y la importación de listas de hosts](docs/images/tour-v34.gif)
 
 ![La lista de monitores de un clúster de cinco sitios: lo que ve cada uno](docs/images/screen-monitors.png)
 
 ## ¿Por qué Unagikuma?
 
-- **Listo en unos 30 segundos.** Descarga un archivo, ejecútalo y abre el navegador.
-- **Un solo archivo, nada más que instalar.** Funciona en Linux, macOS, Windows y FreeBSD. No hace falta Node.js, Docker ni base de datos; en Windows, `unagikuma service install` lo instala como servicio.
+- **Descarga, ejecuta y abre el navegador.** Sin instalador y sin cuenta en un servicio en la nube.
+- **Un solo archivo, nada más que instalar.** Funciona en Linux, macOS, Windows y FreeBSD. No hace falta Node.js ni Docker, ni un servidor de base de datos aparte (el almacenamiento está integrado); en Windows, `unagikuma service install` lo instala como servicio.
 - **Varios lugares, una sola vista.** Añade máquinas y forman un clúster: una configuración compartida, y cada sitio comprueba por su cuenta y muestra lo que ven los demás.
 - **Cambios con red de seguridad.** Cada cambio de configuración es una versión. Puedes compararla con la actual y restaurar cualquier versión anterior; la restauración es a su vez una versión nueva.
 - **Cada cambio queda registrado.** El registro de auditoría muestra quién cambió qué, antes y después, y su cadena de hashes revela si una entrada fue alterada. Leerlo requiere registro.
-- **Vigila lo importante.** Sitios web, servidores, puertos, ping, DNS, certificados SSL y caducidad de dominios.
-- **Alertas donde ya estás.** Correo, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, webhooks y más.
+- **31 tipos de monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, comprobaciones con script, Docker, gRPC, Redis, PostgreSQL, MySQL, caducidad de dominios y comprobaciones de servicio para SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP y RADIUS. Un monitor también puede vigilar un servicio del sistema, mantener un estado puesto a mano o combinar otros monitores.
+- **132 formas de enviar una alerta.** Correo, SMS y llamadas de voz; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; y cualquier webhook. Cada canal puede tener su propia plantilla de mensaje.
 - **Páginas de estado** para mantener informados a tus usuarios.
 - **Fácil de cambiar.** Trae tus monitores desde Uptime Kuma, Nagios, Checkmate o Gatus, en la página web o en la línea de comandos.
-- **Habla tu idioma.** La interfaz está disponible en 15 idiomas.
+- **Una lista de hosts entera de una vez.** En **Configuración › Lista de hosts**, trae una lista de hosts desde un enlace o un archivo, elige las comprobaciones de cada host en una tabla y añádelos juntos. Los hosts que ya están se saltan y nunca se cambian.
+- **También vigila números.** Tráfico de puertos de switch y temperaturas por SNMP (v3 incluido), cualquier valor en una respuesta JSON, los números de aplicaciones conocidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO y más), un campo de Redis INFO o un número que devuelva una consulta SQL, con límites y alertas por cambio brusco.
+- **Fácil de respaldar.** Descarga solo la configuración o todo en un archivo cifrado, y restáuralo desde la misma página.
+- **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 3 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que los estilos extra de interfaz tras su prueba y tu propio nombre, logo y pie de página de estado.
+- **Habla tu idioma.** La interfaz está disponible en 16 idiomas.
 
 ## Primeros pasos
 
@@ -39,17 +43,37 @@ Monitorización autoalojada y sencilla: entérate en cuanto tus webs o servidore
 
 En Windows, ejecuta `unagikuma.exe`.
 
+En macOS el binario aún no está notarizado, así que el primer arranque se bloquea: ejecuta una vez `xattr -d com.apple.quarantine ./unagikuma`, o haz clic derecho en Finder y elige *Abrir*.
+
 **3.** Abre http://localhost:8077 en el navegador y crea tu cuenta de administrador.
 
 **4.** Haz clic en **Añadir monitor**, escribe la dirección de una web y listo.
 
-> ¿Lo abres desde otro ordenador? Entra en `http://<dirección-del-servidor>:8077` e introduce el **Token de configuración** que mostró el programa al arrancar por primera vez.
+> ¿Lo abres desde otro ordenador? Entra en `http://<dirección-del-servidor>:8077` e introduce el **Token de configuración** del archivo `setup-token` en el directorio de datos. El registro dice dónde está ese archivo.
+
+## Verificar descargas
+
+Cada versión publica `SHA256SUMS` junto a los archivos, y el propio archivo de sumas está firmado con [cosign](https://docs.sigstore.dev) sin claves (la identidad del firmante es el flujo de publicación en GitHub; no hay clave privada que perder). Para comprobar una descarga:
+
+```sh
+# 1. La firma de SHA256SUMS es auténtica:
+cosign verify-blob SHA256SUMS \
+  --signature SHA256SUMS.sig \
+  --certificate SHA256SUMS.pem \
+  --certificate-identity-regexp 'https://github.com/githubflyideas/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+
+# 2. El archivo descargado coincide con las sumas firmadas:
+sha256sum -c SHA256SUMS
+```
+
+Las versiones también incluyen una lista de componentes de software (`unagikuma-<version>-sbom.cdx.json`, CycloneDX 1.6) con los módulos de Go usados para compilar el binario; su suma forma parte de `SHA256SUMS` firmado.
 
 ## Una máquina, dos máquinas, un clúster
 
-- **Una máquina:** ejecuta el archivo, añade un monitor y listo. Sin base de datos ni agentes.
+- **Una máquina:** ejecuta el archivo, añade un monitor y listo. Sin servidor de base de datos aparte ni agentes que instalar.
 - **Dos máquinas:** pega un código de unión en **Modo de funcionamiento**. Cada máquina comprueba y alerta por su cuenta; si una cae, las alertas siguen llegando.
-- **Un clúster:** añade tantos sitios como quieras. Cada alerta muestra lo que ve cada sitio, para distinguir «caído en todas partes» de «caído desde aquí».
+- **Un clúster:** añade más sitios, dentro del límite de nodos de tu licencia (3 nodos gratis, el maestro incluido). Cada alerta muestra lo que ve cada sitio, para distinguir «caído en todas partes» de «caído desde aquí».
 - **Cuentas:** las cuentas de acceso pertenecen a una máquina y no se copian entre máquinas. Antes de que un standby pueda tomar el control, cree en él las cuentas que necesite (**Ajustes › Usuarios**).
 
 ![Un monitor caído con el resultado de cada sitio](docs/images/screen-site-view.png)
@@ -58,7 +82,7 @@ En Windows, ejecuta `unagikuma.exe`.
 
 - **¿Se cayó tu propia red?** Un mensaje sobre la red, no uno por monitor.
 - **¿Se cayó un host?** Sus servicios no se avisan uno por uno.
-- **Como mucho tres alertas por minuto y canal;** el resto llega en un solo resumen. Las recuperaciones salen siempre al instante.
+- **Límites de ritmo con resumen.** Por defecto un canal envía como mucho 20 mensajes por minuto, y a una persona se le envían como mucho 20 alertas por minuto; lo retenido llega en un solo resumen que lista cada alerta retenida. Los mensajes sobre el propio sistema siempre salen.
 
 ## Cambiar desde otra herramienta
 
@@ -75,7 +99,7 @@ O en la línea de comandos: mira primero con `--dry-run` (no se cambia nada) y l
 ./unagikuma import gatus     --dry-run config.yaml
 ```
 
-Checkmate y Gatus: se traen las comprobaciones HTTP. Lo que no se puede traer exactamente se muestra y detiene la importación, así nada queda a medias.
+Checkmate y Gatus: se traen las comprobaciones HTTP, de puerto, ping y DNS, con sus ajustes. Lo que no se puede traer se muestra con el motivo, y solo ese monitor queda fuera; el resto se importa, y el informe nombra lo que no vino.
 
 ## ¿Olvidaste tu contraseña?
 

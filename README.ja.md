@@ -2,30 +2,35 @@
 
 <p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
 
-**もうひとつの死活監視ツール:u(ptime) + nagi(os) + kuma(Uptime Kuma)。**
+**ファイル1つのセルフホスト型監視。** まず1台のマシンで動かします。あとからマシンを追加すればクラスターになります。同じプログラムで、移行は不要です。
 
-**二兎を追って二兎を得る：** 1 台のマシンでファイル 1 つ、すぐに使えます。もっと必要になったら他のマシンを参加させればクラスターに。同じプログラムで、移行は不要です。
+名前は u(ptime) + nagi(os) + kuma（Uptime Kuma）から来ています。自分のサイトやサーバーを運用していて、落ちたらすぐに知りたいけれど通知でうるさくなりたくない人のためのものです。
 
-かんたんなセルフホスト型監視。サイトやサーバーが落ちたらすぐに気づけて、通知でうるさくなりません。
-
-[English](README.md) · [中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · **日本語** · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · **日本語** · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
 
 **▶ [オンラインデモ（読み取り専用・サンプルデータ）](https://githubflyideas.github.io/Unagikuma/)**
+
+![Unagikuma を起動し、ブラウザを開き、監視リストとホストリストの取り込みを見る](docs/images/tour-v34.gif)
 
 ![5 拠点クラスターの監視一覧：ロサンゼルス・ミュンヘン・東京・パリ・シンガポールそれぞれの見え方](docs/images/screen-monitors.png)
 
 ## Unagikuma が選ばれる理由
 
-- **約 30 秒で使い始められます。** ファイルを 1 つダウンロードして実行し、ブラウザーを開くだけ。
-- **ファイルは 1 つだけ。ほかに入れるものはありません。** Linux、macOS、Windows、FreeBSD で動きます。Node.js、Docker、データベースは不要です。Windows では `unagikuma service install` でサービスとして動かせます。
+- **ダウンロードして、実行して、ブラウザーを開くだけ。** インストーラーも、クラウドサービスの登録も不要です。
+- **ファイルは 1 つだけ。ほかに入れるものはありません。** Linux、macOS、Windows、FreeBSD で動きます。Node.js も Docker も不要で、別にデータベースサーバーを入れる必要もありません（保存は内蔵です）。Windows では `unagikuma service install` でサービスとして動かせます。
 - **複数の拠点を 1 つの画面で。** マシンを追加するとクラスターになります。設定は共通で、各拠点が自分で確認し、ほかの拠点の結果も表示します。
 - **変更しても戻せます。** 設定の変更はすべてバージョンとして残ります。現在との差分を見比べ、以前のバージョンに戻せます。戻す操作も新しいバージョンになります。
 - **変更はすべて記録されます。** 監査ログには、誰が何をどう変えたか(変更前と変更後)が残り、ハッシュの連鎖で記録の改ざんを検出できます。閲覧には登録が必要です。
-- **大事なところをしっかり監視。** Web サイト、サーバー、ポート、Ping、DNS、SSL 証明書、ドメインの有効期限。
-- **いつも使っている場所に通知。** メール、Telegram、Slack、Discord、Feishu、DingTalk、WeCom、Webhook など。
+- **監視タイプは 31 種類。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、スクリプトチェック、Docker、gRPC、Redis、PostgreSQL、MySQL、ドメイン有効期限、さらに SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS のサービスチェック。システムサービスの監視、手動で決めるステータス、ほかの監視の組み合わせもできます。
+- **通知の送り方は 132 通り。** メール、SMS、音声通話。Feishu、DingTalk、WeCom、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat。PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog。ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise。任意の Webhook も使えます。チャンネルごとにメッセージテンプレートを持てます。
 - **ステータスページ**で、利用者にいつでも状況を伝えられます。
 - **乗り換えもかんたん。** Uptime Kuma、Nagios、Checkmate、Gatus から、Web 画面でもコマンドラインでも監視を取り込めます。
-- **あなたの言語で。** 画面は 15 の言語に対応しています。
+- **ホスト一覧をまとめて取り込み。** **設定 › ホスト一覧** で、リンクやファイルからホスト一覧を取得し、表でホストごとにチェックを選んで、まとめて追加できます。すでにあるホストはスキップされ、変更されません。
+- **数値も見張ります。** SNMP のスイッチポート流量や温度（v3 対応）、JSON 応答の中の任意の値、よく知られたアプリの数値（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO など）、Redis INFO のフィールド、SQL クエリが返す数値に、上限や急変のアラートを設定できます。
+- **バックアップもかんたん。** 設定だけ、または全部を 1 つの暗号化アーカイブでダウンロードし、同じページから復元できます。
+- **無料で始められます。** 未登録でも監視と通知は動きます。上限は、アカウント 5 件（全ロール）、単体で監視 300 件（クラスターでは共有 300 件と各サイト独自 30 件）、クラスターのノード 3 台（マスター含む）です。監査ログは記録されますが、閲覧には登録が必要です。追加の画面スタイル（試用後）と、自分の名前・ロゴ・ステータスページのフッターも登録が必要です。
+- **テーマとスタイル。** Perfume、Country、Industrial、Calm、Passion の色とクラシックの画面スタイルは無料です。ほかの 3 つのスタイルにはそれぞれ 7 日間の無料試用があります。ステータスの色の意味はどれでも同じです。
+- **あなたの言語で。** 画面は 16 の言語に対応しています。
 
 ## クイックスタート
 
@@ -39,17 +44,37 @@
 
 Windows では `unagikuma.exe` を実行します。
 
+macOS ではバイナリがまだ公証されていないため、初回起動が止められます。`xattr -d com.apple.quarantine ./unagikuma` を 1 回実行するか、Finder で右クリックして「開く」を選んでください。
+
 **3.** ブラウザーで http://localhost:8077 を開き、管理者アカウントを作成します。
 
 **4.** **監視を追加** をクリックし、Web サイトのアドレスを入力すれば完了です。
 
-> 別のパソコンから開く場合は `http://<サーバーのアドレス>:8077` にアクセスし、初回起動時にプログラムが表示した **セットアップトークン** を入力してください。
+> 別のパソコンから開く場合は `http://<サーバーのアドレス>:8077` にアクセスし、データディレクトリの `setup-token` ファイルにある **セットアップトークン** を入力してください。ファイルの場所はログに出ます。
+
+## ダウンロードの検証
+
+各リリースではアーカイブの横に `SHA256SUMS` が公開され、チェックサムファイル自体は [cosign](https://docs.sigstore.dev) のキーレス署名で署名されています（署名者の身元は GitHub 上のリリースワークフローで、失くす秘密鍵はありません）。ダウンロードを検証するには：
+
+```sh
+# 1. SHA256SUMS の署名が本物であること：
+cosign verify-blob SHA256SUMS \
+  --signature SHA256SUMS.sig \
+  --certificate SHA256SUMS.pem \
+  --certificate-identity-regexp 'https://github.com/githubflyideas/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+
+# 2. ダウンロードしたアーカイブが署名済みチェックサムと一致すること：
+sha256sum -c SHA256SUMS
+```
+
+リリースにはソフトウェア部品表（`unagikuma-<version>-sbom.cdx.json`、CycloneDX 1.6）も含まれ、バイナリのビルドに使われた Go モジュールが列挙されています。そのチェックサムも署名済みの `SHA256SUMS` に含まれます。
 
 ## 1 台、2 台、クラスター
 
-- **1 台：** ファイルを実行して監視を追加すれば完了。データベースもエージェントも不要です。
+- **1 台：** ファイルを実行して監視を追加すれば完了。別にデータベースサーバーもエージェントも入れる必要はありません。
 - **2 台：** **運用モード** で参加コードを貼り付けるだけ。それぞれが独立してチェックと通知を行うので、どちらかが止まっても通知は途切れません。
-- **クラスター：** サイトはいくつでも追加できます。すべての通知に各サイトの結果が添えられ、「どこからもダウン」か「ここからだけダウン」かがわかります。
+- **クラスター：** ライセンスのノード上限の中でサイトを追加できます（無料はマスター含め 3 台）。すべての通知に各サイトの結果が添えられ、「どこからもダウン」か「ここからだけダウン」かがわかります。
 - **アカウント:** ログインアカウントは各マシンのもので、マシン間ではコピーされません。スタンバイが引き継ぐ前に、必要なアカウントをスタンバイ側で作成してください（**設定 › ユーザー**）。
 
 ![障害中の監視と、サイトごとの結果](docs/images/screen-site-view.png)
@@ -58,11 +83,11 @@ Windows では `unagikuma.exe` を実行します。
 
 - **自分のネットワークが落ちた？** 監視ごとではなく、ネットワークについて 1 通だけ送ります。
 - **ホストが落ちた？** その上のサービスを 1 つずつ通知しません。
-- **チャンネルごとに 1 分あたり最大 3 件。** 残りは 1 通のまとめで届きます。復旧通知は常にすぐ送られます。
+- **レート制限とまとめ通知。** 既定ではチャンネルごとに 1 分あたり最大 20 件、1 人あたり 1 分あたり最大 20 件のアラートまで送ります。保留された分は、保留されたアラートをすべて挙げた 1 通のまとめで届きます。システム自身についてのメッセージは常に送られます。
 
 ## 他のツールからの移行
 
-Web 画面で **設定ファイル › インポート** を開き、Uptime Kuma、Nagios、Checkmate、Gatus のいずれかを選んでファイルをアップロードし、プレビューを確認して追加します。
+Web 画面で **設定 › インポートとエクスポート** を開き、Uptime Kuma、Nagios、Checkmate、Gatus のいずれかを選んでファイルをアップロードし、プレビューを確認して追加します。
 
 ![Web 画面で Uptime Kuma、Nagios、Checkmate、Gatus から取り込む](docs/images/import.png)
 
@@ -75,7 +100,7 @@ Web 画面で **設定ファイル › インポート** を開き、Uptime Kuma
 ./unagikuma import gatus     --dry-run config.yaml
 ```
 
-Checkmate と Gatus は HTTP チェックを移行します。そのまま移せない項目は一覧に出て取り込みを止めるので、中途半端に取り込まれることはありません。
+Checkmate と Gatus からは、HTTP・ポート・Ping・DNS チェックが設定ごと移行します。そのまま移せない項目は理由とともに一覧に出て、その監視だけが外れます。残りは取り込まれ、移せなかった内容はレポートに名前が出ます。
 
 ## パスワードを忘れたら
 

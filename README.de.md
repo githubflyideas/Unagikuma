@@ -2,30 +2,34 @@
 
 <p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
 
-**Noch ein Werkzeug zur Verfügbarkeitsprüfung: u(ptime) + nagi(os) + kuma(Uptime Kuma).**
+**Selbst gehostetes Monitoring in einer Datei.** Lass es auf einem Rechner laufen. Nimm später weitere Rechner dazu, und es wird ein Cluster. Dasselbe Programm, nichts zu migrieren.
 
-**Das Beste aus beiden Welten:** eine Datei auf einem Rechner läuft sofort; willst du mehr, nimm weitere Rechner dazu, und es wird ein Cluster. Dasselbe Programm, nichts zu migrieren.
+Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ihre eigenen Websites und Server betreiben und sofort wissen wollen, wenn etwas ausfällt – ohne Alarmflut.
 
-Einfaches, selbst gehostetes Monitoring: Sie wissen sofort, wenn Ihre Websites oder Server ausfallen – ohne Alarmflut.
-
-[English](README.md) · [中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Deutsch** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · **Deutsch** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
 
 **▶ [Live-Demo (nur lesen, Beispieldaten)](https://githubflyideas.github.io/Unagikuma/)**
+
+![Unagikuma starten, den Browser öffnen, die Monitorliste und den Hostlisten-Import ansehen](docs/images/tour-v34.gif)
 
 ![Die Monitorliste eines Clusters mit fünf Standorten: was Los Angeles, München, Tokio, Paris und Singapur jeweils sehen](docs/images/screen-monitors.png)
 
 ## Warum Unagikuma
 
-- **In etwa 30 Sekunden startklar.** Eine Datei herunterladen, starten, Browser öffnen.
-- **Eine Datei, sonst nichts zu installieren.** Läuft unter Linux, macOS, Windows und FreeBSD. Kein Node.js, kein Docker und keine Datenbank nötig; unter Windows läuft es mit `unagikuma service install` als Dienst.
+- **Herunterladen, starten, Browser öffnen.** Kein Installer und kein Konto bei einem Cloud-Dienst.
+- **Eine Datei, sonst nichts zu installieren.** Läuft unter Linux, macOS, Windows und FreeBSD. Kein Node.js, kein Docker und kein separater Datenbankserver (der Speicher ist eingebaut); unter Windows läuft es mit `unagikuma service install` als Dienst.
 - **Mehrere Orte, eine Sicht.** Weitere Rechner hinzufügen, und es wird ein Cluster: eine gemeinsame Konfiguration, jeder Standort prüft selbst und zeigt, was die anderen sehen.
 - **Änderungen mit Netz und doppeltem Boden.** Jede Konfigurationsänderung ist eine Version. Sie lässt sich mit der aktuellen vergleichen, und jede frühere Version kann wiederhergestellt werden; das Wiederherstellen ist selbst eine neue Version.
 - **Jede Änderung ist protokolliert.** Das Audit-Log zeigt, wer was geändert hat, vorher und nachher; die Hash-Kette verrät, ob ein Eintrag verändert wurde. Zum Lesen ist eine Registrierung nötig.
-- **Prüft, was zählt.** Websites, Server, Ports, Ping, DNS, SSL-Zertifikate und den Ablauf von Domains.
-- **Alarme dort, wo Sie ohnehin sind.** E-Mail, Telegram, Slack, Discord, Feishu, DingTalk, WeCom, Webhooks und mehr.
+- **31 Monitor-Typen.** HTTP, TCP, UDP, Ping, DNS, NTP, SNMP, Syslog, Push, Skriptprüfungen, Docker, gRPC, Redis, PostgreSQL, MySQL, Domain-Ablauf und Dienstprüfungen für SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP und RADIUS. Ein Monitor kann auch einen Systemdienst beobachten, einen von Hand gesetzten Status halten oder andere Monitore verbinden.
+- **132 Wege, einen Alarm zu senden.** E-Mail, SMS und Sprachanrufe; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; und jeder Webhook. Jeder Kanal kann eine eigene Nachrichtenvorlage haben.
 - **Statusseiten**, damit Ihre Nutzer immer Bescheid wissen.
 - **Einfacher Umstieg.** Monitore aus Uptime Kuma, Nagios, Checkmate oder Gatus übernehmen, in der Weboberfläche oder auf der Kommandozeile.
-- **Spricht Ihre Sprache.** Die Oberfläche gibt es in 15 Sprachen.
+- **Eine ganze Host-Liste auf einmal.** Unter **Konfiguration › Host-Liste** eine Liste von Hosts von einem Link oder aus einer Datei holen, in einer Tabelle die Prüfungen je Host wählen und alle zusammen hinzufügen. Hosts, die schon da sind, werden übersprungen und nie geändert.
+- **Beobachtet auch Zahlen.** Switch-Port-Verkehr und Temperaturen per SNMP (v3 inklusive), jeden Wert in einer JSON-Antwort, die Zahlen bekannter Anwendungen (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO und mehr), ein Redis-INFO-Feld oder eine Zahl aus einer SQL-Abfrage, mit Grenzen und Alarm bei plötzlicher Änderung.
+- **Einfach zu sichern.** Nur die Konfiguration herunterladen oder alles in einem verschlüsselten Archiv, und von derselben Seite wiederherstellen.
+- **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 3 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für die zusätzlichen Oberflächen-Stile nach ihrer Testzeit und für eigenen Namen, Logo und Statusseiten-Fußzeile.
+- **Spricht Ihre Sprache.** Die Oberfläche gibt es in 16 Sprachen.
 
 ## Schnellstart
 
@@ -39,17 +43,37 @@ Einfaches, selbst gehostetes Monitoring: Sie wissen sofort, wenn Ihre Websites o
 
 Unter Windows starten Sie `unagikuma.exe`.
 
+Unter macOS ist die Datei noch nicht notarisiert, der erste Start wird blockiert: einmal `xattr -d com.apple.quarantine ./unagikuma` ausführen oder im Finder mit Rechtsklick *Öffnen* wählen.
+
 **3.** Öffnen Sie http://localhost:8077 im Browser und legen Sie Ihr Administratorkonto an.
 
 **4.** Klicken Sie auf **Monitor hinzufügen**, geben Sie die Adresse einer Website ein – fertig.
 
-> Sie öffnen es von einem anderen Rechner aus? Rufen Sie `http://<Server-Adresse>:8077` auf und geben Sie das **Einrichtungstoken** ein, das das Programm beim ersten Start angezeigt hat.
+> Sie öffnen es von einem anderen Rechner aus? Rufen Sie `http://<Server-Adresse>:8077` auf und geben Sie das **Einrichtungstoken** aus der Datei `setup-token` im Datenverzeichnis ein. Das Log sagt, wo die Datei liegt.
+
+## Downloads prüfen
+
+Jede Version veröffentlicht `SHA256SUMS` neben den Archiven, und die Prüfsummendatei selbst ist mit [cosign](https://docs.sigstore.dev) schlüssellos signiert (der Unterzeichner ist der Release-Workflow auf GitHub – es gibt keinen privaten Schlüssel, den man verlieren könnte). So prüfst du einen Download:
+
+```sh
+# 1. Die Signatur auf SHA256SUMS ist echt:
+cosign verify-blob SHA256SUMS \
+  --signature SHA256SUMS.sig \
+  --certificate SHA256SUMS.pem \
+  --certificate-identity-regexp 'https://github.com/githubflyideas/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+
+# 2. Das heruntergeladene Archiv stimmt mit den signierten Prüfsummen überein:
+sha256sum -c SHA256SUMS
+```
+
+Zu den Versionen gehört auch eine Software-Stückliste (`unagikuma-<version>-sbom.cdx.json`, CycloneDX 1.6) mit den Go-Modulen, aus denen das Binary gebaut wurde; ihre Prüfsumme steht in der signierten `SHA256SUMS`.
 
 ## Ein Rechner, zwei Rechner, ein Cluster
 
-- **Ein Rechner:** Datei starten, Monitor anlegen, fertig. Keine Datenbank, keine Agenten.
+- **Ein Rechner:** Datei starten, Monitor anlegen, fertig. Kein separater Datenbankserver und keine Agenten zu installieren.
 - **Zwei Rechner:** einen Beitrittscode unter **Betriebsart** einfügen. Jeder Rechner prüft und alarmiert selbst; fällt einer aus, gehen die Alarme trotzdem raus.
-- **Ein Cluster:** beliebig viele Standorte. Jeder Alarm zeigt, was jeder Standort sieht, damit du „überall down" von „nur von hier down" unterscheidest.
+- **Ein Cluster:** weitere Standorte, innerhalb der Knotengrenze Ihrer Lizenz (3 Knoten kostenlos, Master inklusive). Jeder Alarm zeigt, was jeder Standort sieht, damit du „überall down" von „nur von hier down" unterscheidest.
 - **Konten:** Anmeldekonten gehören zu einem Rechner und werden nicht zwischen Rechnern kopiert. Legen Sie die Konten, die Sie brauchen, auf dem Standby an, bevor er übernehmen soll (**Einstellungen › Benutzer**).
 
 ![Ein ausgefallener Monitor mit dem Ergebnis jedes Standorts](docs/images/screen-site-view.png)
@@ -58,7 +82,7 @@ Unter Windows starten Sie `unagikuma.exe`.
 
 - **Eigenes Netz weg?** Eine Nachricht über das Netz, nicht eine pro Monitor.
 - **Host ausgefallen?** Seine Dienste werden nicht einzeln gemeldet.
-- **Höchstens drei Alarme pro Minute und Kanal;** der Rest kommt als eine Zusammenfassung. Entwarnungen gehen immer sofort raus.
+- **Ratenlimits mit Zusammenfassung.** Standardmäßig sendet ein Kanal höchstens 20 Nachrichten pro Minute, und eine Person bekommt höchstens 20 Alarme pro Minute; was zurückgehalten wird, kommt als eine Zusammenfassung, die jeden zurückgehaltenen Alarm auflistet. Nachrichten über das System selbst gehen immer raus.
 
 ## Umstieg von einem anderen Werkzeug
 
@@ -75,7 +99,7 @@ Oder auf der Kommandozeile: erst mit `--dry-run` ansehen (nichts wird geändert)
 ./unagikuma import gatus     --dry-run config.yaml
 ```
 
-Checkmate und Gatus: HTTP-Prüfungen werden übernommen. Was sich nicht genau übernehmen lässt, wird aufgelistet und stoppt den Import, damit nichts halb übernommen wird.
+Checkmate und Gatus: HTTP-, Port-, Ping- und DNS-Prüfungen werden mit ihren Einstellungen übernommen. Was sich nicht übernehmen lässt, wird mit dem Grund aufgelistet, und nur dieser Monitor bleibt draußen; der Rest wird importiert, und der Bericht nennt, was nicht mitkam.
 
 ## Passwort vergessen?
 

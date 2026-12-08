@@ -1,0 +1,126 @@
+# Unagikuma
+
+<p align="center"><img src="docs/images/logo.jpeg" alt="Unagikuma" width="240"></p>
+
+**一個檔案的自架監控。** 先在一台機器上執行。之後加入更多機器，就成了叢集。同一個程式，不用遷移。
+
+名字來自 u(ptime) + nagi(os) + kuma（Uptime Kuma）。它適合自己維運網站和伺服器的人：出問題馬上知道，又不會被通知洗版。
+
+[English](README.md) · [中文](README.zh.md) · **繁體中文** · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+
+**▶ [線上示範（唯讀，範例資料）](https://githubflyideas.github.io/Unagikuma/)**
+
+![執行 Unagikuma、開啟瀏覽器、查看監控清單和主機清單匯入](docs/images/tour-v34.gif)
+
+![五個站點叢集的監控清單：洛杉磯、慕尼黑、東京、巴黎、新加坡各自看到的結果](docs/images/screen-monitors.png)
+
+## 為什麼選 Unagikuma
+
+- **下載、執行、開啟瀏覽器。** 不用安裝程式，也不用註冊雲端服務帳號。
+- **只有一個檔案，不用裝別的。** 支援 Linux、macOS、Windows 和 FreeBSD。不需要 Node.js 或 Docker，也不用另外裝資料庫伺服器（儲存是內嵌的）；在 Windows 上用 `unagikuma service install` 就能裝成系統服務。
+- **多個地點，一個畫面。** 加入其他機器就成了叢集：共用一份設定，每個站點各自檢查，也能看到其他站點的結果。
+- **改錯了能退回。** 每次設定修改都是一個版本，可以和目前版本比對差異，也可以退回任何舊版本；退回本身也是一個新版本。
+- **每次修改都有記錄。** 稽核日誌記下誰改了什麼、改之前和改之後的內容，雜湊鏈能發現記錄被竄改。查看稽核日誌需要註冊。
+- **31 種監控類型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、腳本檢查、Docker、gRPC、Redis、PostgreSQL、MySQL、網域到期，還有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服務檢查。也可以盯一個系統服務、手動設一個狀態，或把幾個監控項目組合起來。
+- **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
+- **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
+- **狀態頁**，讓你的使用者隨時了解服務狀態。
+- **輕鬆遷移。** 可以把 Uptime Kuma、Nagios、Checkmate、Gatus 或另一台 Unagikuma 裡的監控搬過來，網頁上或命令列都行。
+- **整張主機清單一次匯入。** 在 **設定 › 主機清單** 裡，從連結或檔案取得一份主機清單，在表格裡給每台主機選好檢查，一起加入。已經有的主機跳過，絕不改動。
+- **備份簡單。** 可以只下載設定，也可以把全部內容下載成一個加密壓縮檔，在同一頁還原。
+- **免費起步。** 未註冊也能監控和通知，限額是：5 個帳號（所有角色都算）、單機 300 個監控項目（叢集共用 300 個、每個站點自己的另各 30 個）、叢集 3 個節點（含主控）。稽核日誌照常記錄，查看需要註冊；額外介面樣式試用後、以及自己的名稱、logo 和狀態頁頁尾，也需要註冊。授權只會放寬它寫明的限額，不會更少。
+- **主題和樣式。** Perfume、Country、Industrial、Calm、Passion 五種配色和經典介面樣式免費；另外三種樣式各有七天免費試用；狀態顏色在每種裡意思相同。
+- **說你的語言。** 介面支援 16 種語言。
+
+## 快速上手
+
+**1.** 從 [Releases](https://github.com/githubflyideas/Unagikuma/releases/latest) 下載適合你系統的檔案並解壓縮。
+
+**2.** 執行：
+
+```sh
+./unagikuma
+```
+
+Windows 上執行 `unagikuma.exe`。macOS 上執行檔還沒有公證，第一次啟動會被擋：先執行一次 `xattr -d com.apple.quarantine ./unagikuma`，或在 Finder 裡按右鍵選「打開」。
+
+**3.** 在瀏覽器開啟 http://localhost:8077，建立管理員帳號。
+
+**4.** 點 **新增監控項目**，填入網址，就完成了。
+
+> 從另一台電腦開啟？連到 `http://<伺服器位址>:8077`，並輸入資料目錄裡 `setup-token` 檔案中的 **初始化權杖**。日誌會寫明這個檔案在哪。
+
+## 下載驗證
+
+每個版本都在壓縮檔旁邊發布 `SHA256SUMS`，校驗和檔案本身用 [cosign](https://docs.sigstore.dev) 無金鑰簽章（簽章者身分是 GitHub 上的發布工作流程——沒有可遺失的私鑰）。驗證下載的方法：
+
+```sh
+# 1. SHA256SUMS 上的簽章是真的：
+cosign verify-blob SHA256SUMS \
+  --signature SHA256SUMS.sig \
+  --certificate SHA256SUMS.pem \
+  --certificate-identity-regexp 'https://github.com/githubflyideas/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
+
+# 2. 你下載的壓縮檔與已簽章的校驗和一致：
+sha256sum -c SHA256SUMS
+```
+
+版本還附帶軟體物料清單（`unagikuma-<version>-sbom.cdx.json`，CycloneDX 1.6），列出建置執行檔所用的 Go 模組；它的校驗和也在已簽章的 `SHA256SUMS` 裡。
+
+## 單機、雙機、叢集
+
+- **單機：** 執行檔案，加一個監控項目，完成。不用另外裝資料庫伺服器，也不用裝代理程式。
+- **雙機：** 在 **執行模式** 裡貼上加入碼即可。兩台各自檢查、各自通知，任何一台當機，通知都不會斷。
+- **叢集：** 在授權的節點限額內加站點（免費 3 個節點，含主控）。每則通知都附上各站點看到的結果，一眼分清「全網都掛了」還是「只是這裡連不上」。
+- **帳號：** 登入帳號屬於各自的機器，不會在機器之間複製。備援節點接管之前，先在它上面建好需要的帳號（**設定 › 使用者**）。
+
+![一個故障監控項目，以及每個站點看到的結果](docs/images/screen-site-view.png)
+
+## 不洗版
+
+- **自己的網路斷了？** 只發一則關於網路的訊息，而不是每個監控項目一則。
+- **主機當機？** 它上面的服務不會一個個分別通知。
+- **限速加彙總。** 預設每個通道每分鐘最多發 20 則，每個人每分鐘最多收到 20 則通知；被延後的會合成一則彙總，逐條列出。系統自身的訊息總是直接發出。
+
+## 從其他工具遷移
+
+在網頁上開啟 **設定 › 匯入和匯出**，選 Uptime Kuma、Nagios、Checkmate、Gatus 或 Unagikuma，上傳檔案，看一眼預覽，確認加入即可。
+
+![在網頁上從 Uptime Kuma、Nagios、Checkmate 或 Gatus 匯入](docs/images/import.png)
+
+也可以用命令列：先加 `--dry-run` 預覽（不做任何改動），確認沒問題後去掉它再執行一次。
+
+```sh
+./unagikuma import kuma      --dry-run /path/to/kuma.db
+./unagikuma import nagios    --dry-run /etc/nagios4/nagios.cfg
+./unagikuma import checkmate --dry-run monitors.json
+./unagikuma import gatus     --dry-run config.yaml
+```
+
+Checkmate 和 Gatus 遷移的是 HTTP、連接埠、Ping 和 DNS 檢查，連同它們的設定。無法原樣遷移的項目會列出並寫明原因，只有那一項被留下，其餘照常匯入，報告會寫明沒帶過來的內容。
+
+## 忘記密碼？
+
+在執行 Unagikuma 的機器上執行：
+
+```sh
+./unagikuma reset-password admin
+```
+
+輸入兩次新密碼（不會顯示）。加上 `--generate` 可以改為自動產生一個隨機密碼。
+
+## 通知、通訊錄與監聽位址
+
+- **通訊錄。** 電子郵件和簡訊只發給通訊錄裡在職的人。通道的 **測試** 按鈕預設也走同一份名單，所以真實通知沒人可收時，測試不會顯示成成功。
+- **重試。** 通知通道失敗後會再試幾次再走備援（可用 `notify.channel-retries=0` 保持以前的不重試）。探測重試是另一套設定。
+- **監聽。** UI 預設在監聽位址上使用明文 HTTP（常見為 `:8077`）。內網以外請用 TLS 反向代理或 `--tls-cert` / `--tls-key`。同連接埠上的 Agent 流量本來就是釘選 TLS。
+
+## 了解更多
+
+- [使用者手冊（英文）](docs/manual.md) — 其他所有內容，一步一步講清楚
+- [更新日誌](CHANGELOG.md)
+
+## 授權
+
+Unagikuma 原始碼可見授權 1.0（Unagikuma Source-Available License 1.0），詳見 [LICENSE](LICENSE)。在免費限額內（5 個帳號；單機 300 個監控項目，叢集共用 300 個、每個站點自己的另各 30 個；叢集 3 個節點，含主控）可免費用於生產，但不得繞過這些限制，也不得作為服務提供給他人；超出需購買商業授權。不會轉為開源：沒有轉換日期。以託管、嵌入、OEM 或貼牌方式提供給他人，需要另行書面協議。v2.6.37 及以前的版本以 Apache License 2.0 發布，v2.7.0 至 v3.1.5 以 Business Source License 1.1 發布，仍適用各自發布時的授權。
