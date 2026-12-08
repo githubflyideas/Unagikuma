@@ -260,8 +260,17 @@ func TestTLSInfoMySQLSSL(t *testing.T) {
 		g = append(g, 0)
 		g = append(g, "mysql_native_password\x00"...)
 		myPacket(c, 0, g)
-		br := bufio.NewReader(c)
-		myRead(br) // the SSL request packet
+		// Read the SSL request packet exactly, with no buffered reader:
+		// the client pipelines its ClientHello right behind it, and a
+		// bufio.Reader would swallow those bytes into its buffer, leaving
+		// the TLS handshake waiting for a hello that already arrived.
+		var h [4]byte
+		if _, err := io.ReadFull(c, h[:]); err != nil {
+			return
+		}
+		if _, err := io.CopyN(io.Discard, c, int64(h[0])|int64(h[1])<<8|int64(h[2])<<16); err != nil {
+			return
+		}
 		tc := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{cert}})
 		if tc.Handshake() != nil {
 			return
