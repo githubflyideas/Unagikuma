@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
@@ -228,10 +228,14 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  const changePalette = (v) => { setPalette(v); storage('unagikuma.palette', v); applyPalette(v); };
-  const cyclePalette = (e) => { e.preventDefault(); e.stopPropagation(); changePalette(nextPalette(palette)); };
-  const paletteTip = t('ui.palette.cycle', { name: t('ui.theme.' + palette) });
-  const logoBtn = html`<button type="button" class="logo-cycle" title=${paletteTip} aria-label=${paletteTip} onClick=${cyclePalette}><${Logo} /></button>`;
+  const [skin, setSkin] = useState(currentSkin());
+  useEffect(() => onSkinChange(setSkin), []);
+  // Clicking the logo steps to the next numbered skin (the selection
+  // experiment); the number sits beside the logo so a favourite can be
+  // noted. Picking one directly lives in Settings, Style and branding.
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(skin % 100 + 1).catch(() => {}); };
+  const skinTip = t('ui.skin.cycle', { n: skin || '—' });
+  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>${skin ? html`<span class="skin-badge" title=${skinTip}>#${skin}</span>` : null}`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
@@ -555,6 +559,7 @@ function Root() {
 
 (async () => {
   applyPalette(storage('unagikuma.palette') || storage('unagikuma.theme'));
+  applyCachedSkin();
   applyZoom(storage('unagikuma.zoom'));
   applyCachedStyle();
   await Promise.all([loadLanguages(), loadBrand()]);

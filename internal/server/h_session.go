@@ -239,7 +239,7 @@ func (s *Server) sessionUser(r *http.Request) (string, error) {
 }
 
 // prefKey is what an account's own preferences may hold: its console
-// style, language and time zone, each a short word.
+// style, language, time zone and numbered skin, each a short word.
 var prefKey = regexp.MustCompile(`^[A-Za-z0-9_+./-]{0,64}$`)
 
 func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -251,8 +251,8 @@ func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	for k, v := range req {
 		str, ok := v.(string)
 		switch {
-		case k != "style" && k != "lang" && k != "timezone":
-			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "unknown preference %q (style, lang and timezone are kept)", k)
+		case k != "style" && k != "lang" && k != "timezone" && k != "skin":
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "unknown preference %q (style, lang, timezone and skin are kept)", k)
 		case !ok || !prefKey.MatchString(str):
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "preference %s must be a short name (letters, digits and _ + . / -)", k)
 		}

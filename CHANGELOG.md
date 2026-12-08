@@ -1,4 +1,11 @@
 # Changelog
+## v3.5.3 — 2026-12-08
+
+**Changed**
+- One hundred numbered colour skins to try, in Settings, Style and branding. The number of the skin you wear shows beside the logo, and clicking the logo steps to the next skin, so favourites can be noted.
+- The alert channel list is sorted by name or by type; the "most used" sorting is gone.
+- In the atelier style the index tabs and account dock no longer cover the page, and the Style and branding settings use the full page width like the other settings. The modern dashboard menu text is larger.
+
 ## v3.5.2 — 2026-12-08
 
 **Changed**

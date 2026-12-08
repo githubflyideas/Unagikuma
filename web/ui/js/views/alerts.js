@@ -29,30 +29,17 @@ const NATIVE_TYPE = {
 };
 const typeOf = (k) => NATIVE_TYPE[k.kind] || k.group || 'custom';
 const nameOf = (k) => k.kind.replace(/^webhook:/, '');
-// How widely used a kind is: the order of the default menu.
-const COMMON = ['feishu', 'dingtalk', 'wecom', 'email', 'gmail-api', 'msgraph-mail', 'webhook', 'telegram', 'slack', 'discord', 'teams', 'aliyun-sms', 'aliyun-voice',
-  'tencent-sms', 'tencent-voice', 'twilio-sms', 'twilio-voice', 'custom-sms', 'custom-voice', 'googlechat', 'mattermost', 'matrix', 'rocketchat',
-  'line', 'signal', 'webex', 'zulip', 'pagerduty', 'opsgenie', 'datadog', 'grafanaoncall', 'splunk', 'gitlab', 'github', 'ntfy', 'gotify', 'bark',
-  'pushover', 'pushbullet', 'apprise', 'homeassistant', 'serverchan', 'pushplus', 'wxpusher', 'onebot', 'kakaowork', 'chatwork', 'whatsapp', 'zapi',
-  'zenvia', 'zapier', 'n8n', 'ifttt', 'sendgrid', 'resend', 'brevo', 'vonage', 'plivo', 'messagebird', 'infobip', 'telnyx', 'clicksend', 'unifonic'];
-const LESS_COMMON = ['zohocliq', 'nextcloudtalk', 'clickup', 'threema', 'pumble', 'kook', 'pushdeer', 'flashduty', 'dooray', 'jandi', 'ilert',
-  'incidentio', 'squadcast', 'signl4', 'alerta', 'goalert', 'newrelic', 'gitea', 'waha', 'evolution', 'callmebot', 'whapi', 'sevenio', 'taqnyat',
-  'ooredoo', 'smsc', 'octopush', '46elks', 'freemobile', 'smseagle', 'smsgateway', 'vkteams', 'vk', 'bitrix24', 'gorush', 'group', 'log'];
-const rank = (k) => { const n = nameOf(k), i = COMMON.indexOf(n), j = LESS_COMMON.indexOf(n); return i >= 0 ? i : j >= 0 ? 1000 + j : 2000; };
 const labelOf = (k) => (k.preset ? k.label : kindLabel(k));
 
-// kindSections is the kind menu: sorted by how common a kind is (the
-// default), by name, or by type, and narrowed by a search. The kind in use
-// always stays in the menu.
+// kindSections is the kind menu: sorted by name (the default) or by type,
+// and narrowed by a search. The kind in use always stays in the menu.
 function kindSections(kinds, sort, query, current) {
   const q = query.trim().toLowerCase();
   const list = kinds.filter(k => k.kind === current || !q || (labelOf(k) + ' ' + nameOf(k) + ' ' + t('ui.ch.type.' + typeOf(k))).toLowerCase().includes(q));
   const byName = (a, b) => labelOf(a).localeCompare(labelOf(b));
   if (sort === 'name') return [['', [...list].sort(byName)]];
-  if (sort === 'type') return TYPE_ORDER.map(ty => [t('ui.ch.type.' + ty), list.filter(k => typeOf(k) === ty).sort((a, b) => rank(a) - rank(b) || byName(a, b))]).filter(([, l]) => l.length);
-  const sorted = [...list].sort((a, b) => rank(a) - rank(b) || byName(a, b));
-  return [[t('ui.ch.pop.common'), sorted.filter(k => rank(k) < 1000)], [t('ui.ch.pop.less'), sorted.filter(k => rank(k) >= 1000 && rank(k) < 2000)],
-    [t('ui.ch.pop.other'), sorted.filter(k => rank(k) >= 2000)]].filter(([, l]) => l.length);
+  if (sort === 'type') return TYPE_ORDER.map(ty => [t('ui.ch.type.' + ty), list.filter(k => typeOf(k) === ty).sort(byName)]).filter(([, l]) => l.length);
+  return [['', [...list].sort(byName)]];
 }
 
 // The names a message template can use, in the order offered.
@@ -218,7 +205,7 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
   const [err, setErr] = useState(null);
   const [test, setTest] = useState(null);
   const [unknown, setUnknown] = useState(null); // addresses to offer for the directory
-  const [sort, setSort] = useState('common');
+  const [sort, setSort] = useState('name');
   const [query, setQuery] = useState('');
   const people = useFetch(() => get('/people').catch(() => ({ items: [] })), []);
   const periods = useFetch(() => get('/periods').catch(() => ({ items: [] })), []);
@@ -288,7 +275,7 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
         <${Field} label=${t('ui.ch.kind')}>
           ${!editing && html`<div class="kind-tools">
             <input type="search" value=${query} placeholder=${t('ui.ch.kind_search')} aria-label=${t('ui.ch.kind_search')} onInput=${(e) => setQuery(e.target.value)} />
-            <div class="seg sm" role="group" aria-label=${t('ui.ch.sort')}>${['common', 'name', 'type'].map(v => html`<button type="button" aria-pressed=${String(sort === v)} onClick=${() => setSort(v)}>${t('ui.ch.sort.' + v)}</button>`)}</div>
+            <div class="seg sm" role="group" aria-label=${t('ui.ch.sort')}>${['name', 'type'].map(v => html`<button type="button" aria-pressed=${String(sort === v)} onClick=${() => setSort(v)}>${t('ui.ch.sort.' + v)}</button>`)}</div>
           </div>`}
           <select value=${kind} onChange=${(e) => { setKind(e.target.value); setTest(null); }} disabled=${editing}>
             ${kindSections(kinds, sort, query, kind).map(([label, list]) => label

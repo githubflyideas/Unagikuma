@@ -128,3 +128,16 @@
   :root[data-style="atelier"] .main { padding-inline: 24px; }
   :root[data-style="atelier"] .brand { inset-inline-start: calc((100% - 1180px) / 2 + 12px); }
 }
+
+/* The index rail and the account dock are fixed at the right edge: the
+   page always keeps their room free, so neither covers content. Below
+   1280px the dock is 184px wide while the rail is 48px — reserve the
+   dock's width; the page bottom clears the dock's height. */
+:root[data-style="atelier"] .page { padding-bottom: 190px; }
+@media (max-width: 1279px) {
+  :root[data-style="atelier"] .main { padding-inline: 24px 204px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
+}
+@media (min-width: 1600px) and (max-width: 1899px) {
+  :root[data-style="atelier"] .main { padding-inline: 24px 212px; }
+}

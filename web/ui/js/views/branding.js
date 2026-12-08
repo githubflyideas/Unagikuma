@@ -1,10 +1,11 @@
 // Styles and branding: the default style, each account's own style, and
 // the installation's name, logo and browser icon.
-import { html, useState } from '../lib.js';
+import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin } from '../styles.js';
+import { SKINS } from '../skins.js';
 import { SupportFooter } from './notices.js';
 
 // A style is named by its theme pack (theme.json) in the console's
@@ -62,6 +63,24 @@ function ImageField({ kind, has, label, hint, onDone, round }) {
     </div><//>`;
 }
 
+
+// SkinPicker: the 100 numbered skins. Click one to wear it; its number
+// shows beside the logo so favourites can be noted before the set is
+// pruned down to the keepers.
+function SkinPicker() {
+  const [skin, setSkin] = useState(currentSkin());
+  useEffect(() => onSkinChange(setSkin), []);
+  const pick = (n) => { setMySkin(n).catch((err) => toastError(err)); };
+  return html`<${Field} label=${t('ui.skin.title')} hint=${t('ui.skin.hint')}>
+    <div class="skin-grid">
+      <button type="button" class=${'skin-cell skin-none' + (skin === 0 ? ' on' : '')} aria-pressed=${String(skin === 0)} onClick=${() => pick(0)}>${t('ui.skin.none')}</button>
+      ${SKINS.map(s => html`<button type="button" class=${'skin-cell' + (skin === s.n ? ' on' : '')} aria-pressed=${String(skin === s.n)}
+        title=${'#' + s.n} onClick=${() => pick(s.n)}>
+        <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 34%, ${s.tokens['--panel']} 34% 67%, ${s.tokens['--accent']} 67% 100%)` }}></span>
+        <span class="skin-n">#${s.n}</span></button>`)}
+    </div><//>`;
+}
+
 export function Branding() {
   const d = useFetch(() => get('/branding'), []);
   const [name, setName] = useState(null);
@@ -80,12 +99,13 @@ export function Branding() {
       toast(t('ui.saved')); setName(null); d.reload();
     } catch (err) { toastError(err); }
   };
-  return html`<div class="col" style=${{ gap: '16px', maxWidth: '760px' }}>
+  return html`<div class="col" style=${{ gap: '16px' }}>
     <${Card} title=${t('ui.brand.style_title')}>
       <div class="form">
         <${Field} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')}>
           <select value=${b.style} onChange=${(e) => setDefault(e.target.value)}>${styleOptions(b.style)}</select><//>
         <${MyStyle} label=${t('ui.brand.style_mine')} />
+        <${SkinPicker} />
         ${b.style_trial && b.style_trial.state === 'active' && html`<p class="small muted" style=${{ margin: 0 }}>${t('ui.style.trial', { days: b.style_trial.days_left })}</p>`}
         ${b.style_trial && b.style_trial.state === 'ended' && html`<p class="small warn-text" style=${{ margin: 0 }}>${t('ui.style.trial_ended')} ${t('ui.reg.contact')}</p>`}
       </div>

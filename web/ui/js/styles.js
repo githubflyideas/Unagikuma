@@ -4,6 +4,7 @@
 import { get, put } from './api.js';
 import { setProduct } from './ui.js';
 import { storageGet, storageSet } from './storage.js';
+import { SKINS } from './skins.js';
 
 const CACHE = 'unagikuma.style';
 export const brand = { name: 'Unagikuma', style: 'classic', styles: [{ id: 'classic', allowed: true }] };
@@ -85,6 +86,7 @@ export async function loadMyStyle() {
   try {
     const p = await get('/preferences');
     mine = (p && typeof p.style === 'string') ? p.style : '';
+    if (p && p.skin !== undefined) applySkin(p.skin);
   } catch { mine = ''; }
   applyStyle(currentStyle());
 }
@@ -124,4 +126,37 @@ export function setPhone(on) {
   if (phone === on) return;
   phone = on;
   applyStyle(currentStyle());
+}
+
+// Numbered skins (selection experiment): 0 = the named palettes, 1-100 =
+// a generated token set applied over the base palette. The choice follows
+// the account (preferences), cached locally so it applies without a flash.
+const SKIN_CACHE = 'unagikuma.skin';
+let skin = 0;
+const skinListeners = new Set();
+export function currentSkin() { return skin; }
+export function onSkinChange(f) { skinListeners.add(f); return () => skinListeners.delete(f); }
+export function applySkin(n) {
+  n = Number(n);
+  skin = Number.isInteger(n) && n >= 1 && n <= SKINS.length ? n : 0;
+  const root = document.documentElement;
+  const entry = skin ? SKINS[skin - 1] : null;
+  if (entry) {
+    root.dataset.theme = entry.dark ? 'industrial' : 'calm';
+    for (const [k, v] of Object.entries(entry.tokens)) root.style.setProperty(k, v);
+  } else {
+    for (const k of Object.keys(SKINS[0].tokens)) root.style.removeProperty(k);
+  }
+  storageSet(SKIN_CACHE, skin ? String(skin) : '');
+  for (const f of skinListeners) f(skin);
+  return skin;
+}
+export function applyCachedSkin() { applySkin(storageGet(SKIN_CACHE)); }
+export async function setMySkin(n) {
+  applySkin(n);
+  const p = await get('/preferences').catch(() => ({}));
+  const next = { ...(p || {}) };
+  delete next.user;
+  if (skin) next.skin = String(skin); else delete next.skin;
+  await put('/preferences', next);
 }
