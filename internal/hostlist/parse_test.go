@@ -272,16 +272,20 @@ func TestValidID(t *testing.T) {
 func TestValidAddress(t *testing.T) {
 	for _, s := range []string{"10.0.0.1", "192.168.1.254", "::1", "2001:db8::1",
 		"example.com", "switch1", "a", "a-b.example-1.com", "under_score.example",
-		// Current behaviour, pinned: a dotted quad that is not an IPv4
-		// address still passes as a host name (it will not resolve).
-		"10.0.0.256"} {
+		// Legitimate special forms a user may really mean.
+		"fe80::1%eth0", "example.com.", "printer.local", "nas",
+		"_dmarc.example.com"} {
 		if !ValidAddress(s) {
 			t.Errorf("ValidAddress(%q) = false", s)
 		}
 	}
 	for _, s := range []string{"", "https://example.com", "example.com/path",
 		"example.com:8080", "user@example.com", "exa mple.com", "example..com",
-		"example.com.", "-example.com", "example-.com.", "fe80::1%eth0",
+		"-example.com", "example-.com.",
+		// Impossible and ambiguous forms are refused, with the plain
+		// form suggested where there is one (see addrcheck).
+		"10.0.0.256", "1.2.3.4.5", "010.0.0.1", "127.1", "0x7f.0.0.1",
+		"2130706433",
 		strings.Repeat("a", 254)} {
 		if ValidAddress(s) {
 			t.Errorf("ValidAddress(%q) = true", s)
@@ -340,5 +344,34 @@ func TestClassesReturnsACopy(t *testing.T) {
 				t.Errorf("class %s suggests unknown kind %q", class, k)
 			}
 		}
+	}
+}
+
+// Address forms are judged in three classes and the row's reason says
+// which: impossible forms refused plainly, ambiguous forms refused
+// with the plain address suggested, legitimate special forms kept.
+func TestParseAddressClasses(t *testing.T) {
+	data := []byte(`{"hosts":[
+		{"id":"typo","address":"10.0.0.256"},
+		{"id":"short","address":"127.1"},
+		{"id":"padded","address":"010.0.0.1"},
+		{"id":"zone","address":"fe80::1%eth0"},
+		{"id":"dot","address":"example.com."},
+		{"id":"nas1","address":"nas"}
+	]}`)
+	hosts, skipped, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hosts) != 3 || hosts[0].ID != "zone" || hosts[1].ID != "dot" || hosts[2].ID != "nas1" {
+		t.Fatalf("hosts = %+v", hosts)
+	}
+	want := []Skip{
+		{Row: 1, ID: "typo", Reason: `"10.0.0.256" is not a valid IP address or host name`},
+		{Row: 2, ID: "short", Reason: `"127.1" can be read more than one way; write 127.0.0.1 if that is the address you mean`},
+		{Row: 3, ID: "padded", Reason: `"010.0.0.1" can be read more than one way; write 10.0.0.1 if that is the address you mean`},
+	}
+	if !reflect.DeepEqual(skipped, want) {
+		t.Errorf("skipped = %+v\nwant    %+v", skipped, want)
 	}
 }

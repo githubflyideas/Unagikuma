@@ -92,5 +92,7 @@
 "you cannot delete your own account": "자신의 계정은 삭제할 수 없습니다",
 "your account is limited to some sections and cannot change shared configuration": "이 계정은 일부 섹션으로 제한되어 공유 설정을 변경할 수 없습니다",
 "your account may only change monitors in its own sections": "이 계정은 자신의 섹션에 있는 모니터만 변경할 수 있습니다",
-"your role (%s) does not allow this": "현재 역할(%s)로는 할 수 없습니다"
+"your role (%s) does not allow this": "현재 역할(%s)로는 할 수 없습니다",
+"%q is not a valid IP address or host name": "%q은(는) 유효한 IP 주소나 호스트 이름이 아닙니다",
+"%q can be read more than one way; write %s if that is the address you mean": "%q은(는) 여러 가지로 읽힐 수 있습니다. 그 주소라면 %s로 쓰세요"
 }

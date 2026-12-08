@@ -92,5 +92,7 @@
 "you cannot delete your own account": "لا يمكنك حذف حسابك",
 "your account is limited to some sections and cannot change shared configuration": "حسابك مقصور على بعض الأقسام ولا يمكنه تغيير الإعدادات المشتركة",
 "your account may only change monitors in its own sections": "لا يمكن لحسابك تغيير إلا المراقبات في أقسامه",
-"your role (%s) does not allow this": "دورك (%s) لا يسمح بهذا"
+"your role (%s) does not allow this": "دورك (%s) لا يسمح بهذا",
+"%q is not a valid IP address or host name": "%q ليس عنوان IP صالحًا ولا اسم مضيف صالحًا",
+"%q can be read more than one way; write %s if that is the address you mean": "يمكن قراءة %q بأكثر من طريقة؛ اكتب %s إذا كان هذا هو العنوان المقصود"
 }

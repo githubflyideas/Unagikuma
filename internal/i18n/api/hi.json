@@ -92,5 +92,7 @@
 "you cannot delete your own account": "आप अपना खाता नहीं हटा सकते",
 "your account is limited to some sections and cannot change shared configuration": "आपका खाता कुछ अनुभागों तक सीमित है और साझा कॉन्फ़िगरेशन नहीं बदल सकता",
 "your account may only change monitors in its own sections": "आपका खाता केवल अपने अनुभागों के मॉनिटर बदल सकता है",
-"your role (%s) does not allow this": "आपकी भूमिका (%s) इसकी अनुमति नहीं देती"
+"your role (%s) does not allow this": "आपकी भूमिका (%s) इसकी अनुमति नहीं देती",
+"%q is not a valid IP address or host name": "%q मान्य IP पता या होस्ट नाम नहीं है",
+"%q can be read more than one way; write %s if that is the address you mean": "%q को कई तरह से पढ़ा जा सकता है; यदि वही पता चाहिए तो %s लिखें"
 }

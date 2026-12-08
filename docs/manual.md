@@ -29,7 +29,7 @@ Open `http://<host>:8077/` and create the admin account. When you open the UI fr
 
 On macOS the binaries are not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once (or right-click it in Finder and choose *Open*).
 
-Add a monitor in the UI, use **Quick add monitors** to paste a list of targets, or edit `data/monitors.conf`.
+Add a monitor in the UI, use **Quick add monitors** to paste a list of targets, or edit `data/monitors.conf`. An address is written plainly: a form that cannot work (`10.0.0.256`) is refused, and a form other systems read differently (`127.1`, `010.0.0.1`) is refused with the plain address suggested, so a check is never aimed somewhere else than written. A single-label name (`nas`), a `.local` name, a trailing dot (`example.com.`) and an IPv6 zone (`fe80::1%eth0`) are accepted as written. A file that already holds a refused form keeps loading and names it as a warning.
 
 ### As a service (Linux, systemd)
 

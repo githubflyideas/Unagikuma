@@ -92,5 +92,7 @@
 "you cannot delete your own account": "Anda tidak dapat menghapus akun Anda sendiri",
 "your account is limited to some sections and cannot change shared configuration": "Akun Anda terbatas pada beberapa bagian dan tidak dapat mengubah konfigurasi bersama",
 "your account may only change monitors in its own sections": "Akun Anda hanya dapat mengubah monitor di bagiannya sendiri",
-"your role (%s) does not allow this": "Peran Anda (%s) tidak mengizinkan ini"
+"your role (%s) does not allow this": "Peran Anda (%s) tidak mengizinkan ini",
+"%q is not a valid IP address or host name": "%q bukan alamat IP atau nama host yang valid",
+"%q can be read more than one way; write %s if that is the address you mean": "%q dapat dibaca dengan beberapa cara; tulis %s jika alamat itu yang dimaksud"
 }

@@ -92,5 +92,7 @@
 "you cannot delete your own account": "不能删除自己的账号",
 "your account is limited to some sections and cannot change shared configuration": "你的账号只限于部分分区，不能修改共享配置",
 "your account may only change monitors in its own sections": "你的账号只能修改自己分区里的监控",
-"your role (%s) does not allow this": "你的角色（%s）不允许此操作"
+"your role (%s) does not allow this": "你的角色（%s）不允许此操作",
+"%q is not a valid IP address or host name": "%q 不是有效的 IP 地址或主机名",
+"%q can be read more than one way; write %s if that is the address you mean": "%q 有多种读法；如果你指的是这个地址，请写 %s"
 }

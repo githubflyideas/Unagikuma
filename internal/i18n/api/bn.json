@@ -92,5 +92,7 @@
 "you cannot delete your own account": "আপনি নিজের অ্যাকাউন্ট মুছতে পারবেন না",
 "your account is limited to some sections and cannot change shared configuration": "আপনার অ্যাকাউন্ট কিছু বিভাগে সীমিত এবং শেয়ার করা কনফিগারেশন বদলাতে পারে না",
 "your account may only change monitors in its own sections": "আপনার অ্যাকাউন্ট কেবল নিজের বিভাগের মনিটর বদলাতে পারে",
-"your role (%s) does not allow this": "আপনার ভূমিকা (%s) এটির অনুমতি দেয় না"
+"your role (%s) does not allow this": "আপনার ভূমিকা (%s) এটির অনুমতি দেয় না",
+"%q is not a valid IP address or host name": "%q বৈধ IP ঠিকানা বা হোস্ট নাম নয়",
+"%q can be read more than one way; write %s if that is the address you mean": "%q একাধিকভাবে পড়া যায়; ওই ঠিকানাই চাইলে %s লিখুন"
 }

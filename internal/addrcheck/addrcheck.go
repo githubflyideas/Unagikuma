@@ -1,0 +1,204 @@
+// Package addrcheck judges the host part of a monitor target when new
+// input arrives. Three classes:
+//
+//   - Impossible forms (10.0.0.256, five numeric labels) are refused:
+//     they are not an IP address and never a host name either, because a
+//     top-level label of digits alone does not exist.
+//   - Ambiguous forms (010.0.0.1, 127.1, 0x7f.0.0.1, 2130706433) are
+//     refused with the plain dotted-quad form suggested. Some systems
+//     read these as addresses, each in its own way; silently picking a
+//     reading is how a check ends up aimed somewhere else than written.
+//   - Legitimate special forms are accepted: an IPv6 zone
+//     (fe80::1%eth0), a .local name, a single-label name (nas), a
+//     trailing dot (example.com.), an underscore name
+//     (_dmarc.example.com).
+//
+// Check has no opinion on ordinary host names or on IPv6 syntax; the
+// validators that already own those keep owning them. It also has no
+// opinion on a reference (${env:HOST}): the value is not known here.
+package addrcheck
+
+import (
+	"fmt"
+	"net"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+)
+
+// Error is a refused address form. Suggestion is the plain form to
+// write instead, or "" when the form is impossible and no address can
+// be guessed. The fields let callers word the refusal in the user's
+// language; Error() is the English wording.
+type Error struct {
+	Host       string
+	Suggestion string
+}
+
+func (e *Error) Error() string {
+	if e.Suggestion == "" {
+		return fmt.Sprintf("%q is not a valid IP address or host name", e.Host)
+	}
+	return fmt.Sprintf("%q can be read more than one way; write %s if that is the address you mean",
+		e.Host, e.Suggestion)
+}
+
+// Check returns nil when host may be used as written, or an *Error
+// naming the input and, for an ambiguous form, suggesting the plain
+// form to write instead. Nothing is rewritten: the caller refuses the
+// input and the user decides.
+func Check(host string) error {
+	h := strings.Trim(host, "[]")
+	if h == "" || strings.Contains(h, "$") {
+		return nil
+	}
+	if _, err := netip.ParseAddr(h); err == nil {
+		return nil // a plain IP address, zone included
+	}
+	if strings.Contains(h, ":") {
+		return nil // IPv6 syntax is another validator's business
+	}
+	labels := strings.Split(strings.TrimSuffix(h, "."), ".")
+	parts := make([]uint64, len(labels))
+	plain := true // every label plain decimal, no leading zero, no hex
+	for i, l := range labels {
+		v, form, ok := part(l)
+		if !ok {
+			return nil // a host name label: not this package's business
+		}
+		parts[i] = v
+		if form != formDecimal {
+			plain = false
+		}
+	}
+	// Every label is a number: the writer meant an IPv4 address.
+	n := len(parts)
+	if n > 4 {
+		return &Error{Host: host}
+	}
+	for _, v := range parts[:n-1] {
+		if v > 255 {
+			return &Error{Host: host}
+		}
+	}
+	// The last part fills the remaining bytes (the inet_aton reading);
+	// a part that does not fit is impossible, not ambiguous.
+	if parts[n-1] > (uint64(1)<<(8*(5-n)))-1 {
+		return &Error{Host: host}
+	}
+	if n == 4 && plain {
+		return nil // a plain dotted quad (ParseAddr already agreed)
+	}
+	quad := make([]string, 4)
+	for i := 0; i < n-1; i++ {
+		quad[i] = strconv.FormatUint(parts[i], 10)
+	}
+	last := parts[n-1]
+	for i := 3; i >= n-1; i-- {
+		quad[i] = strconv.FormatUint(last&0xff, 10)
+		last >>= 8
+	}
+	return &Error{Host: host, Suggestion: strings.Join(quad, ".")}
+}
+
+type partForm int
+
+const (
+	formDecimal partForm = iota // plain decimal, no leading zero
+	formPadded                  // decimal with a leading zero (010)
+	formHex                     // 0x7f
+)
+
+// part reads one numeric label. A label that is not a number at all
+// reports ok=false. A number too large for any address reports a value
+// above every limit, so the caller refuses it as impossible.
+func part(l string) (uint64, partForm, bool) {
+	if l == "" {
+		return 0, 0, false
+	}
+	if len(l) > 2 && l[0] == '0' && (l[1] == 'x' || l[1] == 'X') {
+		for _, c := range l[2:] {
+			if !isHex(c) {
+				return 0, 0, false
+			}
+		}
+		v, err := strconv.ParseUint(l[2:], 16, 64)
+		if err != nil {
+			return ^uint64(0), formHex, true
+		}
+		return v, formHex, true
+	}
+	for _, c := range l {
+		if c < '0' || c > '9' {
+			return 0, 0, false
+		}
+	}
+	v, err := strconv.ParseUint(l, 10, 64)
+	if err != nil {
+		return ^uint64(0), formPadded, true
+	}
+	if len(l) > 1 && l[0] == '0' {
+		return v, formPadded, true
+	}
+	return v, formDecimal, true
+}
+
+func isHex(c rune) bool {
+	return c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F'
+}
+
+// TargetHost extracts the host part of a monitor target of the given
+// type. ok=false means the type has no address target (a script, a
+// service name, a container) or the target's shape is not one this
+// package reads; shape errors belong to the configuration builder.
+func TargetHost(typ, target string) (string, bool) {
+	switch strings.ToUpper(typ) {
+	case "HTTP":
+		u, err := url.Parse(target)
+		if err != nil || u.Host == "" {
+			return "", false
+		}
+		return u.Hostname(), true
+	case "APP":
+		if strings.Contains(target, "://") {
+			u, err := url.Parse(target)
+			if err != nil || u.Host == "" {
+				return "", false
+			}
+			return u.Hostname(), true
+		}
+		return hostPort(target), true
+	case "TCP", "UDP":
+		h, _, err := net.SplitHostPort(target)
+		if err != nil {
+			return "", false
+		}
+		return h, true
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT",
+		"AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE",
+		"DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+		return hostPort(target), true
+	case "PING", "DOMAIN":
+		return strings.Trim(target, "[]"), true
+	}
+	return "", false
+}
+
+// hostPort is the host of a host or host:port target.
+func hostPort(target string) string {
+	if h, _, err := net.SplitHostPort(target); err == nil {
+		return h
+	}
+	return strings.Trim(target, "[]")
+}
+
+// CheckTarget is Check on the host part of a monitor target. A type
+// with no address target always passes.
+func CheckTarget(typ, target string) error {
+	host, ok := TargetHost(typ, target)
+	if !ok {
+		return nil
+	}
+	return Check(host)
+}

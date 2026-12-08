@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/addrcheck"
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
@@ -790,6 +791,22 @@ func (s *Server) saved(st app.ConfigState) map[string]any {
 	return map[string]any{"serial": st.Serial, "etag": st.ETag()}
 }
 
+// addrAPIError words a refused address form through the API message
+// catalog, so it reaches the user in their language.
+func addrAPIError(err error) error {
+	var ae *addrcheck.Error
+	if errors.As(err, &ae) {
+		if ae.Suggestion == "" {
+			return Errorf(http.StatusBadRequest, CodeInvalid,
+				"%q is not a valid IP address or host name", ae.Host)
+		}
+		return Errorf(http.StatusBadRequest, CodeInvalid,
+			"%q can be read more than one way; write %s if that is the address you mean",
+			ae.Host, ae.Suggestion)
+	}
+	return Errorf(http.StatusBadRequest, CodeInvalid, "%v", err)
+}
+
 func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req recordReq
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
@@ -815,6 +832,9 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	if !config.IsMonitorType(spec.Type) {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "unknown type %s", spec.Type)
+	}
+	if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
+		return nil, addrAPIError(err)
 	}
 	if strings.EqualFold(spec.Type, "EXEC") {
 		// Scripts are copied to each node by hand: a new script check
@@ -851,6 +871,15 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	spec := req.spec()
 	if cur := s.app.EffectiveConfig().FindMonitor(name); cur != nil {
 		keepHidden(&spec, cur.Opts, cur.Target)
+		// A changed target is new input and is judged like one; an
+		// unchanged legacy address does not block editing the rest.
+		if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
+			newHost, _ := addrcheck.TargetHost(spec.Type, spec.Target)
+			oldHost, _ := addrcheck.TargetHost(cur.Type, cur.Target)
+			if newHost != oldHost {
+				return nil, addrAPIError(err)
+			}
+		}
 	}
 	if spec.Name == "" {
 		spec.Name = name
@@ -1156,6 +1185,9 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	spec := req.spec()
 	if spec.Name == "" {
 		spec.Name = "probe-test"
+	}
+	if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
+		return nil, addrAPIError(err)
 	}
 	ai := authOf(r)
 	admin := ai == nil || ai.scopes["admin"]

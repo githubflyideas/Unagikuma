@@ -92,5 +92,7 @@
 "you cannot delete your own account": "自分のアカウントは削除できません",
 "your account is limited to some sections and cannot change shared configuration": "このアカウントは一部のセクションに限られるため、共有設定は変更できません",
 "your account may only change monitors in its own sections": "このアカウントは自分のセクションの監視だけを変更できます",
-"your role (%s) does not allow this": "あなたのロール（%s）ではこの操作はできません"
+"your role (%s) does not allow this": "あなたのロール（%s）ではこの操作はできません",
+"%q is not a valid IP address or host name": "%q は有効な IP アドレスでもホスト名でもありません",
+"%q can be read more than one way; write %s if that is the address you mean": "%q は読み方が複数あります。そのアドレスなら %s と書いてください"
 }

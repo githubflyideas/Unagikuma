@@ -92,5 +92,7 @@
 "you cannot delete your own account": "Sie können Ihr eigenes Konto nicht löschen",
 "your account is limited to some sections and cannot change shared configuration": "Ihr Konto ist auf einige Bereiche beschränkt und kann die gemeinsame Konfiguration nicht ändern",
 "your account may only change monitors in its own sections": "Ihr Konto darf nur Monitore in seinen eigenen Bereichen ändern",
-"your role (%s) does not allow this": "Ihre Rolle (%s) erlaubt das nicht"
+"your role (%s) does not allow this": "Ihre Rolle (%s) erlaubt das nicht",
+"%q is not a valid IP address or host name": "%q ist keine gültige IP-Adresse oder kein gültiger Hostname",
+"%q can be read more than one way; write %s if that is the address you mean": "%q kann auf mehrere Arten gelesen werden; schreiben Sie %s, wenn diese Adresse gemeint ist"
 }

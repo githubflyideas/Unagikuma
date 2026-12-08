@@ -17,6 +17,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/githubflyideas/unagikuma/internal/addrcheck"
 )
 
 const (
@@ -97,7 +99,7 @@ var classSuggest = map[string][]string{
 
 var (
 	idRe    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,47}$`)
-	hostRe  = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9_-]{0,62}\.?)*[A-Za-z0-9]$|^[A-Za-z0-9]$`)
+	hostRe  = regexp.MustCompile(`^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(\.[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$`)
 	tagRe   = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}_.:-]{0,39}$`)
 	groupRe = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N}_.-]{0,39}$`)
 )
@@ -115,12 +117,26 @@ func Classes() map[string][]string {
 func ValidID(id string) bool { return idRe.MatchString(id) }
 
 // ValidAddress says whether s is an IP address or a host name (and nothing
-// else: no scheme, path, port, credentials, spaces).
-func ValidAddress(s string) bool {
-	if a, err := netip.ParseAddr(s); err == nil {
-		return a.Zone() == ""
+// else: no scheme, path, port, credentials, spaces). A zone
+// (fe80::1%eth0), a trailing dot and an underscore name are addresses a
+// user may really mean; a form that cannot work (10.0.0.256) or that
+// other systems read differently (127.1) is not.
+func ValidAddress(s string) bool { return addressError(s) == nil }
+
+// addressError is why s is not a usable address, or nil. The message
+// names the input and suggests the plain form where there is one, so
+// the import report can carry it as the row's reason.
+func addressError(s string) error {
+	if err := addrcheck.Check(s); err != nil {
+		return err
 	}
-	return len(s) <= 253 && hostRe.MatchString(s) && !strings.Contains(s, "..")
+	if _, err := netip.ParseAddr(s); err == nil {
+		return nil
+	}
+	if len(s) <= 253 && hostRe.MatchString(strings.TrimSuffix(s, ".")) && !strings.Contains(s, "..") {
+		return nil
+	}
+	return errors.New("address must be an IP address or a host name")
 }
 
 // ValidGroup says whether s can be a monitor group.
@@ -226,8 +242,8 @@ func Parse(data []byte) (hosts []Host, skipped []Skip, err error) {
 		case addr == "":
 			skip("address is missing")
 			continue
-		case !ValidAddress(addr):
-			skip("address must be an IP address or a host name")
+		case addressError(addr) != nil:
+			skip(addressError(addr).Error())
 			continue
 		case seen[id]:
 			skip("id appears more than once")
@@ -335,7 +351,8 @@ func Build(it Item, a Add) (Monitor, error) {
 	case "ssh", "tcp":
 		m.Type, m.Target = "TCP", hostport()
 	case "http", "https":
-		m.Type, m.Target = "HTTP", k.Key+"://"+hostport()+"/"
+		// A zone is written %25 in a URL; the dialer reads it back.
+		m.Type, m.Target = "HTTP", k.Key+"://"+strings.Replace(hostport(), "%", "%25", 1)+"/"
 	case "snmp":
 		m.Type, m.Target = "SNMP", it.Address
 		if a.Secret == "" {

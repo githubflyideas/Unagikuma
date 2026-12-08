@@ -263,3 +263,19 @@ func TestParseThenBuildChain(t *testing.T) {
 		t.Errorf("names = %v, want %v", names, want)
 	}
 }
+
+// A zone address builds targets each check can actually dial: bare for
+// ping, bracketed for TCP, %25-escaped inside a URL.
+func TestBuildZoneTarget(t *testing.T) {
+	it := Item{Host: Host{ID: "ll", Address: "fe80::1%eth0"}}
+	for kind, want := range map[string]string{
+		"ping":  "fe80::1%eth0",
+		"ssh":   "[fe80::1%eth0]:22",
+		"https": "https://[fe80::1%25eth0]:443/",
+	} {
+		m, err := Build(it, Add{Kind: kind})
+		if err != nil || m.Target != want {
+			t.Errorf("Build(%s) = %q, %v; want %q", kind, m.Target, err, want)
+		}
+	}
+}

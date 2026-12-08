@@ -92,9 +92,11 @@ func runPing(ctx context.Context, s Spec) Result {
 		return abstain(ReasonPlatform, "ICMP unavailable: %v", rootErr(err))
 	}
 	defer conn.Close()
-	var dst net.Addr = &net.IPAddr{IP: ip.AsSlice()}
+	// The zone names the interface a link-local address lives on;
+	// without it the packet has nowhere to go.
+	var dst net.Addr = &net.IPAddr{IP: ip.AsSlice(), Zone: ip.Zone()}
 	if dgram {
-		dst = &net.UDPAddr{IP: ip.AsSlice()}
+		dst = &net.UDPAddr{IP: ip.AsSlice(), Zone: ip.Zone()}
 	}
 	pg := &pinger{conn: conn, ip: ip, proto: 1, reply: icmp.Type(ipv4.ICMPTypeEchoReply), sent: map[int]time.Time{}, buf: make([]byte, 1500)}
 	typ := icmp.Type(ipv4.ICMPTypeEcho)

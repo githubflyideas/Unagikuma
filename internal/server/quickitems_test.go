@@ -59,3 +59,31 @@ func TestQuickQuotedTitle(t *testing.T) {
 		t.Fatalf("quickFields: %q", got)
 	}
 }
+
+// Quick-add judges the address form: impossible and ambiguous forms
+// are refused per line with the plain form suggested; legitimate
+// special forms pass as written.
+func TestQuickAddressClasses(t *testing.T) {
+	for line, want := range map[string]string{
+		"ping 10.0.0.256":  "is not a valid IP address or host name",
+		"tcp 010.0.0.1:22": "write 10.0.0.1",
+		"https://127.1/":   "write 127.0.0.1",
+		"127.1":            "write 127.0.0.1",
+		"dns 192.168.1":    "write 192.168.0.1",
+		"ping 0x7f.0.0.1":  "write 127.0.0.1",
+	} {
+		if _, err := quickRecord(line, map[string]bool{}); err == nil ||
+			!strings.Contains(err.Error(), want) {
+			t.Errorf("quickRecord(%q) error = %v, want %q", line, err, want)
+		}
+	}
+	for _, line := range []string{
+		"ping nas", "ping printer.local", "ping example.com.",
+		"ping _dmarc.example.com", "ping fe80::1%eth0",
+		"tcp [fe80::1%eth0]:22", "https://example.com./",
+	} {
+		if _, err := quickRecord(line, map[string]bool{}); err != nil {
+			t.Errorf("quickRecord(%q): %v", line, err)
+		}
+	}
+}

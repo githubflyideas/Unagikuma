@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/githubflyideas/unagikuma/internal/addrcheck"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/keywords"
 )
@@ -116,6 +117,13 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 	}
 	if typ == "HTTP" && !strings.Contains(target, "://") {
 		target = "https://" + target
+	}
+	// An address form that cannot work, or that other systems read
+	// differently, is refused here with the plain form suggested;
+	// legitimate special forms (a zone, a trailing dot, a single
+	// label) pass as written.
+	if err := addrcheck.CheckTarget(typ, target); err != nil {
+		return spec, err
 	}
 	spec.Type, spec.Target, spec.Opts = typ, target, opts
 	if spec.Name == "" {

@@ -92,5 +92,7 @@
 "you cannot delete your own account": "Bạn không thể xóa tài khoản của chính mình",
 "your account is limited to some sections and cannot change shared configuration": "Tài khoản của bạn bị giới hạn ở một số phần và không thể sửa cấu hình dùng chung",
 "your account may only change monitors in its own sections": "Tài khoản của bạn chỉ có thể sửa giám sát trong phần của mình",
-"your role (%s) does not allow this": "Vai trò của bạn (%s) không cho phép việc này"
+"your role (%s) does not allow this": "Vai trò của bạn (%s) không cho phép việc này",
+"%q is not a valid IP address or host name": "%q không phải địa chỉ IP hay tên máy chủ hợp lệ",
+"%q can be read more than one way; write %s if that is the address you mean": "%q có thể đọc theo nhiều cách; hãy viết %s nếu đó là địa chỉ bạn muốn"
 }

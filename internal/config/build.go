@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/addrcheck"
 	"github.com/githubflyideas/unagikuma/internal/appprofile"
 	"github.com/githubflyideas/unagikuma/internal/keywords"
 	"github.com/githubflyideas/unagikuma/internal/schedule"
@@ -1015,6 +1016,13 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		return
 	}
 	m.Target = r.Target
+	// An address form that cannot work, or that other systems read
+	// differently, is named here as a warning: a file that already
+	// holds one keeps loading. New input is refused at the door
+	// (quick-add, the monitor form, host-list import).
+	if err := addrcheck.CheckTarget(r.Type, r.Target); err != nil {
+		b.warnf(p, "address_form", "%v", err)
+	}
 	switch m.Type {
 	case "HTTP":
 		u, err := url.Parse(r.Target)

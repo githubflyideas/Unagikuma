@@ -92,5 +92,7 @@
 "you cannot delete your own account": "Нельзя удалить собственную учётную запись",
 "your account is limited to some sections and cannot change shared configuration": "Ваша учётная запись ограничена некоторыми разделами и не может менять общую конфигурацию",
 "your account may only change monitors in its own sections": "Ваша учётная запись может менять мониторы только в своих разделах",
-"your role (%s) does not allow this": "Ваша роль (%s) не позволяет это сделать"
+"your role (%s) does not allow this": "Ваша роль (%s) не позволяет это сделать",
+"%q is not a valid IP address or host name": "%q — не IP-адрес и не имя хоста",
+"%q can be read more than one way; write %s if that is the address you mean": "%q можно прочитать по-разному; напишите %s, если нужен этот адрес"
 }
