@@ -1,10 +1,4 @@
 # Changelog
-## Unreleased
-
-**Fixed**
-- ServerChan channels now reach all three ServerChan generations: the sendkey's shape picks the endpoint (Turbo, ServerChan³, Max), where before every key went to the Turbo endpoint and newer keys were refused there. A key that claims a newer generation but does not parse is reported instead of being sent to the wrong place.
-- PagerDuty channels gained a region choice (US/EU), matching Opsgenie's: an EU account's events now go to the EU endpoint, where its routing key is accepted.
-
 ## v3.5.0 — 2026-12-08
 
 **New**
@@ -17,6 +11,8 @@
 - Imported monitor names and descriptions are cleaned the same way as host-list text, and the import summary lists anything that was changed.
 
 **Fixed**
+- ServerChan channels now reach all three ServerChan generations: the sendkey's shape picks the endpoint (Turbo, ServerChan³, Max), where before every key went to the Turbo endpoint and newer keys were refused there. A key that claims a newer generation but does not parse is reported instead of being sent to the wrong place.
+- PagerDuty channels gained a region choice (US/EU), matching Opsgenie's: an EU account's events now go to the EU endpoint, where its routing key is accepted.
 - Address forms are judged when a monitor is added (the form, quick-add, host-list import): a form that cannot work (`10.0.0.256`) is refused, and a form other systems read differently (`127.1`, `010.0.0.1`, `0x7f.0.0.1`) is refused with the plain address suggested. A single-label name, a `.local` name, a trailing dot and an IPv6 zone (`fe80::1%eth0`) are accepted as written, including in host lists. A configuration file that already holds a refused form keeps loading and names it as a warning.
 - `unagikuma probe` and quick-add accept every monitor type name (`smtp`, `websocket`, `domain`, `sip`, …), not only the older shorthand list. The type list is read from one place, so a new type works in both at once.
 - The channel request preview accepts a preset in its stored form (`webhook` with `preset=`) as well as the form's `webhook:<name>` kind; it no longer reports the custom webhook's `url` as an unknown option of the preset (Jira Service Management, Keep, and every other preset).
