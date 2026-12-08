@@ -13,6 +13,8 @@
 - `unagikuma probe` and quick-add accept every monitor type name (`smtp`, `websocket`, `domain`, `sip`, …), not only the older shorthand list. The type list is read from one place, so a new type works in both at once.
 - The channel request preview accepts a preset in its stored form (`webhook` with `preset=`) as well as the form's `webhook:<name>` kind; it no longer reports the custom webhook's `url` as an unknown option of the preset (Jira Service Management, Keep, and every other preset).
 
+- The frozen eval scenarios moved out of the repository and no longer run in CI; the unit tests and browser tests stay.
+
 ## v3.4.0 — 2026-12-07
 
 **New**
@@ -24,7 +26,7 @@
 - Service checks on a TCP connection: `SMTP` (greeting, EHLO, optional login), `WEBSOCKET` (upgrade on `path=`), `MQTT` (CONNECT, optional login), `AMQP` (RabbitMQ connection.start), `MONGODB` (hello), `SSH` (identification line), `KAFKA` (ApiVersions), `MSSQL` (TDS pre-login) and `ORACLE` (TNS connect for `service=`). Also written `TCP host:port proto=smtp`. `AMQP`, `MONGODB`, `SSH`, `KAFKA`, `MSSQL` and `ORACLE` do not log in.
 - UDP checks: `SIP` (OPTIONS, expects 2xx; the `sip` keyword now runs it) and `RADIUS` (Status-Server signed with `secret=`, expects Access-Accept with a valid response authenticator).
 - `SERVICE` (is a systemd, Windows or launchd service running; administrators only), `MANUAL` (a status set by hand with `status=up|down`) and `COMPOSITE` (up while all, or `need=`, of its `members=` are up).
-- The new checks are scored by `eval/protocols`, `eval/services`, `eval/builtin`, `eval/extra` (gRPC, Docker, certificate expiry) and `eval/push` (38, 9, 20, 15 and 7 scenarios, run in CI).
+- The new checks are scored by `eval/protocols`, `eval/services`, `eval/builtin`, `eval/extra` (gRPC, Docker, certificate expiry) and `eval/push` (38, 9, 20, 15 and 7 scenarios).
 - `eval/hostile` (117 scenarios) points every protocol check at nine misbehaving peers and requires "down" within the timeout and under 128 MiB.
 - `eval/misconfig` (38 scenarios) feeds the `check` command settings a person could get wrong, and `eval/budget` (23) what a check may send.
 
@@ -58,7 +60,7 @@
 - A check line no longer shows empty brackets when the check has no depth.
 
 **Tests**
-- `eval/`: frozen checks run in CI, for 99 alert channels (396 checks) and 26 monitor-check scenarios (HTTP, keyword, JSON, auth, TLS, TCP, DNS). A check that passed before must still pass.
+- `eval/`: frozen checks for 99 alert channels (396 checks) and 26 monitor-check scenarios (HTTP, keyword, JSON, auth, TLS, TCP, DNS). A check that passed before must still pass.
 
 ## v3.2.14 — 2026-12-04
 
