@@ -36,6 +36,11 @@ type Item struct {
 	// such an item is fully supported, so it does not block an apply
 	// the way an unsupported one does.
 	ceiling bool
+
+	// cleaned lists the fields cleaning changed on import (see
+	// Result.clean), so a duplicate's item can carry the same notes
+	// when the item they were first noted on is not the one reported.
+	cleaned []string
 }
 
 // section is a titled run of records in the imported block.

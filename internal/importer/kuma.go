@@ -50,6 +50,10 @@ type Result struct {
 	// ceiling). Set from Options by every adapter.
 	totalNow, totalLimit int
 	ceilingDone          bool
+
+	// cleanedNotes: shared names (groups, devices) whose cleaning has
+	// already been noted in the report (see cleanShared).
+	cleanedNotes map[string]bool
 }
 
 // Options steer an import.
@@ -362,14 +366,15 @@ func notificationIDs(m *kumaMonitor) []int64 {
 
 func (c *kumaConvert) monitor(m *kumaMonitor) {
 	k, res := c.k, c.k.res
-	group := k.groupPath(m)
-	it := Item{Kind: "monitor", Source: m.Name, Type: kumaTypeLabel(m.Type), Target: kumaTarget(m), Group: group, Status: StatusImported}
+	it := Item{Kind: "monitor", Source: m.Name, Type: kumaTypeLabel(m.Type), Target: kumaTarget(m), Status: StatusImported}
 	spec := k.monitorSpec(m, &it)
 	if spec == nil {
 		it.Status = StatusLeftOut
 		res.add(it)
 		return
 	}
+	group := res.cleanShared(&it, "group name", k.groupPath(m))
+	it.Group = group
 	key := checkKey(spec.Type, spec.Target, optMap(spec.Opts))
 	if spec.Type == "PUSH" {
 		key = "PUSH|" + strings.ToLower(m.Name) // nothing to compare but the name
@@ -416,6 +421,9 @@ func (c *kumaConvert) duplicate(m *kumaMonitor, spec *config.RecordSpec, it Item
 	if c.existing == nil || !c.existing.HasName(prev) {
 		dup.Status, dup.Why = StatusMerged, "It checks the same thing as "+prev+", so it was imported once, as "+prev+"."
 	}
+	for _, what := range it.cleaned {
+		dup.noteCleaned(what)
+	}
 	k.res.add(dup)
 }
 
@@ -430,7 +438,7 @@ func (c *kumaConvert) emptyGroups() {
 		if path != "" {
 			path += " / "
 		}
-		path += strings.TrimSpace(m.Name)
+		path = cleanName(path + strings.TrimSpace(m.Name))
 		hasChild := false
 		for g := range c.groupsUsed {
 			if g == path || strings.HasPrefix(g, path+" / ") {
@@ -972,19 +980,19 @@ func (b *kumaSpec) push() {
 // the timing.
 func (b *kumaSpec) common() {
 	m := b.m
-	desc := strings.TrimSpace(m.Description)
+	desc := b.k.res.clean(b.it, "description", m.Description)
 	if b.name != m.Name {
-		title := strings.TrimSpace(m.Name)
+		title := b.k.res.clean(b.it, "title", m.Name)
 		if r := []rune(title); len(r) > 64 {
 			title = string(r[:63]) + "…"
 			if desc == "" {
-				desc = strings.TrimSpace(m.Name)
+				desc = cleanName(m.Name)
 			}
 		}
 		b.add("title", title)
 	}
 	b.add("description", desc)
-	if tags := kumaTags(m.Tags); tags != "" {
+	if tags := b.kumaTags(m.Tags); tags != "" {
 		b.add("tags", tags)
 	}
 	if m.Type == "push" {
@@ -1019,7 +1027,7 @@ func (b *kumaSpec) common() {
 	}
 }
 
-func kumaTags(tags []kumaTag) string {
+func (b *kumaSpec) kumaTags(tags []kumaTag) string {
 	var out []string
 	seen := map[string]bool{}
 	for _, t := range tags {
@@ -1027,7 +1035,7 @@ func kumaTags(tags []kumaTag) string {
 		if tag == "" {
 			continue
 		}
-		if v := strings.Join(strings.Fields(strings.ReplaceAll(t.Value, ",", " ")), " "); v != "" {
+		if v := b.k.res.clean(b.it, "tag value", strings.ReplaceAll(t.Value, ",", " ")); v != "" {
 			tag += ":" + v
 		}
 		if !seen[tag] {
@@ -1466,9 +1474,10 @@ func (k *kumaImport) maintenance(mt kumaMaint, existing *config.Config) *config.
 	if mt.Zone != "" && mt.Zone != "SAME_AS_SERVER" && mt.Zone != "UTC" {
 		it.attention("Uptime Kuma used the time zone "+mt.Zone+"; here it uses the server's time zone.", "Check the start time.")
 	}
+	title := cleanName(mt.Title)
 	if existing != nil {
 		for _, x := range existing.Maints {
-			if x.Title == mt.Title {
+			if x.Title == title {
 				it.Status, it.Name, it.Why = StatusSkipped, x.Name, "A maintenance window with this title is already here."
 				it.Todo = ""
 			}
@@ -1478,14 +1487,17 @@ func (k *kumaImport) maintenance(mt kumaMaint, existing *config.Config) *config.
 		k.res.add(it)
 		return nil
 	}
-	name := k.names.take(mt.Title, "maintenance")
+	if wasCleaned(mt.Title, title) {
+		it.noteCleaned("title")
+	}
+	name := k.names.take(title, "maintenance")
 	om := optMap(opts)
 	it.Name, it.Target = name, om["every"]+om["cron"]+om["at"]
 	if it.Target != "" {
 		it.Target += ", " + om["duration"]
 	}
 	k.res.add(it)
-	return &config.RecordSpec{Name: name, Type: "MAINT", Target: mt.Title, Opts: opts}
+	return &config.RecordSpec{Name: name, Type: "MAINT", Target: title, Opts: opts}
 }
 
 // hhmm keeps the hours and minutes of a "15:04:05" time.
@@ -1625,7 +1637,7 @@ func (k *kumaImport) statusPages(existing *config.Config) {
 			it.attention("It was protected by a password in Uptime Kuma; here it is public.", "Delete it if it should not be public.")
 		}
 		it.Name, it.Target = name, "/status/"+name
-		recs = append(recs, config.RecordSpec{Name: name, Type: "STATUSPAGE", Target: sp.Title, Opts: opts})
+		recs = append(recs, config.RecordSpec{Name: name, Type: "STATUSPAGE", Target: k.res.clean(&it, "title", sp.Title), Opts: opts})
 		k.res.add(it)
 	}
 	if len(recs) > 0 {

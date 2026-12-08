@@ -654,7 +654,10 @@ func (c *nagConvert) hostSection(h *nagObj, area string) {
 	if g := n.hostGroup(host); g != "" {
 		title += ", group " + g
 	}
-	sec := section{title: title}
+	// The section title is a generated comment, not carried data; it
+	// is cleaned without a note of its own (the fields it is built
+	// from are noted where they land in records).
+	sec := section{title: cleanName(title)}
 	for _, m := range ms {
 		if m.policy != "" {
 			m.spec.Opts = append(m.spec.Opts, config.Opt{Key: "policy", Value: m.policy})
@@ -767,13 +770,15 @@ func (n *nagios) common(spec *config.RecordSpec, v, host map[string]string, disp
 		add("attempts", strconv.Itoa(min(a, 100)))
 	}
 	if spec.Name != display {
-		add("title", truncate(display, 64))
+		add("title", truncate(n.res.clean(it, "title", display), 64))
 	}
-	add("device", host["host_name"])
+	add("device", n.res.cleanShared(it, "device name", host["host_name"]))
 	if g := n.hostGroup(host["host_name"]); g != "" {
+		g = n.res.cleanShared(it, "group name", g)
 		add("group", g)
+		it.Group = g
 	}
-	add("description", strings.TrimSpace(v["notes"]+" "+v["notes_url"]))
+	add("description", n.res.clean(it, "description", v["notes"]+" "+v["notes_url"]))
 	if v["active_checks_enabled"] == "0" {
 		add("disabled", "yes")
 		it.attention("Its active checks were turned off in Nagios, so it is imported paused.", "Resume it when you want it checked.")
@@ -842,9 +847,16 @@ func (n *nagios) duplicate(it *Item, prev string) {
 	it.Name = prev
 	if n.existing != nil && n.existing.HasName(prev) {
 		it.Status, it.Why = StatusSkipped, "The same check is already here as "+prev+"."
-		return
+	} else {
+		it.Status, it.Why = StatusMerged, "It checks the same thing as "+prev+", so it was imported once, as "+prev+"."
 	}
-	it.Status, it.Why = StatusMerged, "It checks the same thing as "+prev+", so it was imported once, as "+prev+"."
+	// Cleaning notes were appended to the Why just replaced; say them
+	// again so the summary still lists what was changed.
+	cleaned := it.cleaned
+	it.cleaned = nil
+	for _, what := range cleaned {
+		it.noteCleaned(what)
+	}
 }
 
 func isPingCommand(cmd string, commands map[string]string) bool {
@@ -883,7 +895,7 @@ func (n *nagios) placeholder(call, why string, host map[string]string, it *Item)
 	if addr == "" {
 		addr = host["host_name"]
 	}
-	return "EXEC", call, []config.Opt{{Key: "address", Value: addr}, {Key: "disabled", Value: "yes"}, {Key: "description", Value: "Not converted from Nagios: " + why + ". Original check_command: " + call}}
+	return "EXEC", call, []config.Opt{{Key: "address", Value: addr}, {Key: "disabled", Value: "yes"}, {Key: "description", Value: n.res.clean(it, "description", "Not converted from Nagios: "+why+". Original check_command: "+call)}}
 }
 
 func (n *nagios) serviceSpec(v, host map[string]string, it *Item) *config.RecordSpec {
