@@ -131,3 +131,4 @@ _* needs a look: see below._
 - Flap detection, freshness checks, performance data and acknowledgement settings have no direct equivalent and were not copied.
 - Past states and history stay in Nagios: history starts fresh here.
 - E-mail channels send through the local mail server (localhost:25) like Nagios usually does; change host= and from= under Alerting › Channels if needed.
+- Every imported monitor starts paused, so nothing checks or alerts until you resume it.

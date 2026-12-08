@@ -91,6 +91,8 @@ Di halaman web, buka **Konfigurasi › Impor**, pilih Uptime Kuma, Nagios, Check
 
 ![Impor dari Uptime Kuma, Nagios, Checkmate, atau Gatus di halaman web](docs/images/import.png)
 
+Monitor yang diimpor mulai dalam keadaan jeda: tidak ada yang memeriksa atau memberi peringatan sampai Anda melanjutkannya.
+
 Atau lewat baris perintah: lihat dulu dengan `--dry-run` (tidak ada yang diubah), lalu jalankan perintah yang sama tanpa itu.
 
 ```sh

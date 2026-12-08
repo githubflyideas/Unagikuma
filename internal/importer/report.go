@@ -169,9 +169,41 @@ func secretRefs(v string) []string {
 	}
 }
 
+// pauseImportedMonitors holds every imported monitor paused. An import
+// never starts checking — and never starts alerting — on its own: the
+// owner looks the records over and resumes what they want, deliberately.
+// This is the rule for every config importer, whatever the source said
+// about the monitor being active there.
+func (r *Result) pauseImportedMonitors() {
+	paused := 0
+	for i := range r.sections {
+		for j := range r.sections[i].recs {
+			rec := &r.sections[i].recs[j]
+			if !config.IsMonitorType(rec.Type) {
+				continue
+			}
+			found := false
+			for k := range rec.Opts {
+				if rec.Opts[k].Key == "disabled" {
+					rec.Opts[k].Value = "yes"
+					found = true
+				}
+			}
+			if !found {
+				rec.Opts = append(rec.Opts, config.Opt{Key: "disabled", Value: "yes"})
+			}
+			paused++
+		}
+	}
+	if paused > 0 {
+		r.Info = append(r.Info, "Every imported monitor starts paused, so nothing checks or alerts until you resume it.")
+	}
+}
+
 // finish fills in what the CLI, the API and the web UI read: the block of
 // records, the counts and the notes.
 func (r *Result) finish() {
+	r.pauseImportedMonitors()
 	r.applyCeiling()
 	r.Blocked = r.ActivationError() != nil
 	r.Records = nil
@@ -220,6 +252,9 @@ func (r *Result) Render(endArea string) string {
 	writeWrapped(&sb, r.summaryLine(), 70, "; ", "; ")
 	b.WriteString(sb.String())
 	b.WriteString("; Names were made from the original names; title= keeps the original.\n")
+	if r.Monitors > 0 {
+		b.WriteString("; Every imported monitor starts paused (disabled=yes): resume it to start checking.\n")
+	}
 	b.WriteString(rule + "\n")
 	area := endArea
 	for _, s := range r.sections {

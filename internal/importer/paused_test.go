@@ -5,9 +5,9 @@ import (
 	"testing"
 )
 
-// A monitor that checks less than the original did, or something else,
-// is kept paused, so it cannot pass what the original failed or fail what
-// it passed; one that only differs in who is told stays active.
+// Every imported monitor starts paused, whatever the source said: an
+// import never starts checking or alerting on its own. A monitor that
+// checks less than the original did is also named in the report.
 func TestGatusLessStrictIsPaused(t *testing.T) {
 	r, err := Gatus([]byte(`endpoints:
   - name: api
@@ -30,8 +30,11 @@ func TestGatusLessStrictIsPaused(t *testing.T) {
 	if m := cfg.FindMonitor("api"); m == nil || !m.Disabled {
 		t.Fatalf("a dropped condition: %+v\n%s", m, r.Report(ReportOptions{}))
 	}
-	if m := cfg.FindMonitor("site"); m == nil || m.Disabled {
-		t.Fatalf("alerts only: %+v", m)
+	if m := cfg.FindMonitor("site"); m == nil || !m.Disabled {
+		t.Fatalf("every import starts paused, alerts-only included: %+v", m)
+	}
+	if !strings.Contains(r.Report(ReportOptions{}), "starts paused") {
+		t.Fatalf("the report does not say all start paused:\n%s", r.Report(ReportOptions{}))
 	}
 	if !strings.Contains(r.Report(ReportOptions{}), "imported paused") {
 		t.Fatalf("the report does not say so:\n%s", r.Report(ReportOptions{}))
@@ -55,8 +58,8 @@ func TestKumaApproximationsArePaused(t *testing.T) {
 	if m := cfg.FindMonitor("login"); m == nil || !m.Disabled {
 		t.Fatalf("a login that was not carried over: %+v", m)
 	}
-	if m := cfg.FindMonitor("web"); m == nil || m.Disabled {
-		t.Fatalf("a plain http check stays active: %+v", m)
+	if m := cfg.FindMonitor("web"); m == nil || !m.Disabled {
+		t.Fatalf("a plain http check also starts paused: %+v", m)
 	}
 	for _, it := range r.Items {
 		if it.Source == "Off window" && it.Status != StatusLeftOut {

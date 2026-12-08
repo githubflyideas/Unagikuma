@@ -96,6 +96,8 @@ In the web page, open **Config › Import and export**, pick Uptime Kuma, Nagios
 
 ![Moving from Uptime Kuma, Nagios, Checkmate or Gatus in the web page](docs/images/import.png)
 
+Imported monitors start paused: nothing checks or alerts until you resume them.
+
 Or on the command line: look first with `--dry-run` (nothing is changed), then run the same command without it.
 
 ```sh

@@ -91,6 +91,8 @@ Trên trang web, mở **Cấu hình › Nhập**, chọn Uptime Kuma, Nagios, Ch
 
 ![Nhập từ Uptime Kuma, Nagios, Checkmate hoặc Gatus trên trang web](docs/images/import.png)
 
+Các monitor được nhập bắt đầu ở trạng thái tạm dừng: không kiểm tra hay cảnh báo cho đến khi bạn tiếp tục.
+
 Hoặc bằng dòng lệnh: xem trước với `--dry-run` (không thay đổi gì), rồi chạy lại cùng lệnh nhưng bỏ nó đi.
 
 ```sh

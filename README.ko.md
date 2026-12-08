@@ -91,6 +91,8 @@ sha256sum -c SHA256SUMS
 
 ![웹 화면에서 Uptime Kuma, Nagios, Checkmate, Gatus 가져오기](docs/images/import.png)
 
+가져온 모니터는 일시 중지 상태로 시작합니다. 다시 시작하기 전까지는 검사도 알림도 없습니다.
+
 명령줄에서도 됩니다. 먼저 `--dry-run` 으로 확인하고(아무것도 바뀌지 않음), 괜찮으면 빼고 같은 명령을 실행하세요.
 
 ```sh

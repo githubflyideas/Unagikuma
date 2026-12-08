@@ -583,7 +583,7 @@ A licence adds the audit log (with export and the integrity check), the product'
 
 ## Moving from Uptime Kuma, Nagios, Checkmate or Gatus
 
-The import adds what Unagikuma can run and lists everything else with the reason and what to do instead. It never changes or deletes monitors that are already here, so running it twice is safe: what came over the first time is listed as already here. Always look first with `--dry-run`. On a new machine you can import before the first start: the import creates the data directory.
+The import adds what Unagikuma can run and lists everything else with the reason and what to do instead. It never changes or deletes monitors that are already here, so running it twice is safe: what came over the first time is listed as already here. Every imported monitor starts paused, so nothing checks or alerts until you resume it. Always look first with `--dry-run`. On a new machine you can import before the first start: the import creates the data directory.
 
 **From another Unagikuma.** Under **Config & import › Import and export** choose Unagikuma and upload another installation's `monitors.conf` (its *Configuration only* export, below). The preview lists every record before anything is added:
 

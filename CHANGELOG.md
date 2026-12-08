@@ -1,4 +1,10 @@
 # Changelog
+## v3.5.1 — 2026-12-08
+
+**Changed**
+- Every imported monitor now starts paused, from every source (Uptime Kuma, Nagios, Checkmate, Gatus and another Unagikuma's monitors.conf): nothing checks or alerts after an import until you resume it. The import summary says so.
+- The interface has one colour system in every style: a quiet grey scale, one deep-green accent, and the same status colours everywhere, in light and dark. The import page's own-file card is grey like its neighbours, the search box sits centred in the top bar on every page, and the language, zoom, account and sign-out controls share one shape.
+
 ## v3.5.0 — 2026-12-08
 
 **New**

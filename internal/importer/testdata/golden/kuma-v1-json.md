@@ -125,3 +125,4 @@ _* needs a look: see below._
 - Past checks, uptime history and incidents stay in Uptime Kuma: history starts fresh here.
 - Credentials (tokens, passwords, webhook addresses) are stored as encrypted secrets, not in the configuration file.
 - A JSON backup has no accounts, maintenance windows or status pages. To bring those too, import kuma.db instead (it is in Uptime Kuma's data folder).
+- Every imported monitor starts paused, so nothing checks or alerts until you resume it.

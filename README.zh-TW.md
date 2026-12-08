@@ -90,6 +90,8 @@ sha256sum -c SHA256SUMS
 
 ![在網頁上從 Uptime Kuma、Nagios、Checkmate 或 Gatus 匯入](docs/images/import.png)
 
+匯入的監控項目以暫停狀態開始:在你恢復之前,不會檢查也不會告警。
+
 也可以用命令列：先加 `--dry-run` 預覽（不做任何改動），確認沒問題後去掉它再執行一次。
 
 ```sh

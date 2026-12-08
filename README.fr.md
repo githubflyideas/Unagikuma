@@ -91,6 +91,8 @@ Dans l'interface web, ouvrez **Configuration › Importer**, choisissez Uptime K
 
 ![Import depuis Uptime Kuma, Nagios, Checkmate ou Gatus dans l'interface web](docs/images/import.png)
 
+Les moniteurs importés démarrent en pause : rien ne vérifie ni n’alerte avant que vous les repreniez.
+
 Ou en ligne de commande : regardez d'abord avec `--dry-run` (rien n'est modifié), puis relancez la même commande sans.
 
 ```sh

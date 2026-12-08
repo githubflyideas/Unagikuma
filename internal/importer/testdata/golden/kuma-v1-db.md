@@ -132,3 +132,4 @@ _* needs a look: see below._
 
 - Past checks, uptime history and incidents stay in Uptime Kuma: history starts fresh here.
 - Credentials (tokens, passwords, webhook addresses) are stored as encrypted secrets, not in the configuration file.
+- Every imported monitor starts paused, so nothing checks or alerts until you resume it.

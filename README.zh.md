@@ -92,6 +92,8 @@ sha256sum -c SHA256SUMS
 
 ![在网页上从 Uptime Kuma、Nagios、Checkmate 或 Gatus 导入](docs/images/import.png)
 
+导入的监控项以暂停状态开始:在你恢复之前,不会检查也不会告警。
+
 也可以用命令行:先加 `--dry-run` 预览(不做任何改动),确认没问题后去掉它再运行一次。
 
 ```sh

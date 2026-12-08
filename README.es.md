@@ -91,6 +91,8 @@ En la página web abre **Configuración › Importar**, elige Uptime Kuma, Nagio
 
 ![Importar desde Uptime Kuma, Nagios, Checkmate o Gatus en la página web](docs/images/import.png)
 
+Los monitores importados empiezan en pausa: nada comprueba ni alerta hasta que los reanudas.
+
 O en la línea de comandos: mira primero con `--dry-run` (no se cambia nada) y luego ejecuta el mismo comando sin él.
 
 ```sh

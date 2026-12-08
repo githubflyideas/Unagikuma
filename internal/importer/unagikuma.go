@@ -349,6 +349,10 @@ func canon(r config.Record, d config.Defaults, monitor bool) string {
 	iv := ""
 	if monitor {
 		delete(opts, "parent")
+		// Paused or running is the owner's switch, not the check's
+		// identity: imports land paused, so the same check must still
+		// be recognised on a second import.
+		delete(opts, "disabled")
 		fill := func(k string, def string, ok bool) {
 			if _, has := opts[k]; !has && ok {
 				opts[k] = def

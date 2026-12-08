@@ -1,120 +1,77 @@
 /* unagikuma UI. Logical properties keep the layout correct in RTL.
-   The console offers Classic plus four optional layouts. Colour comes
-   from five shared palettes (Calm, Perfume, Country, Industrial, Passion),
-   cycled by clicking the logo. Public status pages still use the paper
-   and ink palettes (also called light and dark). Status colours are Nagios-style: solid blocks that read
-   at a glance, tuned per tone so they stay calm on white and bright on black. */
-:root, :root[data-theme="paper"], :root[data-theme="light"] {
-  --bg: #f6f7f9; --side: #eceff3; --panel: #ffffff; --panel-2: #f8fafb; --border: #e3e7ec; --border-strong: #c9d1da;
-  --text: #17202b; --muted: #5f6b7a; --faint: #67717d;
-  --accent: #1f7a4d; --accent-soft: #e4f2ea; --accent-text: #ffffff; --link: #1d6b44;
-  --ok: #17804a; --ok-soft: #e1f5e8; --degraded: #c98a12; --degraded-soft: #fdf2d6;
-  --critical: #c42f2f; --critical-soft: #fde4e4; --unknown: #7246d8; --unknown-soft: #efe8fe;
-  --pending: #6b7787; --pending-soft: #e6eaef; --maint: #2766c8; --maint-soft: #e0ebfd;
+   The console offers Classic plus optional layouts; colour is one
+   unified system (below) shared by every layout, in light and dark
+   tints cycled by clicking the logo. */
+/* One colour system for every style and palette: a quiet grey scale
+   carries the interface, one deep green is the accent, and status
+   colours keep one meaning everywhere. The five palettes are tints of
+   this system (three light, two dark), not five designs. Text colours
+   hold WCAG AA (4.5:1) on bg, panel and panel-2 in both modes. */
+:root, :root[data-theme="paper"], :root[data-theme="light"], :root[data-theme="calm"] {
+  --bg: #f6f6f4; --side: #eeeeea; --panel: #ffffff; --panel-2: #f0f0ed; --border: #e2e2dc; --border-strong: #c8c8c0;
+  --text: #1d2024; --muted: #585e66; --faint: #62676e;
+  --accent: #1f6b4a; --accent-soft: #e3efe8; --accent-text: #ffffff; --link: #1a5c3f;
+  --ok: #177245; --ok-soft: #e2f1e8; --degraded: #8a5f08; --degraded-soft: #f7ecd2;
+  --critical: #b42318; --critical-soft: #fbe7e4; --unknown: #6b5ca5; --unknown-soft: #ece9f6;
+  --pending: #62686f; --pending-soft: #e8e9e7; --maint: #2f5f8f; --maint-soft: #e3ecf5;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #e6e9ed; --stripe: rgba(23, 32, 43, .025);
-  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .04);
-  --radius: 8px; --bg-image: none;
+  --empty: #e6e6e1; --stripe: rgba(29, 32, 36, .025);
+  --shadow: 0 1px 2px rgba(29, 32, 36, .05), 0 1px 3px rgba(29, 32, 36, .04);
+  --radius: 10px; --bg-image: none;
+  --side-text: #26292e; --side-muted: #5d6269; --side-hover: rgba(29, 32, 36, .05); --side-on: #ffffff; --side-on-text: #1a5c3f; --side-mark: #1f6b4a;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Arabic", sans-serif;
   color-scheme: light;
 }
-:root[data-theme="ink"], :root[data-theme="dark"] {
-  --bg: #050608; --side: #0e1115; --panel: #0b0d10; --panel-2: #111418; --border: #1b1f25; --border-strong: #2a3038;
-  --text: #e9edf1; --muted: #8a94a1; --faint: #79818b;
-  --accent: #2dd4bf; --accent-soft: #0e2a27; --accent-text: #04221d; --link: #5eead4;
-  --ok: #2fe3a0; --ok-soft: #0c271d; --degraded: #ffb547; --degraded-soft: #2e230e; --critical: #ff4f6e; --critical-soft: #34131c;
-  --unknown: #a98bff; --unknown-soft: #201a38; --pending: #8a94a1; --pending-soft: #15191e; --maint: #5fa8ff; --maint-soft: #102037;
-  --on-status: #050608; --on-degraded: #1d1600;
-  --empty: #171b21; --stripe: rgba(255, 255, 255, .018);
-  --shadow: none; color-scheme: dark;
-  --bg-image: radial-gradient(1200px 600px at 75% -10%, rgba(94,234,212,.05), transparent 60%);
-}
-/* The five shared colour palettes. Status colours keep their meaning in every
-   one; a palette's accent is never the colour of a failure. --side-* colour
-   the sidebar where it is a surface of its own. */
 :root[data-theme="perfume"] {
-  /* Perfume: powder rose and pearl, a rose accent, serif headings. */
-  --bg: #fbf7f8; --side: #f1e4ea; --panel: #ffffff; --panel-2: #faf3f5; --border: #eddfe4; --border-strong: #d7bfc8;
-  --text: #3a2a33; --muted: #6f5a65; --faint: #75606b;
-  --accent: #a8566b; --accent-soft: #f6e2e8; --accent-text: #ffffff; --link: #8f4459;
-  --ok: #3d7a5a; --ok-soft: #dcefe4; --degraded: #c98a2c; --degraded-soft: #f7ead2;
-  --critical: #b8322f; --critical-soft: #f7dcdb; --unknown: #6f5aa8; --unknown-soft: #ebe6f4;
-  --pending: #7d6b75; --pending-soft: #efe5ea; --maint: #4a78a6; --maint-soft: #dde7f1;
-  --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #f0e6ea; --stripe: rgba(58, 42, 51, .025);
-  --shadow: 0 1px 3px rgba(120, 70, 90, .07), 0 6px 18px rgba(120, 70, 90, .05); --radius: 12px; --bg-image: none;
-  --side-text: #4a3442; --side-muted: #6e5563; --side-hover: rgba(168, 86, 107, .07); --side-on: #ffffff; --side-on-text: #8f4459; --side-mark: #a8566b;
-  color-scheme: light;
+  /* Perfume: the light system warmed toward rose grey. */
+  --bg: #f8f5f5; --side: #f0e8ea; --panel: #ffffff; --panel-2: #f4eeee; --border: #e6dbde; --border-strong: #cfbcc2;
+  --text: #292226; --muted: #63565d; --faint: #6d5f66;
+  --accent: #8a4f5f; --accent-soft: #f3e4e8; --accent-text: #ffffff; --link: #7c4353;
+  --side-text: #33282e; --side-muted: #6b5a62; --side-hover: rgba(41, 34, 38, .05); --side-on: #ffffff; --side-on-text: #7c4353; --side-mark: #8a4f5f;
 }
 :root[data-theme="country"] {
-  /* Country: linen, a timber sidebar, wheat for actions. */
-  --bg: #faf6ec; --side: #47392b; --panel: #fffdf7; --panel-2: #f6efe0; --border: #e8dfca; --border-strong: #cdbb98;
-  --text: #33281d; --muted: #6e5f4b; --faint: #74654f;
-  --accent: #e0a526; --accent-soft: #f8ebc9; --accent-text: #3a2a12; --link: #8a5a12;
-  --ok: #3b7a30; --ok-soft: #e3efd9; --degraded: #c2680f; --degraded-soft: #f9e3cc;
-  --critical: #b3261e; --critical-soft: #f6dcd8; --unknown: #7a4fa0; --unknown-soft: #ece2f3;
-  --pending: #7d6e5a; --pending-soft: #ece4d4; --maint: #2f6f9e; --maint-soft: #dce9f2;
-  --on-status: #ffffff; --on-degraded: #1f1200;
-  --empty: #ebe2cf; --stripe: rgba(51, 40, 29, .03);
-  --shadow: 0 1px 2px rgba(74, 52, 38, .08), 0 4px 14px rgba(74, 52, 38, .05); --radius: 10px; --bg-image: none;
-  --side-text: #f0e3cc; --side-muted: #cdbb9c; --side-hover: rgba(255, 255, 255, .07); --side-on: #5f4b3a; --side-on-text: #fff3dc; --side-mark: #e0a526;
-  color-scheme: light;
+  /* Country: the light system warmed toward sand. */
+  --bg: #f7f4ec; --side: #efe8d8; --panel: #fffdf8; --panel-2: #f3eee0; --border: #e4dbc6; --border-strong: #c9b995;
+  --text: #2b2519; --muted: #64573f; --faint: #6e6046;
+  --accent: #8a5a12; --accent-soft: #f4e8cd; --accent-text: #ffffff; --link: #7a4f0e;
+  --side-text: #332b1c; --side-muted: #6d5f45; --side-hover: rgba(43, 37, 25, .05); --side-on: #fffdf8; --side-on-text: #7a4f0e; --side-mark: #8a5a12;
 }
-:root[data-theme="industrial"] {
-  /* Industrial: concrete and steel, safety orange, square edges. */
-  --bg: #1f2428; --side: #15181b; --panel: #2a2f34; --panel-2: #30363c; --border: #3a4148; --border-strong: #4d565f;
-  --text: #e8eaec; --muted: #a3acb4; --faint: #949da5;
-  --accent: #f28c28; --accent-soft: #3d2c1a; --accent-text: #16191c; --link: #f6a85c;
-  --ok: #4cc47a; --ok-soft: #1f3428; --degraded: #f2c94c; --degraded-soft: #3a3320;
-  --critical: #ff6b5e; --critical-soft: #45272a; --unknown: #b39cff; --unknown-soft: #34304a;
-  --pending: #98a1a9; --pending-soft: #343a40; --maint: #6aa8f0; --maint-soft: #23344a;
-  --on-status: #16191c; --on-degraded: #16191c;
-  --empty: #353b41; --stripe: rgba(255, 255, 255, .025);
-  --shadow: none; --radius: 2px; --bg-image: none;
-  --side-text: #c4cbd1; --side-muted: #8d969e; --side-hover: rgba(255, 255, 255, .05); --side-on: #23282d; --side-on-text: #f28c28; --side-mark: #f28c28;
+:root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
+  --bg: #101214; --side: #14171a; --panel: #171a1d; --panel-2: #1e2227; --border: #262b31; --border-strong: #3a4149;
+  --text: #eceff1; --muted: #a9b0b8; --faint: #98a0a8;
+  --accent: #379e72; --accent-soft: #173128; --accent-text: #0c1512; --link: #5fc493;
+  --ok: #3fb97f; --ok-soft: #14301f; --degraded: #e0a83e; --degraded-soft: #33270e;
+  --critical: #f26d5b; --critical-soft: #3a1d18; --unknown: #b3a6e8; --unknown-soft: #282242;
+  --pending: #9aa2ab; --pending-soft: #22262c; --maint: #7aa8d8; --maint-soft: #1b2c40;
+  --on-status: #101214; --on-degraded: #1d1600;
+  --empty: #22262c; --stripe: rgba(255, 255, 255, .02);
+  --shadow: none; --radius: 10px; --bg-image: none;
+  --side-text: #dfe4e8; --side-muted: #98a0a8; --side-hover: rgba(255, 255, 255, .05); --side-on: #1e2227; --side-on-text: #5fc493; --side-mark: #379e72;
   color-scheme: dark;
-}
-:root[data-theme="calm"] {
-  /* Calm: bright sky and white, an ocean-blue accent, soft round shapes. */
-  --bg: #f6faff; --side: #d7e9fc; --panel: #ffffff; --panel-2: #eef5fd; --border: #cfe0f3; --border-strong: #93b9e3;
-  --text: #14284a; --muted: #4b6283; --faint: #566d8c;
-  --accent: #0b64d8; --accent-soft: #d6e7fc; --accent-text: #ffffff; --link: #0a55b8;
-  --ok: #2a8049; --ok-soft: #dcf2e4; --degraded: #e0a020; --degraded-soft: #fbeccb;
-  --critical: #d63a2a; --critical-soft: #fde1de; --unknown: #7f6aa8; --unknown-soft: #ece7f5;
-  --pending: #6f8ba8; --pending-soft: #e1ebf6; --maint: #3f86c8; --maint-soft: #d9e9f7;
-  --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #e1ebf6; --stripe: rgba(20, 40, 74, .025);
-  --shadow: 0 1px 4px rgba(20, 60, 120, .09); --radius: 14px; --bg-image: none;
-  --side-text: #1f3a5f; --side-muted: #3f5878; --side-hover: rgba(11, 100, 216, .09); --side-on: #ffffff; --side-on-text: #0a3f8f; --side-mark: #0b64d8;
-  color-scheme: light;
 }
 :root[data-theme="passion"] {
-  /* Passion: violet-black and plum, magenta for actions; failures are an
-     orange red so they never read as the accent. */
-  --bg: #130716; --side: #2b0b24; --panel: #1e0d22; --panel-2: #25112a; --border: #3a1b3a; --border-strong: #55284f;
-  --text: #f8ecf4; --muted: #c3a6b9; --faint: #b597ab;
-  --accent: #e0246f; --accent-soft: #3d1029; --accent-text: #ffffff; --link: #ff7ab4;
-  --ok: #2fbf71; --ok-soft: #12301f; --degraded: #f5b301; --degraded-soft: #3a2a08;
-  --critical: #ff5c3a; --critical-soft: #431a14; --unknown: #b48cff; --unknown-soft: #2e1f45;
-  --pending: #b99ab0; --pending-soft: #2c1830; --maint: #5fa8ff; --maint-soft: #172742;
-  --on-status: #1a0610; --on-degraded: #2b0b24;
-  --empty: #2c1530; --stripe: rgba(255, 255, 255, .02);
-  --shadow: none; --radius: 4px;
-  --bg-image: radial-gradient(1000px 500px at 85% -10%, rgba(224, 36, 111, .10), transparent 60%);
-  --side-text: #ecc9e0; --side-muted: #b98fac; --side-hover: rgba(255, 255, 255, .05); --side-on: #4a1440; --side-on-text: #ff7ab4; --side-mark: #e0246f;
-  color-scheme: dark;
+  /* Passion: the dark system warmed toward plum grey. */
+  --bg: #141114; --side: #1a151b; --panel: #1c171e; --panel-2: #241e27; --border: #2f2833; --border-strong: #453b4c;
+  --text: #f0eaf0; --muted: #b3a6b4; --faint: #a293a4;
+  --accent: #c24d79; --accent-soft: #38202c; --accent-text: #ffffff; --link: #e08bb0;
+  --ok: #3fb97f; --ok-soft: #14301f; --degraded: #e0a83e; --degraded-soft: #33270e;
+  --critical: #f26d5b; --critical-soft: #3a1d18; --unknown: #b3a6e8; --unknown-soft: #282242;
+  --pending: #9aa2ab; --pending-soft: #22262c; --maint: #7aa8d8; --maint-soft: #1b2c40;
+  --on-status: #141114; --empty: #2a232e; --stripe: rgba(255, 255, 255, .02); --shadow: none; color-scheme: dark;
+  --side-text: #e6dbe6; --side-muted: #a293a4; --side-hover: rgba(255, 255, 255, .05); --side-on: #241e27; --side-on-text: #e08bb0; --side-mark: #c24d79;
 }
-/* "System" follows the device: paper by day, ink at night. */
+/* "System" follows the device: the light system by day, dark at night. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #050608; --side: #0e1115; --panel: #0b0d10; --panel-2: #111418; --border: #1b1f25; --border-strong: #2a3038;
-    --text: #e9edf1; --muted: #8a94a1; --faint: #79818b;
-    --accent: #2dd4bf; --accent-soft: #0e2a27; --accent-text: #04221d; --link: #5eead4;
-    --ok: #2fe3a0; --ok-soft: #0c271d; --degraded: #ffb547; --degraded-soft: #2e230e; --critical: #ff4f6e; --critical-soft: #34131c;
-    --unknown: #a98bff; --unknown-soft: #201a38; --pending: #8a94a1; --pending-soft: #15191e; --maint: #5fa8ff; --maint-soft: #102037;
-    --on-status: #050608; --on-degraded: #1d1600;
-    --empty: #171b21; --stripe: rgba(255, 255, 255, .018);
+    --bg: #101214; --side: #14171a; --panel: #171a1d; --panel-2: #1e2227; --border: #262b31; --border-strong: #3a4149;
+    --text: #eceff1; --muted: #a9b0b8; --faint: #98a0a8;
+    --accent: #379e72; --accent-soft: #173128; --accent-text: #0c1512; --link: #5fc493;
+    --ok: #3fb97f; --ok-soft: #14301f; --degraded: #e0a83e; --degraded-soft: #33270e;
+    --critical: #f26d5b; --critical-soft: #3a1d18; --unknown: #b3a6e8; --unknown-soft: #282242;
+    --pending: #9aa2ab; --pending-soft: #22262c; --maint: #7aa8d8; --maint-soft: #1b2c40;
+    --on-status: #101214; --on-degraded: #1d1600;
+    --empty: #22262c; --stripe: rgba(255, 255, 255, .02);
     --shadow: none; color-scheme: dark;
   }
 }
@@ -351,10 +308,13 @@ select.btn { width: auto; }
 .src-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; padding: 12px 14px; border-radius: 10px;
   border: 1px solid var(--border-strong); background: var(--panel); cursor: pointer; }
 .src-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-/* This product's own files (monitors.conf) are not an import from another tool: last, and in the accent colour. */
-.src-card.own { background: var(--accent); border-color: var(--accent); color: var(--accent-text); border-radius: 999px; padding-inline: 26px; }
-.src-card.own b, .src-card.own span { color: var(--accent-text); }
-.src-card.own.on { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--accent); }
+/* This product's own files (monitors.conf) are not an import from another
+   tool: last, and set apart by the pill shape only — the same grey as
+   every other card, no colour shouting. */
+.src-card.own { background: var(--panel-2); border-color: var(--border-strong); color: var(--text); border-radius: 999px; padding-inline: 26px; }
+.src-card.own b, .src-card.own span { color: var(--text); }
+.src-card.own span { color: var(--muted); }
+.src-card.own.on { border-color: var(--text); box-shadow: 0 0 0 1px var(--text) inset; }
 /* monitors.conf, read-only. */
 .editor.readonly .file { margin: 0; padding: 8px 10px; font: 12.5px/1.55 var(--mono); white-space: pre; overflow-x: auto; tab-size: 8; min-height: 40vh; }
 /* Red dot: a channel or policy whose recipients need checking. */
@@ -602,7 +562,7 @@ button.search { cursor: text; font: inherit; text-align: start; }
 /* ---- first run ---- */
 .ob { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 1000px) { .ob { grid-template-columns: 1fr; } }
-.ob-step { display: flex; gap: 12px; padding: 14px; border-radius: 12px; border: 1.5px solid var(--degraded); background: var(--panel-2); }
+.ob-step { display: flex; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--panel-2); }
 .ob-step.done { border-color: var(--ok); }
 .ob-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; background: var(--degraded-soft); color: var(--degraded); }
 .ob-step.done .ob-n { background: var(--ok-soft); color: var(--ok); }
@@ -863,14 +823,6 @@ body.summarypage { background: var(--bg); }
 .card, .modal { border-radius: calc(var(--radius) + 2px); }
 .btn, input, select, textarea, .chip, .search { border-radius: var(--radius); }
 
-:root[data-theme="industrial"] .card > .hd h2, :root[data-theme="industrial"] .card > .hd h3, :root[data-theme="industrial"] .crumbs {
-  text-transform: uppercase; letter-spacing: .08em; font-size: 13px; }
-:root[data-theme="industrial"] .nav a { border-radius: 0; }
-:root[data-theme="calm"] .btn, :root[data-theme="calm"] .chip { border-radius: 999px; }
-:root[data-theme="calm"] .card > .bd:not(.flush) { padding: 18px 20px; }
-:root[data-theme="perfume"] .crumbs, :root[data-theme="perfume"] .card > .hd h2, :root[data-theme="perfume"] h1, :root[data-theme="perfume"] .brand { font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", serif; letter-spacing: .01em; }
-:root[data-theme="passion"] .btn.primary { box-shadow: 0 4px 16px rgba(224, 36, 111, .35); }
-:root[data-theme="passion"] .card { border-color: #45203f; }
 
 /* Theme dots under the product name. */
 .themes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 2px 0 10px; }
@@ -992,7 +944,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 /* The colour wheel on the logo says that clicking it changes the colours. */
 .logo-cycle { position: relative; }
 .logo-cycle::after { content: ""; position: absolute; inset-inline-end: -2px; inset-block-end: -2px; width: 12px; height: 12px; border-radius: 50%;
-  background: conic-gradient(#0b64d8, #a8566b, #e0a526, #f28c28, #e0246f, #1565c0); border: 2px solid var(--panel); }
+  background: conic-gradient(#1f6b4a, #8a4f5f, #8a5a12, #3fa97c, #c24d79, #1f6b4a); border: 2px solid var(--panel); }
 
 .verdict-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
 
@@ -1154,3 +1106,34 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
   .tbl.mon-table .beats { min-width: 72px; gap: 1px; }
   .tbl.mon-table .beats i { min-width: 1px; }
 }
+
+/* ---- top bar: gathered and centred on every page ----
+   The page name sits at the start, the search box is centred in the
+   bar (not pushed to the far end), and the bar's content column lines
+   up with the centred page column below it. */
+@media (min-width: 861px) {
+  .top { padding-inline: max(22px, calc((100% - 1280px) / 2 + 22px)); }
+  .top .crumbs { max-width: 28vw; }
+  .top .search { position: absolute; left: 50%; transform: translateX(-50%);
+    width: min(560px, 42vw); flex: none; margin: 0; }
+  :root[data-style="classic"] .top .search { margin-inline-start: 0; }
+}
+
+/* ---- account dock: one control shape ----
+   Language, zoom, account and sign-out are the same control: same
+   height, radius, border and background, in the sidebar foot and in
+   the page foot alike. */
+.account-dock select, .account-dock .icon-btn, .account-dock .acct-user, .account-dock .acct-out {
+  height: 32px; border-radius: var(--radius); border: 1px solid var(--border-strong);
+  background: var(--panel); color: var(--text); box-sizing: border-box;
+}
+.account-dock select { padding: 0 8px; font-size: 13px; }
+.account-dock .icon-btn { width: 32px; flex: none; }
+.account-dock .acct-user { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.account-dock .acct-out { width: 32px; flex: none; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.account-dock select:hover, .account-dock .icon-btn:hover, .account-dock .acct-user:hover, .account-dock .acct-out:hover {
+  background: var(--panel-2); color: var(--text);
+}
+.side .foot .account-dock > *, .side .foot .lang-zoom > *, .side .foot .acct-row > * { height: 32px; }
+.page-foot .account-dock select { width: auto; max-width: 9rem; padding: 0 8px; font-size: 13px; }
+.page-foot .icon-btn { width: 32px; height: 32px; }

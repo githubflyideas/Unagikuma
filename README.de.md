@@ -91,6 +91,8 @@ Zu den Versionen gehört auch eine Software-Stückliste (`unagikuma-<version>-sb
 
 ![Import aus Uptime Kuma, Nagios, Checkmate oder Gatus in der Weboberfläche](docs/images/import.png)
 
+Importierte Monitore starten pausiert: Nichts prüft oder alarmiert, bis Sie sie fortsetzen.
+
 Oder auf der Kommandozeile: erst mit `--dry-run` ansehen (nichts wird geändert), dann denselben Befehl ohne ausführen.
 
 ```sh
