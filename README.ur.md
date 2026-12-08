@@ -14,7 +14,7 @@
 
 **▶ [لائیو ڈیمو (صرف پڑھنے کے لیے، نمونہ ڈیٹا)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma چلانا، براؤزر کھولنا، مانیٹر فہرست اور ہوسٹ فہرست درآمد دیکھنا](docs/images/tour-v34.gif)
+![Unagikuma چلانا، براؤزر کھولنا، مانیٹر فہرست اور ہوسٹ فہرست درآمد دیکھنا](docs/images/tour-v352.gif)
 
 ![پانچ سائٹوں والے کلسٹر کی مانیٹر فہرست: ہر سائٹ کیا دیکھتی ہے](docs/images/screen-monitors.png)
 

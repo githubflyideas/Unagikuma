@@ -10,7 +10,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 **▶ [Demo daring (hanya baca, data contoh)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Menjalankan Unagikuma, membuka browser, melihat daftar monitor dan impor daftar host](docs/images/tour-v34.gif)
+![Menjalankan Unagikuma, membuka browser, melihat daftar monitor dan impor daftar host](docs/images/tour-v352.gif)
 
 ![Daftar monitor klaster lima situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
 

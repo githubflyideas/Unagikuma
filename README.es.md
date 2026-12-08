@@ -10,7 +10,7 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 
 **▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores y la importación de listas de hosts](docs/images/tour-v34.gif)
+![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores y la importación de listas de hosts](docs/images/tour-v352.gif)
 
 ![La lista de monitores de un clúster de cinco sitios: lo que ve cada uno](docs/images/screen-monitors.png)
 

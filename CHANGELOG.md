@@ -1,4 +1,11 @@
 # Changelog
+## v3.5.2 — 2026-12-08
+
+**Changed**
+- The header has a clear order in every style: the brand on its own row, the page title and menu below it, and the search box on its own row under the menu, aligned with the page column. The search box is in the same place in every style, and the page column is centred on wide screens.
+- The colour system has more colour in it: the brand green carries the sidebar, the current menu item and the main buttons, surfaces are tinted instead of plain grey, and status colours stand out more, in light and dark.
+- Every control shares one shape in every style: buttons, menus, inputs, tabs and tags have the same heights, corners and borders; only the colour says which is primary or dangerous. The language, zoom, account and sign-out controls match too.
+
 ## v3.5.1 — 2026-12-08
 
 **Changed**

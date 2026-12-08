@@ -10,7 +10,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 **▶ [Démo en ligne (lecture seule, données d'exemple)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs et l'import de liste d'hôtes](docs/images/tour-v34.gif)
+![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs et l'import de liste d'hôtes](docs/images/tour-v352.gif)
 
 ![La liste des sondes d'un cluster à cinq sites : ce que voit chacun](docs/images/screen-monitors.png)
 

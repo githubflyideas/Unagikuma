@@ -37,7 +37,7 @@
 :root[data-style="atelier"] .side .foot { position: fixed; z-index: 60; inset-block-end: 10px; inset-inline-end: 6px; width: 150px; margin: 0; padding: 6px 6px; flex-direction: column; align-items: stretch; gap: 5px; background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text); font-size: 11px; text-align: center; }
 :root[data-style="atelier"] .side .foot .host { display: none; }
 :root[data-style="atelier"] .side .foot .row { flex-wrap: wrap; justify-content: center; gap: 4px; } :root[data-style="atelier"] .side .foot .lang-zoom { flex-direction: column; }
-:root[data-style="atelier"] .side .foot select { width: 100%; max-width: none; font-size: 11.5px; padding: 2px; background: var(--panel); border: 1px solid var(--border-strong); }
+:root[data-style="atelier"] .side .foot select { width: 100%; max-width: none; }
 :root[data-style="atelier"] .side .foot button.linkish, :root[data-style="atelier"] .side .foot a { color: var(--accent); }
 :root[data-style="atelier"] .side .foot .btn { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
 /* the page title is a large italic head */
@@ -71,10 +71,8 @@
 :root[data-style="atelier"] .side .nav a.on .ico { color: var(--accent); }
 :root[data-style="atelier"] .top { flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 20px 12px 4px; min-height: 84px; }
 :root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; order: 0; min-width: 0; margin: 0; padding: 0 0 0 270px; border: 0; font-size: 32px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-:root[data-style="atelier"] .top .search { flex: 0 1 340px; min-width: 200px; }
-:root[data-style="atelier"] .side .foot { width: 150px; padding: 6px; gap: 5px; }
-:root[data-style="atelier"] .side .foot .account-dock { gap: 5px; grid-template-columns: minmax(0, 1fr) 28px; }
-:root[data-style="atelier"] .side .foot .account-dock > *, :root[data-style="atelier"] .side .foot .lang-zoom > *, :root[data-style="atelier"] .side .foot .acct-row > * { height: 28px; font-size: 12px; }
+:root[data-style="atelier"] .side .foot { width: 184px; padding: 6px; gap: 5px; }
+:root[data-style="atelier"] .side .foot .account-dock { gap: 6px; }
 :root[data-style="atelier"] .side .foot .live { margin: 0 0 4px; color: var(--muted); }
 @media (max-width: 1360px) { :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
 /* tighter head: the list gets the room */
@@ -85,7 +83,6 @@
 :root[data-style="atelier"] .page { padding-top: 6px; }
 [data-style="atelier"] .page.list { gap: 10px; }
 :root[data-style="atelier"] .nav { inset-block-start: 76px; }
-:root[data-style="atelier"] .side .foot .acct-user { background: var(--panel); border: 1px solid var(--border-strong); border-radius: 4px; }
 /* plain paper: no ruled lines, no binder holes, no margin rule */
 :root[data-style="atelier"] body { background-image: none; }
 :root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { background-image: none; padding-inline-start: 0; }
@@ -115,6 +112,19 @@
 }
 @media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 116px 212px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 250px; } }
 :root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
-:root[data-style="atelier"] .top .search { flex: 0 1 520px; }
 /* The brand line ends before the page title, which starts 236px or more from the brand's edge. */
 :root[data-style="atelier"] .brand > div:last-child { max-width: 168px; }
+
+/* Header hierarchy: the brand stamp owns the top row alone, the page
+   title has its own row below it (never squeezed against the logo),
+   and the search sits on its own row under the title, at the start
+   of the content column — the same place as in every other style.
+   On a wide screen the column is centred in the viewport (the index tabs have
+   room of their own); narrower, it is centred in the room left of
+   the tabs. */
+:root[data-style="atelier"] .top { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 10px; padding: 88px 12px 10px; min-height: 0; }
+:root[data-style="atelier"] .top .crumbs { flex: none; padding-inline-start: 0; }
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .main { padding-inline: 24px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: calc((100% - 1180px) / 2 + 12px); }
+}

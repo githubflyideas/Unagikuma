@@ -10,7 +10,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 **▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát và nhập danh sách máy chủ](docs/images/tour-v34.gif)
+![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát và nhập danh sách máy chủ](docs/images/tour-v352.gif)
 
 ![Danh sách giám sát của cụm năm site: mỗi site thấy gì](docs/images/screen-monitors.png)
 

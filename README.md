@@ -10,7 +10,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 **▶ [Try the live demo (read-only, sample data)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v34.gif)
+![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v352.gif)
 
 ![The monitor list of a five-site cluster: what Los Angeles, Munich, Tokyo, Paris and Singapore each see](docs/images/screen-monitors.png)
 

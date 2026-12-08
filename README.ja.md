@@ -10,7 +10,7 @@
 
 **▶ [オンラインデモ（読み取り専用・サンプルデータ）](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma を起動し、ブラウザを開き、監視リストとホストリストの取り込みを見る](docs/images/tour-v34.gif)
+![Unagikuma を起動し、ブラウザを開き、監視リストとホストリストの取り込みを見る](docs/images/tour-v352.gif)
 
 ![5 拠点クラスターの監視一覧：ロサンゼルス・ミュンヘン・東京・パリ・シンガポールそれぞれの見え方](docs/images/screen-monitors.png)
 

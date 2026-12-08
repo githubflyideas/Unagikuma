@@ -14,7 +14,7 @@
 
 **▶ [عرض حي (للقراءة فقط، بيانات نموذجية)](https://githubflyideas.github.io/Unagikuma/)**
 
-![تشغيل Unagikuma وفتح المتصفح ورؤية قائمة المراقبة واستيراد قائمة المضيفين](docs/images/tour-v34.gif)
+![تشغيل Unagikuma وفتح المتصفح ورؤية قائمة المراقبة واستيراد قائمة المضيفين](docs/images/tour-v352.gif)
 
 ![قائمة المراقبة في عنقود من خمسة مواقع: ما يراه كل موقع](docs/images/screen-monitors.png)
 

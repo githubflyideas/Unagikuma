@@ -10,7 +10,7 @@
 
 **▶ [Онлайн-демо (только чтение, пример данных)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Запуск Unagikuma, открытие браузера, список мониторов и импорт списка хостов](docs/images/tour-v34.gif)
+![Запуск Unagikuma, открытие браузера, список мониторов и импорт списка хостов](docs/images/tour-v352.gif)
 
 ![Список мониторов кластера из пяти узлов: что видит каждый](docs/images/screen-monitors.png)
 

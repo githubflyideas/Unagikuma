@@ -40,7 +40,6 @@
 :root[data-style="noc"] .nav .lbl, :root[data-style="noc"] .brand > div { transition: opacity .12s; }
 :root[data-style="noc"] .side .foot { white-space: nowrap; opacity: 0; transition: opacity .12s; border-top: 1px solid var(--border); padding-top: 10px; }
 :root[data-style="noc"] .side:hover .foot, :root[data-style="noc"] .side:focus-within .foot { opacity: 1; }
-:root[data-style="noc"] .side .foot select { border-radius: 3px; }
 
 /* ---- the top bar: a console strip with a scanning accent line ---- */
 :root[data-style="noc"] .top { position: sticky; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent); padding: 10px 24px; }
@@ -50,7 +49,6 @@
 :root[data-style="noc"] .top .crumbs::before { content: "▍"; color: var(--accent); margin-inline-end: 6px; }
 :root[data-style="noc"] .verdict { border-radius: 3px; font-family: var(--noc-mono); letter-spacing: .04em; border: 1px solid currentColor; background: transparent; }
 :root[data-style="noc"] .verdict.critical { background: var(--critical-soft); animation: noc-alarm 1.6s ease-in-out infinite; }
-:root[data-style="noc"] .search { border-radius: 3px; background: var(--panel); border-color: var(--border-strong); }
 :root[data-style="noc"] .search:focus-within { box-shadow: var(--noc-glow); border-color: var(--accent); }
 
 /* ---- panels: glass with bracketed corners ---- */
@@ -89,8 +87,8 @@
 :root[data-style="noc"] .tbl tbody tr.degraded td.act { background: linear-gradient(color-mix(in srgb, var(--degraded) 7%, transparent), color-mix(in srgb, var(--degraded) 7%, transparent)), var(--panel); }
 :root[data-style="noc"] .tbl tr.degraded td:first-child { box-shadow: inset 3px 0 0 var(--degraded); }
 
-/* ---- status pills: square tags with a live dot ---- */
-:root[data-style="noc"] .pill, :root[data-style="noc"] .pill.ok, :root[data-style="noc"] .pill.degraded, :root[data-style="noc"] .pill.critical, :root[data-style="noc"] .pill.unknown, :root[data-style="noc"] .pill.maintenance { border-radius: 2px; font-family: var(--noc-mono); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px 2px 7px; gap: 6px; border: 1px solid currentColor; }
+/* ---- status pills: the one pill shape, with a live dot ---- */
+:root[data-style="noc"] .pill, :root[data-style="noc"] .pill.ok, :root[data-style="noc"] .pill.degraded, :root[data-style="noc"] .pill.critical, :root[data-style="noc"] .pill.unknown, :root[data-style="noc"] .pill.maintenance { font-family: var(--noc-mono); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 :root[data-style="noc"] .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; flex: none; }
 :root[data-style="noc"] .pill.ok { background: var(--ok-soft); color: var(--ok); }
 :root[data-style="noc"] .pill.degraded { background: var(--degraded-soft); color: var(--degraded); }
@@ -109,14 +107,14 @@
 :root[data-style="noc"] .pill.ok::before { background: var(--ok); } :root[data-style="noc"] .pill.degraded::before { background: var(--degraded); } :root[data-style="noc"] .pill.critical::before { background: var(--critical); } :root[data-style="noc"] .pill.unknown::before { background: var(--unknown); } :root[data-style="noc"] .pill.maintenance::before { background: var(--maint); }
 
 /* ---- controls ---- */
-:root[data-style="noc"] .btn { border-radius: 3px; background: var(--panel-2); border-color: var(--border-strong); color: var(--text); }
+:root[data-style="noc"] .btn { background: var(--panel-2); border-color: var(--border-strong); color: var(--text); }
 :root[data-style="noc"] .btn:hover { border-color: var(--accent); box-shadow: var(--noc-glow); }
 :root[data-style="noc"] .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; letter-spacing: .04em; }
 :root[data-style="noc"] .btn.primary:hover { background: var(--link); }
 :root[data-style="noc"] .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; }
-:root[data-style="noc"] input[type=text], :root[data-style="noc"] input[type=password], :root[data-style="noc"] input[type=number], :root[data-style="noc"] input[type=url], :root[data-style="noc"] input[type=email], :root[data-style="noc"] select, :root[data-style="noc"] textarea { background: var(--panel-2); border-radius: 3px; border-color: var(--border-strong); }
+:root[data-style="noc"] input[type=text], :root[data-style="noc"] input[type=password], :root[data-style="noc"] input[type=number], :root[data-style="noc"] input[type=url], :root[data-style="noc"] input[type=email], :root[data-style="noc"] select, :root[data-style="noc"] textarea { background: var(--panel-2); border-color: var(--border-strong); }
 :root[data-style="noc"] input:focus, :root[data-style="noc"] select:focus, :root[data-style="noc"] textarea:focus { border-color: var(--accent); box-shadow: var(--noc-glow); outline: none; }
-:root[data-style="noc"] .chip, :root[data-style="noc"] .seg { border-radius: 3px; background: var(--panel); }
+:root[data-style="noc"] .chip, :root[data-style="noc"] .seg { background: var(--panel); }
 :root[data-style="noc"] .banner { border-radius: 3px; }
 :root[data-style="noc"] .pub .overall { border-radius: 3px; }
 :root[data-style="noc"] ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -137,7 +135,7 @@
 :root[data-style="noc"][data-chrome="top"] .shell.mini { display: grid !important; grid-template-columns: 1fr !important; }
 :root[data-style="noc"][data-chrome="top"] .side { display: none !important; }
 :root[data-style="noc"][data-chrome="top"] .side.open { display: flex !important; flex-direction: column; position: fixed; inset-block: 0; inset-inline-start: 0; width: 240px; z-index: 40; overflow: auto; padding: 12px; background: color-mix(in srgb, var(--side) 96%, transparent); }
-:root[data-style="noc"][data-chrome="top"] .top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; justify-content: stretch; align-items: center; gap: 8px 14px; padding: 10px 20px 8px; background: color-mix(in srgb, var(--side) 88%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
+:root[data-style="noc"][data-chrome="top"] .top { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-content: stretch; align-items: center; gap: 10px 14px; padding: 12px max(24px, calc((100% - 1680px) / 2 + 24px)) 10px; background: color-mix(in srgb, var(--side) 88%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; }
 :root[data-style="noc"][data-chrome="top"] .top-brand { font-family: var(--noc-mono); font-size: 13px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--text); }
 :root[data-style="noc"][data-chrome="top"] .top-nav { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; justify-content: center; gap: 2px; min-width: 0; max-width: 100%; width: 100%; overflow: hidden; }
 :root[data-style="noc"][data-chrome="top"] .top-nav a { padding: 8px 12px; border-radius: 3px; font-family: var(--noc-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--side-text); text-decoration: none; }
@@ -147,9 +145,12 @@
 [data-style="noc"] .mon-bulk { border-radius: 3px; background: var(--panel-2); border-color: var(--line); }
 [data-style="noc"] .page.list .card.scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--panel-2); }
 
-/* The logo owns the left corner and never moves; the title and search share the row, the menu sits below. */
+/* Header hierarchy: the brand row first (logo and product name, the
+   page title clearly separated beside it), the menu below it, and the
+   search on its own row below the menu, at the start of the content
+   column — the same place as in every other style. */
 :root[data-style="noc"][data-chrome="top"] .top-brand { grid-column: 1; grid-row: 1; margin: 0; }
-:root[data-style="noc"][data-chrome="top"] .top .crumbs { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root[data-style="noc"][data-chrome="top"] .top .search { grid-column: 3; grid-row: 1; }
+:root[data-style="noc"][data-chrome="top"] .top .crumbs { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-inline-start: 1px solid var(--border); padding-inline-start: 18px; margin-inline-start: 4px; }
+:root[data-style="noc"][data-chrome="top"] .top .search { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-inline-end: 0; }
 /* Tighter spacing on a narrow bar; overflow still goes into More. */
 @media (max-width: 1440px) { :root[data-style="noc"][data-chrome="top"] .top-nav a, :root[data-style="noc"][data-chrome="top"] .top-nav-more-btn { padding: 8px 8px; letter-spacing: .04em; gap: 5px; } }

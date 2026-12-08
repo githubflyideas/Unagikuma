@@ -315,8 +315,8 @@ function Shell({ user, onLogout, onLang }) {
         <button class="btn sm" onClick=${toggleSide} aria-label=${mini ? t('ui.side.expand') : t('ui.side.collapse')} title=${mini ? t('ui.side.expand') : t('ui.side.collapse')}>☰</button>
         ${chrome !== 'side' && brandBlock('brand top-brand')}
         <div class="crumbs">${t((NAV.find(n => n[0] === (first === '/expiry' ? '/monitors' : first)) || NAV[0])[1])}</div>
-        <${Search} route=${route} />
         ${chrome === 'top' && html`<${TopNav} items=${nav} first=${first} setup=${setup} unhandled=${unhandled} scriptProblems=${scriptProblems} contactIssues=${contactIssues} />`}
+        <${Search} route=${route} />
       </header>
       ${banner && html`<div class="page" style=${{ paddingBottom: 0 }}><${ConfigBanner} banner=${banner} /></div>`}
       ${ov.data && ov.data.storage && ov.data.storage.failing && html`<div class="page" style=${{ paddingBottom: 0 }}><div class="banner error">

@@ -10,7 +10,7 @@
 
 **▶ [लाइव डेमो (केवल पढ़ने के लिए, नमूना डेटा)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma चलाना, ब्राउज़र खोलना, मॉनिटर सूची और होस्ट सूची आयात देखना](docs/images/tour-v34.gif)
+![Unagikuma चलाना, ब्राउज़र खोलना, मॉनिटर सूची और होस्ट सूची आयात देखना](docs/images/tour-v352.gif)
 
 ![पाँच साइट वाले क्लस्टर की मॉनिटर सूची: हर साइट क्या देखती है](docs/images/screen-monitors.png)
 

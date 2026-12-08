@@ -10,7 +10,7 @@
 
 **▶ [লাইভ ডেমো (শুধু দেখা, নমুনা ডেটা)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma চালানো, ব্রাউজার খোলা, মনিটর তালিকা ও হোস্ট তালিকা আমদানি দেখা](docs/images/tour-v34.gif)
+![Unagikuma চালানো, ব্রাউজার খোলা, মনিটর তালিকা ও হোস্ট তালিকা আমদানি দেখা](docs/images/tour-v352.gif)
 
 ![পাঁচ সাইটের ক্লাস্টারের মনিটর তালিকা: প্রতিটি সাইট কী দেখে](docs/images/screen-monitors.png)
 

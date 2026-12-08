@@ -10,7 +10,7 @@
 
 **▶ [線上示範（唯讀，範例資料）](https://githubflyideas.github.io/Unagikuma/)**
 
-![執行 Unagikuma、開啟瀏覽器、查看監控清單和主機清單匯入](docs/images/tour-v34.gif)
+![執行 Unagikuma、開啟瀏覽器、查看監控清單和主機清單匯入](docs/images/tour-v352.gif)
 
 ![五個站點叢集的監控清單：洛杉磯、慕尼黑、東京、巴黎、新加坡各自看到的結果](docs/images/screen-monitors.png)
 
