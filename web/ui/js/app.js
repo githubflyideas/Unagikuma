@@ -35,10 +35,6 @@ function paletteOf(v) {
 function applyPalette(v) {
   document.documentElement.dataset.theme = paletteOf(v);
 }
-function nextPalette(v) {
-  const cur = paletteOf(v);
-  return PALETTES[(PALETTES.indexOf(cur) + 1) % PALETTES.length];
-}
 
 // The interface can be shown larger, as a whole: text, icons, charts and
 // tables keep their proportions.
@@ -207,7 +203,6 @@ function Shell({ user, onLogout, onLang }) {
   const phone = usePhone();
   const [open, setOpen] = useState(false);
   const [live, setLive] = useState(false);
-  const [palette, setPalette] = useState(paletteOf(storage('unagikuma.palette') || storage('unagikuma.theme')));
   const [styleRev, setStyleRev] = useState(0);
   const styleId = currentStyle();
   const chrome = phone ? 'side' : chromeOf(styleId);
