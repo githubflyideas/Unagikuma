@@ -64,9 +64,10 @@ function ImageField({ kind, has, label, hint, onDone, round }) {
 }
 
 
-// SkinPicker: the 100 numbered skins. Click one to wear it; its number
-// shows beside the logo so favourites can be noted before the set is
-// pruned down to the keepers.
+// SkinPicker: the 100 numbered colour schemes. Click one to use it; its
+// number shows beside the logo so favourites can be noted before the set
+// is pruned down to the keepers. (Internal names keep "skin" so stored
+// preferences survive; the user-facing word is colour scheme.)
 function SkinPicker() {
   const [skin, setSkin] = useState(currentSkin());
   useEffect(() => onSkinChange(setSkin), []);
@@ -76,7 +77,7 @@ function SkinPicker() {
       <button type="button" class=${'skin-cell skin-none' + (skin === 0 ? ' on' : '')} aria-pressed=${String(skin === 0)} onClick=${() => pick(0)}>${t('ui.skin.none')}</button>
       ${SKINS.map(s => html`<button type="button" class=${'skin-cell' + (skin === s.n ? ' on' : '')} aria-pressed=${String(skin === s.n)}
         title=${'#' + s.n} onClick=${() => pick(s.n)}>
-        <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 34%, ${s.tokens['--panel']} 34% 67%, ${s.tokens['--accent']} 67% 100%)` }}></span>
+        <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 30%, ${s.tokens['--bg']} 30% 55%, ${s.tokens['--accent']} 55% 80%, ${s.tokens['--accent2']} 80% 100%)` }}></span>
         <span class="skin-n">#${s.n}</span></button>`)}
     </div><//>`;
 }

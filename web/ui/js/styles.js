@@ -128,7 +128,7 @@ export function setPhone(on) {
   applyStyle(currentStyle());
 }
 
-// Numbered skins (selection experiment): 0 = the named palettes, 1-100 =
+// Numbered colour schemes (selection experiment): 0 = named palettes,
 // a generated token set applied over the base palette. The choice follows
 // the account (preferences), cached locally so it applies without a flash.
 const SKIN_CACHE = 'unagikuma.skin';

@@ -12,7 +12,7 @@
 :root, :root[data-theme="paper"], :root[data-theme="light"], :root[data-theme="calm"] {
   --bg: #e9f1ea; --side: #dbe9db; --panel: #fdfefc; --panel-2: #e4efe4; --border: #cbddcc; --border-strong: #a3bfa6;
   --text: #16211a; --muted: #42544a; --faint: #4b5f52;
-  --accent: #127544; --accent-soft: #c9ecd6; --accent-text: #ffffff; --link: #0d683a;
+  --accent: #127544; --accent2: #b35c12; --accent-soft: #c9ecd6; --accent-text: #ffffff; --link: #0d683a;
   --ok: #0a6d34; --ok-soft: #cdefd8; --degraded: #855604; --degraded-soft: #fae3ac;
   --critical: #b31d12; --critical-soft: #fad5cf; --unknown: #5847b4; --unknown-soft: #ddd5fa;
   --pending: #55616b; --pending-soft: #dde5ea; --maint: #1d5da6; --maint-soft: #cfe4fa;
@@ -29,20 +29,20 @@
   /* Perfume: the light system warmed toward rose grey. */
   --bg: #f7ebec; --side: #efd7dc; --panel: #fffafb; --panel-2: #f6e1e5; --border: #e2c3cb; --border-strong: #c495a3;
   --text: #2b1d23; --muted: #5f4750; --faint: #6a515b;
-  --accent: #9c3a5a; --accent-soft: #f5cfdb; --accent-text: #ffffff; --link: #8d3150;
+  --accent: #9c3a5a; --accent2: #2e7d6b; --accent-soft: #f5cfdb; --accent-text: #ffffff; --link: #8d3150;
   --side-text: #36222a; --side-muted: #6b4c57; --side-hover: rgba(156, 58, 90, .10); --side-on: #f2c3d1; --side-on-text: #7e2a46; --side-mark: #9c3a5a;
 }
 :root[data-theme="country"] {
   /* Country: the light system warmed toward sand. */
   --bg: #f6eed8; --side: #eee0ba; --panel: #fffdf4; --panel-2: #f3e8c8; --border: #dfcf9f; --border-strong: #bfa668;
   --text: #2c2412; --muted: #5d4f30; --faint: #695a38;
-  --accent: #96600a; --accent-soft: #f5dfa6; --accent-text: #ffffff; --link: #855408;
+  --accent: #96600a; --accent2: #3f6d8e; --accent-soft: #f5dfa6; --accent-text: #ffffff; --link: #855408;
   --side-text: #372d16; --side-muted: #685631; --side-hover: rgba(150, 96, 10, .12); --side-on: #f0d48e; --side-on-text: #6f4706; --side-mark: #96600a;
 }
 :root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
   --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
   --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-  --accent: #2fbf82; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
+  --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
   --ok: #35c978; --ok-soft: #113d25; --degraded: #f0b13e; --degraded-soft: #3d2c0b;
   --critical: #ff7a66; --critical-soft: #47211a; --unknown: #bdaeff; --unknown-soft: #2d2652;
   --pending: #a3b5ad; --pending-soft: #22312a; --maint: #82b6ec; --maint-soft: #1a3450;
@@ -56,7 +56,7 @@
   /* Passion: the dark system warmed toward plum grey. */
   --bg: #170f1a; --side: #211426; --panel: #221829; --panel-2: #2e2038; --border: #3e2c4c; --border-strong: #5e4672;
   --text: #f4ecf6; --muted: #c0aac6; --faint: #ad97b5;
-  --accent: #c23a6e; --accent-soft: #4a2438; --accent-text: #ffffff; --link: #f08bb4;
+  --accent: #c23a6e; --accent2: #4ec9b0; --accent-soft: #4a2438; --accent-text: #ffffff; --link: #f08bb4;
   --ok: #35c978; --ok-soft: #113d25; --degraded: #f0b13e; --degraded-soft: #3d2c0b;
   --critical: #ff7a66; --critical-soft: #47211a; --unknown: #bdaeff; --unknown-soft: #2d2652;
   --pending: #a3b5ad; --pending-soft: #22312a; --maint: #82b6ec; --maint-soft: #1a3450;
@@ -68,7 +68,7 @@
   :root:not([data-theme]) {
     --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
     --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-    --accent: #2fbf82; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
+    --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
     --ok: #35c978; --ok-soft: #113d25; --degraded: #f0b13e; --degraded-soft: #3d2c0b;
     --critical: #ff7a66; --critical-soft: #47211a; --unknown: #bdaeff; --unknown-soft: #2d2652;
     --pending: #a3b5ad; --pending-soft: #22312a; --maint: #82b6ec; --maint-soft: #1a3450;
@@ -1289,7 +1289,7 @@ input[type=file]::file-selector-button {
 .page-foot .account-dock select { width: auto; max-width: 10rem; font-size: 13px; padding: 0 30px 0 10px; }
 .page-foot .icon-btn { width: var(--ctl-h); height: var(--ctl-h); }
 
-/* Numbered skins: the badge beside the logo and the picker grid. */
+/* Numbered colour schemes: badge beside the logo and picker grid. */
 .skin-badge { align-self: center; font: 700 12px var(--mono, monospace); color: var(--accent-text); background: var(--accent); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .skin-cell { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }

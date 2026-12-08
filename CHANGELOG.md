@@ -1,4 +1,9 @@
 # Changelog
+## v3.5.4 — 2026-12-08
+
+**Changed**
+- The 100 numbered colour schemes were redone so they actually look different: accent colour, gray temperature, light or dark, surface tint, sidebar treatment, a companion colour and mood (pastel, vivid, vintage, earthy, neon) now vary independently, instead of twenty hues in five near-identical shades. They are called colour schemes, not skins.
+
 ## v3.5.3 — 2026-12-08
 
 **Changed**
