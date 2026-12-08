@@ -68,6 +68,13 @@ function ImageField({ kind, has, label, hint, onDone, round }) {
 // number shows beside the logo so favourites can be noted before the set
 // is pruned down to the keepers. (Internal names keep "skin" so stored
 // preferences survive; the user-facing word is colour scheme.)
+// Specials (#101+) carry a designed name; Chinese locales show it in
+// Chinese, everywhere else in English.
+function skinName(s) {
+  const l = currentLang();
+  return l === 'zh' || l === 'zh-TW' ? s.name : s.nameEn;
+}
+
 function SkinPicker() {
   const [skin, setSkin] = useState(currentSkin());
   useEffect(() => onSkinChange(setSkin), []);
@@ -76,9 +83,9 @@ function SkinPicker() {
     <div class="skin-grid">
       <button type="button" class=${'skin-cell skin-none' + (skin === 0 ? ' on' : '')} aria-pressed=${String(skin === 0)} onClick=${() => pick(0)}>${t('ui.skin.none')}</button>
       ${SKINS.map(s => html`<button type="button" class=${'skin-cell' + (skin === s.n ? ' on' : '')} aria-pressed=${String(skin === s.n)}
-        title=${'#' + s.n} onClick=${() => pick(s.n)}>
+        title=${'#' + s.n + (s.name ? ' ' + skinName(s) : '')} onClick=${() => pick(s.n)}>
         <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 30%, ${s.tokens['--bg']} 30% 55%, ${s.tokens['--accent']} 55% 80%, ${s.tokens['--accent2']} 80% 100%)` }}></span>
-        <span class="skin-n">#${s.n}</span></button>`)}
+        <span class="skin-n">#${s.n}${s.name ? ' ' + skinName(s) : ''}</span></button>`)}
     </div><//>`;
 }
 
