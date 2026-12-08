@@ -6,7 +6,7 @@
 
 নামটি u(ptime) + nagi(os) + kuma (Uptime Kuma) থেকে। এটি তাদের জন্য যারা নিজের ওয়েবসাইট ও সার্ভার নিজে চালান এবং কিছু বন্ধ হলেই সঙ্গে সঙ্গে জানতে চান, অ্যালার্টের বন্যা ছাড়াই।
 
-[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · **বাংলা** · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · **বাংলা** · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
 **▶ [লাইভ ডেমো (শুধু দেখা, নমুনা ডেটা)](https://githubflyideas.github.io/Unagikuma/)**
 

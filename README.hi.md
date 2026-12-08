@@ -6,7 +6,7 @@
 
 नाम u(ptime) + nagi(os) + kuma (Uptime Kuma) से है। यह उन लोगों के लिए है जो अपनी वेबसाइट और सर्वर खुद चलाते हैं और कुछ बंद होते ही तुरंत जानना चाहते हैं, बिना अलर्ट की बाढ़ के।
 
-[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · **हिन्दी** · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [简体中文](README.zh.md) · **हिन्दी** · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
 **▶ [लाइव डेमो (केवल पढ़ने के लिए, नमूना डेटा)](https://githubflyideas.github.io/Unagikuma/)**
 

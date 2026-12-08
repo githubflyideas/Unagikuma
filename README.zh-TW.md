@@ -6,7 +6,7 @@
 
 名字來自 u(ptime) + nagi(os) + kuma（Uptime Kuma）。它適合自己維運網站和伺服器的人：出問題馬上知道，又不會被通知洗版。
 
-[English](README.md) · [中文](README.zh.md) · **繁體中文** · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · **繁體中文**
 
 **▶ [線上示範（唯讀，範例資料）](https://githubflyideas.github.io/Unagikuma/)**
 
@@ -119,7 +119,7 @@ Checkmate 和 Gatus 遷移的是 HTTP、連接埠、Ping 和 DNS 檢查，連同
 
 ## 了解更多
 
-- [使用者手冊（英文）](docs/manual.md) — 其他所有內容，一步一步講清楚
+- [使用者手冊](docs/manual.zh-TW.md) — 其他所有內容，一步一步講清楚（[英文版](docs/manual.md)）
 - [更新日誌](CHANGELOG.md)
 
 ## 授權

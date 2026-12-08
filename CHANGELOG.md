@@ -16,6 +16,7 @@
 - The channel request preview accepts a preset in its stored form (`webhook` with `preset=`) as well as the form's `webhook:<name>` kind; it no longer reports the custom webhook's `url` as an unknown option of the preset (Jira Service Management, Keep, and every other preset).
 
 - The frozen eval scenarios moved out of the repository and no longer run in CI; the unit tests and browser tests stay.
+- The user manual is now also available in Traditional Chinese (`docs/manual.zh-TW.md`), and the language list in the README matches the one in the interface.
 
 ## v3.4.0 — 2026-12-07
 

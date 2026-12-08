@@ -6,7 +6,7 @@
 
 이름은 u(ptime) + nagi(os) + kuma(Uptime Kuma)에서 왔습니다. 자기 웹사이트와 서버를 직접 운영하며, 문제가 생기면 바로 알되 알림 폭탄은 피하고 싶은 사람을 위한 것입니다.
 
-[English](README.md) · [中文](README.zh.md) · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · **한국어**
+[English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · **한국어** · [繁體中文](README.zh-TW.md)
 
 **▶ [온라인 데모 (읽기 전용, 예시 데이터)](https://githubflyideas.github.io/Unagikuma/)**
 

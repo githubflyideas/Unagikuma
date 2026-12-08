@@ -6,7 +6,7 @@
 
 名字来自 u(ptime) + nagi(os) + kuma（Uptime Kuma）。它适合自己运维网站和服务器的人：出问题马上知道，又不会被告警刷屏。
 
-[English](README.md) · **中文** · [繁體中文](README.zh-TW.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Bahasa Indonesia](README.id.md) · [اردو](README.ur.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md)
+[English](README.md) · **简体中文** · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
 **▶ [在线演示（只读，示例数据）](https://githubflyideas.github.io/Unagikuma/)**
 
@@ -122,7 +122,7 @@ Checkmate 和 Gatus 迁移的是 HTTP、端口、Ping 和 DNS 检测，连同它
 
 ## 了解更多
 
-- [用户手册(英文)](docs/manual.md) — 其他所有内容,一步一步讲清楚;完整手册只有英文版
+- [用户手册(英文)](docs/manual.md) — 其他所有内容,一步一步讲清楚;手册有[英文版](docs/manual.md)和[繁體中文版](docs/manual.zh-TW.md)
 - [更新日志](CHANGELOG.md)
 
 ## 许可证
