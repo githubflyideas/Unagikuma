@@ -1110,11 +1110,14 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 /* ---- top bar: gathered and centred on every page ----
    The page name sits at the start, the search box is centred in the
    bar (not pushed to the far end), and the bar's content column lines
-   up with the centred page column below it. */
+   up with the centred page column below it. Retail and atelier draw
+   their own header (a title banner, brand space in the title), where
+   an absolutely centred search would sit on the title at narrow
+   widths; there the search stays in flow, as those styles lay it out. */
 @media (min-width: 861px) {
   .top { padding-inline: max(22px, calc((100% - 1280px) / 2 + 22px)); }
-  .top .crumbs { max-width: 28vw; }
-  .top .search { position: absolute; left: 50%; transform: translateX(-50%);
+  :root:not([data-style="retail"]):not([data-style="atelier"]) .top .crumbs { max-width: 28vw; }
+  :root:not([data-style="retail"]):not([data-style="atelier"]) .top .search { position: absolute; left: 50%; transform: translateX(-50%);
     width: min(560px, 42vw); flex: none; margin: 0; }
   :root[data-style="classic"] .top .search { margin-inline-start: 0; }
 }
