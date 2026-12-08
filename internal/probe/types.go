@@ -120,6 +120,20 @@ type Evidence struct {
 	Decoded  []Field `json:"decoded,omitempty"`
 }
 
+// TLSInfo is what a TLS handshake the check already made negotiated:
+// the version, cipher suite and key exchange the two sides agreed on,
+// and the certificate the peer presented. It is shown as found, with
+// weak states named in Weak; it never changes the vote by itself.
+type TLSInfo struct {
+	Version       string   `json:"version"`                  // "TLS 1.3"
+	CipherSuite   string   `json:"cipher_suite"`             // TLS_AES_128_GCM_SHA256
+	KeyExchange   string   `json:"key_exchange,omitempty"`   // X25519, P-256, X25519MLKEM768; empty when none was negotiated
+	PostQuantum   bool     `json:"post_quantum,omitempty"`   // a post-quantum hybrid group was negotiated
+	CertSignature string   `json:"cert_signature,omitempty"` // SHA256-RSA, ECDSA-SHA256, Ed25519
+	CertKey       string   `json:"cert_key,omitempty"`       // RSA 2048, ECDSA P-256, Ed25519
+	Weak          []string `json:"weak,omitempty"`           // old_tls | weak_signature | small_key
+}
+
 // Result of one probe execution.
 type Result struct {
 	Vote     Vote               `json:"vote"`
@@ -130,4 +144,5 @@ type Result struct {
 	Depth    keywords.Depth     `json:"depth"`
 	Metrics  map[string]float64 `json:"metrics,omitempty"` // e.g. ntp.offset_ms, ping.loss, cert.days
 	Evidence *Evidence          `json:"evidence,omitempty"`
+	TLS      *TLSInfo           `json:"tls,omitempty"` // set when the check made a TLS handshake
 }

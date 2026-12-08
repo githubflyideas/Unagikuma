@@ -193,6 +193,9 @@ func runHTTP(ctx context.Context, s Spec) Result {
 	r.Latency = latency
 	r.Metrics = map[string]float64{"http.status": float64(resp.StatusCode), "latency_ms": ms(latency)}
 	r.Evidence = newEvidence(getPeer(), requestEvidence(req), responseEvidence(resp, data))
+	if resp.TLS != nil {
+		r = annotateTLS(r, resp.TLS)
+	}
 	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
 		if res, done := certDays(r, o, resp.TLS.PeerCertificates[0], start); done {
 			return res

@@ -136,6 +136,7 @@ func runTCP(ctx context.Context, s Spec) Result {
 			return failKeep(r, ReasonTLS, "TLS handshake failed: %v", rootErr(err))
 		}
 		cs := tc.ConnectionState()
+		r = annotateTLS(r, &cs)
 		r.Detail = "TLS ok (" + tls.VersionName(cs.Version) + ")"
 		if len(cs.PeerCertificates) > 0 {
 			if res, done := certDays(r, o, cs.PeerCertificates[0], start); done {
@@ -190,7 +191,9 @@ func runTCP(ctx context.Context, s Spec) Result {
 			break
 		}
 	}
+	decoded := r.Evidence.Decoded // the TLS lines, when tls=yes
 	r.Evidence = newEvidence(addr, send, buf)
+	r.Evidence.Decoded = append(r.Evidence.Decoded, decoded...)
 	r.Latency = time.Since(start)
 	if (want != nil || re != nil) && !matched() {
 		if len(buf) == 0 {

@@ -1389,6 +1389,46 @@
         ],
         "type": "object"
       },
+      "TLSInfo": {
+        "additionalProperties": false,
+        "description": "What the last TLS handshake negotiated, when the check made one. Weak states are named in weak; a post-quantum key exchange is reported as a fact when negotiated.",
+        "properties": {
+          "cert_key": {
+            "type": "string"
+          },
+          "cert_signature": {
+            "type": "string"
+          },
+          "cipher_suite": {
+            "type": "string"
+          },
+          "key_exchange": {
+            "type": "string"
+          },
+          "post_quantum": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "weak": {
+            "items": {
+              "enum": [
+                "old_tls",
+                "weak_signature",
+                "small_key"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "version",
+          "cipher_suite"
+        ],
+        "type": "object"
+      },
       "Usage": {
         "additionalProperties": false,
         "properties": {
@@ -2264,6 +2304,9 @@
           },
           "title": {
             "type": "string"
+          },
+          "tls": {
+            "$ref": "#/components/schemas/TLSInfo"
           },
           "type": {
             "type": "string"
@@ -16367,6 +16410,9 @@
                               "reason": {
                                 "type": "string"
                               },
+                              "tls": {
+                                "$ref": "#/components/schemas/TLSInfo"
+                              },
                               "vote": {
                                 "type": "string"
                               }
@@ -23218,6 +23264,9 @@
                     },
                     "reason": {
                       "type": "string"
+                    },
+                    "tls": {
+                      "$ref": "#/components/schemas/TLSInfo"
                     },
                     "vote": {
                       "type": "string"

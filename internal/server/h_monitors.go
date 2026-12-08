@@ -59,6 +59,8 @@ type rowJSON struct {
 	Disabled    bool               `json:"disabled"`
 	Metrics     map[string]float64 `json:"metrics,omitempty"`
 	Value       *engine.ValueView  `json:"value,omitempty"`
+	// TLS is what the last check's handshake negotiated, when it made one.
+	TLS *probe.TLSInfo `json:"tls,omitempty"`
 	// Area is the $SCOPE section; Nodes the nodes that check it (empty =
 	// all).
 	Area    string   `json:"area,omitempty"`
@@ -164,7 +166,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 		Tags: []tagJSON{}, Status: r.Status, StateType: "soft", Flags: []string{}, Reason: r.Reason, Detail: r.Detail,
 		Unknown: r.UnknownReason, Attempt: r.Attempt, MaxAttempts: r.Attempts,
 		LastCheck: tp(r.LastCheck), LastChange: tp(r.LastChange), NextCheck: tp(r.NextCheck), Disabled: r.Paused, Metrics: r.Metrics,
-		Value: r.Value,
+		Value: r.Value, TLS: r.TLS,
 	}
 	// Latency is only claimed once a check has actually measured it; a
 	// monitor that never ran has none (null), not a measured-looking 0.
@@ -179,6 +181,9 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 	}
 	if r.Depth == "L1" {
 		out.Flags = append(out.Flags, "weak")
+	}
+	if r.TLS != nil && len(r.TLS.Weak) > 0 {
+		out.Flags = append(out.Flags, "weak_tls")
 	}
 	out.Detail = notify.ScrubText(out.Detail)
 	if r.Held {
@@ -1123,6 +1128,7 @@ type probeResultJSON struct {
 	Degraded  bool               `json:"degraded"`
 	Metrics   map[string]float64 `json:"metrics,omitempty"`
 	Evidence  *evidenceJSON      `json:"evidence,omitempty"`
+	TLS       *probe.TLSInfo     `json:"tls,omitempty"`
 }
 
 type evidenceJSON struct {
@@ -1134,7 +1140,7 @@ type evidenceJSON struct {
 
 func resultJSON(res probe.Result) probeResultJSON {
 	out := probeResultJSON{Vote: string(res.Vote), Reason: res.Reason, Detail: res.Detail, LatencyMS: float64(res.Latency) / 1e6,
-		Depth: string(res.Depth), Degraded: res.Degraded, Metrics: res.Metrics}
+		Depth: string(res.Depth), Degraded: res.Degraded, Metrics: res.Metrics, TLS: res.TLS}
 	if e := res.Evidence; e != nil {
 		out.Evidence = &evidenceJSON{Peer: e.Peer, RequestHex: hex.EncodeToString(e.Request), ResponseHex: hex.EncodeToString(e.Response), Decoded: e.Decoded}
 	}

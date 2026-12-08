@@ -145,6 +145,8 @@ func mysqlCheck(ctx context.Context, conn net.Conn, host string, o opts, r Resul
 		if err := tc.HandshakeContext(ctx); err != nil {
 			return failKeep(r, ReasonTLS, "TLS handshake failed: %v", rootErr(err))
 		}
+		cs := tc.ConnectionState()
+		r = annotateTLS(r, &cs)
 		m.c, m.br, l.secure = tc, bufio.NewReader(tc), true
 	}
 	auth := scramble(l.plugin, l.pass, l.salt)

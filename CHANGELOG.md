@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**New**
+- A check that speaks TLS now shows what the handshake negotiated: the TLS version, cipher suite, key exchange and the certificate's signature and key, on the monitor page and in the check evidence. Weak settings — an old TLS version, a SHA1 or MD5 certificate signature, an RSA key under 2048 bits — are marked in the list and on the page. A post-quantum key exchange is noted when one is negotiated. It is on by default, with no setting to change, and it sends no new alerts.
+
 **Security**
 - Access checks around monitor evidence, configuration previews, incident reports and push addresses were strengthened.
 - Sign-ins from this machine itself, and from a device that has already signed in, check their password in reserved lanes, so a flood of wrong passwords from the network cannot keep the owner out on a small machine. Behind a trusted reverse proxy, priority follows the forwarded client, so a relayed flood gains nothing.

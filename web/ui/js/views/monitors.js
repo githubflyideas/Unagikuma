@@ -242,6 +242,7 @@ export function Monitors({ query }) {
             <td class="mon-name">
               <div class="row nowrap"><a class="name ellipsis" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
                 ${r.flags.includes('weak') && html`<span class="tag weak" title=${t('ui.flag.weak_hint')}>${t('ui.flag.weak')}</span>`}
+                ${r.flags.includes('weak_tls') && html`<span class="tag weak" title=${t('ui.flag.weak_tls_hint')}>${t('ui.flag.weak_tls')}</span>`}
                 ${r.flags.includes('held') && html`<span class="tag" title=${t('ui.flag.held_hint')}>${t('ui.flag.held')}</span>`}
                 ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}
               </div>

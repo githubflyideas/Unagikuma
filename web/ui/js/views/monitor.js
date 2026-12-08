@@ -178,6 +178,26 @@ function ValueCard({ v }) {
   <//>`;
 }
 
+// TLSCard shows what the last handshake negotiated, in plain words.
+// Weak states are named; a post-quantum key exchange is one plain fact
+// when it happened, and its absence says nothing.
+function TLSCard({ tls }) {
+  const weakText = (w) => w === 'old_tls' ? t('ui.tls.weak.old_tls', { version: tls.version })
+    : w === 'weak_signature' ? t('ui.tls.weak.weak_signature', { alg: tls.cert_signature })
+    : t('ui.tls.weak.small_key', { key: tls.cert_key });
+  return html`<${Card} title=${t('ui.tls.title')}>
+    <dl class="kv">
+      <dt>${t('ui.tls.version')}</dt><dd class="ltr">${tls.version}</dd>
+      <dt>${t('ui.tls.cipher')}</dt><dd class="ltr mono">${tls.cipher_suite}</dd>
+      ${tls.key_exchange && html`<dt>${t('ui.tls.key_exchange')}</dt><dd class="ltr">${tls.key_exchange}</dd>`}
+      ${tls.post_quantum && html`<dt>${t('ui.tls.post_quantum')}</dt><dd>${t('ui.tls.yes')}</dd>`}
+      ${tls.cert_signature && html`<dt>${t('ui.tls.cert_signature')}</dt><dd class="ltr">${tls.cert_signature}</dd>`}
+      ${tls.cert_key && html`<dt>${t('ui.tls.cert_key')}</dt><dd class="ltr">${tls.cert_key}</dd>`}
+    </dl>
+    ${(tls.weak || []).map(w => html`<p class="small warn-text" style=${{ margin: '6px 0 0' }}>${weakText(w)}</p>`)}
+  <//>`;
+}
+
 function PushBox({ name }) {
   const p = useFetch(() => get(`/monitors/${enc(name)}/push`), [name]);
   if (!p.data) return null;
@@ -263,7 +283,8 @@ export function MonitorDetail({ name }) {
             ${row.scope && html`<span class="tag">${row.scope}</span>`}
             ${row.group && html`<span class="tag">${row.group}</span>`}
             ${row.tags.map(tg => html`<span class="tag">${tg.k}${tg.v ? ':' + tg.v : ''}</span>`)}
-            ${row.flags.includes('weak') && html`<span class="tag weak">${t('ui.flag.weak')}</span>`}</div>
+            ${row.flags.includes('weak') && html`<span class="tag weak">${t('ui.flag.weak')}</span>`}
+            ${row.flags.includes('weak_tls') && html`<span class="tag weak" title=${t('ui.flag.weak_tls_hint')}>${t('ui.flag.weak_tls')}</span>`}</div>
           ${d.data.description && html`<p class="muted" style=${{ margin: '4px 0 0' }}>${d.data.description}</p>`}
         </div>
         <div class="row">
@@ -315,6 +336,7 @@ export function MonitorDetail({ name }) {
       </div>
       <div class="col" style=${{ gap: '16px' }}>
         ${row.value && html`<${ValueCard} v=${row.value} />`}
+        ${row.tls && html`<${TLSCard} tls=${row.tls} />`}
         <${Card} title=${t('ui.mon.settings')}>
           <dl class="kv">
             <dt>${t('ui.interval')}</dt><dd>${dur(row.interval_s)}</dd>
@@ -327,7 +349,7 @@ export function MonitorDetail({ name }) {
             <dt>${t('ui.mon.last_check')}</dt><dd><${Ago} at=${row.last_check} /></dd>
             <dt>${t('ui.mon.next_check')}</dt><dd><${Ago} at=${row.next_check} /></dd>
             <dt>${t('ui.mon.changed')}</dt><dd><${Ago} at=${row.last_change} /></dd>
-            ${Object.entries(row.metrics || {}).filter(([k]) => !(row.value && (k === 'value' || k.startsWith('value.')))).map(([k, v]) => html`<dt title=${k}>${metricName(k)}</dt><dd>${fmtNum(Math.round(v * 100) / 100)}</dd>`)}
+            ${Object.entries(row.metrics || {}).filter(([k]) => !k.startsWith('tls.') && !(row.value && (k === 'value' || k.startsWith('value.')))).map(([k, v]) => html`<dt title=${k}>${metricName(k)}</dt><dd>${fmtNum(Math.round(v * 100) / 100)}</dd>`)}
           </dl>
         <//>
         ${row.type === 'PUSH' && html`<${PushBox} name=${name} />`}

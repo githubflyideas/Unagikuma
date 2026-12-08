@@ -29,7 +29,7 @@ func postgresCheck(ctx context.Context, conn net.Conn, host string, o opts, r Re
 		if !ok {
 			return res
 		}
-		conn = tc
+		conn, r = tc, res
 	}
 	l := &pgLogin{conn: conn, pass: o.str("password", ""), o: o}
 	user := o.str("user", "")
@@ -103,7 +103,8 @@ func pgStartTLS(ctx context.Context, conn net.Conn, host string, o opts, r Resul
 	if err := tc.HandshakeContext(ctx); err != nil {
 		return nil, failKeep(r, ReasonTLS, "TLS handshake failed: %v", rootErr(err)), false
 	}
-	return tc, r, true
+	cs := tc.ConnectionState()
+	return tc, annotateTLS(r, &cs), true
 }
 
 // pgLogin follows the server's messages after the startup message.

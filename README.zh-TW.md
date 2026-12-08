@@ -22,6 +22,7 @@
 - **改錯了能退回。** 每次設定修改都是一個版本，可以和目前版本比對差異，也可以退回任何舊版本；退回本身也是一個新版本。
 - **每次修改都有記錄。** 稽核日誌記下誰改了什麼、改之前和改之後的內容，雜湊鏈能發現記錄被竄改。查看稽核日誌需要註冊。
 - **31 種監控類型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、腳本檢查、Docker、gRPC、Redis、PostgreSQL、MySQL、網域到期，還有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服務檢查。也可以盯一個系統服務、手動設一個狀態，或把幾個監控項目組合起來。
+- **看得見協商出的 TLS。** 每個 HTTPS 或 TLS 檢查都會顯示協商的版本、密碼套件、金鑰交換和憑證簽名，標出弱項，協商上後量子金鑰交換時也會註明。無需任何設定。
 - **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
 - **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
 - **狀態頁**，讓你的使用者隨時了解服務狀態。
