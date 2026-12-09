@@ -3,6 +3,7 @@
 
 **Security**
 - Access checks around monitor targets were strengthened.
+- Validation of stored and imported password hashes was strengthened.
 
 ## v3.5.4 — 2026-12-08
 

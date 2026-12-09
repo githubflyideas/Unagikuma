@@ -214,13 +214,82 @@ func isBcrypt(hash string) bool {
 	return strings.HasPrefix(hash, "$2a$") || strings.HasPrefix(hash, "$2b$") || strings.HasPrefix(hash, "$2y$")
 }
 
+// Bounds on a stored or imported argon2id hash. The parameters come
+// from the hash string, so they are checked before use: a sign-in's
+// memory and time stay within known limits. The ranges accept this
+// product's own hashes (m=64 MiB, t=2, p=2, a
+// 16-byte salt and a 32-byte output, unchanged since they were
+// introduced) and the settings other tools commonly write, while
+// keeping one check's memory at most four times our own.
+const (
+	argonMinMemory  = 8 * 1024   // KiB
+	argonMaxMemory  = 256 * 1024 // KiB
+	argonMinTime    = 1
+	argonMaxTime    = 10
+	argonMinThreads = 1
+	argonMaxThreads = 16
+	argonMinSalt    = 8
+	argonMaxSalt    = 64
+	argonMinKey     = 16
+	argonMaxKey     = 64
+)
+
+// ErrInvalidHash means a stored hash is not one CheckPassword can
+// verify: an unknown shape, or parameters outside the bounds above.
+var ErrInvalidHash = errors.New("unsupported password hash")
+
+// parseArgon2Hash parses an argon2id PHC string and checks every
+// parameter against the bounds, so the values are safe to hand to
+// argon2. Anything else — another version, parameters out of order
+// or with trailing junk, padded or invalid base64 — is refused.
+func parseArgon2Hash(hash string) (memory, time, threads uint32, salt, key []byte, ok bool) {
+	parts := strings.Split(hash, "$")
+	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" || parts[2] != "v=19" {
+		return 0, 0, 0, nil, nil, false
+	}
+	param := func(s, name string, lo, hi uint32) (uint32, bool) {
+		v, found := strings.CutPrefix(s, name+"=")
+		if !found || v == "" || strings.Trim(v, "0123456789") != "" {
+			return 0, false
+		}
+		n, err := strconv.ParseUint(v, 10, 32)
+		if err != nil || n < uint64(lo) || n > uint64(hi) {
+			return 0, false
+		}
+		return uint32(n), true
+	}
+	fields := strings.Split(parts[3], ",")
+	if len(fields) != 3 {
+		return 0, 0, 0, nil, nil, false
+	}
+	var good bool
+	if memory, good = param(fields[0], "m", argonMinMemory, argonMaxMemory); !good {
+		return 0, 0, 0, nil, nil, false
+	}
+	if time, good = param(fields[1], "t", argonMinTime, argonMaxTime); !good {
+		return 0, 0, 0, nil, nil, false
+	}
+	if threads, good = param(fields[2], "p", argonMinThreads, argonMaxThreads); !good {
+		return 0, 0, 0, nil, nil, false
+	}
+	salt, err1 := base64.RawStdEncoding.DecodeString(parts[4])
+	key, err2 := base64.RawStdEncoding.DecodeString(parts[5])
+	if err1 != nil || err2 != nil ||
+		len(salt) < argonMinSalt || len(salt) > argonMaxSalt ||
+		len(key) < argonMinKey || len(key) > argonMaxKey {
+		return 0, 0, 0, nil, nil, false
+	}
+	return memory, time, threads, salt, key, true
+}
+
 // ValidHash reports whether a stored hash is one CheckPassword verifies.
 func ValidHash(hash string) bool {
 	if isBcrypt(hash) {
 		_, err := bcrypt.Cost([]byte(hash))
 		return err == nil
 	}
-	return strings.HasPrefix(hash, "$argon2id$") && len(strings.Split(hash, "$")) == 6
+	_, _, _, _, _, ok := parseArgon2Hash(hash)
+	return ok
 }
 
 // CheckPassword verifies a password in constant time. It waits up to
@@ -232,31 +301,30 @@ func CheckPassword(hash, pw string) bool {
 }
 
 // CheckPasswordErr verifies a password, waiting up to hashWait for a
-// slot in the caller's lane. A timeout returns ErrBusy.
+// slot in the caller's lane. A timeout returns ErrBusy; a hash that
+// is not one we verify returns ErrInvalidHash, before any hashing.
 func CheckPasswordErr(hash, pw string, tier HashTier) (bool, error) {
+	if isBcrypt(hash) {
+		if _, err := bcrypt.Cost([]byte(hash)); err != nil {
+			return false, ErrInvalidHash
+		}
+		rel, err := hashes.acquire(tier, hashWait)
+		if err != nil {
+			return false, err
+		}
+		defer rel()
+		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil, nil
+	}
+	m, t, p, salt, want, ok := parseArgon2Hash(hash)
+	if !ok {
+		return false, ErrInvalidHash
+	}
 	rel, err := hashes.acquire(tier, hashWait)
 	if err != nil {
 		return false, err
 	}
 	defer rel()
-	if isBcrypt(hash) {
-		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(pw)) == nil, nil
-	}
-	parts := strings.Split(hash, "$")
-	if len(parts) != 6 || parts[1] != "argon2id" {
-		return false, nil
-	}
-	var m, t uint32
-	var p uint8
-	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &m, &t, &p); err != nil || m > 1<<22 || t > 20 {
-		return false, nil
-	}
-	salt, err1 := base64.RawStdEncoding.DecodeString(parts[4])
-	want, err2 := base64.RawStdEncoding.DecodeString(parts[5])
-	if err1 != nil || err2 != nil || len(want) == 0 {
-		return false, nil
-	}
-	got := argon2.IDKey([]byte(pw), salt, t, m, p, uint32(len(want)))
+	got := argon2.IDKey([]byte(pw), salt, t, m, uint8(p), uint32(len(want)))
 	return subtle.ConstantTimeCompare(got, want) == 1, nil
 }
 
@@ -333,7 +401,7 @@ func (s *Store) CreateUserRole(username, password, role string, areas []string) 
 // system (bcrypt or argon2id).
 func (s *Store) CreateUserHash(username, hash, role string, areas []string) (int64, error) {
 	if !ValidHash(hash) {
-		return 0, errors.New("unsupported password hash")
+		return 0, fmt.Errorf("unsupported password hash for user %q", username)
 	}
 	if !ValidRole(role) {
 		return 0, fmt.Errorf("unknown role %q", role)
@@ -529,6 +597,11 @@ func (s *Store) AuthenticateTier(username, password string, tier HashTier) (*Use
 		return nil, err
 	}
 	ok, err := CheckPasswordErr(hash, password, tier)
+	if errors.Is(err, ErrInvalidHash) {
+		// A stored hash we cannot verify is a failed sign-in, like a
+		// wrong password — never a server error.
+		return nil, ErrNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
