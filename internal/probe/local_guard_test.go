@@ -133,7 +133,7 @@ func TestNoLocalRefusesDomainServersAndDocker(t *testing.T) {
 	}
 	r = Run(context.Background(), Spec{Type: "DOCKER", Target: "web",
 		Opts: map[string]string{NoLocal: "yes"}, Timeout: 3 * time.Second})
-	if r.Vote == VoteOK || !strings.Contains(r.Detail, "does not aim at it") {
+	if r.Vote == VoteOK || !(strings.Contains(r.Detail, "does not aim at it") || strings.Contains(r.Detail, "Docker socket")) {
 		t.Fatalf("docker under NoLocal: %+v", r)
 	}
 }

@@ -265,7 +265,7 @@ func (s *Server) channelDelete(w http.ResponseWriter, r *http.Request) (any, err
 	if s.app.EffectiveConfig().FindChannel(name) == nil {
 		return nil, notFound("channel")
 	}
-	st, err := s.editConfig(r, "delete channel "+name, s.ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
+	st, err := s.editConfig(r, "delete channel "+name, s.ifMatch(r, name, func(f *config.File) error { return f.DeleteChannel(name) }))
 	if err != nil {
 		return nil, s.configError(err)
 	}

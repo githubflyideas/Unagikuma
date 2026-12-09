@@ -919,3 +919,84 @@ func (f *File) RenameChannel(oldName, newName string) error {
 	}
 	return nil
 }
+
+// DeleteChannel deletes a CHANNEL record and every place the file names
+// it: policies (chain=, network=, escalate=), group channels
+// (members=) and status pages (subscribe=). A policy whose chain
+// becomes empty goes with it. Deleting the first channel, which joined
+// the default policy at creation, must not be refused for the
+// reference the product itself made.
+func (f *File) DeleteChannel(name string) error {
+	if _, r := f.findRecord(name); r == nil || r.Type != "CHANNEL" {
+		return fmt.Errorf("channel %q not found", name)
+	}
+	drop := func(list, sep string) (string, bool) {
+		parts := strings.Split(list, sep)
+		kept := parts[:0]
+		changed := false
+		for _, p := range parts {
+			if strings.TrimSpace(p) == name {
+				changed = true
+				continue
+			}
+			kept = append(kept, p)
+		}
+		return strings.Join(kept, sep), changed
+	}
+	for _, r := range f.Records() {
+		if r.Name == name {
+			continue
+		}
+		opts := make([]Opt, 0, len(r.Opts))
+		changed := false
+		chainEmpty := false
+		for _, o := range r.Opts {
+			v, ok := o.Value, false
+			switch {
+			case r.Type == "POLICY" && (o.Key == "chain" || o.Key == "network"),
+				r.Type == "CHANNEL" && o.Key == "members":
+				v, ok = drop(o.Value, ",")
+				chainEmpty = chainEmpty || (o.Key == "chain" && ok && v == "")
+			case r.Type == "POLICY" && o.Key == "escalate":
+				steps := strings.Split(o.Value, ",")
+				kept := steps[:0]
+				for _, st := range steps {
+					after, chans, found := strings.Cut(st, ":")
+					if !found {
+						kept = append(kept, st)
+						continue
+					}
+					nv, c := drop(chans, "+")
+					ok = ok || c
+					if nv != "" {
+						kept = append(kept, after+":"+nv)
+					}
+				}
+				v = strings.Join(kept, ",")
+			case r.Type == "STATUSPAGE" && o.Key == "subscribe":
+				v, ok = drop(o.Value, ",")
+			}
+			if ok {
+				changed = true
+				if v == "" {
+					continue // the option goes with its last name
+				}
+				o.Value = v
+			}
+			opts = append(opts, o)
+		}
+		if !changed {
+			continue
+		}
+		if chainEmpty {
+			if err := f.DeleteRecord(r.Name); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := f.UpsertRecord(RecordSpec{Name: r.Name, Type: r.Type, Target: r.Target, Interval: r.Interval, Opts: opts}); err != nil {
+			return err
+		}
+	}
+	return f.DeleteRecord(name)
+}
