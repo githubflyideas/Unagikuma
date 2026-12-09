@@ -53,6 +53,9 @@ func runDocker(ctx context.Context, s Spec) Result {
 		return abstain(ReasonPlatform, "Docker checks need the Docker socket of a Linux or macOS node")
 	}
 	o := opts(s.Opts)
+	if o.on(NoLocal) {
+		return abstain(ReasonConfig, "%v", errLocal)
+	}
 	sock := o.str("socket", defaultDockerSocket)
 	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		var d net.Dialer

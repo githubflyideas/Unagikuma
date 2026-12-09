@@ -19,6 +19,7 @@
 package addrcheck
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
@@ -201,4 +202,75 @@ func CheckTarget(typ, target string) error {
 		return nil
 	}
 	return Check(host)
+}
+
+// metadataAddrs are the cloud metadata addresses a check may reach only
+// when its record lifts the guard (allow-metadata=yes).
+var metadataAddrs = []netip.Addr{
+	netip.MustParseAddr("169.254.169.254"),
+	netip.MustParseAddr("100.100.100.200"),
+	netip.MustParseAddr("fd00:ec2::254"),
+}
+
+// LocalHost reports a host written as this machine itself or as a cloud
+// metadata address: a localhost name, a loopback or unspecified address,
+// or a metadata address. An ambiguous numeric form (2130706433, 127.1)
+// counts as the address it would be read as. A name that merely resolves
+// here is not seen by this; the dial guard judges resolved addresses.
+func LocalHost(host string) bool { return classifyHost(host) != hostElsewhere }
+
+// ThisMachineHost reports a host written as this machine itself (a
+// localhost name, a loopback or unspecified address), not a metadata
+// address: aiming at metadata does not aim at this machine.
+func ThisMachineHost(host string) bool { return classifyHost(host) == hostThisMachine }
+
+type hostClass int
+
+const (
+	hostElsewhere hostClass = iota
+	hostThisMachine
+	hostMetadata
+)
+
+func classifyHost(host string) hostClass {
+	h := strings.TrimSuffix(strings.Trim(strings.ToLower(strings.TrimSpace(host)), "[]"), ".")
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return hostThisMachine
+	}
+	if a, err := netip.ParseAddr(h); err == nil {
+		return classifyAddr(a)
+	}
+	if err := Check(h); err == nil {
+		return hostElsewhere
+	} else {
+		var ae *Error
+		if errors.As(err, &ae) && ae.Suggestion != "" {
+			if a, err := netip.ParseAddr(ae.Suggestion); err == nil {
+				return classifyAddr(a)
+			}
+		}
+	}
+	return hostElsewhere
+}
+
+func classifyAddr(a netip.Addr) hostClass {
+	a = a.Unmap()
+	switch {
+	case a.IsLoopback() || a.IsUnspecified():
+		return hostThisMachine
+	case MetadataAddr(a):
+		return hostMetadata
+	}
+	return hostElsewhere
+}
+
+// MetadataAddr reports a cloud metadata address.
+func MetadataAddr(a netip.Addr) bool {
+	a = a.Unmap()
+	for _, m := range metadataAddrs {
+		if a == m {
+			return true
+		}
+	}
+	return false
 }

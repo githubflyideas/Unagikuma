@@ -86,12 +86,12 @@ func domainExpiry(ctx context.Context, name string, o opts) (time.Time, string, 
 		bases := []string{o.str("rdap", "")}
 		if bases[0] == "" {
 			var err error
-			if bases, err = rdapServers(ctx, name); err != nil {
+			if bases, err = rdapServers(ctx, name, o); err != nil {
 				errs = append(errs, err.Error())
 			}
 		}
 		for _, base := range bases {
-			exp, err := rdapExpiry(ctx, base, name)
+			exp, err := rdapExpiry(ctx, base, name, o)
 			if err == nil {
 				return exp, base, nil
 			}
@@ -101,7 +101,7 @@ func domainExpiry(ctx context.Context, name string, o opts) (time.Time, string, 
 	if o.has("rdap") {
 		return time.Time{}, o.str("rdap", ""), errors.New(strings.Join(errs, "; "))
 	}
-	exp, server, err := whoisExpiry(ctx, name, o.str("whois", ""))
+	exp, server, err := whoisExpiry(ctx, name, o.str("whois", ""), o)
 	if err == nil {
 		return exp, "whois://" + server, nil
 	}
@@ -109,7 +109,17 @@ func domainExpiry(ctx context.Context, name string, o opts) (time.Time, string, 
 	return time.Time{}, server, errors.New(strings.Join(errs, "; "))
 }
 
-var rdapClient = &http.Client{Timeout: 20 * time.Second}
+// rdapClient dials through the same guard as every other check: the
+// registry a bootstrap file or a referral names is a peer's word, not
+// the record's aim. The environment's proxy is never used implicitly.
+func rdapClient(o opts) *http.Client {
+	return &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{
+		DisableKeepAlives: true,
+		DialContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
+			return dialGuarded(ctx, addr, o)
+		},
+	}}
+}
 
 // The bootstrap file changes rarely; it is fetched at most once a day.
 var bootstrap struct {
@@ -118,14 +128,14 @@ var bootstrap struct {
 	services map[string][]string // TLD → RDAP base URLs
 }
 
-func rdapServers(ctx context.Context, name string) ([]string, error) {
+func rdapServers(ctx context.Context, name string, o opts) ([]string, error) {
 	bootstrap.Lock()
 	defer bootstrap.Unlock()
 	if bootstrap.services == nil || time.Since(bootstrap.at) > 24*time.Hour {
 		var doc struct {
 			Services [][][]string `json:"services"`
 		}
-		if err := getJSON(ctx, rdapBootstrapURL, &doc); err != nil {
+		if err := getJSON(ctx, rdapBootstrapURL, &doc, o); err != nil {
 			if bootstrap.services == nil {
 				return nil, fmt.Errorf("RDAP bootstrap: %v", err)
 			}
@@ -151,14 +161,14 @@ func rdapServers(ctx context.Context, name string) ([]string, error) {
 	return nil, fmt.Errorf("no RDAP service for .%s", labels[len(labels)-1])
 }
 
-func getJSON(ctx context.Context, url string, out any) error {
+func getJSON(ctx context.Context, url string, out any, o opts) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Accept", "application/rdap+json, application/json")
 	req.Header.Set("User-Agent", "unagikuma")
-	resp, err := rdapClient.Do(req)
+	resp, err := rdapClient(o).Do(req)
 	if err != nil {
 		return rootErr(err)
 	}
@@ -172,14 +182,14 @@ func getJSON(ctx context.Context, url string, out any) error {
 	return json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(out)
 }
 
-func rdapExpiry(ctx context.Context, base, name string) (time.Time, error) {
+func rdapExpiry(ctx context.Context, base, name string, o opts) (time.Time, error) {
 	var doc struct {
 		Events []struct {
 			Action string `json:"eventAction"`
 			Date   string `json:"eventDate"`
 		} `json:"events"`
 	}
-	if err := getJSON(ctx, strings.TrimRight(base, "/")+"/domain/"+name, &doc); err != nil {
+	if err := getJSON(ctx, strings.TrimRight(base, "/")+"/domain/"+name, &doc, o); err != nil {
 		return time.Time{}, fmt.Errorf("RDAP %s: %v", base, err)
 	}
 	for _, e := range doc.Events {
@@ -198,10 +208,10 @@ var (
 )
 
 // whoisExpiry asks IANA which server holds the TLD, then that server.
-func whoisExpiry(ctx context.Context, name, server string) (time.Time, string, error) {
+func whoisExpiry(ctx context.Context, name, server string, o opts) (time.Time, string, error) {
 	if server == "" {
 		tld := name[strings.LastIndex(name, ".")+1:]
-		reply, err := whoisQuery(ctx, ianaWhois, tld)
+		reply, err := whoisQuery(ctx, ianaWhois, tld, o)
 		if err != nil {
 			return time.Time{}, ianaWhois, fmt.Errorf("WHOIS %s: %v", ianaWhois, err)
 		}
@@ -214,7 +224,7 @@ func whoisExpiry(ctx context.Context, name, server string) (time.Time, string, e
 	if _, _, err := net.SplitHostPort(server); err != nil {
 		server = net.JoinHostPort(server, "43")
 	}
-	reply, err := whoisQuery(ctx, server, name)
+	reply, err := whoisQuery(ctx, server, name, o)
 	if err != nil {
 		return time.Time{}, server, fmt.Errorf("WHOIS %s: %v", server, err)
 	}
@@ -226,9 +236,8 @@ func whoisExpiry(ctx context.Context, name, server string) (time.Time, string, e
 	return time.Time{}, server, fmt.Errorf("WHOIS %s: no expiry date in the reply", server)
 }
 
-func whoisQuery(ctx context.Context, server, q string) (string, error) {
-	var d net.Dialer
-	conn, err := d.DialContext(ctx, "tcp", server)
+func whoisQuery(ctx context.Context, server, q string, o opts) (string, error) {
+	conn, err := dialGuarded(ctx, server, o)
 	if err != nil {
 		return "", rootErr(err)
 	}

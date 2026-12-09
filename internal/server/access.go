@@ -101,6 +101,8 @@ var errConfigAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administr
 
 var errExecAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change EXEC and SERVICE checks: they run programs on the probe nodes")
 
+var errLocalAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change a check aimed at this machine itself or a cloud metadata address, or lift the cloud-metadata guard")
+
 // execDefs maps every EXEC monitor to what it runs and where.
 func execDefs(cfg *config.Config) map[string]string {
 	out := map[string]string{}
@@ -116,9 +118,15 @@ func execDefs(cfg *config.Config) map[string]string {
 	return out
 }
 
-// execAllowed lets only administrators add EXEC checks or change what
-// one runs; operators may still pause, acknowledge or delete them.
-func (s *Server) execAllowed(ai *authInfo, text []byte) error {
+// saveAllowed lets only administrators add EXEC checks or change what
+// one runs, add a check aimed at this machine itself or a cloud
+// metadata address or change what such a check sends, and use records
+// that act with a saved secret. Operators may still pause, acknowledge
+// or delete those checks, and edit their title and timing. There is no
+// per-monitor owner: a check already saved with the same definition is
+// the administrator's aim, whoever edits its title; a new or changed
+// definition is the saver's aim, and is judged by the saver's role.
+func (s *Server) saveAllowed(ai *authInfo, text []byte) error {
 	if ai == nil || ai.scopes["admin"] {
 		return nil
 	}
@@ -131,6 +139,24 @@ func (s *Server) execAllowed(ai *authInfo, text []byte) error {
 	for name, def := range execDefs(next) {
 		if cur[name] != def {
 			return errExecAdmin
+		}
+	}
+	// A check aimed at this machine itself or at a cloud metadata
+	// address, or one that lifts the metadata guard, is the
+	// administrator's to add and to change: what it sends, and on which
+	// nodes, is its definition. Checks aimed at the local network stay
+	// the operator's work.
+	before := map[string]*config.Monitor{}
+	for _, m := range s.app.EffectiveConfig().Monitors {
+		before[m.Name] = m
+	}
+	for _, m := range next.Monitors {
+		if !config.LocalGuarded(m) {
+			continue
+		}
+		if old := before[m.Name]; old == nil || old.DefHash != m.DefHash ||
+			strings.Join(old.Nodes, ",") != strings.Join(m.Nodes, ",") || old.Region != m.Region {
+			return errLocalAdmin
 		}
 	}
 	// A record that uses a secret (or an environment variable) sends its
@@ -220,13 +246,13 @@ func usesSecret(s string) bool {
 	return strings.Contains(s, "${secret:") || strings.Contains(s, "${env:")
 }
 
-// guardExec applies execAllowed to a structured edit.
-func (s *Server) guardExec(ai *authInfo, change func(*config.File) error) func(*config.File) error {
+// guardSave applies saveAllowed to a structured edit.
+func (s *Server) guardSave(ai *authInfo, change func(*config.File) error) func(*config.File) error {
 	return func(f *config.File) error {
 		if err := change(f); err != nil {
 			return err
 		}
-		return s.execAllowed(ai, f.Bytes())
+		return s.saveAllowed(ai, f.Bytes())
 	}
 }
 

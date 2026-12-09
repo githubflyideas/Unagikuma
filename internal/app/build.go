@@ -231,6 +231,20 @@ func (a *App) engineConfig(cfg *config.Config) engine.Config {
 // nodes; sites are the nodes that take part in judging it.
 func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (string, error), clustered bool, sites []string) engine.MonitorSpec {
 	spec, err := ProbeSpec(m, resolve)
+	if spec.Opts == nil {
+		spec.Opts = map[string]string{}
+	}
+	// A saved check reaches this machine itself only when its written
+	// aim is this machine (an administrator's or the file's aim: a
+	// non-administrator cannot save such a check). Every other check
+	// dials with the guard on, so a name resolving here or a redirect
+	// landing here is refused at the dial, on whichever node runs it.
+	// The record cannot switch the guard off.
+	if config.AimsThisMachine(m) {
+		delete(spec.Opts, probe.NoLocal)
+	} else {
+		spec.Opts[probe.NoLocal] = "yes"
+	}
 	certDefaults(&spec, cfg.Tunables)
 	pingDefaults(&spec, cfg.Tunables)
 	depth := string(probe.DepthOf(spec))

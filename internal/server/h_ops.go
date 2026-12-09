@@ -452,7 +452,7 @@ func (s *Server) configPut(w http.ResponseWriter, r *http.Request) (any, error) 
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
-	if err := s.execAllowed(authOf(r), []byte(req.Text)); err != nil {
+	if err := s.saveAllowed(authOf(r), []byte(req.Text)); err != nil {
 		return nil, err
 	}
 	st, err := s.app.SaveConfigFrom([]byte(req.Text), r.Header.Get("If-Match"), authOf(r).user, req.Message, s.client(r, authOf(r)))
@@ -544,7 +544,7 @@ func (s *Server) configRollback(w http.ResponseWriter, r *http.Request) (any, er
 		return nil, err
 	}
 	if sn, err := s.app.Store().SnapshotText(req.Serial); err == nil {
-		if err := s.execAllowed(authOf(r), []byte(sn.Text)); err != nil {
+		if err := s.saveAllowed(authOf(r), []byte(sn.Text)); err != nil {
 			return nil, err
 		}
 	}

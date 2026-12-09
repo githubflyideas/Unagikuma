@@ -847,7 +847,7 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 		}
 		spec.Opts = append(opts, config.Opt{Key: "disabled", Value: "yes"})
 	}
-	st, err := s.editConfig(r, req.Message, s.guardExec(authOf(r), func(f *config.File) error { return f.UpsertRecord(spec) }))
+	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), func(f *config.File) error { return f.UpsertRecord(spec) }))
 	if err != nil {
 		return nil, s.configError(err)
 	}
@@ -890,7 +890,7 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	if err := groupOfNewRecord(authOf(r), &spec); err != nil {
 		return nil, err
 	}
-	st, err := s.editConfig(r, req.Message, s.guardExec(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
+	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
 		if spec.Name != name {
 			if err := f.RenameRecord(name, spec.Name); err != nil {
 				return err
@@ -1198,9 +1198,6 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 		if usesSecret(spec.Target) || slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return usesSecret(o.Value) }) {
 			return nil, errSecretAdmin
 		}
-		if slices.ContainsFunc(spec.Opts, func(o config.Opt) bool { return o.Key == "allow-metadata" }) || reachesThisMachine(spec.Target) {
-			return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may test this machine's own address or lift the cloud-metadata guard")
-		}
 	}
 	cur := s.app.Config()
 	text := strings.TrimRight(cur.Text, "\n") + "\n" + spec.Render() + "\n"
@@ -1220,13 +1217,18 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	if ai := authOf(r); (m.Type == "EXEC" || m.Type == "SERVICE") && ai != nil && !ai.scopes["admin"] {
 		return nil, errExecAdmin
 	}
+	// Judged on the effective record, so an option a $DEFAULT gives it
+	// counts the same as one written on it.
+	if !admin && config.LocalGuarded(m) {
+		return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may test this machine's own address or lift the cloud-metadata guard")
+	}
 	ps, err := app.ProbeSpec(m, s.app.Resolver())
 	if err != nil {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%v", err)
 	}
 	app.ApplyProbeDefaults(&ps, s.app.EffectiveConfig().Tunables)
 	if !admin {
-		// The name check above sees only the text: the dial refuses the
+		// The check above sees only the written aim: the dial refuses the
 		// machine's own address whatever a name or a redirect leads to.
 		ps.Opts = maps.Clone(ps.Opts)
 		if ps.Opts == nil {

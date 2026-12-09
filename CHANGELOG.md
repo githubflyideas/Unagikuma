@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+
+**Security**
+- Access checks around monitor targets were strengthened.
+
 ## v3.5.4 — 2026-12-08
 
 **Changed**

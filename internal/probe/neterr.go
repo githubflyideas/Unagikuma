@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/addrcheck"
 	"github.com/githubflyideas/unagikuma/internal/notify"
 )
 
@@ -27,7 +28,7 @@ func classify(err error, udp bool, o opts) Result {
 			return fail(ReasonDNSNXDomain, "%s does not resolve (no such name)", de.Name)
 		}
 		return fail(ReasonDNSResolve, "cannot resolve %s: %s", de.Name, de.Err)
-	case errors.Is(err, errMetadata):
+	case errors.Is(err, errMetadata), errors.Is(err, errLocal):
 		return abstain(ReasonConfig, "%v", err)
 	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EADDRNOTAVAIL):
 		// This host has no route: never blame the target.
@@ -77,29 +78,16 @@ func rootErr(err error) error {
 // errMetadata guards cloud metadata endpoints.
 var errMetadata = errors.New("refusing to reach a cloud metadata address (set allow-metadata=yes if this is intended)")
 
-// errLocal: a test run by someone who is not an administrator may not reach
-// this machine itself, however the address is written or where a redirect leads.
-var errLocal = errors.New("refusing to reach this machine's own address from a test by a non-administrator")
+// errLocal: a check that does not aim at this machine itself may not
+// reach it, however a name resolves or where a redirect leads.
+var errLocal = errors.New("refusing to reach this machine's own address: the check does not aim at it")
 
-// NoLocal is set by the server, never by a record, on a test run by a caller
-// who is not an administrator.
+// NoLocal is set by the server, never by a record: on a test run by a
+// caller who is not an administrator, and on every saved check whose
+// written aim is not this machine itself.
 const NoLocal = "no-local"
 
-var metadataAddrs = []netip.Addr{
-	netip.MustParseAddr("169.254.169.254"),
-	netip.MustParseAddr("100.100.100.200"),
-	netip.MustParseAddr("fd00:ec2::254"),
-}
-
-func isMetadata(a netip.Addr) bool {
-	a = a.Unmap()
-	for _, m := range metadataAddrs {
-		if a == m {
-			return true
-		}
-	}
-	return false
-}
+func isMetadata(a netip.Addr) bool { return addrcheck.MetadataAddr(a) }
 
 // resolve returns the address to probe: an IP literal, or the first
 // resolved address of the requested family. Monitor definitions can be
@@ -258,4 +246,22 @@ func dialAny(ctx context.Context, d *net.Dialer, addrs []netip.Addr, port string
 		}
 	}
 	return nil, net.JoinHostPort(addrs[0].String(), port), firstErr
+}
+
+// dialGuarded dials host:port through resolveDial, so the metadata
+// guard and NoLocal judge the resolved address, not the written name.
+// Checks whose transport dials by name (a registry lookup) use it for
+// every hop, referrals and redirects included.
+func dialGuarded(ctx context.Context, addr string, o opts) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
+	ips, err := resolveDial(ctx, host, o)
+	if err != nil {
+		return nil, err
+	}
+	var d net.Dialer
+	conn, _, err := dialAny(ctx, &d, ips, port)
+	return conn, err
 }

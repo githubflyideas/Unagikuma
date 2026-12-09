@@ -87,3 +87,21 @@ func TestCheckTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestLocalHost(t *testing.T) {
+	for host, want := range map[string]bool{
+		"127.0.0.1": true, "127.0.0.2": true, "0.0.0.0": true, "::1": true, "::": true,
+		"::ffff:127.0.0.1": true, "localhost": true, "LOCALHOST.": true, "x.localhost": true,
+		"169.254.169.254": true, "100.100.100.200": true, "fd00:ec2::254": true,
+		"2130706433": true, "127.1": true, "0x7f.0.0.1": true,
+		"192.168.1.1": false, "10.0.0.1": false, "169.254.1.1": false,
+		"example.com": false, "nas": false, "fe80::1%eth0": false, "": false,
+	} {
+		if got := LocalHost(host); got != want {
+			t.Errorf("LocalHost(%q) = %v, want %v", host, got, want)
+		}
+	}
+	if ThisMachineHost("169.254.169.254") || !ThisMachineHost("127.0.0.1") {
+		t.Error("metadata is not this machine; loopback is")
+	}
+}
