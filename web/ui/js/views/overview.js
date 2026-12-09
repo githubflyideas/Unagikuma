@@ -19,10 +19,10 @@ function uplinkStatus(u) {
 
 // NodesCard lists the probe nodes, like a DNS secondary list: connected,
 // and running the current configuration serial.
-function NodesCard({ nodes }) {
+function NodesCard({ nodes, class: cls }) {
   const remote = nodes.filter(n => !n.self);
   const online = remote.filter(n => n.online).length;
-  return html`<${Card} title=${t('ui.ov.nodes')} flush actions=${html`<span class="small muted">${t('ui.ov.nodes_online', { online, n: remote.length })}</span>`}>
+  return html`<${Card} class=${cls} title=${t('ui.ov.nodes')} flush actions=${html`<span class="small muted">${t('ui.ov.nodes_online', { online, n: remote.length })}</span>`}>
     <table class="tbl"><tbody>${nodes.map(n => html`<tr class="click" onClick=${() => { location.hash = '#/nodes'; }}>
       <td class="nowrap"><${Dot} status=${n.online ? 'ok' : (n.last_seen ? 'critical' : 'unknown')} /> <span class="name">${n.name}</span>
         ${n.self && html` <span class="tag">${t('ui.node.self')}</span>`}</td>
@@ -33,13 +33,13 @@ function NodesCard({ nodes }) {
   <//>`;
 }
 
-export function HealthCard({ health, dns }) {
+export function HealthCard({ health, dns, class: cls }) {
   const h = health;
   const up = h.uplink;
   const gw = h.gateway;
   const hb = h.heartbeat;
   const hbStatus = !hb.configured ? 'pending' : hb.last_error ? 'critical' : 'ok';
-  return html`<${Card} title=${t('ui.health.title')} actions=${me.groups ? null : html`<a class="btn sm" href="#/settings/general">${t('ui.health.configure')}</a>`}>
+  return html`<${Card} class=${cls} title=${t('ui.health.title')} actions=${me.groups ? null : html`<a class="btn sm" href="#/settings/general">${t('ui.health.configure')}</a>`}>
     <div class="health">
       <div class="hitem"><${Dot} status=${uplinkStatus(up)} />
         <div><b>${t('ui.health.uplink')}</b>
@@ -54,10 +54,13 @@ export function HealthCard({ health, dns }) {
       <div class="hitem"><${Dot} status=${h.dns_down ? 'critical' : 'ok'} />
         <div><b>${t('ui.health.dns')}</b><span>${h.dns_down ? t('ui.health.dns_down') : t('ui.health.dns_ok')}</span>
           ${dns && dns.servers && dns.servers.length > 0 && html`<span class="small"> · <span class="ltr">${dns.servers.join(', ')}</span> (${t(dns.custom ? 'ui.health.dns_custom' : 'ui.health.dns_system')})</span>`}</div></div>
-      <div class="hitem"><${Dot} status=${hbStatus} />
+      ${me.role !== 'admin' ? html`<div class="hitem"><${Dot} status=${hbStatus} />
         <div><b>${t('ui.health.heartbeat')}</b>
           <span>${!hb.configured ? t('ui.health.hb_off') : hb.last_error ? hb.last_error : html`${t('ui.health.hb_ok')} <${Ago} at=${hb.last_ok} />`}</span>
-        </div></div>
+        </div></div>` : html`<a class="hitem click" href="#/settings/heartbeat"><${Dot} status=${hbStatus} />
+        <div><b>${t('ui.health.heartbeat')}</b>
+          <span>${!hb.configured ? t('ui.health.hb_off') : hb.last_error ? hb.last_error : html`${t('ui.health.hb_ok')} <${Ago} at=${hb.last_ok} />`}</span>
+        </div></a>`}
     </div>
     ${(h.anomalies || []).length > 0 && html`<div class="col" style=${{ marginTop: '12px' }}>
       ${h.anomalies.map(a => html`<div class="banner error">${t('sys.anomaly.' + a.kind + (a.suspected ? '_suspected' : ''), { gateway: a.detail })} · <${Ago} at=${a.since} /></div>`)}
@@ -438,26 +441,26 @@ export function Overview() {
       <${FaultPath} paths=${d.paths || []} rows=${rows} />
       <${Story} s=${storyOf(d, rows)} />
     <//>
-    <div class="grid g-side">
+    <div class="grid g-side ov-grid">
       <div class="col" style=${{ gap: '16px' }}>
-        <${Card} title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
+        <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
           ${cluster && html`<${Seg} value=${view} onChange=${setView} options=${[['hive', t('ui.ov.view_hive')], ['matrix', t('ui.ov.view_matrix')]]} />`}`}>
           ${!mons.data ? html`<${Loading} />` : view === 'matrix' && cluster ? html`<${Matrix} rows=${rows} nodes=${d.paths || []} />` : html`<${Hive} rows=${rows} />`}
         <//>
-        ${d.expiring.length > 0 && html`<${Card} title=${t('ui.ov.expiring')} flush actions=${html`<a class="btn sm" href="#/expiry">${t('ui.exp.all')}</a>`}>
+        ${d.expiring.length > 0 && html`<${Card} class="ov-o3" title=${t('ui.ov.expiring')} flush actions=${html`<a class="btn sm" href="#/expiry">${t('ui.exp.all')}</a>`}>
           <table class="tbl"><tbody>${d.expiring.map(x => html`<tr class="click" onClick=${() => { location.hash = '#/monitors/' + enc(x.monitor); }}>
             <td class="name">${x.title} <span class="tag">${t('ui.exp.kind.' + x.what)}</span></td><td class="right"><span class=${x.days < 7 ? 'err-text' : 'warn-text'}>${tn('ui.ov.days_left', Math.floor(x.days))}</span></td></tr>`)}</tbody></table>
         <//>`}
+        <${HealthCard} class="ov-o6" health=${d.health} dns=${d.dns} />
       </div>
       <div class="col" style=${{ gap: '16px' }}>
-        <${Card} title=${t('ui.ov.todo')} flush actions=${html`<a class="btn sm" href="#/problems">${t('ui.ov.all_problems')}</a>`}>
-          ${inc.data ? html`<${IncidentList} items=${inc.data.items} reload=${() => { inc.reload(); ov.reload(); }} compact />` : html`<${Loading} />`}
+        <${Card} class="ov-o2" title=${t('ui.ov.todo')} flush actions=${html`<a class="btn sm" href="#/problems">${t('ui.ov.all_problems')}</a>`}>
+          ${inc.data ? html`<${IncidentList} items=${inc.data.items} reload=${() => { inc.reload(); ov.reload(); }} compact empty=${d.confirming > 0 ? html`<b>${t('ui.top.confirming', { n: d.confirming })}</b>${t('ui.inc.confirming_hint')}` : null} />` : html`<${Loading} />`}
         <//>
-        <${Card} title=${t('ui.ov.saved_title')}><${Saved} week=${d.value_week || {}} /><//>
-        ${cluster && html`<${NodesCard} nodes=${d.nodes} serial=${d.serial} />`}
-        <${HealthCard} health=${d.health} dns=${d.dns} />
-        <${Card} title=${t('ui.ov.channels')} flush><${Channels} channels=${d.channels} alerting=${d.alerting_configured} /><//>
-        ${d.pending_notifications > 0 && html`<div class="banner info">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
+        <${Card} class="ov-o4" title=${t('ui.ov.saved_title')}><${Saved} week=${d.value_week || {}} /><//>
+        ${cluster && html`<${NodesCard} class="ov-o5" nodes=${d.nodes} serial=${d.serial} />`}
+        <${Card} class="ov-o7" title=${t('ui.ov.channels')} flush><${Channels} channels=${d.channels} alerting=${d.alerting_configured} /><//>
+        ${d.pending_notifications > 0 && html`<div class="banner info ov-o8">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
       </div>
     </div>
   </div>`;

@@ -77,3 +77,37 @@ func TestOneUnhandledDefinition(t *testing.T) {
 		})
 	}
 }
+
+// A monitor failing but not yet confirmed (soft critical, no incident
+// yet) is counted as confirming, so the verdict never says "All OK"
+// beside a failing count during the confirmation delay.
+func TestOverviewCountsConfirming(t *testing.T) {
+	e := New(Deps{
+		Probe: func(context.Context, probe.Spec) probe.Result {
+			return probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonConnRefused, Evidence: &probe.Evidence{}}
+		},
+		Sink: newMemSink(), HostClock: func() (hostclock.Reading, bool) { return hostclock.Reading{}, false },
+		Gateways: func() ([]netscope.Gateway, error) { return nil, nil },
+	})
+	ts, _ := tunables.New(map[string]string{"engine.first-round-delay": "0s", "suspend.recheck-spread": "0s", "localnet.enabled": "off"})
+	e.Apply(Config{Tunables: ts, Location: time.UTC, Monitors: []MonitorSpec{{Name: "m", Title: "m",
+		Probe:    probe.Spec{Name: "m", Type: "TCP", Target: "10.0.0.1:1", Timeout: 50 * time.Millisecond},
+		Interval: time.Hour, Retry: time.Hour, Attempts: 3, DefHash: "m"}}})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { e.Run(ctx); close(done) }()
+	defer func() { cancel(); <-done }()
+	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if r, _ := e.Row("m"); r.Status == StatusCritical && !r.Hard {
+			break
+		}
+		if time.Now().After(deadline) {
+			r, _ := e.Row("m")
+			t.Fatalf("monitor never soft-critical: %s hard=%v", r.Status, r.Hard)
+		}
+	}
+	ov := e.Overview()
+	if ov.Confirming != 1 || ov.Unhandled != 0 || ov.Counts[StatusCritical] != 1 {
+		t.Fatalf("overview confirming=%d unhandled=%d counts=%v, want 1/0/critical=1", ov.Confirming, ov.Unhandled, ov.Counts)
+	}
+}

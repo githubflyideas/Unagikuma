@@ -239,9 +239,9 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
     setBusy(true);
     setErr(null);
     try {
-      await post('/channels', { name, kind, opts: values(), from: editing ? initial.name : '' }, ifMatch(initial && initial.etag));
+      const r = await post('/channels', { name, kind, opts: values(), from: editing ? initial.name : '' }, ifMatch(initial && initial.etag));
       if (then) await then();
-      toast(t('ui.saved'));
+      toast(r && r.alert_joined ? t('ui.ch.joined_alerts', { name }) : t('ui.saved'));
       onSaved();
     } catch (e2) { setErr(e2); }
     setBusy(false);

@@ -143,9 +143,12 @@ func (e *Engine) Row(name string) (MonitorRow, bool) {
 
 // Overview is the data behind the overview page counters.
 type Overview struct {
-	Serial           uint32
-	Counts           map[string]int
-	Unhandled        int
+	Serial    uint32
+	Counts    map[string]int
+	Unhandled int
+	// Confirming counts monitors failing but not yet confirmed (soft
+	// critical): no incident exists for them yet.
+	Confirming       int
 	Degraded         int
 	Health           Health
 	Anomalies        []Anomaly
@@ -181,6 +184,9 @@ func (e *Engine) Overview() Overview {
 			o.Counts[r.Status]++
 			if r.Status == StatusDegraded {
 				o.Degraded++
+			}
+			if r.Status == StatusCritical && !r.Hard {
+				o.Confirming++
 			}
 		}
 		for _, inc := range e.incidents {

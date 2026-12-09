@@ -243,6 +243,7 @@ func (s *Server) groupOverview(r *http.Request) map[string]any {
 	now := s.now()
 	counts := map[string]int{"total": 0}
 	degraded := 0
+	confirming := 0
 	for _, row := range s.app.Engine().Rows() {
 		if !seesMonitor(r, row.Name) {
 			continue
@@ -251,6 +252,9 @@ func (s *Server) groupOverview(r *http.Request) map[string]any {
 		counts["total"]++
 		if row.Status == engine.StatusDegraded {
 			degraded++
+		}
+		if row.Status == engine.StatusCritical && !row.Hard {
+			confirming++
 		}
 	}
 	unhandled := 0
@@ -304,7 +308,7 @@ func (s *Server) groupOverview(r *http.Request) map[string]any {
 	sort.Slice(expiring, func(i, j int) bool { return expiring[i].Days < expiring[j].Days })
 	return map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": "single", "counts": counts, "unhandled": unhandled,
-		"degraded": degraded, "health": health, "channels": []any{}, "expiring": expiring, "open_system": 0,
+		"degraded": degraded, "confirming": confirming, "health": health, "channels": []any{}, "expiring": expiring, "open_system": 0,
 		"alerting_configured": true, "nodes": []any{}, "paths": []any{}, "tactical": s.tactical(r), "script_problems": 0,
 		"contact_issues": 0, "people": 0, "status_pages": 0, "announcements": 0, "limited": true,
 	}

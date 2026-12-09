@@ -165,10 +165,8 @@ export function setupIssues(ov) {
   return out;
 }
 
-function SetupIssues() {
-  const ov = useFetch(() => get('/overview'), []);
-  useLive(['serial', 'directory'], ov.reload, 800);
-  const list = setupIssues(ov.data);
+function SetupIssues({ ov }) {
+  const list = setupIssues(ov);
   if (!list.length) return null;
   return html`<div class="card setup-issues"><div class="hd"><h3><span class="rdot"></span> ${t('ui.cfgissue.title')}</h3></div>
     <div class="bd flush">${list.map(x => html`<div class="row setup-issue">
@@ -188,6 +186,13 @@ export function Problems({ tab }) {
  const [site,setSite]=useState('');
   const list = useFetch(() => get('/incidents?state=' + tab + '&limit=200&site='+encodeURIComponent(site)), [tab,site]);
   useLive(['incident', 'state'], list.reload, 800);
+  const ov = useFetch(() => get('/overview'), []);
+  useLive(['incident', 'state', 'serial', 'directory'], ov.reload, 800);
+  // Failing but not yet confirmed: no incident to list yet, and the
+  // empty list must not say everything is fine.
+  const confirming = ov.data && ov.data.confirming > 0;
+  const empty = confirming && tab === 'unhandled'
+    ? html`<b>${t('ui.top.confirming', { n: ov.data.confirming })}</b>${t('ui.inc.confirming_hint')}` : null;
   const bulk = async (action) => {
     try {
       const r = await post('/incidents/bulk', { ids: [...selected], action, duration_s: 3600 });
@@ -201,8 +206,8 @@ export function Problems({ tab }) {
   return html`<div class="page list">
     ${(tab==='all'||tab==='resolved') && html`<${HistorySite} value=${site} onChange=${s=>{setSite(s);setSelected(new Set());}} />`}
     <${ProblemTabs} tab=${tab} />
-    <${Verdict} />
-    ${(tab === 'unhandled' || tab === 'all') && html`<${SetupIssues} />`}
+    <${Verdict} ov=${ov.data} />
+    ${(tab === 'unhandled' || tab === 'all') && html`<${SetupIssues} ov=${ov.data} />`}
     ${selectable && selected.size > 0 && html`<div class="row card" style=${{ padding: '8px 12px' }}>
       <span>${tn('ui.inc.selected', selected.size)}</span><div class="spacer"></div>
       <button class="btn sm primary" onClick=${() => bulk('ack')}>${t('ui.inc.ack')}</button>
@@ -210,7 +215,7 @@ export function Problems({ tab }) {
     </div>`}
     <div class="card scroll"><div class="bd flush">
       <${ErrorBox} error=${list.error} retry=${list.reload} />
-      ${list.data ? html`<${IncidentList} items=${list.data.items} reload=${list.reload} selectable=${selectable} selected=${selected} setSelected=${setSelected} />` : html`<${Loading} />`}
+      ${list.data ? html`<${IncidentList} items=${list.data.items} reload=${list.reload} selectable=${selectable} selected=${selected} setSelected=${setSelected} empty=${empty} />` : html`<${Loading} />`}
     </div></div>
   </div>`;
 }

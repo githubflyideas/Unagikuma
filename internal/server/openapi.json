@@ -2759,7 +2759,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.5.4"
+    "version": "3.5.5"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -6596,6 +6596,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "alert_joined": {
+                      "type": "boolean"
+                    },
                     "etag": {
                       "type": "string"
                     },
@@ -19634,6 +19637,9 @@
                       },
                       "type": "array"
                     },
+                    "confirming": {
+                      "type": "integer"
+                    },
                     "contact_issues": {
                       "type": "integer"
                     },
@@ -20120,6 +20126,7 @@
                     "alerting_configured",
                     "announcements",
                     "channels",
+                    "confirming",
                     "contact_issues",
                     "counts",
                     "degraded",

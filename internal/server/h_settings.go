@@ -197,6 +197,12 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 		}
 	}
 	spec := config.RecordSpec{Name: req.Name, Type: "CHANNEL", Target: kind, Opts: opts}
+	// The first channel joins the alert channels (the default policy's
+	// chain) at creation: a channel nobody sends to alerts no one, and
+	// the step after adding one was easy to miss. Creation only: an
+	// installation that already has channels is never rewired, and a
+	// default chain already written is left as it is.
+	joined := false
 	st, err := s.editConfig(r, req.Message, func(f *config.File) error {
 		if lineTag != "" {
 			if cur := f.RecordETag(checked); cur != lineTag {
@@ -208,7 +214,35 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 				return err
 			}
 		}
-		return f.UpsertRecord(spec)
+		joined = false
+		if existing == nil && !rename {
+			first := true
+			for _, rec := range f.Records() {
+				if rec.Type == "CHANNEL" {
+					first = false
+				}
+			}
+			chain := ""
+			if rec, ok := f.Record("default"); ok {
+				for _, o := range rec.Opts {
+					if o.Key == "chain" {
+						chain = o.Value
+					}
+				}
+			}
+			joined = first && chain == ""
+		}
+		if err := f.UpsertRecord(spec); err != nil {
+			return err
+		}
+		if !joined {
+			return nil
+		}
+		if _, ok := f.Record("default"); ok {
+			return f.SetOpts("default", map[string]string{"chain": req.Name})
+		}
+		return f.UpsertRecord(config.RecordSpec{Name: "default", Type: "POLICY",
+			Opts: []config.Opt{{Key: "chain", Value: req.Name}}})
 	})
 	if err != nil {
 		return nil, s.configError(err)
@@ -219,7 +253,11 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 		}
 		s.app.DirectoryChanged()
 	}
-	return s.savedRecord(st, spec.Name), nil
+	out := s.savedRecord(st, spec.Name)
+	if joined {
+		out["alert_joined"] = true
+	}
+	return out, nil
 }
 
 func (s *Server) channelDelete(w http.ResponseWriter, r *http.Request) (any, error) {

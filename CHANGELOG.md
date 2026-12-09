@@ -1,9 +1,15 @@
 # Changelog
-## Unreleased
+## v3.5.5 — 2026-12-10
 
 **Security**
 - Access checks around monitor targets were strengthened.
 - Validation of stored and imported password hashes was strengthened.
+
+**Fixed**
+- The verdict at the top of the Problems page no longer says "All OK" beside a failing count while a failure is still being confirmed (or while every failing incident is acknowledged or silenced): it says the monitors are failing and confirming, or failing and handled.
+- The first notification channel you add now joins the alert channels at once, so alerts actually go to it. Channels added later, and installations that already have channels, are left as they are.
+- The external heartbeat row in the overview's health card is now a link to the heartbeat settings.
+- The overview columns are balanced on wide screens: the health card and the channel list sit under the monitors in the wide column instead of stretching the side column and leaving a blank under the monitors.
 
 ## v3.5.4 — 2026-12-08
 

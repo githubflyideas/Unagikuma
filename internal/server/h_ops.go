@@ -67,7 +67,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 	layout, nodes, paths := s.overviewNodes(&h)
 	out := map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": layout, "counts": counts, "unhandled": ov.Unhandled,
-		"degraded": ov.Degraded, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": s.expiringSoon(cfg),
+		"degraded": ov.Degraded, "confirming": ov.Confirming, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": s.expiringSoon(cfg),
 		"open_system": ov.OpenSystem, "pending_notifications": ov.PendingIntents, "banner": s.bannerFor(r),
 		"alerting_configured": alertingConfigured(cfg), "dns": dnsInUse(), "nodes": nodes, "paths": paths, "tactical": s.tactical(r), "script_problems": s.scriptCount(),
 		"superseded": s.app.SupersededBy(), "term": s.app.Term(), "contact_issues": len(s.app.ChannelIssues()),

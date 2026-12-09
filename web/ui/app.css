@@ -181,6 +181,14 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .g-side { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-side, .g3 { grid-template-columns: minmax(0, 1fr); } }
+/* Overview, one column: the two columns dissolve and the cards read in
+   their old order (monitors, todo, expiring, saved, nodes, health,
+   channels), not column by column. */
+@media (max-width: 1100px) {
+  .ov-grid > .col { display: contents; }
+  .ov-o1 { order: 1; } .ov-o2 { order: 2; } .ov-o3 { order: 3; } .ov-o4 { order: 4; }
+  .ov-o5 { order: 5; } .ov-o6 { order: 6; } .ov-o7 { order: 7; } .ov-o8 { order: 8; }
+}
 @media (max-width: 640px) { .g2, .g4 { grid-template-columns: minmax(0, 1fr); } }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row.nowrap { flex-wrap: nowrap; }
@@ -376,10 +384,13 @@ td .rdot, h3 .rdot { margin-top: 0; }
 
 /* ---- health card ---- */
 .health { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+@media (min-width: 1101px) { .health { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .hitem { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); }
 .hitem .dot { margin-top: 5px; }
 .hitem b { display: block; font-size: 13px; }
 .hitem span { color: var(--muted); font-size: 13px; }
+a.hitem { color: inherit; }
+a.hitem:hover { text-decoration: none; border-color: var(--border-strong); background: color-mix(in srgb, var(--link) 7%, var(--panel-2)); }
 .path { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 0; }
 .path-hop { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--border); min-width: 0; }
 .path-hop .dot { margin-top: 5px; }
