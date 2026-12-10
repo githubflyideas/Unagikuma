@@ -22,6 +22,7 @@ import { PaletteHost, openPalette } from './views/palette.js';
 import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 import { SKINS } from './skins.js';
+const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
 
 // Layouts are chosen in Settings, Style and branding.
 // Colour comes from five shared palettes, cycled by clicking the logo.
@@ -262,7 +263,7 @@ function Shell({ user, onLogout, onLang }) {
   // Clicking the logo steps to the next numbered skin (the selection
   // experiment); the number sits beside the logo so a favourite can be
   // noted. Picking one directly lives in Settings, Style and branding.
-  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(skin % SKINS.length + 1).catch(() => {}); };
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextSkin(skin)).catch(() => {}); };
   const skinTip = t('ui.skin.cycle', { n: skin || '—' });
   const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>${skin ? html`<span class="skin-badge" title=${skinTip}>#${skin}</span>` : null}`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');

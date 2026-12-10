@@ -138,9 +138,9 @@ export function currentSkin() { return skin; }
 export function onSkinChange(f) { skinListeners.add(f); return () => skinListeners.delete(f); }
 export function applySkin(n) {
   n = Number(n);
-  skin = Number.isInteger(n) && n >= 1 && n <= SKINS.length ? n : 0;
+  const entry = Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
+  skin = entry ? n : 0;
   const root = document.documentElement;
-  const entry = skin ? SKINS[skin - 1] : null;
   if (entry) {
     root.dataset.theme = entry.dark ? 'industrial' : 'calm';
     for (const [k, v] of Object.entries(entry.tokens)) root.style.setProperty(k, v);

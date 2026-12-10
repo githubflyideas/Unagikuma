@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**Changed**
+- Twelve colour schemes are kept (#13, #54, #63, #106 matcha, #114, #118, #119 aurora, #148, #156, #180, #186, #192); the rest of the two hundred tried are gone, and a stored choice of one of them falls back to the default.
+
 **Added**
 - STEAM checks a Steam or Source-engine game server (A2S_INFO) and records the players.
 - TAILSCALE pings a node over the tailnet with the local `tailscale ping` (administrators only).
