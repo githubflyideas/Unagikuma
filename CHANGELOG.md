@@ -4,7 +4,7 @@
 **Changed**
 - On Windows, double-clicking `unagikuma.exe` no longer opens a black console window: it runs behind a tray icon, opens the dashboard in your browser, and the tray menu opens the dashboard again or quits. The log goes to `unagikuma.log` in the data directory. Started from a terminal, the same file is the CLI exactly as before; `unagikuma.exe service install` still runs it as a Windows service.
 - Without a licence a cluster may now have 2 nodes, the master counted (was 3): the third node needs a licence and is refused with 402 `quota_exceeded`, joining with a join code, added through the API, or written into the configuration by hand. A configuration past the node limit is refused and not applied, however it got there; installing a licence that covers the nodes applies it without a restart.
-- Discord notifications no longer trigger @everyone or @here mentions, and Slack notifications show <!channel> and links in the text as plain text.
+- Discord notifications no longer trigger `@everyone` or `@here` mentions, and Slack notifications show `<!channel>` and links in the text as plain text.
 - A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
 - Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
@@ -820,7 +820,7 @@ A review by a tester: two critical and six high findings, and most of the medium
 - The search box sits next to the page title instead of at the far right of the top bar.
 - The screens tab keeps the on-duty wall screen only; the managers' summary is no longer offered as a wall link.
 - The overview's texts are worded for operators, and the cluster summary says what the per-site design does: each node checks and alerts on its own, the others' observations are for reference. It still described the majority vote that 2.6 removed.
-- The contact form shows name, status, e-mail, phone and the daily report; the channels follow the addresses until they are picked by hand, and the department, linked login and @name are under More. The status (active, on leave, moved, left) says what each one does.
+- The contact form shows name, status, e-mail, phone and the daily report; the channels follow the addresses until they are picked by hand, and the department, linked login and `@name` are under More. The status (active, on leave, moved, left) says what each one does.
 - The site-local configuration is `local.monitors.conf` (`site-local.conf` is renamed at startup) and shows its file name. A missing `$FILE` line is added on save, a short form such as `ping 8.8.4.4` is answered with the full line to write, and the errors say what a monitor line looks like. On a single machine the section stays hidden until the file holds something.
 - A new status page is titled "<this host> Unagikuma notice board", and the form says the title can be changed at any time.
 - The managers' summary is opened from the report tab, signed in; its form no longer makes links with a token.
