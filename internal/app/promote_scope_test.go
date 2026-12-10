@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"os"
 	"path/filepath"
 	"strings"
@@ -37,7 +38,8 @@ func TestPromotionPreservesFormerMasterScopes(t *testing.T) {
 }
 
 func TestFormerMasterCanRejoinExistingPhysicalSite(t *testing.T) {
-	a, _, _, _ := newApp(t, "$FILE revision=2026110601 master=c\nb IN NODE original region=east\nx IN NODE other\n")
+	a := newNodeApp(t, "$FILE revision=2026110601 master=c\nb IN NODE original region=east\nx IN NODE other\n")
+	installNodeLicense(t, a, license.File{MaxNodes: 10}) // three nodes: past the free two
 	defer a.Store().Close()
 	a.savePromoted(promoted{Self: "c", OldMaster: "b", Term: 2})
 	code, _, err := a.store.CreateJoinCode(time.Minute)

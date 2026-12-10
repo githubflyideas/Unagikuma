@@ -25,7 +25,7 @@ that license says.
    the Licensor is installed (no more than 5 user accounts; on a single
    installation no more than 300 monitors; in a cluster no more than 300
    monitors in the shared configuration and no more than 30 in each
-   site's own configuration, and no more than 3 nodes, the master
+   site's own configuration, and no more than 2 nodes, the master
    included; in each case not counting the gateway monitors the Licensed
    Work adds by itself), or (b) within the limits stated in a licence file
    the Licensor issued to you, or (c) under a separate written agreement

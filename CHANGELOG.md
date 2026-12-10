@@ -3,15 +3,14 @@
 
 **Changed**
 - On Windows, double-clicking `unagikuma.exe` no longer opens a black console window: it runs behind a tray icon, opens the dashboard in your browser, and the tray menu opens the dashboard again or quits. The log goes to `unagikuma.log` in the data directory. Started from a terminal, the same file is the CLI exactly as before; `unagikuma.exe service install` still runs it as a Windows service.
+- Without a licence a cluster may now have 2 nodes, the master counted (was 3): the third node needs a licence and is refused with 402 `quota_exceeded`, joining with a join code, added through the API, or written into the configuration by hand. A configuration past the node limit is refused and not applied, however it got there; installing a licence that covers the nodes applies it without a restart.
+- Discord notifications no longer trigger @everyone or @here mentions, and Slack notifications show <!channel> and links in the text as plain text.
+- A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
+- Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
 **Security**
 - Validation of imported password hashes was strengthened further.
 - Text from monitored services and monitor settings is now escaped more strictly in event handlers, chat notifications, webhook bodies and the audit CSV export.
-
-**Changed**
-- Discord notifications no longer trigger @everyone or @here mentions, and Slack notifications show <!channel> and links in the text as plain text.
-- A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
-- Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
 ## v3.5.5 — 2026-12-10
 

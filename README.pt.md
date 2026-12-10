@@ -29,7 +29,7 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 - **Uma lista de hosts inteira de uma vez.** Em **Configuração › Lista de hosts**, busque uma lista de hosts de um link ou arquivo, escolha as verificações de cada host numa tabela e adicione todos juntos. Hosts que já estão aqui são pulados e nunca alterados.
 - **Também vigia números.** Tráfego de portas de switch e temperaturas por SNMP (v3 incluído), qualquer valor numa resposta JSON, os números de aplicações conhecidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO e mais), um campo do Redis INFO ou um número que uma consulta SQL devolve, com limites e alertas de mudança brusca.
 - **Fácil de fazer backup.** Baixe só a configuração ou tudo num arquivo cifrado, e restaure da mesma página.
-- **Grátis para começar.** A vigilância e os alertas funcionam sem registro, dentro destes limites: 5 contas (todos os papéis contam), 300 monitores numa instalação única (num cluster 300 partilhados mais 30 próprios por site) e 3 nós num cluster, o mestre incluído. O registro de auditoria é gravado de qualquer forma; lê-lo exige registro, assim como os estilos extra de interface após o teste e seu próprio nome, logo e rodapé da página de status.
+- **Grátis para começar.** A vigilância e os alertas funcionam sem registro, dentro destes limites: 5 contas (todos os papéis contam), 300 monitores numa instalação única (num cluster 300 partilhados mais 30 próprios por site) e 2 nós num cluster, o mestre incluído. O registro de auditoria é gravado de qualquer forma; lê-lo exige registro, assim como os estilos extra de interface após o teste e seu próprio nome, logo e rodapé da página de status.
 - **Fala a sua língua.** A interface está disponível em 16 idiomas.
 
 ## Primeiros passos
@@ -74,7 +74,7 @@ As versões também trazem uma lista de componentes de software (`unagikuma-<ver
 
 - **Uma máquina:** execute o arquivo, adicione um monitor e pronto. Sem servidor de banco de dados separado e sem agentes para instalar.
 - **Duas máquinas:** cole um código de adesão em **Modo de operação**. Cada máquina verifica e alerta por conta própria; se uma cair, os alertas continuam.
-- **Um cluster:** adicione mais sites, dentro do limite de nós da sua licença (3 nós grátis, o mestre incluído). Cada alerta mostra o que cada site vê, para distinguir "fora do ar em todo lugar" de "fora do ar daqui".
+- **Um cluster:** adicione mais sites, dentro do limite de nós da sua licença (2 nós grátis, o mestre incluído). Cada alerta mostra o que cada site vê, para distinguir "fora do ar em todo lugar" de "fora do ar daqui".
 - **Contas:** as contas de início de sessão pertencem a uma máquina e não são copiadas entre máquinas. Antes de um standby poder assumir, crie nele as contas de que precisa (**Definições › Utilizadores**).
 
 ![Um monitor com falha e o resultado de cada site](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Digite a nova senha duas vezes (ela não aparece). Adicione `--generate` para re
 
 ## Licença
 
-Unagikuma Source-Available License 1.0, veja [LICENSE](LICENSE). O uso em produção é gratuito dentro dos limites gratuitos (5 contas; 300 monitores numa instalação única, num cluster 300 partilhados mais 30 próprios por site; 3 nós num cluster), sem os contornar e sem o oferecer como serviço a terceiros; acima disso é necessária uma licença comercial. Nunca passa a código aberto: não há data de mudança. Oferecê-lo a terceiros como produto alojado, gerido, embutido, OEM ou de marca branca exige um acordo escrito. As versões até à v2.6.37 foram publicadas sob a Apache License 2.0 e da v2.7.0 à v3.1.5 sob a Business Source License 1.1; continuam sob a licença com que foram publicadas.
+Unagikuma Source-Available License 1.0, veja [LICENSE](LICENSE). O uso em produção é gratuito dentro dos limites gratuitos (5 contas; 300 monitores numa instalação única, num cluster 300 partilhados mais 30 próprios por site; 2 nós num cluster), sem os contornar e sem o oferecer como serviço a terceiros; acima disso é necessária uma licença comercial. Nunca passa a código aberto: não há data de mudança. Oferecê-lo a terceiros como produto alojado, gerido, embutido, OEM ou de marca branca exige um acordo escrito. As versões até à v2.6.37 foram publicadas sob a Apache License 2.0 e da v2.7.0 à v3.1.5 sob a Business Source License 1.1; continuam sob a licença com que foram publicadas.

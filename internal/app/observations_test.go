@@ -17,9 +17,20 @@ import (
 
 func observationSite(t *testing.T, node string) *App {
 	t.Helper()
-	a, _, _, dir := newApp(t, testConfig+"b IN NODE Beijing\nc IN NODE Tokyo\n")
-	a.am.member = &Membership{Node: node, Server: "https://master.invalid", Fingerprint: "unused"}
-	os.WriteFile(filepath.Join(dir, agentFile), mustJSON(a.am.member), 0600)
+	// A member site: membership on disk before the start, as in life —
+	// the node limit is the master's to judge, not this site's.
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "monitors.conf"), []byte(testConfig+"b IN NODE Beijing\nc IN NODE Tokyo\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	m := &Membership{Node: node, Server: "https://master.invalid", Fingerprint: "unused"}
+	if err := os.WriteFile(filepath.Join(dir, agentFile), mustJSON(m), 0600); err != nil {
+		t.Fatal(err)
+	}
+	a, err := New(Options{DataDir: dir, Probe: (&fakeProbes{fail: map[string]bool{}}).run, Instance: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	a.replica.cfg = a.applied.Load()
 	a.replica.local = true
 	t.Cleanup(func() { a.store.Close() })

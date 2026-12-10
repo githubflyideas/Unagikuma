@@ -82,11 +82,11 @@ func TestNodeLimit(t *testing.T) {
 		st   license.State
 		want int
 	}{
-		{"unregistered", license.State{}, 3},
-		{"expired", license.State{Kind: license.KindExpired, MaxNodes: 50}, 3},
+		{"unregistered", license.State{}, 2},
+		{"expired", license.State{Kind: license.KindExpired, MaxNodes: 50}, 2},
 		{"licence without a node limit", license.State{Registered: true}, 0},
 		{"limit above the free number", license.State{Registered: true, MaxNodes: 8}, 8},
-		{"never below the free number", license.State{Registered: true, MaxNodes: 2}, 3},
+		{"never below the free number", license.State{Registered: true, MaxNodes: 1}, 2},
 	} {
 		if got := NodeLimit(c.st); got != c.want {
 			t.Errorf("%s: limit %d, want %d", c.name, got, c.want)
@@ -96,15 +96,15 @@ func TestNodeLimit(t *testing.T) {
 
 func TestAllowAddNodes(t *testing.T) {
 	free := license.State{}
-	if err := allowAdd(free, Usage{Nodes: 2}, "nodes"); err != nil {
+	if err := allowAdd(free, Usage{Nodes: 1}, "nodes"); err != nil {
+		t.Fatalf("second node: %v", err)
+	}
+	err := allowAdd(free, Usage{Nodes: 2}, "nodes")
+	var qe *QuotaError
+	if !errors.As(err, &qe) || !errors.Is(err, ErrQuota) || qe.Kind != "nodes" || qe.Limit != 2 || qe.Used != 2 {
 		t.Fatalf("third node: %v", err)
 	}
-	err := allowAdd(free, Usage{Nodes: 3}, "nodes")
-	var qe *QuotaError
-	if !errors.As(err, &qe) || !errors.Is(err, ErrQuota) || qe.Kind != "nodes" || qe.Limit != 3 || qe.Used != 3 {
-		t.Fatalf("fourth node: %v", err)
-	}
-	if !strings.Contains(err.Error(), "3 nodes") || !strings.Contains(err.Error(), "master") {
+	if !strings.Contains(err.Error(), "2 nodes") || !strings.Contains(err.Error(), "master") {
 		t.Fatalf("message: %q", err)
 	}
 	// A licence of an older format (no node limit) allows any number.
@@ -123,16 +123,16 @@ func TestAllowAddNodes(t *testing.T) {
 	}
 }
 
-// The unlicensed limit is three nodes, the master counted: the fourth
+// The unlicensed limit is two nodes, the master counted: the third
 // machine is refused, joining or added by hand, and nothing already
 // there is dropped.
 func TestNodeLimitUnlicensed(t *testing.T) {
-	a := newNodeApp(t, nodeConfig(2)) // master, n1, n2: three
-	if u := a.Usage(); u.Nodes != 3 {
+	a := newNodeApp(t, nodeConfig(1)) // master, n1: two
+	if u := a.Usage(); u.Nodes != 2 {
 		t.Fatalf("usage: %+v", u)
 	}
 	if err := a.AllowAdd("nodes"); err == nil {
-		t.Fatal("a fourth node is allowed")
+		t.Fatal("a third node is allowed")
 	}
 	add := func(name string) error {
 		_, err := a.EditConfig("test", "add", func(f *config.File) error {
@@ -140,12 +140,12 @@ func TestNodeLimitUnlicensed(t *testing.T) {
 		})
 		return err
 	}
-	err := add("n3")
+	err := add("n2")
 	var ie *InvalidError
 	if !errors.As(err, &ie) || len(ie.Diags) != 1 || ie.Diags[0].Code != "node_limit" {
-		t.Fatalf("fourth node by hand: %v", err)
+		t.Fatalf("third node by hand: %v", err)
 	}
-	if got := a.Config().Config.FindNode("n3"); got != nil {
+	if got := a.Config().Config.FindNode("n2"); got != nil {
 		t.Fatal("the refused node is in the configuration")
 	}
 	// A node already there is edited freely, and one can be removed; the
@@ -155,18 +155,18 @@ func TestNodeLimitUnlicensed(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("edit at the limit: %v", err)
 	}
-	if _, err := a.EditConfig("test", "del", func(f *config.File) error { return f.DeleteRecord("n2") }); err != nil {
+	if _, err := a.EditConfig("test", "del", func(f *config.File) error { return f.DeleteRecord("n1") }); err != nil {
 		t.Fatalf("delete at the limit: %v", err)
 	}
-	if err := add("n3"); err != nil {
+	if err := add("n2"); err != nil {
 		t.Fatalf("a node after one was removed: %v", err)
 	}
 }
 
-// A join code does not get a fourth node in either: the quota is checked
+// A join code does not get a third node in either: the quota is checked
 // before the code is spent.
 func TestNodeLimitJoinRefused(t *testing.T) {
-	a := newNodeApp(t, nodeConfig(2))
+	a := newNodeApp(t, nodeConfig(1))
 	code, _, err := a.Store().CreateJoinCode(time.Hour)
 	if err != nil {
 		t.Fatal(err)
@@ -175,13 +175,13 @@ func TestNodeLimitJoinRefused(t *testing.T) {
 	_, err = a.AcceptJoin(req)
 	var qe *QuotaError
 	if !errors.As(err, &qe) || qe.Kind != "nodes" {
-		t.Fatalf("fourth machine joining: %v", err)
+		t.Fatalf("third machine joining: %v", err)
 	}
 	if a.Config().Config.FindNode("n9") != nil {
 		t.Fatal("the refused machine is a node")
 	}
 	// The code was not spent: with room it works.
-	if _, err := a.EditConfig("test", "del", func(f *config.File) error { return f.DeleteRecord("n2") }); err != nil {
+	if _, err := a.EditConfig("test", "del", func(f *config.File) error { return f.DeleteRecord("n1") }); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.AcceptJoin(req); err != nil {
@@ -191,12 +191,13 @@ func TestNodeLimitJoinRefused(t *testing.T) {
 
 // A licence with max_nodes lifts the limit to its own; one that states
 // less than the free number gives the free number; an expired one is the
-// free limit again, and what is there keeps running.
+// free limit again, with no grandfathering: a configuration past it is
+// refused until it is back within the limit (or a licence returns).
 func TestNodeLimitLicensed(t *testing.T) {
 	a := newNodeApp(t, nodeConfig(2))
 	installNodeLicense(t, a, license.File{MaxNodes: 5})
-	if c := a.NodeCap(); c.Limit != 5 || c.Used != 3 || c.Over || !c.Registered {
-		t.Fatalf("cap: %+v", c)
+	if got := NodeLimit(a.License().State()); got != 5 || a.Usage().Nodes != 3 {
+		t.Fatalf("limit %d, nodes %d", got, a.Usage().Nodes)
 	}
 	for _, n := range []string{"n3", "n4"} {
 		if _, err := a.EditConfig("test", "add", func(f *config.File) error {
@@ -215,8 +216,7 @@ func TestNodeLimitLicensed(t *testing.T) {
 		t.Fatal("a sixth machine by hand under a limit of 5")
 	}
 
-	// The licence ends: the five stay, a sixth is refused, and the standing
-	// says it is over the free three.
+	// The licence ends: the free limit is two again.
 	exp := time.Now().UTC().AddDate(0, 0, 10).Format("2006-01-02")
 	installNodeLicense(t, a, license.File{MaxNodes: 8, Expires: &exp, License: license.TypeSubscription})
 	if err := a.AllowAdd("nodes"); err != nil {
@@ -228,14 +228,12 @@ func TestNodeLimitLicensed(t *testing.T) {
 	if err := a.AllowAdd("nodes"); err == nil {
 		t.Fatal("a node after the licence expired")
 	}
-	if c := a.NodeCap(); c.Limit != 3 || c.Used != 5 || !c.Over || c.Registered {
-		t.Fatalf("expired cap: %+v", c)
+	if got := NodeLimit(a.License().State()); got != 2 || a.Usage().Nodes != 5 {
+		t.Fatalf("expired limit %d, nodes %d", got, a.Usage().Nodes)
 	}
-	if got := len(a.Config().Config.Nodes); got < 4 { // the four besides the master
-		t.Fatalf("nodes dropped after expiry: %d", got)
-	}
-	// Taking one more node by hand is refused too, but a change that does
-	// not grow the count is not.
+	// No grandfathering: adding, holding and even shrinking while still
+	// past the limit are all refused; only a configuration back within
+	// the limit applies.
 	if _, err := a.EditConfig("test", "add", func(f *config.File) error {
 		return f.UpsertRecord(config.RecordSpec{Name: "n5", Type: "NODE", Target: "n5"})
 	}); err == nil {
@@ -243,27 +241,30 @@ func TestNodeLimitLicensed(t *testing.T) {
 	}
 	if _, err := a.EditConfig("test", "retitle", func(f *config.File) error {
 		return f.UpsertRecord(config.RecordSpec{Name: "n1", Type: "NODE", Target: "again"})
-	}); err != nil {
-		t.Fatalf("edit over the limit: %v", err)
+	}); err == nil {
+		t.Fatal("an edit holding the count over the limit")
+	}
+	if _, err := a.EditConfig("test", "del", func(f *config.File) error { return f.DeleteRecord("n4") }); err == nil {
+		t.Fatal("a shrink still over the limit")
 	}
 
 	// A limit below the free number is the free number.
-	installNodeLicense(t, a, license.File{MaxNodes: 2})
-	if c := a.NodeCap(); c.Limit != 3 {
-		t.Fatalf("licence limit 2: %+v", c)
+	installNodeLicense(t, a, license.File{MaxNodes: 1})
+	if got := NodeLimit(a.License().State()); got != 2 {
+		t.Fatalf("licence limit 1: %d", got)
 	}
 	// And no field is no limit.
 	installNodeLicense(t, a, license.File{})
-	if c := a.NodeCap(); c.Limit != 0 || c.Over {
-		t.Fatalf("licence without max_nodes: %+v", c)
+	if got := NodeLimit(a.License().State()); got != 0 {
+		t.Fatalf("licence without max_nodes: %d", got)
 	}
 	if err := a.AllowAdd("nodes"); err != nil {
 		t.Fatalf("node under an unlimited licence: %v", err)
 	}
 }
 
-// The diag follows the monitor rule: only growth past the limit and past
-// what is there is refused.
+// The diag has no grandfathering: any configuration past the limit is
+// refused — growing, holding or shrinking alike.
 func TestNodeCapDiag(t *testing.T) {
 	a := newNodeApp(t, testConfig)
 	load := func(n int) *config.Config {
@@ -273,35 +274,29 @@ func TestNodeCapDiag(t *testing.T) {
 		}
 		return c
 	}
-	n3, n4, n5, n6 := load(2), load(3), load(4), load(5)
-	if d := a.nodeCapDiag(n3, n4); d == nil || d.Code != "node_limit" {
-		t.Fatalf("grow past the limit: %+v", d)
+	n2, n3, n5 := load(1), load(2), load(4)
+	if d := a.nodeCapDiag(n3); d == nil || d.Code != "node_limit" {
+		t.Fatalf("past the limit: %+v", d)
 	}
-	if d := a.nodeCapDiag(n3, n3); d != nil {
-		t.Fatalf("hold at the limit: %+v", d)
+	if d := a.nodeCapDiag(n2); d != nil {
+		t.Fatalf("at the limit: %+v", d)
 	}
-	if d := a.nodeCapDiag(n5, n5); d != nil {
-		t.Fatalf("hold over the limit: %+v", d)
+	if d := a.nodeCapDiag(n5); d == nil {
+		t.Fatal("holding or shrinking over the limit accepted")
 	}
-	if d := a.nodeCapDiag(n6, n5); d != nil {
-		t.Fatalf("shrink over the limit: %+v", d)
-	}
-	if d := a.nodeCapDiag(n5, n6); d == nil {
-		t.Fatal("grow over the limit accepted")
-	}
-	if d := a.capDiag(n3, n4, true); d == nil || d.Code != "node_limit" {
+	if d := a.capDiag(n2, n3, true); d == nil || d.Code != "node_limit" {
 		t.Fatalf("an import's exemption covers monitors only: %+v", d)
 	}
 }
 
-// The file path behaves like the monitor limit: a file grown past the
-// node limit while the program was stopped is not applied, the last
-// version runs on and a banner says why. A first start runs the file as
-// it is, and a cluster already past the limit keeps running.
+// The file path has no grandfathering: a file past the node limit is
+// not applied — the last version within the limit runs on and a banner
+// says why. A first start past the limit waits in repair mode instead
+// of running the file as it is.
 func TestStartupHoldsNodeLimit(t *testing.T) {
-	a, _, _, dir := newApp(t, nodeConfig(2))
+	a, _, _, dir := newApp(t, nodeConfig(1))
 	a.Store().Close()
-	grown := strings.Replace(nodeConfig(3), "2026102301", "2026102302", 1)
+	grown := strings.Replace(nodeConfig(2), "2026102301", "2026102302", 1)
 	if err := os.WriteFile(filepath.Join(dir, "monitors.conf"), []byte(grown), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -310,28 +305,28 @@ func TestStartupHoldsNodeLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer b.Store().Close()
-	if got := CountNodes(b.Config().Config); got != 3 {
-		t.Fatalf("nodes after a restart past the limit: %d, want the last 3", got)
+	if got := CountNodes(b.Config().Config); got != 2 {
+		t.Fatalf("nodes after a restart past the limit: %d, want the last 2", got)
 	}
 	if bn := b.Banner(); bn == nil || bn.Code != "node_limit" {
 		t.Fatalf("banner: %+v", bn)
 	}
 
-	// First start: nothing to compare with, the file runs as it is.
+	// First start past the limit: repair mode, nothing of the file runs.
 	c, _, _, _ := newApp(t, nodeConfig(5))
 	defer c.Store().Close()
-	if got := CountNodes(c.Config().Config); got != 6 {
-		t.Fatalf("a first start with six nodes ran %d", got)
+	if got := CountNodes(c.Config().Config); got != 1 {
+		t.Fatalf("a first start with six nodes ran %d, want the repair starter", got)
 	}
-	if nc := c.NodeCap(); !nc.Over || nc.Used != 6 || nc.Limit != 3 {
-		t.Fatalf("standing: %+v", nc)
+	if bn := c.Banner(); bn == nil || bn.Code != "node_limit" {
+		t.Fatalf("banner: %+v", bn)
 	}
 }
 
 // The site view is always on: no licence, no trial, no clock. An alert
 // and the console carry what every other site sees.
 func TestSiteViewAlwaysOn(t *testing.T) {
-	a, _, _, _ := newApp(t, testConfig+"b IN NODE Beijing\nc IN NODE Tokyo\n")
+	a, _, _, _ := newApp(t, testConfig+"b IN NODE Beijing\n") // two nodes: within the free limit
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { a.engine.Run(ctx); close(done) }()

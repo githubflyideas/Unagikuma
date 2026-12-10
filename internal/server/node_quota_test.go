@@ -45,23 +45,22 @@ func (e *env) installLicense(f license.File) {
 	e.app.LicenseChanged()
 }
 
-// Without a licence a cluster has three nodes, the master counted: the
-// fourth is refused as 402 quota_exceeded with a message that says so,
+// Without a licence a cluster has two nodes, the master counted: the
+// third is refused as 402 quota_exceeded with a message that says so,
 // and the nodes that are there stay.
 func TestNodeQuotaUnlicensed(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
 	e.addNode("n1", 200)
-	e.addNode("n2", 200)
-	if n := e.nodeCount(); n != 3 {
-		t.Fatalf("master and two nodes: %d", n)
+	if n := e.nodeCount(); n != 2 {
+		t.Fatalf("master and one node: %d", n)
 	}
-	er := e.addNode("n3", 402)
-	if er.Code != CodeQuota || !strings.Contains(er.Message, "3 nodes") || !strings.Contains(er.Message, "master") ||
+	er := e.addNode("n2", 402)
+	if er.Code != CodeQuota || !strings.Contains(er.Message, "2 nodes") || !strings.Contains(er.Message, "master") ||
 		len(er.Diagnostics) != 0 {
-		t.Fatalf("fourth node refusal: %+v", er)
+		t.Fatalf("third node refusal: %+v", er)
 	}
-	if n := e.nodeCount(); n != 3 {
+	if n := e.nodeCount(); n != 2 {
 		t.Fatalf("nodes after the refusal: %d", n)
 	}
 	// The licence page and the overview say where things stand.
@@ -74,27 +73,26 @@ func TestNodeQuotaUnlicensed(t *testing.T) {
 			Nodes int `json:"nodes"`
 		} `json:"usage"`
 	}
-	if c := e.do("GET", "/api/v1/license", nil, &lic); c != 200 || lic.Registered || lic.NodeLimit != 3 || lic.FreeNodes != 3 || lic.Usage.Nodes != 3 {
+	if c := e.do("GET", "/api/v1/license", nil, &lic); c != 200 || lic.Registered || lic.NodeLimit != 2 || lic.FreeNodes != 2 || lic.Usage.Nodes != 2 {
 		t.Fatalf("licence surface: %d %+v", c, lic)
 	}
 	var ov map[string]any
 	e.do("GET", "/api/v1/overview", nil, &ov)
 	if _, over := ov["node_over"]; over {
-		t.Fatalf("three nodes are not over the limit: %v", ov["node_over"])
+		t.Fatalf("two nodes are not over the limit: %v", ov["node_over"])
 	}
 }
 
 // A licence with max_nodes lifts the limit to its own number, one that
-// names less gives the free three, and one without the field no limit.
+// names less gives the free two, and one without the field no limit.
 func TestNodeQuotaLicensed(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
 	e.addNode("n1", 200)
-	e.addNode("n2", 200)
-	e.addNode("n3", 402)
+	e.addNode("n2", 402)
 
-	e.installLicense(license.File{MaxNodes: 2})
-	e.addNode("n3", 402)
+	e.installLicense(license.File{MaxNodes: 1})
+	e.addNode("n2", 402)
 
 	e.installLicense(license.File{MaxNodes: 5})
 	var lic struct {
@@ -104,6 +102,7 @@ func TestNodeQuotaLicensed(t *testing.T) {
 	if c := e.do("GET", "/api/v1/license", nil, &lic); c != 200 || lic.NodeLimit != 5 || lic.MaxNodes != 5 {
 		t.Fatalf("licence surface: %d %+v", c, lic)
 	}
+	e.addNode("n2", 200)
 	e.addNode("n3", 200)
 	e.addNode("n4", 200)
 	if er := e.addNode("n5", 402); er.Code != CodeQuota || !strings.Contains(er.Message, "5 nodes") {
@@ -118,8 +117,9 @@ func TestNodeQuotaLicensed(t *testing.T) {
 	e.addNode("n6", 200)
 }
 
-// An expired licence is the free limit again: nothing is dropped, nothing
-// is added, and the console says it is over.
+// An expired licence is the free limit again, with no grandfathering:
+// adding is refused, there is no over-limit notice, and a change that
+// leaves the count past the limit is refused too.
 func TestNodeQuotaExpired(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
@@ -132,36 +132,31 @@ func TestNodeQuotaExpired(t *testing.T) {
 		t.Fatalf("licence still valid: %+v", st)
 	}
 	er := e.addNode("n5", 402)
-	if er.Code != CodeQuota || !strings.Contains(er.Message, "3 nodes") {
+	if er.Code != CodeQuota || !strings.Contains(er.Message, "2 nodes") {
 		t.Fatalf("node after expiry: %+v", er)
 	}
 	if n := e.nodeCount(); n != 5 {
 		t.Fatalf("nodes after expiry: %d, want the 5 there", n)
 	}
-	var ov struct {
-		NodeOver *struct {
-			Used       int  `json:"used"`
-			Limit      int  `json:"limit"`
-			Over       bool `json:"over"`
-			Registered bool `json:"registered"`
-		} `json:"node_over"`
+	var ov map[string]any
+	e.do("GET", "/api/v1/overview", nil, &ov)
+	if _, over := ov["node_over"]; over {
+		t.Fatalf("node_over notice still served: %v", ov["node_over"])
 	}
-	if c := e.do("GET", "/api/v1/overview", nil, &ov); c != 200 || ov.NodeOver == nil || ov.NodeOver.Used != 5 || ov.NodeOver.Limit != 3 || !ov.NodeOver.Over || ov.NodeOver.Registered {
-		t.Fatalf("overview after expiry: %d %+v", c, ov.NodeOver)
+	// Removing one node still leaves four, past the two: refused.
+	if c := e.do("DELETE", "/api/v1/nodes/n4", nil, nil); c != 402 {
+		t.Fatalf("remove a node while still over the limit: %d", c)
 	}
-	// A node can still be removed, and the room it leaves is usable.
-	if c := e.do("DELETE", "/api/v1/nodes/n4", nil, nil); c != 204 {
-		t.Fatalf("remove a node over the limit: %d", c)
+	if n := e.nodeCount(); n != 5 {
+		t.Fatalf("nodes after the refused removal: %d", n)
 	}
-	e.addNode("n5", 402) // four nodes: still over the three
 }
 
 // A machine joining with a code is held to the limit like one added by
-// hand: the fourth is refused with 402 quota_exceeded.
+// hand: the third is refused with 402 quota_exceeded.
 func TestNodeQuotaJoin(t *testing.T) {
 	master := tlsEnv(t, testBind+fastLogin)
 	master.addNode("n1", 200)
-	master.addNode("n2", 200)
 	var jc struct {
 		Code string `json:"code"`
 	}
@@ -174,8 +169,8 @@ web IN TCP 10.9.9.6:443
 `)
 	var er nodeQuotaErr
 	c := joiner.do("POST", "/api/v1/cluster/join", map[string]any{"code": jc.Code, "node": "bj"}, &er)
-	if c != 402 || er.Code != CodeQuota || !strings.Contains(er.Message, "3 nodes") {
-		t.Fatalf("fourth machine joining: %d %+v", c, er)
+	if c != 402 || er.Code != CodeQuota || !strings.Contains(er.Message, "2 nodes") {
+		t.Fatalf("third machine joining: %d %+v", c, er)
 	}
 	if master.app.Config().Config.FindNode("bj") != nil {
 		t.Fatal("the refused machine is a node")
@@ -201,13 +196,12 @@ func TestSessionHasNoSiteViewTrial(t *testing.T) {
 }
 
 // Whole-file saves meet the same ceiling as the node API: a text with a
-// fourth machine in it is refused as 402 quota_exceeded with the
+// third machine in it is refused as 402 quota_exceeded with the
 // node_limit diagnostic, and the file on disk is untouched.
 func TestNodeQuotaConfigFile(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
 	e.addNode("n1", 200)
-	e.addNode("n2", 200)
 	var cfg struct {
 		Text string `json:"text"`
 		ETag string `json:"etag"`
@@ -215,15 +209,15 @@ func TestNodeQuotaConfigFile(t *testing.T) {
 	if c := e.do("GET", "/api/v1/config", nil, &cfg); c != 200 {
 		t.Fatalf("config: %d", c)
 	}
-	text := cfg.Text + "\nn3 IN NODE \"site 3\"\n"
+	text := cfg.Text + "\nn2 IN NODE \"site 2\"\n"
 	var er nodeQuotaErr
 	if c := e.do("PUT", "/api/v1/config", map[string]string{"text": text}, &er, "If-Match", cfg.ETag); c != 402 {
-		t.Fatalf("a text with a fourth machine: %d %+v", c, er)
+		t.Fatalf("a text with a third machine: %d %+v", c, er)
 	}
 	if er.Code != CodeQuota || len(er.Diagnostics) != 1 || er.Diagnostics[0].Code != "node_limit" {
 		t.Fatalf("refusal: %+v", er)
 	}
-	if e.app.Config().Config.FindNode("n3") != nil {
+	if e.app.Config().Config.FindNode("n2") != nil {
 		t.Fatal("the refused node is in the configuration")
 	}
 	e.installLicense(license.File{MaxNodes: 4})

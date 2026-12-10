@@ -11,6 +11,7 @@ import (
 
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/cluster"
+	"github.com/githubflyideas/unagikuma/internal/license"
 )
 
 // tlsEnv serves the handler on a listener that also speaks TLS, like the
@@ -99,6 +100,7 @@ sw      IN PING 10.9.9.1
 	if joiner.do("DELETE", "/api/v1/cluster/agent", nil, nil) != 204 {
 		t.Fatal("leave")
 	}
+	master.installLicense(license.File{MaxNodes: 4}) // else the node quota refuses first
 	if c := joiner.do("POST", "/api/v1/cluster/join", map[string]any{"code": jc.Code, "node": "bj2"}, nil); c != 400 {
 		t.Fatalf("reused code: %d", c)
 	}

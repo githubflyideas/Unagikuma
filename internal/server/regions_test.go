@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/license"
 )
 
 const regionsBind = `$FILE revision=2026110901 interval=1h
@@ -24,6 +26,7 @@ $SCOPE
 func TestRegionsAndMove(t *testing.T) {
 	e := newEnv(t, regionsBind, nil)
 	e.setup()
+	e.installLicense(license.File{MaxNodes: 10}) // four nodes: past the free two
 	var list struct {
 		Items []struct {
 			Name     string
@@ -117,6 +120,7 @@ func TestUserGroups(t *testing.T) {
 func TestMonitorsSetAttemptsAndInterval(t *testing.T) {
 	e := newEnv(t, regionsBind, nil)
 	e.setup()
+	e.installLicense(license.File{MaxNodes: 10})
 	var res struct{ Changed int }
 	if c := e.do("POST", "/api/v1/monitors/set", map[string]any{"names": []string{"a", "b"}, "attempts": 2, "interval": "48s"}, &res); c != 200 || res.Changed != 2 {
 		t.Fatalf("set: %d %+v", c, res)

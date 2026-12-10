@@ -23,7 +23,7 @@ func capConfig(n int) string {
 }
 
 func TestCountMonitors(t *testing.T) {
-	a, _, _, _ := newApp(t, testConfig+`bj IN NODE "北京" region=north
+	a := newNodeApp(t, testConfig+`bj IN NODE "北京" region=north
 sh IN NODE "上海" region=east
 only-bj     IN PING 10.10.0.1 nodes=bj
 only-master IN PING 10.10.0.2 nodes=unagikuma
@@ -31,6 +31,7 @@ $SCOPE region:north
 north-mon   IN PING 10.10.0.3
 $SCOPE *
 `)
+	installNodeLicense(t, a, license.File{MaxNodes: 10}) // three nodes: past the free two
 	defer a.Store().Close()
 	// In a cluster every shared monitor counts, wherever it runs.
 	if got := a.MonitorCount(a.Config().Config); got != 6 {

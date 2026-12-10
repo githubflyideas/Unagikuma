@@ -11,11 +11,13 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"net/http/httptest"
 )
 
 func TestSiteLocalPauseIndependentOfMaster(t *testing.T) {
-	m, _, _, _ := newApp(t, testConfig+"b IN NODE Beijing\nc IN NODE Tokyo\n")
+	m := newNodeApp(t, testConfig+"b IN NODE Beijing\nc IN NODE Tokyo\n")
+	installNodeLicense(t, m, license.File{MaxNodes: 10}) // three nodes: past the free two
 	t.Cleanup(func() { m.store.Close() })
 	b := observationSite(t, "b")
 	if !b.IsMember() || m.IsMember() {

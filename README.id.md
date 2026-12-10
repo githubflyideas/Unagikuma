@@ -29,7 +29,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 - **Satu daftar host sekaligus.** Di **Konfigurasi › Daftar host**, ambil daftar host dari tautan atau file, pilih pemeriksaan tiap host dalam tabel, lalu tambahkan bersama. Host yang sudah ada dilewati dan tidak pernah diubah.
 - **Mengawasi angka juga.** Lalu lintas port switch dan suhu lewat SNMP (termasuk v3), nilai apa pun dalam balasan JSON, angka aplikasi terkenal (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO, dan lainnya), field Redis INFO, atau angka hasil kueri SQL, dengan batas dan peringatan perubahan mendadak.
 - **Mudah dicadangkan.** Unduh konfigurasi saja atau semuanya dalam satu arsip terenkripsi, dan pulihkan dari halaman yang sama.
-- **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 3 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga gaya antarmuka tambahan setelah masa coba dan nama, logo, serta footer halaman status Anda sendiri.
+- **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 2 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga gaya antarmuka tambahan setelah masa coba dan nama, logo, serta footer halaman status Anda sendiri.
 - **Berbicara dalam bahasa Anda.** Antarmuka tersedia dalam 16 bahasa.
 
 ## Mulai cepat
@@ -74,7 +74,7 @@ Rilis juga menyertakan daftar komponen perangkat lunak (`unagikuma-<version>-sbo
 
 - **Satu mesin:** jalankan file, tambahkan monitor, selesai. Tanpa server database terpisah dan tanpa agen untuk dipasang.
 - **Dua mesin:** tempel kode bergabung di **Mode operasi**. Setiap mesin memeriksa dan memberi peringatan sendiri, jadi jika satu mati peringatan tetap jalan.
-- **Klaster:** tambahkan situs lain, dalam batas node lisensi Anda (3 node gratis, termasuk master). Setiap peringatan menampilkan apa yang dilihat tiap situs, sehingga "mati di mana-mana" bisa dibedakan dari "mati dari sini saja".
+- **Klaster:** tambahkan situs lain, dalam batas node lisensi Anda (2 node gratis, termasuk master). Setiap peringatan menampilkan apa yang dilihat tiap situs, sehingga "mati di mana-mana" bisa dibedakan dari "mati dari sini saja".
 - **Akun:** akun masuk milik satu mesin dan tidak disalin antarmesin. Sebelum standby dapat mengambil alih, buat akun yang Anda perlukan di sana (**Pengaturan › Pengguna**).
 
 ![Monitor yang gagal beserta hasil dari setiap situs](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Ketik kata sandi baru dua kali (tidak ditampilkan). Tambahkan `--generate` untuk
 
 ## Lisensi
 
-Unagikuma Source-Available License 1.0, lihat [LICENSE](LICENSE). Penggunaan produksi gratis dalam batas gratis (5 akun; 300 monitor untuk instalasi tunggal, pada klaster 300 bersama ditambah 30 milik tiap situs; 3 node pada klaster), tanpa mengakali batas itu dan tidak sebagai layanan untuk pihak lain; di luar itu perlu lisensi komersial. Lisensi ini tidak pernah menjadi sumber terbuka: tidak ada tanggal perubahan. Menawarkannya kepada pihak lain sebagai produk hosting, terkelola, tertanam, OEM, atau white-label memerlukan perjanjian tertulis. Rilis hingga v2.6.37 diterbitkan dengan Apache License 2.0 dan v2.7.0 hingga v3.1.5 dengan Business Source License 1.1; semuanya tetap di bawah lisensi saat diterbitkan.
+Unagikuma Source-Available License 1.0, lihat [LICENSE](LICENSE). Penggunaan produksi gratis dalam batas gratis (5 akun; 300 monitor untuk instalasi tunggal, pada klaster 300 bersama ditambah 30 milik tiap situs; 2 node pada klaster), tanpa mengakali batas itu dan tidak sebagai layanan untuk pihak lain; di luar itu perlu lisensi komersial. Lisensi ini tidak pernah menjadi sumber terbuka: tidak ada tanggal perubahan. Menawarkannya kepada pihak lain sebagai produk hosting, terkelola, tertanam, OEM, atau white-label memerlukan perjanjian tertulis. Rilis hingga v2.6.37 diterbitkan dengan Apache License 2.0 dan v2.7.0 hingga v3.1.5 dengan Business Source License 1.1; semuanya tetap di bawah lisensi saat diterbitkan.
