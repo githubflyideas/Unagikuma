@@ -158,7 +158,7 @@ func deriveName(typ, target string, used map[string]bool) string {
 			h = hh
 		}
 		base, suffix = h, "-"+strings.ToLower(typ)
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {
 			h = hh

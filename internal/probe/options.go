@@ -59,8 +59,8 @@ func OptionsFor(typ string) []string {
 		addMap(templateOpts["raw"])
 		add("template", "retransmit")
 		udp = true
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
-		tpl := map[string]string{"DNS": "dns", "NTP": "ntp", "SNMP": "snmp", "SYSLOG": "syslog", "SIP": "sip", "RADIUS": "radius"}[typ]
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
+		tpl := map[string]string{"STEAM": "a2s", "DNS": "dns", "NTP": "ntp", "SNMP": "snmp", "SYSLOG": "syslog", "SIP": "sip", "RADIUS": "radius"}[typ]
 		addMap(templateOpts[tpl])
 		add("retransmit")
 		udp = true

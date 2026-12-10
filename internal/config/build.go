@@ -1053,7 +1053,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if _, ok := m.Opts["scope"]; !ok {
 			m.Scope = "lan"
 		}
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
 		b.udpServiceTarget(m, r, p, explicitInterval)
 	case "UDP":
 		host, word, err := net.SplitHostPort(r.Target)
@@ -1183,11 +1183,12 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		word = port
 	}
-	if kw == "sip" || kw == "radius" {
-		// The keyword's own template may be the delivery check: these types
-		// always run their own.
+	// The template these types always run: the keyword's own template may be
+	// the delivery check (l1), so it is set here.
+	tpl := map[string]string{"sip": "sip", "radius": "radius", "steam": "a2s"}[kw]
+	if tpl != "" {
 		if _, ok := m.Opts["template"]; !ok {
-			m.Opts["template"] = kw
+			m.Opts["template"] = tpl
 		}
 	}
 	m.Type = "UDP"
@@ -1195,6 +1196,9 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		if _, ok := m.Opts["template"]; !ok && m.UDP != nil {
 			m.UDP.Template, m.UDP.Keyword = kw, kw
+			if tpl != "" {
+				m.UDP.Template = tpl
+			}
 			if e, ok := keywords.Lookup(kw); ok {
 				m.UDP.Entry, m.UDP.Depth = e, e.Depth
 			}

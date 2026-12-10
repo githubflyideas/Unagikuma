@@ -312,7 +312,7 @@ type StatusPage struct {
 // Monitor types and their shorthands.
 var monitorTypes = map[string]bool{"HTTP": true, "TCP": true, "PING": true, "UDP": true, "DNS": true, "NTP": true, "SNMP": true, "SYSLOG": true, "PUSH": true, "EXEC": true,
 	"REDIS": true, "POSTGRES": true, "MYSQL": true, "GRPC": true, "SERVICE": true, "MANUAL": true, "COMPOSITE": true,
-	"SMTP": true, "WEBSOCKET": true, "MQTT": true, "AMQP": true, "MONGODB": true, "SSH": true, "MINECRAFT": true, "KAFKA": true, "MSSQL": true, "ORACLE": true, "SIP": true, "RADIUS": true, "DOCKER": true, "DOMAIN": true, "APP": true}
+	"SMTP": true, "WEBSOCKET": true, "MQTT": true, "AMQP": true, "MONGODB": true, "SSH": true, "MINECRAFT": true, "KAFKA": true, "MSSQL": true, "ORACLE": true, "SIP": true, "STEAM": true, "RADIUS": true, "DOCKER": true, "DOMAIN": true, "APP": true}
 
 // IsMonitorType reports whether t (upper case) is a monitor record type.
 func IsMonitorType(t string) bool { return monitorTypes[t] }

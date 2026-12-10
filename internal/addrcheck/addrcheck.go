@@ -178,7 +178,7 @@ func TargetHost(typ, target string) (string, bool) {
 		return h, true
 	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT",
 		"AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT",
-		"DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+		"DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
 		return hostPort(target), true
 	case "PING", "DOMAIN":
 		return strings.Trim(target, "[]"), true

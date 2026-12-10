@@ -129,7 +129,7 @@ func DepthOf(s Spec) keywords.Depth {
 // built lists the UDP templates implemented in this build.
 var built = map[string]bool{
 	"echo": true, "dns": true, "ntp": true, "snmp": true, "snmptrap": true, "time": true,
-	"tftp": true, "sunrpc": true, "syslog": true, "l1": true, "raw": true, "sip": true, "radius": true,
+	"tftp": true, "sunrpc": true, "syslog": true, "l1": true, "raw": true, "sip": true, "radius": true, "a2s": true,
 }
 
 // Built reports whether a template is implemented in this build; keywords
