@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.6.0 — 2026-12-10
 
 **Changed**
 - On Windows, double-clicking `unagikuma.exe` no longer opens a black console window: it runs behind a tray icon, opens the dashboard in your browser, and the tray menu opens the dashboard again or quits. The log goes to `unagikuma.log` in the data directory. Started from a terminal, the same file is the CLI exactly as before; `unagikuma.exe service install` still runs it as a Windows service.
