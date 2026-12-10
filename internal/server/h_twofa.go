@@ -192,9 +192,8 @@ func (s *Server) twofaEnable(w http.ResponseWriter, r *http.Request) (any, error
 	if !ai.session {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "sign in to manage two-factor sign-in: an API token has none")
 	}
-	if err := s.allowLogin(r, ai.user, false); err != nil {
-		return nil, err
-	}
+	// No sign-in budget is spent here: the caller holds a session and the
+	// password was just checked by setup; a wrong code only fails.
 	codes, err := s.app.SecretStore().TwoFAEnable(ai.userID, req.Code)
 	switch {
 	case errors.Is(err, store.ErrTwoFABad):
@@ -206,8 +205,6 @@ func (s *Server) twofaEnable(w http.ResponseWriter, r *http.Request) (any, error
 	case err != nil:
 		return nil, err
 	}
-	s.loginFail.OK(clientNet(s.ip(r)))
-	s.loginAcct.OK(ai.user)
 	return map[string]any{"recovery_codes": codes}, nil
 }
 
