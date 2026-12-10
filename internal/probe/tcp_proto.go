@@ -20,13 +20,13 @@ import (
 // protocol to prove it answers, and log in when credentials are given.
 
 var protoNames = map[string]bool{"redis": true, "postgres": true, "mysql": true, "grpc": true,
-	"smtp": true, "websocket": true, "mqtt": true, "amqp": true, "mongodb": true, "ssh": true, "kafka": true, "mssql": true, "oracle": true, "minecraft": true}
+	"smtp": true, "websocket": true, "mqtt": true, "amqp": true, "mongodb": true, "ssh": true, "kafka": true, "mssql": true, "oracle": true, "minecraft": true, "sftp": true}
 
 // protoList is protoNames as the error message gives it.
-const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mongodb, ssh, kafka, mssql, oracle or minecraft"
+const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mongodb, ssh, kafka, mssql, oracle, minecraft or sftp"
 
 // protoOpts are the options each protocol accepts on top of the TCP ones.
-var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true,
+var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true, "key": true, "fingerprint": true,
 	// A number read from the service (Redis INFO) and the rules judging it.
 	"field": true, "query": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true}
 
@@ -63,6 +63,26 @@ func validateProto(o opts) error {
 	}
 	if (o.has("user") || o.has("password")) && !protoLogin[p] {
 		return fmt.Errorf("user and password do not apply to proto=%s", p)
+	}
+	if (o.has("key") || o.has("fingerprint")) && p != "sftp" {
+		return errors.New("key and fingerprint apply to proto=sftp")
+	}
+	if p == "sftp" {
+		if o.on("tls") {
+			return errors.New("proto=sftp runs inside SSH: tls=yes does not apply")
+		}
+		if !o.has("user") {
+			return errors.New("proto=sftp needs user=")
+		}
+		if o.has("password") == o.has("key") {
+			return errors.New("proto=sftp needs exactly one of password= and key=")
+		}
+		if o.has("fingerprint") && !sftpFingerprint.MatchString(o.str("fingerprint", "")) {
+			return errors.New("fingerprint must be SHA256: and 43 base64 characters, as ssh-keygen -l prints it")
+		}
+		if o.has("key") && len(o.str("key", "")) > 16<<10 {
+			return errors.New("key is too long")
+		}
 	}
 	if o.has("path") && p != "websocket" {
 		return errors.New("path applies to proto=websocket")
@@ -123,6 +143,8 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 		res = mssqlCheck(conn, r)
 	case "oracle":
 		res = oracleCheck(conn, o, r)
+	case "sftp":
+		res = sftpCheck(conn, host, o, r)
 	case "minecraft":
 		_, port, _ := net.SplitHostPort(conn.RemoteAddr().String())
 		res = minecraftCheck(conn, host, port, o, r)
@@ -138,7 +160,7 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 }
 
 // protoLogin lists the protocols that take user= and password=.
-var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true}
+var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true, "sftp": true}
 
 var oracleService = regexp.MustCompile(`^[A-Za-z0-9._$#-]{1,64}$`)
 

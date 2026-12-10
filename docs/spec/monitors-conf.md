@@ -171,7 +171,7 @@ upper case by convention and read in any case.
 
 | Type | Kind | Target |
 |------|------|--------|
-| `HTTP`, `TCP`, `PING`, `UDP`, `DNS`, `NTP`, `SNMP`, `SYSLOG`, `PUSH`, `EXEC`, `REDIS`, `POSTGRES`, `MYSQL`, `GRPC`, `SMTP`, `WEBSOCKET`, `MQTT`, `AMQP`, `MONGODB`, `SSH`, `KAFKA`, `MSSQL`, `ORACLE`, `MINECRAFT`, `SIP`, `RADIUS`, `STEAM`, `SERVICE`, `MANUAL`, `COMPOSITE`, `DOCKER`, `DOMAIN`, `APP` | monitor | what is checked (URL, `host:port`, address, script, domain name); `PUSH` has none |
+| `HTTP`, `TCP`, `PING`, `UDP`, `DNS`, `NTP`, `SNMP`, `SYSLOG`, `PUSH`, `EXEC`, `REDIS`, `POSTGRES`, `MYSQL`, `GRPC`, `SMTP`, `WEBSOCKET`, `MQTT`, `AMQP`, `MONGODB`, `SSH`, `KAFKA`, `MSSQL`, `ORACLE`, `MINECRAFT`, `SFTP`, `SIP`, `RADIUS`, `STEAM`, `SERVICE`, `MANUAL`, `COMPOSITE`, `DOCKER`, `DOMAIN`, `APP` | monitor | what is checked (URL, `host:port`, address, script, domain name); `PUSH` has none |
 | `NODE` | probe node | display title |
 | `CHANNEL` | where notifications go | the channel kind (`feishu`, `email`, `group`, …) |
 | `POLICY` | which channels an alert goes to, and how (`chain=`, `mode=`, …) | none |

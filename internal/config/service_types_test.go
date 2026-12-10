@@ -1,6 +1,9 @@
 package config
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestGameServerTypes(t *testing.T) {
 	src := "@ IN SOA unagikuma. admin.localhost. ( 2026102801 1m 15s 5s 2 )\n" +
@@ -20,5 +23,20 @@ func TestGameServerTypes(t *testing.T) {
 	}
 	if st2.Target != "game.example.net:27016" || st2.UDP.Template != "a2s" {
 		t.Errorf("STEAM with a port = %s %+v", st2.Target, st2.UDP)
+	}
+}
+
+func TestSFTPType(t *testing.T) {
+	fp := "SHA256:" + "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	src := "@ IN SOA unagikuma. admin.localhost. ( 2026102801 1m 15s 5s 2 )\n" +
+		"f IN SFTP files.example.net user=u password=${secret:P} fingerprint=" + fp + "\n"
+	_, cfg, diags := Load("monitors.conf", []byte(src), Options{})
+	for _, d := range diags {
+		if d.Severity == "error" && !strings.Contains(d.Msg, "secret") {
+			t.Fatalf("%v", diags)
+		}
+	}
+	if m := cfg.FindMonitor("f"); m == nil || m.Type != "TCP" || m.Target != "files.example.net:22" || m.Opts["proto"] != "sftp" {
+		t.Errorf("SFTP = %+v", m)
 	}
 }

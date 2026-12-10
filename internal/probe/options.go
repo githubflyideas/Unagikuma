@@ -39,6 +39,8 @@ func OptionsFor(typ string) []string {
 	case "GRPC":
 		add("service")
 		add(tlsOpts...)
+	case "SFTP":
+		add("user", "password", "key", "fingerprint")
 	case "SMTP", "MQTT":
 		add("user", "password")
 		add(tlsOpts...)
