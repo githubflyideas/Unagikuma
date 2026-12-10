@@ -2,6 +2,7 @@
 ## v3.6.0 — 2026-12-10
 
 **Fixed**
+- New passwords are refused when they are the user name, one character repeated or on a list of the most common ones (`password`, `12345678`, …); the eight-character minimum stays.
 - An open event stream ends at once, not at the next heartbeat, when its account is deleted, its password is changed or it signs out.
 - Restoring a backup stops an archive that expands to far more than it weighs (a compression bomb) while it is written, instead of filling the disk first and checking the manifest last.
 - A request body that trickles in (a byte every few seconds) is cut off: after 10 seconds it must average 1 KiB/s. Before, such a client kept its connection for up to 10 minutes.

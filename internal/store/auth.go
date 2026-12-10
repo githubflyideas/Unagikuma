@@ -395,8 +395,8 @@ func (e *UserLimitError) Error() string {
 // CreateUserRole adds an account with a role, optionally limited to some
 // configuration sections.
 func (s *Store) CreateUserRole(username, password, role string, areas []string) (int64, error) {
-	if len(password) < 8 {
-		return 0, errors.New("password must be at least 8 characters")
+	if err := ValidatePassword(username, password); err != nil {
+		return 0, err
 	}
 	if !ValidRole(role) {
 		return 0, fmt.Errorf("unknown role %q", role)
@@ -571,6 +571,9 @@ func (s *Store) UserID(username string) (int64, error) {
 func (s *Store) SetPassword(userID int64, password string) error {
 	if len(password) < 8 {
 		return errors.New("password must be at least 8 characters")
+	}
+	if commonPassword[strings.ToLower(password)] || allSame(password) {
+		return errPasswordCommon
 	}
 	h := HashPassword(password)
 	s.wmu.Lock()
@@ -857,3 +860,44 @@ func (s *Store) instanceKey() (string, error) {
 
 // InstanceKey is the installation secret used to sign device cookies.
 func (s *Store) InstanceKey() (string, error) { return s.instanceKey() }
+
+var errPasswordCommon = errors.New("that password is too common or too simple: choose a longer one that is not a known word or a run of one character")
+
+// commonPassword lists passwords every guessing list starts with, and the
+// product's own name. Compared lower-case.
+var commonPassword = func() map[string]bool {
+	m := map[string]bool{}
+	for _, p := range []string{
+		"password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "p@ssword", "12345678", "123456789", "1234567890",
+		"123123123", "12341234", "87654321", "987654321", "11111111", "00000000", "22222222", "88888888", "66666666", "qwertyui",
+		"qwerty123", "qwertyuiop", "asdfghjk", "asdf1234", "abcd1234", "abcdefgh", "abc12345", "1q2w3e4r", "1qaz2wsx", "q1w2e3r4",
+		"iloveyou", "letmein1", "welcome1", "welcome123", "admin123", "admin1234", "adminadmin", "administrator", "unagikuma",
+		"changeme", "changeme123", "monitor123", "football", "baseball", "trustno1", "superman", "dragon12", "sunshine",
+	} {
+		m[p] = true
+	}
+	return m
+}()
+
+func allSame(p string) bool {
+	r := []rune(p)
+	for _, c := range r[1:] {
+		if c != r[0] {
+			return false
+		}
+	}
+	return true
+}
+
+// ValidatePassword is the rule for a new password: at least 8 characters, not
+// the user's name, not a password every guessing list starts with, not one
+// character repeated.
+func ValidatePassword(username, password string) error {
+	if len(password) < 8 {
+		return errors.New("password must be at least 8 characters")
+	}
+	if strings.EqualFold(password, username) || commonPassword[strings.ToLower(password)] || allSame(password) {
+		return errPasswordCommon
+	}
+	return nil
+}
