@@ -20,8 +20,13 @@ for p in $platforms; do
 	[ "$os" = windows ] && exe=unagikuma.exe
 	echo "building $p"
 	mkdir -p "$dir"
+	# Windows uses the GUI subsystem: double-clicking opens no console
+	# window and the server runs behind a tray icon. Started from a
+	# terminal it attaches to that console and is the CLI as before.
+	ldflags="-s -w -X main.version=$version"
+	[ "$os" = windows ] && ldflags="$ldflags -H=windowsgui"
 	CGO_ENABLED=0 GOOS=$os GOARCH=$arch GOARM=7 go build -trimpath \
-		-ldflags "-s -w -X main.version=$version" -o "$dir/$exe" ./cmd/unagikuma
+		-ldflags "$ldflags" -o "$dir/$exe" ./cmd/unagikuma
 	cp LICENSE README*.md dist/THIRD_PARTY_LICENSES.txt "$dir/"
 	mkdir -p "$dir/docs/spec" && cp docs/manual.md docs/per-site-upgrade.md docs/value-types.md "$dir/docs/" && cp docs/spec/monitors-conf.md "$dir/docs/spec/" && cp internal/server/openapi.json "$dir/docs/"
 	if [ "$os" = windows ]; then
