@@ -923,7 +923,9 @@ func (f *File) RenameChannel(oldName, newName string) error {
 // DeleteChannel deletes a CHANNEL record and every place the file names
 // it: policies (chain=, network=, escalate=), group channels
 // (members=) and status pages (subscribe=). A policy whose chain
-// becomes empty goes with it. Deleting the first channel, which joined
+// becomes empty goes with it only if it has no other settings and no
+// user; otherwise, as for the last member of a group, the deletion is
+// refused and nothing changes. Deleting the first channel, which joined
 // the default policy at creation, must not be refused for the
 // reference the product itself made.
 func (f *File) DeleteChannel(name string) error {
@@ -943,20 +945,62 @@ func (f *File) DeleteChannel(name string) error {
 		}
 		return strings.Join(kept, sep), changed
 	}
+	// A group needs a member: refuse, before changing anything, to
+	// delete the last one.
+	for _, r := range f.Records() {
+		if r.Type != "CHANNEL" || r.Name == name {
+			continue
+		}
+		for _, o := range r.Opts {
+			if v, ok := drop(o.Value, ","); o.Key == "members" && ok && strings.TrimSpace(v) == "" {
+				return fmt.Errorf("channel %q is the only member of group channel %q; add another member or delete the group first", name, r.Name)
+			}
+		}
+	}
+	// A policy whose chain would empty goes with it only when it has
+	// nothing else to lose: no other settings and no user. Otherwise
+	// its escalation or its monitors would go with it unseen, so the
+	// deletion is refused and the policy named.
+	src := string(f.Bytes())
+	var gone []string
+	for _, r := range f.Records() {
+		if r.Type != "POLICY" {
+			continue
+		}
+		empties, others := false, false
+		for _, o := range r.Opts {
+			if v, ok := drop(o.Value, ","); o.Key == "chain" {
+				empties = ok && strings.TrimSpace(v) == ""
+			} else {
+				others = true
+			}
+		}
+		if !empties {
+			continue
+		}
+		used := regexp.MustCompile(`(^|\s)policy="?` + regexp.QuoteMeta(r.Name) + `"?(\s|$)`).MatchString(src)
+		if others || used {
+			return fmt.Errorf("channel %q is the only channel in the chain of policy %q; give the policy another channel first", name, r.Name)
+		}
+		gone = append(gone, r.Name)
+	}
+	for _, p := range gone {
+		if err := f.DeleteRecord(p); err != nil {
+			return err
+		}
+	}
 	for _, r := range f.Records() {
 		if r.Name == name {
 			continue
 		}
 		opts := make([]Opt, 0, len(r.Opts))
 		changed := false
-		chainEmpty := false
 		for _, o := range r.Opts {
 			v, ok := o.Value, false
 			switch {
 			case r.Type == "POLICY" && (o.Key == "chain" || o.Key == "network"),
 				r.Type == "CHANNEL" && o.Key == "members":
 				v, ok = drop(o.Value, ",")
-				chainEmpty = chainEmpty || (o.Key == "chain" && ok && v == "")
 			case r.Type == "POLICY" && o.Key == "escalate":
 				steps := strings.Split(o.Value, ",")
 				kept := steps[:0]
@@ -978,7 +1022,7 @@ func (f *File) DeleteChannel(name string) error {
 			}
 			if ok {
 				changed = true
-				if v == "" {
+				if strings.TrimSpace(v) == "" {
 					continue // the option goes with its last name
 				}
 				o.Value = v
@@ -986,12 +1030,6 @@ func (f *File) DeleteChannel(name string) error {
 			opts = append(opts, o)
 		}
 		if !changed {
-			continue
-		}
-		if chainEmpty {
-			if err := f.DeleteRecord(r.Name); err != nil {
-				return err
-			}
 			continue
 		}
 		if err := f.UpsertRecord(RecordSpec{Name: r.Name, Type: r.Type, Target: r.Target, Interval: r.Interval, Opts: opts}); err != nil {

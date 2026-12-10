@@ -282,11 +282,21 @@ func parseArgon2Hash(hash string) (memory, time, threads uint32, salt, key []byt
 	return memory, time, threads, salt, key, true
 }
 
+// maxBcryptCost bounds an imported bcrypt hash: tools write 10-12, and
+// 14 takes about a second. Each step doubles the work, so a cost of 31
+// would hold a hash slot for days on one sign-in.
+const maxBcryptCost = 14
+
+// bcryptCostOK reports a bcrypt hash whose cost is within the bounds.
+func bcryptCostOK(hash string) bool {
+	c, err := bcrypt.Cost([]byte(hash))
+	return err == nil && c >= bcrypt.MinCost && c <= maxBcryptCost
+}
+
 // ValidHash reports whether a stored hash is one CheckPassword verifies.
 func ValidHash(hash string) bool {
 	if isBcrypt(hash) {
-		_, err := bcrypt.Cost([]byte(hash))
-		return err == nil
+		return bcryptCostOK(hash)
 	}
 	_, _, _, _, _, ok := parseArgon2Hash(hash)
 	return ok
@@ -305,7 +315,7 @@ func CheckPassword(hash, pw string) bool {
 // is not one we verify returns ErrInvalidHash, before any hashing.
 func CheckPasswordErr(hash, pw string, tier HashTier) (bool, error) {
 	if isBcrypt(hash) {
-		if _, err := bcrypt.Cost([]byte(hash)); err != nil {
+		if !bcryptCostOK(hash) {
 			return false, ErrInvalidHash
 		}
 		rel, err := hashes.acquire(tier, hashWait)
