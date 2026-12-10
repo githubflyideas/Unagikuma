@@ -306,7 +306,7 @@ func reasonClass(reason string) string {
 // an address: its target is a plugin, a container, a service or nothing.
 func isLocalCheck(t string) bool {
 	switch strings.ToUpper(t) {
-	case "EXEC", "DOCKER", "SERVICE", "MANUAL":
+	case "EXEC", "DOCKER", "SERVICE", "TAILSCALE", "MANUAL":
 		return true
 	}
 	return false

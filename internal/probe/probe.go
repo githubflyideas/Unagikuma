@@ -14,7 +14,7 @@ import (
 
 // CheckTypes are the check types this build runs. Nodes announce them
 // when they connect, so a master never hands a node a check it lacks.
-var CheckTypes = []string{"HTTP", "TCP", "PING", "UDP", "EXEC", "DOCKER", "DOMAIN", "SERVICE", "MANUAL"}
+var CheckTypes = []string{"HTTP", "TCP", "PING", "UDP", "EXEC", "DOCKER", "DOMAIN", "SERVICE", "TAILSCALE", "MANUAL"}
 
 // Run executes one check. It never panics and returns within the spec's
 // timeout plus a small slack.
@@ -55,6 +55,8 @@ func Run(ctx context.Context, s Spec) (r Result) {
 		return runDomain(ctx, s)
 	case "SERVICE":
 		return runService(ctx, s)
+	case "TAILSCALE":
+		return runTailscale(ctx, s)
 	case "MANUAL":
 		return runManual(ctx, s)
 	}
@@ -93,6 +95,8 @@ func validateType(s Spec) error {
 		return validateDomain(s.Target, o)
 	case "SERVICE":
 		return validateService(s.Target, o)
+	case "TAILSCALE":
+		return validateTailscale(s.Target, o)
 	case "MANUAL":
 		return validateManual(s.Target, o)
 	}
@@ -114,7 +118,7 @@ func DepthOf(s Spec) keywords.Depth {
 		return keywords.L3
 	case "PING":
 		return keywords.L2
-	case "EXEC", "SERVICE", "MANUAL":
+	case "EXEC", "SERVICE", "TAILSCALE", "MANUAL":
 		return keywords.L3
 	case "UDP":
 		plan, err := planUDP(s)
@@ -129,7 +133,7 @@ func DepthOf(s Spec) keywords.Depth {
 // built lists the UDP templates implemented in this build.
 var built = map[string]bool{
 	"echo": true, "dns": true, "ntp": true, "snmp": true, "snmptrap": true, "time": true,
-	"tftp": true, "sunrpc": true, "syslog": true, "l1": true, "raw": true, "sip": true, "radius": true,
+	"tftp": true, "sunrpc": true, "syslog": true, "l1": true, "raw": true, "sip": true, "radius": true, "a2s": true,
 }
 
 // Built reports whether a template is implemented in this build; keywords

@@ -184,6 +184,7 @@ func (a *App) validators() config.Options {
 		Location:        a.opts.Location,
 		SecretKnown:     a.secrets.Has,
 		ValidateMonitor: ValidateMonitor,
+		ValidateTargets: ValidateTargets,
 		ValidateChannel: ValidateChannel,
 		ChannelWarnings: notify.TemplateProblems,
 	}
@@ -550,6 +551,24 @@ func ValidateChannel(kind string, opts map[string]string) error {
 		}
 	}
 	return notify.ValidateChannel(kind, opts)
+}
+
+// ValidateTargets adds up what the monitors send each host; "unagikuma
+// check" and the server apply the same one.
+func ValidateTargets(ms []*config.Monitor) []error {
+	loads := make([]probe.Load, len(ms))
+	for i, m := range ms {
+		l := probe.Load{Host: m.Host(), Attempts: m.Attempts, Interval: m.Interval, Nodes: max(len(m.Nodes), 1), Disabled: m.Disabled}
+		if m.Type != "PUSH" && m.Type != "COMPOSITE" && m.Type != "MANUAL" {
+			if s, err := ProbeSpec(m, nil); err == nil {
+				l.Bytes = probe.SendBytes(s)
+			}
+		} else {
+			l.Disabled = true
+		}
+		loads[i] = l
+	}
+	return probe.CheckTargetLoads(loads)
 }
 
 // ValidateMonitor is the check of one monitor's own options, before any run:

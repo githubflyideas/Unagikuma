@@ -121,6 +121,17 @@ var coreMigrations = []string{
 	CREATE INDEX value_samples_monitor_at ON value_samples(monitor, at);`,
 	// 1002: a token may be limited to some monitor groups, as an account is.
 	`ALTER TABLE tokens ADD COLUMN groups TEXT NOT NULL DEFAULT '';`,
+	// 1003: two-factor sign-in. The TOTP secret is sealed with the key file,
+	// not stored in clear; recovery codes are stored as hashes.
+	`CREATE TABLE user_2fa (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, key_id TEXT NOT NULL,
+		secret TEXT NOT NULL, enabled_at INTEGER, last_step INTEGER NOT NULL DEFAULT 0,
+		failed INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0);
+	CREATE TABLE user_recovery (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL,
+		used_at INTEGER, PRIMARY KEY (user_id, hash));`,
+	// 1004: an API token may expire; a session records when it was last
+	// used, so it can end after a while of disuse.
+	`ALTER TABLE tokens ADD COLUMN expires_at INTEGER;
+	ALTER TABLE sessions ADD COLUMN last_seen INTEGER;`,
 }
 
 // historyMigrations is the history.db schema. The first entry is the

@@ -139,6 +139,7 @@ var catalog = []*Entry{
 	{Keyword: "radius-acct", Port: 1813, Service: "RADIUS accounting", ServiceZH: "RADIUS 计费", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Note: "ASA literal = 1646"},
 	{Keyword: "kerberos", Port: 88, Service: "Kerberos", ServiceZH: "Kerberos", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2", Note: "ASA literal = 750 (ASA <= 9.20)"},
 	{Keyword: "sip", Port: 5060, Service: "SIP", ServiceZH: "SIP", Sources: []string{SrcASA}, Template: "sip", Depth: L3, Since: "v0.2", Stateful: true},
+	{Keyword: "steam", Port: 27015, Service: "Steam game server (A2S)", ServiceZH: "Steam 游戏服务器 (A2S)", Sources: []string{SrcIANA}, Template: "a2s", Depth: L3, Since: "v3.6", Stateful: true},
 	{Keyword: "nfs", Port: 2049, Service: "NFS (RPC NULL)", ServiceZH: "NFS", Sources: []string{SrcASA}, Template: "l1", Depth: L3, Since: "v0.2"},
 	{Keyword: "secureid-udp", Port: 5510, Service: "SecurID", ServiceZH: "SecurID", Sources: []string{SrcASA}, Template: "l1", Depth: L1, Since: "v0.1"},
 	{Keyword: "pcanywhere-status", Port: 5632, Service: "pcAnywhere status", ServiceZH: "pcAnywhere 状态", Sources: []string{SrcASA}, Template: "l1", Depth: L1, Since: "v0.1"},

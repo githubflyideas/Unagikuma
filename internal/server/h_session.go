@@ -17,6 +17,11 @@ import (
 
 const sessionTTL = 30 * 24 * time.Hour
 
+// sessionIdle is how long a sign-in may go unused before it ends.
+func (s *Server) sessionIdle() time.Duration {
+	return s.app.EffectiveConfig().Tunables.Duration("api.session-idle")
+}
+
 func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) (any, error) {
 	n, err := s.app.Store().UserCount()
 	if err != nil {
@@ -165,13 +170,12 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 	if id, _, ok := s.parseDeviceCookie(r); ok {
 		s.loginDevice.OK(id)
 	}
-	res, tag, err := s.startSession(w, r, u.ID, u.Username)
-	if err != nil {
-		return nil, err
+	// The password was right; an account with a second factor gets a ticket
+	// for the second step, not a session.
+	if s.app.Store().TwoFAEnabled(u.ID) {
+		return map[string]any{"needs_2fa": true, "ticket": s.twofa.issue(s.now(), u.ID, u.Username), "expires_in": int(twoFATicketTTL.Seconds())}, nil
 	}
-	_ = s.app.Store().Audit(store.AuditEntry{Actor: u.Username, Action: "session.login", Addr: s.ip(r),
-		Detail: withClient(nil, s.client(r, &authInfo{sessionTag: tag}))})
-	return res, nil
+	return s.finishLogin(w, r, u.ID, u.Username)
 }
 
 func (s *Server) sessionLogout(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -231,7 +235,7 @@ func (s *Server) sessionUser(r *http.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	se, err := s.app.Store().SessionByID(c.Value)
+	se, err := s.app.Store().SessionByIDIdle(c.Value, s.sessionIdle())
 	if err != nil {
 		return "", err
 	}

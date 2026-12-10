@@ -43,6 +43,7 @@ var templateOpts = map[string]map[string]bool{
 	"syslog":   {"host-check": true},
 	"l1":       {"host-check": true},
 	"sip":      {},
+	"a2s":      {},
 	"radius":   {"secret": true},
 	"raw": {"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true, "expect-len": true,
 		"accept-from": true, "src-port": true, "host-check": true},
@@ -200,6 +201,8 @@ func runUDP(ctx context.Context, s Spec) Result {
 		r = runRaw(ctx, p, o)
 	case "sip":
 		r = runSIP(ctx, p, o)
+	case "a2s":
+		r = runA2S(ctx, p, o)
 	case "radius":
 		r = runRADIUS(ctx, p, o)
 	case "syslog":

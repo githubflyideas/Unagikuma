@@ -36,7 +36,8 @@ type Store struct {
 	hist      *sql.DB
 	log       *slog.Logger
 	now       func() time.Time
-	wmu       sync.Mutex // serialises core writes
+	wmu       sync.Mutex    // serialises core writes
+	pending   pendingWrites // writes the database refused as busy
 	batch     *batcher
 	tool      bool
 	ids       monitorIDs

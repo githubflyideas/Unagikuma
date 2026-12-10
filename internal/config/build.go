@@ -27,6 +27,10 @@ type Options struct {
 	SecretKnown func(name string) bool
 	// ValidateMonitor checks type-specific options (the probe package).
 	ValidateMonitor func(m *Monitor) error
+	// ValidateTargets checks what all the monitors send one host together;
+	// it returns an error for each monitor that takes its host over a limit
+	// (nil for the rest), index for index.
+	ValidateTargets func(ms []*Monitor) []error
 	// ValidateChannel checks channel options (the notify package).
 	ValidateChannel func(kind string, opts map[string]string) error
 	// ChannelWarnings reports what is wrong with a channel's message
@@ -1038,7 +1042,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if strings.Contains(strings.Trim(r.Target, "[]"), "/") || (strings.Count(r.Target, ":") == 1) {
 			b.errf(p, "invalid_target", "PING target is a host name or address, without a port")
 		}
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT", "SFTP":
 		b.serviceTarget(m, r, p)
 	case "APP":
 		b.appTarget(m, r, p)
@@ -1049,7 +1053,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if _, ok := m.Opts["scope"]; !ok {
 			m.Scope = "lan"
 		}
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
 		b.udpServiceTarget(m, r, p, explicitInterval)
 	case "UDP":
 		host, word, err := net.SplitHostPort(r.Target)
@@ -1179,11 +1183,12 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		word = port
 	}
-	if kw == "sip" || kw == "radius" {
-		// The keyword's own template may be the delivery check: these types
-		// always run their own.
+	// The template these types always run: the keyword's own template may be
+	// the delivery check (l1), so it is set here.
+	tpl := map[string]string{"sip": "sip", "radius": "radius", "steam": "a2s"}[kw]
+	if tpl != "" {
 		if _, ok := m.Opts["template"]; !ok {
-			m.Opts["template"] = kw
+			m.Opts["template"] = tpl
 		}
 	}
 	m.Type = "UDP"
@@ -1191,6 +1196,9 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 	if port != "" {
 		if _, ok := m.Opts["template"]; !ok && m.UDP != nil {
 			m.UDP.Template, m.UDP.Keyword = kw, kw
+			if tpl != "" {
+				m.UDP.Template = tpl
+			}
 			if e, ok := keywords.Lookup(kw); ok {
 				m.UDP.Entry, m.UDP.Depth = e, e.Depth
 			}
@@ -1201,7 +1209,7 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 
 // protoPorts are the default ports of the service checks.
 var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051",
-	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521"}
+	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521", "MINECRAFT": "25565", "SFTP": "22"}
 
 func portOr(u *UDPTarget) int {
 	if u == nil {
@@ -1682,10 +1690,26 @@ func (b *builder) crossRefs() {
 	b.checkParents()
 	b.checkMembers()
 	b.checkSameChecks()
+	b.checkTargetLoads()
 	b.applyMonitorPolicies()
 	for _, n := range b.cfg.Nodes {
 		if b.cfg.FindPolicy(n.Policy) == nil {
 			b.errf(n.Pos, "unknown_policy", "node %s: policy %q is not defined", n.Name, n.Policy)
+		}
+	}
+}
+
+// checkTargetLoads refuses the monitor that takes one host past what all of
+// its monitors may send it together.
+func (b *builder) checkTargetLoads() {
+	if b.opt.ValidateTargets == nil {
+		return
+	}
+	errs := b.opt.ValidateTargets(b.cfg.Monitors)
+	for i, err := range errs {
+		if err != nil && i < len(b.cfg.Monitors) {
+			m := b.cfg.Monitors[i]
+			b.errf(m.Pos, "target_load", "%s: %v", m.Name, err)
 		}
 	}
 }

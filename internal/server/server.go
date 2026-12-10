@@ -54,6 +54,7 @@ type Server struct {
 	api         *ratelimit.Keyed
 	login       *ratelimit.Keyed
 	loginFail   *ratelimit.Failures // failed sign-ins per source net
+	twofa       ticketBox
 	loginAcct   *ratelimit.Failures // failed sign-ins per account
 	loginDevice *ratelimit.Failures // failed sign-ins per device cookie
 	joins       *ratelimit.Keyed    // cluster requests not yet authenticated
@@ -386,6 +387,11 @@ func (s *Server) handle(pattern, scope string, f apiFunc) {
 			if audit {
 				s.writeAudit(pattern, r, authOf(r), rec, v)
 			}
+			// An account, a sign-in or a token changed: streams opened by
+			// it end now, not at the next heartbeat.
+			if r.Method != http.MethodGet && r.Method != http.MethodHead && authChanging(r.URL.Path) {
+				s.hub.Recheck()
+			}
 			if r.Method == http.MethodDelete {
 				deleted(w, v)
 				return
@@ -462,7 +468,7 @@ func (s *Server) authenticate(r *http.Request) (*authInfo, error) {
 		}
 		return nil, errUnauthorized
 	}
-	se, err := st.SessionByID(c.Value)
+	se, err := st.SessionByIDIdle(c.Value, s.sessionIdle())
 	if err != nil {
 		// A cookie left by an earlier installation on the same address
 		// must not hide that this one still needs its first account.

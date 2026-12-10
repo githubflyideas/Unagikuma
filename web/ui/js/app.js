@@ -22,6 +22,7 @@ import { PaletteHost, openPalette } from './views/palette.js';
 import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 import { SKINS } from './skins.js';
+const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
 
 // Layouts are chosen in Settings, Style and branding.
 // Colour comes from five shared palettes, cycled by clicking the logo.
@@ -139,18 +140,51 @@ function Setup({ local, onDone, onLang }) {
 
 function Login({ onDone, onLang }) {
   const [f, setF] = useState({ username: '', password: '' });
+  const [step2, setStep2] = useState(null); // {ticket} once the password was right and a code is wanted
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      onDone(await post('/session', f));
+      const r = await post('/session', f);
+      if (r.needs_2fa) { setStep2({ ticket: r.ticket }); setErr(''); } else onDone(r);
     } catch (e2) {
       setErr(e2.status === 401 ? t('ui.login.wrong') : errText(e2));
     }
     setBusy(false);
   };
+  const submit2 = async (e, given) => {
+    if (e) e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      onDone(await post('/session/2fa', { ticket: step2.ticket, code: (given ?? code).trim() }));
+    } catch (e2) {
+      if (e2.status === 401 && e2.code === 'unauthorized' && /expired/.test(e2.message || '')) {
+        setStep2(null); setCode(''); setErr(t('ui.login.2fa_expired'));
+      } else {
+        setErr(e2.status === 401 ? t('ui.login.2fa_wrong') : e2.status === 429 ? t('ui.login.2fa_locked') : errText(e2));
+        setCode('');
+      }
+    }
+    setBusy(false);
+  };
+  if (step2) return html`<div class="auth"><div>
+    <div class="logo"><${Logo} /> ${PRODUCT}</div>
+    <form class="card" onSubmit=${submit2}>
+      <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
+      <div class="bd form">
+        <p class="muted small">${t('ui.login.2fa_hint')}</p>
+        <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.2em', textAlign: 'center' }} value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
+        ${err && html`<div class="banner error">${err}</div>`}
+        <button class="btn primary" disabled=${busy}>${t('ui.login.submit')}</button>
+        <button type="button" class="btn" onClick=${() => { setStep2(null); setCode(''); setErr(''); }}>${t('ui.login.2fa_back')}</button>
+        <p class="muted small">${t('ui.login.2fa_lost')} <code class="ltr">unagikuma reset-2fa</code></p>
+      </div>
+    </form>
+  </div></div>`;
   return html`<div class="auth"><div>
     <div class="logo"><${Logo} /> ${PRODUCT}</div>
     <form class="card" onSubmit=${submit}>
@@ -229,9 +263,9 @@ function Shell({ user, onLogout, onLang }) {
   // Clicking the logo steps to the next numbered skin (the selection
   // experiment); the number sits beside the logo so a favourite can be
   // noted. Picking one directly lives in Settings, Style and branding.
-  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(skin % SKINS.length + 1).catch(() => {}); };
-  const skinTip = t('ui.skin.cycle', { n: skin || '—' });
-  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>${skin ? html`<span class="skin-badge" title=${skinTip}>#${skin}</span>` : null}`;
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextSkin(skin)).catch(() => {}); };
+  const skinTip = t('ui.skin.cycle');
+  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');

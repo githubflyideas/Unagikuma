@@ -19,7 +19,7 @@ import (
 	"golang.org/x/net/ipv6"
 )
 
-var pingOpts = map[string]bool{"count": true, "interval": true, "loss": true, "rtt": true, "size": true, "fallback": true}
+var pingOpts = map[string]bool{"count": true, "interval": true, "loss": true, "rtt": true, "size": true, "fallback": true, "source": true, "echo-timeout": true}
 
 func validatePing(o opts) error {
 	if err := rejectUnknown(o, pingOpts); err != nil {
@@ -39,6 +39,20 @@ func validatePing(o opts) error {
 	if _, err := o.durOpt("rtt", 0); err != nil {
 		return err
 	}
+	if o.has("source") {
+		a, err := netip.ParseAddr(o.str("source", ""))
+		if err != nil {
+			return fmt.Errorf("source: want an IP address of this machine (a name is not looked up), got %q", o.str("source", ""))
+		}
+		if a.IsUnspecified() || a.IsMulticast() {
+			return fmt.Errorf("source=%s: want a unicast address of this machine", a)
+		}
+	}
+	if et, err := o.durOpt("echo-timeout", 0); err != nil {
+		return err
+	} else if o.has("echo-timeout") && (et < MinEchoTimeout || et > MaxEchoTimeout) {
+		return fmt.Errorf("echo-timeout=%s: between %s and %s", et, MinEchoTimeout, MaxEchoTimeout)
+	}
 	if f := o.str("fallback", "tcp"); f != "tcp" && f != "off" {
 		return fmt.Errorf("fallback=%s: use tcp or off", f)
 	}
@@ -46,15 +60,27 @@ func validatePing(o opts) error {
 	return err
 }
 
+// echo-timeout bounds: a reply later than it counts as lost.
+const (
+	MinEchoTimeout = 100 * time.Millisecond
+	MaxEchoTimeout = time.Minute
+)
+
 // errNoICMP: neither unprivileged nor raw ICMP sockets are available.
 var errNoICMP = errors.New("cannot open an ICMP socket")
 
+// errBadSource: source= names an address this machine does not have.
+var errBadSource = errors.New("source address is not on this machine")
+
 // listenICMP prefers unprivileged ICMP sockets (Linux with
 // net.ipv4.ping_group_range, macOS) and falls back to raw sockets.
-func listenICMP(v6 bool) (*icmp.PacketConn, bool, error) {
+func listenICMP(v6 bool, source string) (*icmp.PacketConn, bool, error) {
 	nets := [][2]string{{"udp4", "0.0.0.0"}, {"ip4:icmp", "0.0.0.0"}}
 	if v6 {
 		nets = [][2]string{{"udp6", "::"}, {"ip6:ipv6-icmp", "::"}}
+	}
+	if source != "" {
+		nets[0][1], nets[1][1] = source, source
 	}
 	var lastErr error
 	for i, n := range nets {
@@ -64,25 +90,71 @@ func listenICMP(v6 bool) (*icmp.PacketConn, bool, error) {
 		}
 		lastErr = err
 	}
+	if source != "" && errors.Is(lastErr, syscall.EADDRNOTAVAIL) {
+		return nil, false, errBadSource
+	}
 	if errors.Is(lastErr, syscall.EPERM) || errors.Is(lastErr, syscall.EACCES) || errors.Is(lastErr, syscall.EPROTONOSUPPORT) {
 		return nil, false, errNoICMP
 	}
 	return nil, false, lastErr
 }
 
+// runPing pings the name's address; when the name has both families and
+// the first one gets no answer (a host whose IPv6 is not routed, or an
+// IPv4-only service behind a name that lists IPv6 first), it tries the
+// other with the time that is left, as a browser would.
 func runPing(ctx context.Context, s Spec) Result {
 	o := opts(s.Opts)
-	count, _ := o.intOpt("count", 3, 1, 20)
-	size, _ := o.intOpt("size", 32, 8, 1400)
-	gap, _ := o.durOpt("interval", 200*time.Millisecond)
-
-	ip, err := resolve(ctx, s.Target, o)
+	addrs, err := resolveDial(ctx, s.Target, o)
 	if err != nil {
 		return classify(err, false, o)
 	}
+	if len(addrs) < 2 {
+		return pingOnce(ctx, s, o, addrs[0])
+	}
+	first := ctx
+	if dl, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		first, cancel = context.WithTimeout(ctx, time.Until(dl)/2)
+		defer cancel()
+	}
+	r := pingOnce(first, s, o, addrs[0])
+	if !pingRetryable(r) || ctx.Err() != nil {
+		return r
+	}
+	r2 := pingOnce(ctx, s, o, addrs[1])
+	if r2.Vote == VoteOK {
+		r2.Detail += fmt.Sprintf(" (%s did not answer)", addrs[0])
+		return r2
+	}
+	return r
+}
+
+// pingRetryable: nothing came back, or this host has no way to send.
+func pingRetryable(r Result) bool {
+	switch r.Reason {
+	case ReasonTimeout, ReasonHostUnreachable, ReasonNoRoute, ReasonConfig:
+		return r.Vote != VoteOK
+	}
+	return false
+}
+
+func pingOnce(ctx context.Context, s Spec, o opts, ip netip.Addr) Result {
+	count, _ := o.intOpt("count", 3, 1, 20)
+	size, _ := o.intOpt("size", 32, 8, 1400)
+	gap, _ := o.durOpt("interval", 200*time.Millisecond)
+	echoTimeout, _ := o.durOpt("echo-timeout", 0)
+
+	source := o.str("source", "")
+	if sa, err := netip.ParseAddr(source); source != "" && err == nil && sa.Unmap().Is4() != ip.Is4() {
+		return abstain(ReasonConfig, "source=%s is not an IPv%d address, the family of %s", source, map[bool]int{true: 4, false: 6}[ip.Is4()], ip)
+	}
 	v6 := !ip.Is4()
-	conn, dgram, err := listenICMP(v6)
+	conn, dgram, err := listenICMP(v6, source)
 	if err != nil {
+		if errors.Is(err, errBadSource) {
+			return abstain(ReasonNoRoute, "source=%s is not an address of this machine", source)
+		}
 		if errors.Is(err, errNoICMP) {
 			if o.str("fallback", "tcp") == "tcp" {
 				return tcpReach(ctx, ip)
@@ -98,7 +170,7 @@ func runPing(ctx context.Context, s Spec) Result {
 	if dgram {
 		dst = &net.UDPAddr{IP: ip.AsSlice(), Zone: ip.Zone()}
 	}
-	pg := &pinger{conn: conn, ip: ip, proto: 1, reply: icmp.Type(ipv4.ICMPTypeEchoReply), sent: map[int]time.Time{}, buf: make([]byte, 1500)}
+	pg := &pinger{conn: conn, ip: ip, proto: 1, reply: icmp.Type(ipv4.ICMPTypeEchoReply), sent: map[int]time.Time{}, buf: make([]byte, 1500), echoTimeout: echoTimeout}
 	typ := icmp.Type(ipv4.ICMPTypeEcho)
 	if v6 {
 		pg.proto, typ, pg.reply = 58, ipv6.ICMPTypeEchoRequest, ipv6.ICMPTypeEchoReply
@@ -130,6 +202,10 @@ func runPing(ctx context.Context, s Spec) Result {
 		next := time.Now().Add(gap)
 		if seq == count || next.After(deadline) {
 			next = readUntil
+			// Nothing answers after echo-timeout: do not wait out the rest of the run.
+			if echoTimeout > 0 && seq == count && time.Now().Add(echoTimeout).Before(next) {
+				next = time.Now().Add(echoTimeout)
+			}
 		}
 		if err := pg.collect(next, seq == count); err != nil {
 			return abstain(ReasonPlatform, "ICMP read failed: %v", rootErr(err))
@@ -154,6 +230,7 @@ type pinger struct {
 	rtts        []time.Duration   // in arrival order
 	unreachable string
 	buf         []byte
+	echoTimeout time.Duration // a reply later than this counts as lost (0: no limit)
 }
 
 // collect reads replies until next, or until every request is answered
@@ -189,8 +266,10 @@ func (pg *pinger) message(m *icmp.Message, from net.Addr) {
 		}
 		q := int(body.Data[2])<<8 | int(body.Data[3])
 		if t0, ok := pg.sent[q]; ok {
-			pg.rtts = append(pg.rtts, time.Since(t0))
 			delete(pg.sent, q)
+			if rtt := time.Since(t0); pg.echoTimeout == 0 || rtt <= pg.echoTimeout {
+				pg.rtts = append(pg.rtts, rtt)
+			}
 		}
 	case *icmp.DstUnreach:
 		if len(body.Data) > 0 && bytes.Contains(body.Data, nonceTag(pg.nonce)) {

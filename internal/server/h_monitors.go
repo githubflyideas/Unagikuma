@@ -679,7 +679,7 @@ func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error
 	// monitor's state without signing in. Only a caller who may change
 	// the monitor (and so could rotate the address anyway) reads it.
 	ai := authOf(r)
-	if ai == nil || !ai.scopes["write"] {
+	if ai == nil || (!ai.scopes["write"] && !ai.scopes["admin"]) {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "only callers who may change this monitor may read its push address")
 	}
 	if !s.allowsMonitor(ai, name) {
@@ -1214,7 +1214,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	if m == nil || m.Type == "PUSH" || m.Type == "COMPOSITE" {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "nothing to probe")
 	}
-	if ai := authOf(r); (m.Type == "EXEC" || m.Type == "SERVICE") && ai != nil && !ai.scopes["admin"] {
+	if ai := authOf(r); config.RunsPrograms(m.Type) && ai != nil && !ai.scopes["admin"] {
 		return nil, errExecAdmin
 	}
 	// Judged on the effective record, so an option a $DEFAULT gives it

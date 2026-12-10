@@ -52,7 +52,7 @@ func (a *auditRec) note(k string, v any) *auditRec {
 var noAudit = map[string]bool{
 	"POST /api/v1/probe": true, "POST /api/v1/monitors/{name}/check": true, "POST /api/v1/channels/test": true,
 	"POST /api/v1/policies/{name}/test": true, "POST /api/v1/settings/heartbeat/test": true,
-	"POST /api/v1/quickadd/parse": true, "POST /api/v1/config/validate": true, "POST /api/v1/session": true,
+	"POST /api/v1/quickadd/parse": true, "POST /api/v1/config/validate": true, "POST /api/v1/session": true, "POST /api/v1/session/2fa": true,
 	"DELETE /api/v1/session": true,
 }
 

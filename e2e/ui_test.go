@@ -20,7 +20,7 @@ func TestUI(t *testing.T) {
 		}
 		t.Skip("node with playwright not found")
 	}
-	s := start(t, "ui", fmt.Sprintf(soa, "ui")+`public IN STATUSPAGE "Public status" select="type:TCP"`+"\n"+
+	s := start(t, "ui", fmt.Sprintf(soa, "ui")+"$SET api.login-rate=100/s\n"+`public IN STATUSPAGE "Public status" select="type:TCP"`+"\n"+
 		// Failures are delivered, so the pages show channel statistics.
 		"alerts IN CHANNEL log\ndefault IN POLICY chain=alerts\n")
 	out := os.Getenv("UNAGIKUMA_E2E_OUT")

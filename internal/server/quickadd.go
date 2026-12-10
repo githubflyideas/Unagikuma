@@ -152,13 +152,15 @@ func deriveName(typ, target string, used map[string]bool) string {
 		}
 	case "SERVICE":
 		base, suffix = target, "-service"
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
+	case "TAILSCALE":
+		base, suffix = target, "-tailscale"
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT", "SFTP":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {
 			h = hh
 		}
 		base, suffix = h, "-"+strings.ToLower(typ)
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {
 			h = hh

@@ -3,6 +3,7 @@ import { html, useState, useEffect, useMemo } from '../lib.js';
 import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
 import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
+import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { DELIVERY_KEYS } from './alerts.js';
 import { Branding, MyStyle } from './branding.js';
 import { useFetch, Loading, ErrorBox, Empty, Field, Card, Modal, Copy, Ago, bytes, toast, toastError, errText, confirmDialog, Pick, useDocTitle, regionTitle, msText } from '../ui.js';
@@ -284,7 +285,7 @@ function Tokens() {
   const create = async (e) => {
     e.preventDefault();
     try {
-      const r = await post('/tokens', { name: form.name, scopes: [form.scope], groups: form.scope === 'admin' ? [] : form.groups });
+      const r = await post('/tokens', { name: form.name, scopes: [form.scope], groups: form.scope === 'admin' ? [] : form.groups, expires_in_days: form.days });
       setCreated(r.token);
       setForm(null);
       list.reload();
@@ -296,16 +297,17 @@ function Tokens() {
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
   return html`<div class="col" style=${{ gap: '12px' }}>
-    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [] })}>${t('ui.tok.add')}</button></div>
+    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [], days: 90 })}>${t('ui.tok.add')}</button></div>
     ${created && html`<div class="banner ok"><div class="col spacer"><b>${t('ui.tok.created')}</b><div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${created}</code><${Copy} text=${created} /></div></div></div>`}
     <div class="card"><div class="bd flush tbl-wrap">
       ${!list.data.length ? html`<${Empty}>${t('ui.tok.none')}<//>` : html`<table class="tbl">
-        <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th></th></tr></thead>
+        <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th>${t('ui.tok.expires')}</th><th></th></tr></thead>
         <tbody>${list.data.map(tk => html`<tr>
           <td><div class="name">${tk.name}</div><div class="sub mono ltr">${tk.prefix}…${tk.username ? ' · ' + tk.username : ''}</div></td>
           <td>${tk.scopes.map(s => html`<span class="tag">${t('ui.scope.' + s)}</span> `)}${(tk.groups || []).map(g => html`<span class="tag">${g}</span> `)}</td>
           <td class="small">${fmtTime(tk.created_at)}</td>
           <td class="small"><${Ago} at=${tk.last_used} /></td>
+          <td class="small">${tk.expires_at ? fmtTime(tk.expires_at) : html`<span class="faint">${t('ui.tok.exp_never')}</span>`}</td>
           <td class="right"><button class="btn sm danger" onClick=${() => remove(tk)}>${t('ui.delete')}</button></td>
         </tr>`)}</tbody></table>`}
     </div></div>
@@ -315,6 +317,10 @@ function Tokens() {
         <${Field} label=${t('ui.tok.scope')}>
           <div class="col">${SCOPES.map(s => html`<label class="switch"><input type="radio" name="scope" checked=${form.scope === s} onChange=${() => setForm({ ...form, scope: s })} />
             <b>${t('ui.scope.' + s)}</b> <span class="small muted">${t('ui.scope.' + s + '_hint')}</span></label>`)}</div><//>
+        <${Field} label=${t('ui.tok.expires')}>
+          <select value=${String(form.days)} onChange=${(e) => setForm({ ...form, days: Number(e.target.value) })}>
+            ${[30, 90, 365].map(n => html`<option value=${String(n)}>${t('ui.tok.exp_days', { n })}</option>`)}
+            <option value="0">${t('ui.tok.exp_never')}</option></select><//>
         ${form.scope !== 'admin' && groupNames.length > 0 && html`<${Field} label=${t('ui.user.groups')}>
           <${Pick} options=${groupNames.map(g => ({ value: g, label: g }))} value=${form.groups} onChange=${(v) => setForm({ ...form, groups: v })} none=${t('ui.user.no_groups')} /><//>`}
         <div class="row"><div class="spacer"></div><button class="btn primary">${t('ui.tok.create')}</button></div>
@@ -452,6 +458,89 @@ function System() {
   </div>`;
 }
 
+// QR draws text as an SVG QR code, in the browser: the key never leaves the page.
+function QR({ text }) {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  const n = q.getModuleCount();
+  let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`;
+  const side = n + 8; // four modules of quiet zone, as the standard asks
+  return html`<svg class="qr" viewBox=${`0 0 ${side} ${side}`} width="176" height="176" role="img" aria-label=${t('ui.2fa.qr')} shape-rendering="crispEdges" style=${{ background: '#fff', borderRadius: '6px', flex: 'none' }}><path d=${d} fill="#000" /></svg>`;
+}
+
+// TwoFactor turns the authenticator-app second step on or off for the
+// signed-in person: scan, confirm with a code, keep the recovery codes.
+function TwoFactor() {
+  const [st, setSt] = useState(null);
+  const [mode, setMode] = useState(''); // '', 'setup', 'codes', 'off'
+  const [f, setF] = useState({ password: '', code: '' });
+  const [key, setKey] = useState(null);
+  const [codes, setCodes] = useState([]);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const load = () => get('/session/2fa').then(setSt).catch(() => setSt(null));
+  useEffect(() => { load(); }, []);
+  if (!st) return null;
+  const back = () => { setMode(''); setF({ password: '', code: '' }); setKey(null); setErr(''); load(); };
+  const run = (fn) => async () => {
+    if (busy) return;
+    setBusy(true);
+    try { await fn(); } catch (e2) { setErr(errText(e2)); }
+    setBusy(false);
+  };
+  const start = run(async () => { setKey(await post('/session/2fa/setup', { password: f.password })); setF({ password: '', code: '' }); setErr(''); });
+  const enable = (code) => run(async () => { setCodes((await post('/session/2fa/enable', { code: (code ?? f.code).trim() })).recovery_codes); setKey(null); setMode('codes'); setErr(''); })();
+  const disable = run(async () => { await post('/session/2fa/disable', { password: f.password, code: f.code.trim() }); toast(t('ui.2fa.is_off')); back(); });
+  const enter = (fn) => (e) => { if (e.key === 'Enter') { e.preventDefault(); fn(); } };
+  const pw = html`<${Field} label=${t('ui.2fa.password')}><input type="password" value=${f.password} onInput=${(e) => setF({ ...f, password: e.target.value })} onKeyDown=${enter(mode === 'off' ? disable : start)} autofocus autocomplete="current-password" /><//>`;
+  const error = err && html`<div class="banner error">${err}</div>`;
+  const cancel = html`<button type="button" class="btn" onClick=${back}>${t('ui.cancel')}</button>`;
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([codes.join('\n') + '\n'], { type: 'text/plain' }));
+    a.download = 'unagikuma-recovery-codes.txt';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  let body;
+  if (mode === 'codes') {
+    body = html`<div class="form">
+      <div class="banner warning small">${t('ui.2fa.recovery_hint')}</div>
+      <div class="mono ltr" style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 24px', userSelect: 'all' }}>${codes.map((c) => html`<span>${c}</span>`)}</div>
+      <div class="row"><${Copy} text=${codes.join('\n')} /><button type="button" class="btn" onClick=${download}>${t('ui.2fa.download')}</button><div class="spacer"></div><button type="button" class="btn primary" onClick=${back}>${t('ui.2fa.saved')}</button></div></div>`;
+  } else if (mode === 'setup' && !key) {
+    body = html`<div class="form">${pw}${error}<div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn primary" disabled=${busy} onClick=${start}>${t('ui.2fa.setup')}</button></div></div>`;
+  } else if (mode === 'setup') {
+    body = html`<div class="form">
+      <p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.step1')}</p>
+      <div class="row nowrap" style=${{ alignItems: 'flex-start', gap: '16px' }}>
+        <${QR} text=${key.uri} />
+        <div class="col" style=${{ gap: '6px', minWidth: 0 }}>
+          <span class="muted small">${t('ui.2fa.cant_scan')}</span>
+          <code class="mono ltr" style=${{ userSelect: 'all', wordBreak: 'break-all' }}>${key.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
+          <div class="row"><${Copy} text=${key.secret} /><a class="btn" href=${key.uri}>${t('ui.2fa.open')}</a></div>
+        </div>
+      </div>
+      <p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.step2')}</p>
+      <input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.3em', textAlign: 'center', maxWidth: '12em' }} value=${f.code} inputmode="numeric" maxlength="7" autofocus autocomplete="one-time-code" spellcheck="false" placeholder="000000" aria-label=${t('ui.2fa.code')}
+        onInput=${(e) => { const v = e.target.value; setF({ ...f, code: v }); if (/^\d{6}$/.test(v.trim())) enable(v); }} onKeyDown=${enter(() => enable())} />
+      ${error}
+      <div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn primary" disabled=${busy} onClick=${() => enable()}>${t('ui.2fa.enable')}</button></div></div>`;
+  } else if (mode === 'off') {
+    body = html`<div class="form"><p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.disable_hint')}</p>${pw}
+      <${Field} label=${t('ui.2fa.code')}><input type="text" class="ltr mono" value=${f.code} onInput=${(e) => setF({ ...f, code: e.target.value })} onKeyDown=${enter(disable)} autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
+      ${error}<div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn danger" disabled=${busy} onClick=${disable}>${t('ui.2fa.disable')}</button></div></div>`;
+  } else {
+    body = html`<div class="row"><span class=${'pill ' + (st.enabled ? 'ok' : '')}>${st.enabled ? t('ui.2fa.state_on') : t('ui.2fa.state_off')}</span>
+      <span class="muted small">${st.enabled ? t('ui.2fa.on', { n: st.recovery_left }) : t('ui.2fa.off')}</span><div class="spacer"></div>
+      <button type="button" class="btn" onClick=${() => setMode(st.enabled ? 'off' : 'setup')}>${st.enabled ? t('ui.2fa.disable') : t('ui.2fa.setup')}</button></div>
+      ${st.enabled && st.recovery_left <= 2 && html`<div class="banner warning small">${t('ui.2fa.low', { n: st.recovery_left })}</div>`}`;
+  }
+  return html`<div class="form"><strong>${t('ui.2fa.title')}</strong>${body}<hr style=${{ margin: '2px 0' }} /></div>`;
+}
+
 // Account changes the signed-in person's password. It opens from their
 // name at the bottom of the sidebar.
 export function Account({ user, embedded }) {
@@ -471,6 +560,7 @@ export function Account({ user, embedded }) {
   };
   return html`<form class=${embedded ? '' : 'card'} onSubmit=${save} style=${embedded ? null : { maxWidth: '480px' }}><div class=${embedded ? 'form' : 'bd form'}>
     <p class="muted">${t('ui.acc.signed_in', { user })}</p>
+    <${TwoFactor} />
     <${MyStyle} />
     <hr style=${{ margin: '2px 0' }} />
     <${Field} label=${t('ui.acc.old')}><input type="password" value=${f.old} onInput=${(e) => setF({ ...f, old: e.target.value })} required autocomplete="current-password" /><//>

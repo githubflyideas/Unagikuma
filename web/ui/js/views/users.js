@@ -49,6 +49,10 @@ export function LoginForm({ initial, onClose, onSaved, onDeleted, channels }) {
       onSaved(form.username.trim(), filled);
     } catch (e2) { toastError(e2); }
   };
+  const reset2fa = async () => {
+    if (!await confirmDialog(t('ui.2fa.reset_confirm', { user: form.username }), { danger: true, ok: t('ui.2fa.reset') })) return;
+    try { await del('/users/' + form.id + '/2fa'); toast(t('ui.2fa.reset_done', { user: form.username })); } catch (e2) { toastError(e2); }
+  };
   const remove = async () => {
     if (!await confirmDialog(t('ui.user.delete_login_confirm', { name: form.username }), { danger: true, ok: t('ui.user.delete_login') })) return;
     try { await del('/users/' + form.id); onDeleted(); } catch (e2) { toastError(e2); }
@@ -73,6 +77,7 @@ export function LoginForm({ initial, onClose, onSaved, onDeleted, channels }) {
         <${Pick} options=${areaOptions} value=${form.areas} onChange=${(v) => setForm({ ...form, areas: v })} none=${t('ui.user.all')} /><//>`}
       <div class="row">
         ${form.id && onDeleted && html`<button type="button" class="btn danger" onClick=${remove}>${t('ui.user.delete_login')}</button>`}
+        ${form.id && html`<button type="button" class="btn" onClick=${reset2fa}>${t('ui.2fa.reset')}</button>`}
         <div class="spacer"></div>
         <button type="button" class="btn" onClick=${onClose}>${t('ui.cancel')}</button>
         <button class="btn primary">${t('ui.save')}</button></div>

@@ -395,8 +395,8 @@ func (e *UserLimitError) Error() string {
 // CreateUserRole adds an account with a role, optionally limited to some
 // configuration sections.
 func (s *Store) CreateUserRole(username, password, role string, areas []string) (int64, error) {
-	if len(password) < 8 {
-		return 0, errors.New("password must be at least 8 characters")
+	if err := ValidatePassword(username, password); err != nil {
+		return 0, err
 	}
 	if !ValidRole(role) {
 		return 0, fmt.Errorf("unknown role %q", role)
@@ -572,6 +572,9 @@ func (s *Store) SetPassword(userID int64, password string) error {
 	if len(password) < 8 {
 		return errors.New("password must be at least 8 characters")
 	}
+	if commonPassword[strings.ToLower(password)] || allSame(password) {
+		return errPasswordCommon
+	}
 	h := HashPassword(password)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
@@ -647,13 +650,19 @@ func (s *Store) CreateSession(userID int64, ttl time.Duration) (id, csrf string,
 }
 
 // SessionByID resolves a session cookie.
-func (s *Store) SessionByID(id string) (*Session, error) {
+func (s *Store) SessionByID(id string) (*Session, error) { return s.SessionByIDIdle(id, 0) }
+
+// SessionByIDIdle resolves a session cookie; with idle > 0 a session that
+// has not been used for that long is over (and is removed). Use moves the
+// mark forward at most once a minute, so reading stays cheap.
+func (s *Store) SessionByIDIdle(id string, idle time.Duration) (*Session, error) {
 	var se Session
-	var exp int64
+	var exp, created int64
+	var seen sql.NullInt64
 	var prefs sql.NullString
 	var areas, groups string
-	err := s.core.QueryRow(`SELECT u.id,u.username,u.prefs,u.role,u.areas,u.groups,s.csrf,s.expires_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND u.disabled=0`, sha(id)).
-		Scan(&se.User.ID, &se.User.Username, &prefs, &se.User.Role, &areas, &groups, &se.CSRF, &exp)
+	err := s.core.QueryRow(`SELECT u.id,u.username,u.prefs,u.role,u.areas,u.groups,s.csrf,s.expires_at,s.created_at,s.last_seen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND u.disabled=0`, sha(id)).
+		Scan(&se.User.ID, &se.User.Username, &prefs, &se.User.Role, &areas, &groups, &se.CSRF, &exp, &created, &seen)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -661,8 +670,22 @@ func (s *Store) SessionByID(id string) (*Session, error) {
 		return nil, err
 	}
 	se.Expires, se.User.Prefs, se.User.Areas, se.User.Groups = fromMS(exp), prefs.String, splitAreas(areas), splitAreas(groups)
-	if s.now().After(se.Expires) {
+	now := s.now()
+	if now.After(se.Expires) {
 		return nil, ErrNotFound
+	}
+	last := created
+	if seen.Valid {
+		last = seen.Int64
+	}
+	if idle > 0 && now.Sub(fromMS(last)) > idle {
+		_ = s.DeleteSession(id)
+		return nil, ErrNotFound
+	}
+	if now.Sub(fromMS(last)) > time.Minute {
+		s.wmu.Lock()
+		_, _ = s.core.Exec(`UPDATE sessions SET last_seen=? WHERE id_hash=?`, ms(now), sha(id))
+		s.wmu.Unlock()
 	}
 	return &se, nil
 }
@@ -696,15 +719,36 @@ type Token struct {
 	Username  string     `json:"username"` // the administrator who made it ("" once that account is gone)
 	CreatedAt time.Time  `json:"created_at"`
 	LastUsed  *time.Time `json:"last_used,omitempty"`
+	// ExpiresAt is when the token stops working; nil: it does not expire.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
-// CreateToken returns the plaintext token "uk_...".
+// Bounds of a token's lifetime when it has one.
+const (
+	MinTokenTTL = time.Hour
+	MaxTokenTTL = 730 * 24 * time.Hour
+)
+
+// CreateToken returns the plaintext token "uk_..." (it does not expire).
 func (s *Store) CreateToken(userID int64, name string, scopes, groups []string) (string, error) {
+	return s.CreateTokenTTL(userID, name, scopes, groups, 0)
+}
+
+// CreateTokenTTL is CreateToken with a lifetime between MinTokenTTL and
+// MaxTokenTTL; 0 means no expiry.
+func (s *Store) CreateTokenTTL(userID int64, name string, scopes, groups []string, ttl time.Duration) (string, error) {
+	var exp any
+	if ttl != 0 {
+		if ttl < MinTokenTTL || ttl > MaxTokenTTL {
+			return "", fmt.Errorf("a token lives between %d hour and %d days", int(MinTokenTTL/time.Hour), int(MaxTokenTTL/(24*time.Hour)))
+		}
+		exp = ms(s.now().Add(ttl))
+	}
 	plain := "uk_" + randomString(30)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	_, err := s.core.Exec(`INSERT INTO tokens(name,prefix,hash,scopes,groups,user_id,created_at) VALUES(?,?,?,?,?,?,?)`,
-		name, plain[:10], sha(plain), strings.Join(scopes, ","), strings.Join(groups, "\n"), userID, ms(s.now()))
+	_, err := s.core.Exec(`INSERT INTO tokens(name,prefix,hash,scopes,groups,user_id,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?)`,
+		name, plain[:10], sha(plain), strings.Join(scopes, ","), strings.Join(groups, "\n"), userID, ms(s.now()), exp)
 	return plain, err
 }
 
@@ -717,7 +761,8 @@ func (s *Store) TokenByPlain(plain string) (*Token, error) {
 	var scopes, groups string
 	var created int64
 	err := s.core.QueryRow(`SELECT id,name,prefix,scopes,groups,user_id,created_at FROM tokens t WHERE hash=?
-		AND EXISTS (SELECT 1 FROM users u WHERE u.id=t.user_id AND u.disabled=0 AND u.role='admin')`, sha(plain)).
+		AND (t.expires_at IS NULL OR t.expires_at > ?)
+		AND EXISTS (SELECT 1 FROM users u WHERE u.id=t.user_id AND u.disabled=0 AND u.role='admin')`, sha(plain), ms(s.now())).
 		Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &groups, &t.UserID, &created)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -734,7 +779,7 @@ func (s *Store) TokenByPlain(plain string) (*Token, error) {
 
 // Tokens lists API tokens.
 func (s *Store) Tokens() ([]Token, error) {
-	rows, err := s.core.Query(`SELECT t.id,t.name,t.prefix,t.scopes,t.groups,COALESCE(t.user_id,0),COALESCE(u.username,''),t.created_at,t.last_used
+	rows, err := s.core.Query(`SELECT t.id,t.name,t.prefix,t.scopes,t.groups,COALESCE(t.user_id,0),COALESCE(u.username,''),t.created_at,t.last_used,t.expires_at
 		FROM tokens t LEFT JOIN users u ON u.id=t.user_id ORDER BY t.id`)
 	if err != nil {
 		return nil, err
@@ -745,14 +790,18 @@ func (s *Store) Tokens() ([]Token, error) {
 		var t Token
 		var scopes, groups string
 		var created int64
-		var last sql.NullInt64
-		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &groups, &t.UserID, &t.Username, &created, &last); err != nil {
+		var last, expires sql.NullInt64
+		if err := rows.Scan(&t.ID, &t.Name, &t.Prefix, &scopes, &groups, &t.UserID, &t.Username, &created, &last, &expires); err != nil {
 			return nil, err
 		}
 		t.Scopes, t.Groups, t.CreatedAt = strings.Split(scopes, ","), splitAreas(groups), fromMS(created)
 		if last.Valid {
 			lu := fromMS(last.Int64)
 			t.LastUsed = &lu
+		}
+		if expires.Valid {
+			ex := fromMS(expires.Int64)
+			t.ExpiresAt = &ex
 		}
 		out = append(out, t)
 	}
@@ -857,3 +906,44 @@ func (s *Store) instanceKey() (string, error) {
 
 // InstanceKey is the installation secret used to sign device cookies.
 func (s *Store) InstanceKey() (string, error) { return s.instanceKey() }
+
+var errPasswordCommon = errors.New("that password is too common or too simple: choose a longer one that is not a known word or a run of one character")
+
+// commonPassword lists passwords every guessing list starts with, and the
+// product's own name. Compared lower-case.
+var commonPassword = func() map[string]bool {
+	m := map[string]bool{}
+	for _, p := range []string{
+		"password", "password1", "password12", "password123", "passw0rd", "p@ssw0rd", "p@ssword", "12345678", "123456789", "1234567890",
+		"123123123", "12341234", "87654321", "987654321", "11111111", "00000000", "22222222", "88888888", "66666666", "qwertyui",
+		"qwerty123", "qwertyuiop", "asdfghjk", "asdf1234", "abcd1234", "abcdefgh", "abc12345", "1q2w3e4r", "1qaz2wsx", "q1w2e3r4",
+		"iloveyou", "letmein1", "welcome1", "welcome123", "admin123", "admin1234", "adminadmin", "administrator", "unagikuma",
+		"changeme", "changeme123", "monitor123", "football", "baseball", "trustno1", "superman", "dragon12", "sunshine",
+	} {
+		m[p] = true
+	}
+	return m
+}()
+
+func allSame(p string) bool {
+	r := []rune(p)
+	for _, c := range r[1:] {
+		if c != r[0] {
+			return false
+		}
+	}
+	return true
+}
+
+// ValidatePassword is the rule for a new password: at least 8 characters, not
+// the user's name, not a password every guessing list starts with, not one
+// character repeated.
+func ValidatePassword(username, password string) error {
+	if len(password) < 8 {
+		return errors.New("password must be at least 8 characters")
+	}
+	if strings.EqualFold(password, username) || commonPassword[strings.ToLower(password)] || allSame(password) {
+		return errPasswordCommon
+	}
+	return nil
+}

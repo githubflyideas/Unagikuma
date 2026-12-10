@@ -13,9 +13,9 @@ import (
 // and fails here. Lower a number when a catalog gets better, never raise
 // it without checking each new identical text is right in that language.
 // (+2 each: the product names SQL Server and Oracle; the host-list page adds
-// de +4, es +2, fr +1, id +3, pt +3, vi +1.)
+// de +4, es +2, fr +1, id +3, pt +3, vi +1; two-factor adds "Code" to de +2 and fr +2.)
 var englishBudget = map[string]int{
-	"ar": 24, "bn": 32, "de": 113, "es": 56, "fr": 109, "hi": 32, "id": 107, "ja": 31,
+	"ar": 24, "bn": 32, "de": 115, "es": 56, "fr": 111, "hi": 32, "id": 107, "ja": 31,
 	"ko": 29, "pt": 75, "ru": 35, "ur": 29, "vi": 57, "zh-TW": 22, "zh": 22,
 }
 

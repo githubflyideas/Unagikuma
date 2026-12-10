@@ -781,9 +781,15 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) (any, error
 		// Groups limits the token to the monitors in these groups, as an
 		// account's groups do. Not with the admin scope.
 		Groups []string `json:"groups"`
+		// ExpiresInDays is the token's lifetime, 1 to 730; omitted or 0: it
+		// does not expire.
+		ExpiresInDays int `json:"expires_in_days"`
 	}
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
+	}
+	if req.ExpiresInDays < 0 || req.ExpiresInDays > int(store.MaxTokenTTL/(24*time.Hour)) {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "expires_in_days is between 1 and %d (or left out for no expiry)", int(store.MaxTokenTTL/(24*time.Hour)))
 	}
 	for _, sc := range req.Scopes {
 		switch sc {
@@ -799,11 +805,11 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) (any, error
 	if len(groups) > 0 && slices.Contains(req.Scopes, "admin") {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "a token limited to groups cannot have the admin scope")
 	}
-	plain, err := s.app.Store().CreateToken(authOf(r).userID, req.Name, req.Scopes, groups)
+	plain, err := s.app.Store().CreateTokenTTL(authOf(r).userID, req.Name, req.Scopes, groups, time.Duration(req.ExpiresInDays)*24*time.Hour)
 	if err != nil {
 		return nil, err
 	}
-	auditOf(r).note("scopes", req.Scopes).note("groups", groups).target = req.Name
+	auditOf(r).note("scopes", req.Scopes).note("groups", groups).note("expires_in_days", req.ExpiresInDays).target = req.Name
 	return map[string]any{"token": plain}, nil
 }
 

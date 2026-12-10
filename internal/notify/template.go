@@ -217,7 +217,13 @@ var slackText = strings.NewReplacer(
 	"%26", "%26amp%3B", "%3C", "%26lt%3B", "%3E", "%26gt%3B",
 )
 
+// feishuText keeps a value from writing Feishu's <at> tag (same spellings
+// as slackText): the tag opens with "<", which becomes a full-width one.
+var feishuText = strings.NewReplacer("<", "＜", `\u003c`, "＜", `\u003C`, "＜", "%3C", "＜", "%3c", "＜")
+
 var funcs = template.FuncMap{
+	// feishu keeps a value from pinging people in a Feishu message body.
+	"feishu": func(s any) string { return feishuText.Replace(fmt.Sprint(s)) },
 	// slack keeps a value plain text in a Slack message body.
 	"slack": func(s any) string { return slackText.Replace(fmt.Sprint(s)) },
 	"raw": func(s any) string {

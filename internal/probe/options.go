@@ -39,6 +39,8 @@ func OptionsFor(typ string) []string {
 	case "GRPC":
 		add("service")
 		add(tlsOpts...)
+	case "SFTP":
+		add("user", "password", "key", "fingerprint")
 	case "SMTP", "MQTT":
 		add("user", "password")
 		add(tlsOpts...)
@@ -48,7 +50,7 @@ func OptionsFor(typ string) []string {
 	case "ORACLE":
 		add("service")
 		add(tlsOpts...)
-	case "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL":
+	case "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "MINECRAFT":
 		add(tlsOpts...)
 	case "POSTGRES", "MYSQL":
 		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
@@ -59,8 +61,8 @@ func OptionsFor(typ string) []string {
 		addMap(templateOpts["raw"])
 		add("template", "retransmit")
 		udp = true
-	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
-		tpl := map[string]string{"DNS": "dns", "NTP": "ntp", "SNMP": "snmp", "SYSLOG": "syslog", "SIP": "sip", "RADIUS": "radius"}[typ]
+	case "DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS", "STEAM":
+		tpl := map[string]string{"STEAM": "a2s", "DNS": "dns", "NTP": "ntp", "SNMP": "snmp", "SYSLOG": "syslog", "SIP": "sip", "RADIUS": "radius"}[typ]
 		addMap(templateOpts[tpl])
 		add("retransmit")
 		udp = true
@@ -75,6 +77,9 @@ func OptionsFor(typ string) []string {
 		net = false
 	case "SERVICE":
 		addMap(serviceOpts)
+		net = false
+	case "TAILSCALE":
+		addMap(tailscaleOpts)
 		net = false
 	case "MANUAL":
 		addMap(manualOpts)

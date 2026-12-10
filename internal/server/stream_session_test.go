@@ -67,3 +67,48 @@ func TestPasswordChangeGuessingIsLimited(t *testing.T) {
 		t.Fatalf("the twelfth wrong guess answered %d, want 429", last)
 	}
 }
+
+// TestStreamEndsAtOnceWhenTheAccountChanges: no waiting for a heartbeat. The
+// heartbeat is set to an hour here, so only an immediate check can end it.
+func TestStreamEndsAtOnceWhenTheAccountChanges(t *testing.T) {
+	for _, how := range []string{"delete", "password", "signout"} {
+		admin := newEnv(t, usersBind, nil)
+		admin.setup()
+		admin.srv.hub.ping = time.Hour
+		var created struct{ ID int64 }
+		admin.do("POST", "/api/v1/users", map[string]any{"username": "ops", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, &created)
+		ops := admin.loginAs("ops", "secret123")
+		live := httptest.NewServer(admin.srv.Handler())
+		req, _ := http.NewRequest("GET", live.URL+"/api/v1/stream", nil)
+		cl := &http.Client{Jar: ops.c.Jar}
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		resp, err := cl.Do(req.WithContext(ctx))
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: stream: %v %v", how, resp, err)
+		}
+		done := make(chan struct{})
+		go func() {
+			sc := bufio.NewScanner(resp.Body)
+			for sc.Scan() {
+			}
+			close(done)
+		}()
+		time.Sleep(200 * time.Millisecond)
+		switch how {
+		case "delete":
+			admin.do("DELETE", "/api/v1/users/"+itoa(created.ID), nil, nil)
+		case "password":
+			admin.do("PUT", "/api/v1/users/"+itoa(created.ID), map[string]any{"role": "operator", "password": "another-secret-9", "groups": []string{"ops"}}, nil)
+		case "signout":
+			ops.do("DELETE", "/api/v1/session", nil, nil)
+		}
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Errorf("%s: the stream kept running", how)
+		}
+		cancel()
+		resp.Body.Close()
+		live.Close()
+	}
+}

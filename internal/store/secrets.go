@@ -311,6 +311,38 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 			return err
 		}
 	}
+	// The second-factor secrets are sealed with the key itself.
+	trows, err := tx.Query(`SELECT user_id,secret FROM user_2fa`)
+	if err != nil {
+		return err
+	}
+	type tf struct {
+		uid    int64
+		sealed string
+	}
+	var tfs []tf
+	for trows.Next() {
+		var r tf
+		if err := trows.Scan(&r.uid, &r.sealed); err != nil {
+			trows.Close()
+			return err
+		}
+		tfs = append(tfs, r)
+	}
+	trows.Close()
+	for _, r := range tfs {
+		plain, err := unseal(x.kek, r.sealed)
+		if err != nil {
+			return fmt.Errorf("two-factor secret of user %d: cannot open with the current key", r.uid)
+		}
+		re, err := seal(newKEK, plain)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`UPDATE user_2fa SET secret=?, key_id=? WHERE user_id=?`, re, keyID(newKEK), r.uid); err != nil {
+			return err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
@@ -344,6 +376,16 @@ func CheckRestoreKey(dir, keyDir string) error {
 		if rows.Scan(&id) == nil {
 			ids = append(ids, id)
 		}
+	}
+	// Two-factor secrets are sealed with the same key (an older backup has no such table).
+	if r2, err := db.Query(`SELECT DISTINCT key_id FROM user_2fa`); err == nil {
+		for r2.Next() {
+			var id string
+			if r2.Scan(&id) == nil {
+				ids = append(ids, id)
+			}
+		}
+		r2.Close()
 	}
 	if len(ids) == 0 {
 		return nil

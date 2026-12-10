@@ -36,3 +36,26 @@ func TestExecChecksNeedAdmin(t *testing.T) {
 		t.Fatalf("admin: %d", c)
 	}
 }
+
+func TestProgramChecksNeedAdmin(t *testing.T) {
+	admin := newEnv(t, usersBind+"gw IN PING 10.0.0.1 group=ops\n", nil)
+	admin.setup()
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "ops", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("create operator: %d", c)
+	}
+	ops := admin.loginAs("ops", "secret123")
+	for _, rec := range []map[string]any{
+		{"name": "ts", "type": "TAILSCALE", "target": "nas", "opts": map[string]string{"group": "ops"}},
+		{"name": "pm", "type": "SERVICE", "target": "api", "opts": map[string]string{"manager": "pm2"}},
+	} {
+		for _, p := range []string{"/api/v1/monitors", "/api/v1/probe"} {
+			if c := ops.do("POST", p, map[string]any{"record": rec}, nil); c != 403 {
+				t.Errorf("%v %s by an operator: %d", rec["type"], p, c)
+			}
+		}
+	}
+	var body map[string]any
+	if c := admin.do("POST", "/api/v1/monitors", map[string]any{"record": map[string]any{"name": "ts", "type": "TAILSCALE", "target": "nas"}}, &body); c != 200 {
+		t.Errorf("admin: %d %v", c, body)
+	}
+}

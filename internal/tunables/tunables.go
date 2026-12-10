@@ -188,6 +188,7 @@ var defs = []Def{
 
 	// ---- API protection ----
 	{Key: "api.rate", Kind: Rate, Default: "20/s", Desc: "API requests per token or client IP", DescZH: "每个令牌或来源 IP 的 API 请求速率"},
+	{Key: "api.session-idle", Kind: Duration, Default: "12h", Min: "5m", Max: "720h", Desc: "a sign-in ends after this long without use (30 days at most in any case)", DescZH: "登录闲置多久后失效（无论如何最长 30 天）"},
 	{Key: "api.login-rate", Kind: Rate, Default: "5/m", Desc: "login attempts per client IP", DescZH: "每个来源 IP 的登录尝试速率"},
 	{Key: "api.push-rate", Kind: Rate, Default: "60/m", Desc: "push endpoint calls per token", DescZH: "每个 PUSH 令牌的调用速率"},
 	{Key: "statuspage.subscribe-rate", Kind: Rate, Default: "5/h", Desc: "status page subscription requests per client IP", DescZH: "每个来源 IP 订阅状态页的请求速率"},
