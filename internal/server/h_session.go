@@ -17,6 +17,11 @@ import (
 
 const sessionTTL = 30 * 24 * time.Hour
 
+// sessionIdle is how long a sign-in may go unused before it ends.
+func (s *Server) sessionIdle() time.Duration {
+	return s.app.EffectiveConfig().Tunables.Duration("api.session-idle")
+}
+
 func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) (any, error) {
 	n, err := s.app.Store().UserCount()
 	if err != nil {
@@ -230,7 +235,7 @@ func (s *Server) sessionUser(r *http.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	se, err := s.app.Store().SessionByID(c.Value)
+	se, err := s.app.Store().SessionByIDIdle(c.Value, s.sessionIdle())
 	if err != nil {
 		return "", err
 	}

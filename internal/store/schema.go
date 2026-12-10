@@ -128,6 +128,10 @@ var coreMigrations = []string{
 		failed INTEGER NOT NULL DEFAULT 0, locked_until INTEGER NOT NULL DEFAULT 0);
 	CREATE TABLE user_recovery (user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, hash TEXT NOT NULL,
 		used_at INTEGER, PRIMARY KEY (user_id, hash));`,
+	// 1004: an API token may expire; a session records when it was last
+	// used, so it can end after a while of disuse.
+	`ALTER TABLE tokens ADD COLUMN expires_at INTEGER;
+	ALTER TABLE sessions ADD COLUMN last_seen INTEGER;`,
 }
 
 // historyMigrations is the history.db schema. The first entry is the

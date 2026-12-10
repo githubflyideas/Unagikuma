@@ -285,7 +285,7 @@ function Tokens() {
   const create = async (e) => {
     e.preventDefault();
     try {
-      const r = await post('/tokens', { name: form.name, scopes: [form.scope], groups: form.scope === 'admin' ? [] : form.groups });
+      const r = await post('/tokens', { name: form.name, scopes: [form.scope], groups: form.scope === 'admin' ? [] : form.groups, expires_in_days: form.days });
       setCreated(r.token);
       setForm(null);
       list.reload();
@@ -297,16 +297,17 @@ function Tokens() {
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
   return html`<div class="col" style=${{ gap: '12px' }}>
-    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [] })}>${t('ui.tok.add')}</button></div>
+    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [], days: 90 })}>${t('ui.tok.add')}</button></div>
     ${created && html`<div class="banner ok"><div class="col spacer"><b>${t('ui.tok.created')}</b><div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${created}</code><${Copy} text=${created} /></div></div></div>`}
     <div class="card"><div class="bd flush tbl-wrap">
       ${!list.data.length ? html`<${Empty}>${t('ui.tok.none')}<//>` : html`<table class="tbl">
-        <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th></th></tr></thead>
+        <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th>${t('ui.tok.expires')}</th><th></th></tr></thead>
         <tbody>${list.data.map(tk => html`<tr>
           <td><div class="name">${tk.name}</div><div class="sub mono ltr">${tk.prefix}…${tk.username ? ' · ' + tk.username : ''}</div></td>
           <td>${tk.scopes.map(s => html`<span class="tag">${t('ui.scope.' + s)}</span> `)}${(tk.groups || []).map(g => html`<span class="tag">${g}</span> `)}</td>
           <td class="small">${fmtTime(tk.created_at)}</td>
           <td class="small"><${Ago} at=${tk.last_used} /></td>
+          <td class="small">${tk.expires_at ? fmtTime(tk.expires_at) : html`<span class="faint">${t('ui.tok.exp_never')}</span>`}</td>
           <td class="right"><button class="btn sm danger" onClick=${() => remove(tk)}>${t('ui.delete')}</button></td>
         </tr>`)}</tbody></table>`}
     </div></div>
@@ -316,6 +317,10 @@ function Tokens() {
         <${Field} label=${t('ui.tok.scope')}>
           <div class="col">${SCOPES.map(s => html`<label class="switch"><input type="radio" name="scope" checked=${form.scope === s} onChange=${() => setForm({ ...form, scope: s })} />
             <b>${t('ui.scope.' + s)}</b> <span class="small muted">${t('ui.scope.' + s + '_hint')}</span></label>`)}</div><//>
+        <${Field} label=${t('ui.tok.expires')}>
+          <select value=${String(form.days)} onChange=${(e) => setForm({ ...form, days: Number(e.target.value) })}>
+            ${[30, 90, 365].map(n => html`<option value=${String(n)}>${t('ui.tok.exp_days', { n })}</option>`)}
+            <option value="0">${t('ui.tok.exp_never')}</option></select><//>
         ${form.scope !== 'admin' && groupNames.length > 0 && html`<${Field} label=${t('ui.user.groups')}>
           <${Pick} options=${groupNames.map(g => ({ value: g, label: g }))} value=${form.groups} onChange=${(v) => setForm({ ...form, groups: v })} none=${t('ui.user.no_groups')} /><//>`}
         <div class="row"><div class="spacer"></div><button class="btn primary">${t('ui.tok.create')}</button></div>

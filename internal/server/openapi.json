@@ -30393,6 +30393,11 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "expires_at": {
+                            "format": "date-time",
+                            "type": "string",
+                            "description": "When the token stops working; absent for a token that does not expire."
+                          },
                           "groups": {
                             "items": {
                               "type": "string"
@@ -30562,6 +30567,12 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "expires_in_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 730,
+                    "description": "Lifetime in days (1 to 730); omitted or 0: the token does not expire."
+                  },
                   "groups": {
                     "description": "Monitor groups the token is limited to, as an account's groups limit it; empty: not limited. Not with the admin scope.",
                     "items": {

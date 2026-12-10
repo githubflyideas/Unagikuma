@@ -468,7 +468,7 @@ func (s *Server) authenticate(r *http.Request) (*authInfo, error) {
 		}
 		return nil, errUnauthorized
 	}
-	se, err := st.SessionByID(c.Value)
+	se, err := st.SessionByIDIdle(c.Value, s.sessionIdle())
 	if err != nil {
 		// A cookie left by an earlier installation on the same address
 		// must not hide that this one still needs its first account.
