@@ -177,7 +177,7 @@ func TargetHost(typ, target string) (string, bool) {
 		}
 		return h, true
 	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT",
-		"AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE",
+		"AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT",
 		"DNS", "NTP", "SNMP", "SYSLOG", "SIP", "RADIUS":
 		return hostPort(target), true
 	case "PING", "DOMAIN":

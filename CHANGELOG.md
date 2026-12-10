@@ -2,6 +2,7 @@
 ## Unreleased
 
 **Added**
+- MINECRAFT checks a Minecraft server (Server List Ping, no login) and records the players online.
 - All the monitors of one host together may send it at most 64 KiB a second and start at most 100 checks a second; a configuration over that is refused at load, naming the host. Loopback addresses are not limited.
 - PING takes `source=` (send from one of this machine's addresses) and `echo-timeout=` (a reply later than this counts as lost). A name with both IPv4 and IPv6 addresses is tried on the second family when the first gets no answer; the send budget counts both.
 - Two-factor sign-in (authenticator app, 6-digit codes) with 10 one-time recovery codes. Five wrong codes in a row lock the account's second step for 15 minutes. Turn it on from your name in the sidebar; an administrator can reset another account, and `unagikuma reset-2fa USER` does it on the server. API tokens are unchanged.

@@ -8,7 +8,7 @@ import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, en
 const TYPE_GROUPS = [
   ['web', ['HTTP', 'APP', 'TCP', 'PING', 'DOMAIN']],
   ['network', ['DNS', 'NTP', 'SNMP', 'SYSLOG', 'SIP', 'RADIUS', 'UDP']],
-  ['service', ['REDIS', 'POSTGRES', 'MYSQL', 'MONGODB', 'MSSQL', 'ORACLE', 'GRPC', 'SMTP', 'MQTT', 'AMQP', 'KAFKA', 'WEBSOCKET', 'SSH', 'DOCKER']],
+  ['service', ['REDIS', 'POSTGRES', 'MYSQL', 'MONGODB', 'MSSQL', 'ORACLE', 'GRPC', 'SMTP', 'MQTT', 'AMQP', 'KAFKA', 'WEBSOCKET', 'SSH', 'MINECRAFT', 'DOCKER']],
   ['other', ['EXEC', 'SERVICE', 'PUSH', 'MANUAL', 'COMPOSITE']],
 ];
 
@@ -16,7 +16,7 @@ const TYPE_GROUPS = [
 // left out of the target when it is the default (10.0.0.53, not
 // 10.0.0.53:53). TCP has no default port.
 const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514', REDIS: '6379', POSTGRES: '5432', MYSQL: '3306', GRPC: '50051',
-  SIP: '5060', RADIUS: '1812', SMTP: '25', WEBSOCKET: '80', MQTT: '1883', AMQP: '5672', MONGODB: '27017', SSH: '22', KAFKA: '9092', MSSQL: '1433', ORACLE: '1521' };
+  SIP: '5060', RADIUS: '1812', SMTP: '25', WEBSOCKET: '80', MQTT: '1883', AMQP: '5672', MONGODB: '27017', SSH: '22', KAFKA: '9092', MSSQL: '1433', ORACLE: '1521', MINECRAFT: '25565' };
 const hasPort = (type) => type in DEFAULT_PORT;
 // Types with nothing to reach: PUSH waits for a call, MANUAL holds a status, COMPOSITE follows other monitors.
 const NO_TARGET = ['PUSH', 'MANUAL', 'COMPOSITE'];
@@ -98,7 +98,7 @@ const PLACEHOLDER = {
   HTTP: 'https://example.com/health', APP: '10.0.0.5 or http://10.0.0.5:8404', TCP: 'db.example.lan:5432', PING: '192.168.1.1', UDP: '10.0.0.1:ntp',
   DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '', SERVICE: 'nginx', MANUAL: '', COMPOSITE: '',
   REDIS: '10.0.0.20:6379', POSTGRES: 'db.example.lan:5432', MYSQL: 'db.example.lan:3306', GRPC: 'api.example.lan:50051',
-  SIP: '10.0.0.4', RADIUS: '10.0.0.5', SMTP: 'mail.example.lan', WEBSOCKET: 'app.example.lan', MQTT: 'broker.example.lan', AMQP: 'mq.example.lan', MONGODB: 'db.example.lan', SSH: 'host.example.lan', KAFKA: 'kafka.example.lan', MSSQL: 'db.example.lan', ORACLE: 'db.example.lan', DOCKER: 'nginx', DOMAIN: 'example.com',
+  SIP: '10.0.0.4', RADIUS: '10.0.0.5', SMTP: 'mail.example.lan', WEBSOCKET: 'app.example.lan', MQTT: 'broker.example.lan', AMQP: 'mq.example.lan', MONGODB: 'db.example.lan', SSH: 'host.example.lan', KAFKA: 'kafka.example.lan', MSSQL: 'db.example.lan', ORACLE: 'db.example.lan', MINECRAFT: 'mc.example.lan', DOCKER: 'nginx', DOMAIN: 'example.com',
 };
 
 // An example value of each option, shown in the value box; what the

@@ -20,10 +20,10 @@ import (
 // protocol to prove it answers, and log in when credentials are given.
 
 var protoNames = map[string]bool{"redis": true, "postgres": true, "mysql": true, "grpc": true,
-	"smtp": true, "websocket": true, "mqtt": true, "amqp": true, "mongodb": true, "ssh": true, "kafka": true, "mssql": true, "oracle": true}
+	"smtp": true, "websocket": true, "mqtt": true, "amqp": true, "mongodb": true, "ssh": true, "kafka": true, "mssql": true, "oracle": true, "minecraft": true}
 
 // protoList is protoNames as the error message gives it.
-const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mongodb, ssh, kafka, mssql or oracle"
+const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mongodb, ssh, kafka, mssql, oracle or minecraft"
 
 // protoOpts are the options each protocol accepts on top of the TCP ones.
 var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true,
@@ -123,6 +123,9 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 		res = mssqlCheck(conn, r)
 	case "oracle":
 		res = oracleCheck(conn, o, r)
+	case "minecraft":
+		_, port, _ := net.SplitHostPort(conn.RemoteAddr().String())
+		res = minecraftCheck(conn, host, port, o, r)
 	default:
 		return failKeep(r, ReasonConfig, "unknown proto")
 	}

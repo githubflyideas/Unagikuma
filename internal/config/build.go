@@ -1042,7 +1042,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 		if strings.Contains(strings.Trim(r.Target, "[]"), "/") || (strings.Count(r.Target, ":") == 1) {
 			b.errf(p, "invalid_target", "PING target is a host name or address, without a port")
 		}
-	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE":
+	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT":
 		b.serviceTarget(m, r, p)
 	case "APP":
 		b.appTarget(m, r, p)
@@ -1205,7 +1205,7 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 
 // protoPorts are the default ports of the service checks.
 var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051",
-	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521"}
+	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521", "MINECRAFT": "25565"}
 
 func portOr(u *UDPTarget) int {
 	if u == nil {

@@ -48,7 +48,7 @@ func OptionsFor(typ string) []string {
 	case "ORACLE":
 		add("service")
 		add(tlsOpts...)
-	case "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL":
+	case "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "MINECRAFT":
 		add(tlsOpts...)
 	case "POSTGRES", "MYSQL":
 		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
