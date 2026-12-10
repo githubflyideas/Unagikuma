@@ -452,6 +452,53 @@ function System() {
   </div>`;
 }
 
+// TwoFactor turns the authenticator-app second step on or off for the
+// signed-in person. The key is typed or opened as a link; it is never sent
+// to a third party to draw a picture.
+function TwoFactor() {
+  const [st, setSt] = useState(null);
+  const [mode, setMode] = useState(''); // '', 'setup', 'codes', 'off'
+  const [f, setF] = useState({ password: '', code: '' });
+  const [key, setKey] = useState(null);
+  const [codes, setCodes] = useState([]);
+  const [err, setErr] = useState('');
+  const load = () => get('/session/2fa').then(setSt).catch(() => setSt(null));
+  useEffect(() => { load(); }, []);
+  if (!st) return null;
+  const back = () => { setMode(''); setF({ password: '', code: '' }); setKey(null); setErr(''); load(); };
+  const run = (fn) => async () => { try { await fn(); } catch (e2) { setErr(errText(e2)); } };
+  const start = run(async () => { setKey(await post('/session/2fa/setup', { password: f.password })); setF({ ...f, password: '' }); setErr(''); });
+  const enable = run(async () => { setCodes((await post('/session/2fa/enable', { code: f.code.trim() })).recovery_codes); setKey(null); setMode('codes'); setErr(''); });
+  const disable = run(async () => { await post('/session/2fa/disable', { password: f.password, code: f.code.trim() }); toast(t('ui.2fa.is_off')); back(); });
+  const code = (k) => html`<${Field} label=${t('ui.2fa.code')}><input type="text" class="ltr" value=${f[k || 'code']} onInput=${(e) => setF({ ...f, code: e.target.value })} required autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>`;
+  const pw = html`<${Field} label=${t('ui.2fa.password')}><input type="password" value=${f.password} onInput=${(e) => setF({ ...f, password: e.target.value })} required autocomplete="current-password" /><//>`;
+  const error = err && html`<div class="banner error">${err}</div>`;
+  let body;
+  if (mode === 'codes') {
+    body = html`<div class="form">
+      <p class="muted small">${t('ui.2fa.recovery_hint')}</p>
+      <pre class="mono ltr" style=${{ margin: 0, userSelect: 'all' }}>${codes.join('\n')}</pre>
+      <div class="row"><${Copy} text=${codes.join('\n')} /><div class="spacer"></div><button type="button" class="btn primary" onClick=${back}>${t('ui.2fa.saved')}</button></div></div>`;
+  } else if (mode === 'setup' && !key) {
+    body = html`<div class="form" onKeyDown=${(e) => e.key === 'Enter' && start()}>${pw}${error}
+      <div class="row"><div class="spacer"></div><button type="button" class="btn" onClick=${back}>${t('ui.cancel')}</button><button type="button" class="btn primary" onClick=${start}>${t('ui.2fa.setup')}</button></div></div>`;
+  } else if (mode === 'setup') {
+    body = html`<div class="form" onKeyDown=${(e) => e.key === 'Enter' && enable()}>
+      <p class="muted small">${t('ui.2fa.scan')}</p>
+      <${Field} label=${t('ui.2fa.key')}><div class="row"><code class="mono ltr" style=${{ userSelect: 'all', wordBreak: 'break-all' }}>${key.secret.replace(/(.{4})/g, '$1 ').trim()}</code><${Copy} text=${key.secret} /></div><//>
+      <a href=${key.uri} class="small">${t('ui.2fa.open')}</a>
+      ${code()}${error}
+      <div class="row"><div class="spacer"></div><button type="button" class="btn" onClick=${back}>${t('ui.cancel')}</button><button type="button" class="btn primary" onClick=${enable}>${t('ui.2fa.enable')}</button></div></div>`;
+  } else if (mode === 'off') {
+    body = html`<div class="form" onKeyDown=${(e) => e.key === 'Enter' && disable()}><p class="muted small">${t('ui.2fa.disable_hint')}</p>${pw}${code()}${error}
+      <div class="row"><div class="spacer"></div><button type="button" class="btn" onClick=${back}>${t('ui.cancel')}</button><button type="button" class="btn danger" onClick=${disable}>${t('ui.2fa.disable')}</button></div></div>`;
+  } else {
+    body = html`<div class="row"><span class="muted small">${st.enabled ? t('ui.2fa.on', { n: st.recovery_left }) : t('ui.2fa.off')}</span><div class="spacer"></div>
+      <button type="button" class="btn" onClick=${() => setMode(st.enabled ? 'off' : 'setup')}>${st.enabled ? t('ui.2fa.disable') : t('ui.2fa.setup')}</button></div>`;
+  }
+  return html`<div class="form"><strong>${t('ui.2fa.title')}</strong>${body}<hr style=${{ margin: '2px 0' }} /></div>`;
+}
+
 // Account changes the signed-in person's password. It opens from their
 // name at the bottom of the sidebar.
 export function Account({ user, embedded }) {
@@ -471,6 +518,7 @@ export function Account({ user, embedded }) {
   };
   return html`<form class=${embedded ? '' : 'card'} onSubmit=${save} style=${embedded ? null : { maxWidth: '480px' }}><div class=${embedded ? 'form' : 'bd form'}>
     <p class="muted">${t('ui.acc.signed_in', { user })}</p>
+    <${TwoFactor} />
     <${MyStyle} />
     <hr style=${{ margin: '2px 0' }} />
     <${Field} label=${t('ui.acc.old')}><input type="password" value=${f.old} onInput=${(e) => setF({ ...f, old: e.target.value })} required autocomplete="current-password" /><//>

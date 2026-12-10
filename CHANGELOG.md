@@ -1,6 +1,9 @@
 # Changelog
 ## Unreleased
 
+**Added**
+- Two-factor sign-in (authenticator app, 6-digit codes) with 10 one-time recovery codes. Five wrong codes in a row lock the account's second step for 15 minutes. Turn it on from your name in the sidebar; an administrator can reset another account, and `unagikuma reset-2fa USER` does it on the server. API tokens are unchanged.
+
 **Security**
 - Validation of imported password hashes was strengthened further.
 - Text from monitored services and monitor settings is now escaped more strictly in event handlers, chat notifications, webhook bodies and the audit CSV export.

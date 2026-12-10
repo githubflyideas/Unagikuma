@@ -191,3 +191,34 @@ func TestTwoFAWrongKey(t *testing.T) {
 		t.Errorf("wrong key = %v, want a key error", err)
 	}
 }
+
+// Rotating the key must rewrap the 2FA secrets too, or every 2FA account
+// is locked out by the rotation; and deleting an account removes its rows.
+func TestTwoFAKeyRotationAndDelete(t *testing.T) {
+	s, c, uid, secret, _ := enrolled(t)
+	c.t = c.t.Add(time.Minute)
+	newKEK := []byte("ffffffffffffffffffffffffffffffff")
+	if err := s.Secrets(twofaKEK()).Rotate(newKEK); err != nil {
+		t.Fatal(err)
+	}
+	code, _ := totp.Code(secret, c.now().Unix()/totp.Period)
+	if err := s.TwoFACheck(uid, newKEK, code); err != nil {
+		t.Fatalf("after rotation: %v", err)
+	}
+	if err := s.TwoFACheck(uid, twofaKEK(), code); err == nil {
+		t.Error("the old key still opens the secret")
+	}
+	other, _ := s.CreateUser("keeper", "correct horse battery")
+	_ = other
+	if err := s.DeleteUser(uid); err != nil && !errors.Is(err, ErrLastAdmin) {
+		t.Fatal(err)
+	}
+	if errors.Is(s.DeleteUser(uid), ErrLastAdmin) {
+		t.Skip("the account is the only administrator")
+	}
+	var n int
+	_ = s.core.QueryRow(`SELECT (SELECT COUNT(*) FROM user_2fa)+(SELECT COUNT(*) FROM user_recovery)`).Scan(&n)
+	if n != 0 {
+		t.Errorf("%d rows left after deleting the account", n)
+	}
+}

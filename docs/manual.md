@@ -638,6 +638,22 @@ unagikuma reset-password --data /path/to/data admin
 
 Type the new password twice (it is not shown), or use `--generate` to get a random one printed once. Everyone signed in as that user is signed out. API tokens keep working; add `--revoke-tokens` to revoke that user's tokens too. If the user name is wrong, the command lists the existing users.
 
+## Two-factor sign-in
+
+Each person turns it on for their own account: click your name at the bottom of the sidebar, choose **Set up**, enter your password, add the key to an authenticator app (type it in, or open the link on your phone) and enter the 6-digit code it shows. You then get 10 recovery codes, shown once; each works once if you lose the phone.
+
+Signing in then takes the password and a code. After 5 wrong codes in a row the account refuses every code, a right one too, for 15 minutes. A code works only once, so right after setting up wait for the next code. API tokens are not affected.
+
+The key is stored sealed with `unagikuma.key` (or `UNAGIKUMA_SECRET_KEY`), recovery codes only as hashes. A backup restored without that key cannot open the keys: restore it with the key, or run `reset-2fa` for each account. Rotating the key rewraps them.
+
+A person who lost the phone and the recovery codes: an administrator opens the user and chooses **Reset two-factor**, or on the machine that runs Unagikuma:
+
+```sh
+unagikuma reset-2fa --data /path/to/data alice
+```
+
+The password stays; the person signs in with it and sets the second factor up again. Both ways are written to the audit log.
+
 ## Command line
 
 ```text
@@ -652,6 +668,7 @@ unagikuma backup [--passphrase-file F] [--history]
                                 write a backup archive
 unagikuma restore ARCHIVE        restore a backup
 unagikuma reset-password [user]  set a new password (--generate makes one)
+unagikuma reset-2fa [user]       turn off two-factor sign-in for a user
 unagikuma audit verify|export   check the audit log for tampering, or export it
 unagikuma report incident ID     write an incident's report (Markdown, HTML or JSON)
 unagikuma version

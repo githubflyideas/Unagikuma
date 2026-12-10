@@ -205,6 +205,82 @@ await step('an account limited to a group sees only it', async () => {
   if (terr.length) throw new Error(terr.join(' | '));
 });
 
+// totp is RFC 6238 (SHA-1, 6 digits, 30 s), to read what an authenticator app would show.
+function totp(secret, shift = 0) {
+  const { createHmac } = require('crypto');
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of secret) bits += A.indexOf(c).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const ctr = Buffer.alloc(8);
+  ctr.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + shift));
+  const h = createHmac('sha1', key).update(ctr).digest();
+  const o = h[19] & 15;
+  return String(((h.readUInt32BE(o) & 0x7fffffff) % 1000000)).padStart(6, '0');
+}
+
+await step('two-factor sign-in: set up in the account, then sign in in two steps', async () => {
+  const ok = await page.evaluate(async () => {
+    const csrf = (await (await fetch('/api/v1/session')).json()).csrf;
+    const h = { 'Content-Type': 'application/json', 'X-Unagikuma-CSRF': csrf };
+    return (await fetch('/api/v1/users', { method: 'POST', headers: h, body: JSON.stringify({ username: 'twofa', password: 'two-pass-1', role: 'viewer' }) })).ok;
+  });
+  if (!ok) throw new Error('could not set up the account');
+  const login = async (p, withCode) => {
+    await p.goto(base);
+    await p.fill('input[autocomplete=username]', 'twofa');
+    await p.fill('input[autocomplete=current-password]', 'two-pass-1');
+    await p.click('.auth .btn.primary');
+  };
+  const c1 = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
+  const p1 = await c1.newPage();
+  const perr = [];
+  p1.on('pageerror', (e) => perr.push(e.message));
+  await login(p1);
+  await p1.waitForSelector('nav.nav');
+  await p1.click('.side .acct-user');
+  await p1.waitForSelector('.modal');
+  await p1.click('.modal button:has-text("Set up")');
+  await p1.fill('.modal input[autocomplete=current-password]', 'two-pass-1');
+  await p1.click('.modal button.primary:has-text("Set up")');
+  await p1.waitForSelector('.modal code.mono');
+  const secret = (await p1.textContent('.modal code.mono')).replace(/\s+/g, '');
+  if (!/^[A-Z2-7]{32}$/.test(secret)) throw new Error('key: ' + secret);
+  await p1.fill('.modal input[autocomplete=one-time-code]', '000000');
+  await p1.click('.modal button.primary:has-text("Turn on")');
+  await p1.waitForSelector('.modal .banner.error');
+  await p1.fill('.modal input[autocomplete=one-time-code]', totp(secret));
+  await p1.click('.modal button.primary:has-text("Turn on")');
+  await p1.waitForSelector('.modal pre');
+  const codes = (await p1.textContent('.modal pre')).trim().split('\n');
+  if (codes.length !== 10) throw new Error('recovery codes: ' + codes.length);
+  await p1.click('.modal button:has-text("I saved them")');
+  await c1.close();
+  // A new browser: the password alone no longer signs in.
+  const c2 = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
+  const p2 = await c2.newPage();
+  p2.on('pageerror', (e) => perr.push(e.message));
+  await login(p2);
+  await p2.waitForSelector('input[autocomplete=one-time-code]');
+  if (await p2.$('nav.nav')) throw new Error('signed in without the code');
+  await p2.fill('input[autocomplete=one-time-code]', '000000');
+  await p2.click('.auth .btn.primary');
+  await p2.waitForSelector('.banner.error');
+  await p2.fill('input[autocomplete=one-time-code]', totp(secret, 1)); // the next step: the setup code is spent
+  await p2.click('.auth .btn.primary');
+  await p2.waitForSelector('nav.nav');
+  await c2.close();
+  // A recovery code signs in once.
+  const c3 = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'en-US' });
+  const p3 = await c3.newPage();
+  await login(p3);
+  await p3.fill('input[autocomplete=one-time-code]', codes[0]);
+  await p3.click('.auth .btn.primary');
+  await p3.waitForSelector('nav.nav');
+  await c3.close();
+  if (perr.length) throw new Error(perr.join(' | '));
+});
+
 await step('configuration editor shows monitors.conf', async () => {
   await page.goto(base + '/#/config/edit');
   // Polled with evaluate: waitForFunction needs eval, which the UI's CSP forbids.
