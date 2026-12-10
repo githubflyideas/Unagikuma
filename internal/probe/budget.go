@@ -2,6 +2,7 @@ package probe
 
 import (
 	"fmt"
+	"net/netip"
 	"strings"
 	"time"
 )
@@ -42,7 +43,14 @@ func SendBytes(s Spec) int {
 	case "PING":
 		count, _ := o.intOpt("count", 3, 1, 20)
 		size, _ := o.intOpt("size", 32, 8, 1400)
-		return count * (size + headerBytes)
+		n := count * (size + headerBytes)
+		// A name with both families may be tried on the second one too.
+		if o.str("family", "") == "" {
+			if _, err := netip.ParseAddr(strings.Trim(s.Target, "[]")); err != nil {
+				n *= 2
+			}
+		}
+		return n
 	case "UDP":
 		switch strings.ToLower(o.str("template", "")) {
 		case "raw":
