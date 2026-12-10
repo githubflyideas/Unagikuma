@@ -101,7 +101,9 @@ func TestPingLiveSource(t *testing.T) {
 	if r := run("127.0.0.1"); r.Vote != VoteOK {
 		t.Errorf("from 127.0.0.1: %+v", r)
 	}
-	if r := run("192.0.2.77"); r.Vote == VoteOK || r.Reason != ReasonNoRoute || !strings.Contains(r.Detail, "source") {
+	if r := run("192.0.2.77"); r.Reason == ReasonPlatform || r.Reason == ReasonPrivilege {
+		t.Log("this platform cannot bind a source address: " + r.Detail)
+	} else if r.Vote == VoteOK || r.Reason != ReasonNoRoute || !strings.Contains(r.Detail, "source") {
 		t.Errorf("a source this machine does not have: %+v", r)
 	}
 }
