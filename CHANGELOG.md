@@ -3,7 +3,7 @@
 
 **Changed**
 - Craftsman Workshop: from 1280px wide the pages no longer keep 190px free at the bottom, so the monitor, problem and event lists show several more rows.
-- Twelve colour schemes are kept (#13, #54, #63, #106 matcha, #114, #118, #119 aurora, #148, #156, #180, #186, #192); the rest of the two hundred tried are gone, and a stored choice of one of them falls back to the default.
+- Thirteen colour schemes are kept (#13, #25, #54, #63, #106 matcha, #114, #118, #119 aurora, #148, #156, #180, #186, #192); the rest of the two hundred tried are gone, and a stored choice of one of them falls back to the default.
 
 **Added**
 - STEAM checks a Steam or Source-engine game server (A2S_INFO) and records the players.
