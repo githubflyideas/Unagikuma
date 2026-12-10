@@ -371,10 +371,23 @@ func ValidateHandler(cmdline string) error {
 
 // RunHandler runs an event handler with the given environment added to the
 // minimal one scripts get, and returns its exit code and first output.
-func RunHandler(ctx context.Context, cmdline string, env []string) (int, string, error) {
+// The command line is split into words first and the macros are put in
+// each word after, so a value with spaces or quotes (a monitored
+// address) stays inside its argument and cannot add others.
+func RunHandler(ctx context.Context, cmdline string, macros map[string]string, env []string) (int, string, error) {
 	name, args, err := execCommand(cmdline, opts{})
 	if err != nil {
 		return -1, "", err
+	}
+	if len(macros) > 0 {
+		pairs := make([]string, 0, 2*len(macros))
+		for k, v := range macros {
+			pairs = append(pairs, k, v)
+		}
+		r := strings.NewReplacer(pairs...)
+		for i := range args {
+			args[i] = r.Replace(args[i])
+		}
 	}
 	path, err := findPlugin(name)
 	if err != nil {

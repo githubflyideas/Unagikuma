@@ -133,8 +133,9 @@ func (e *Engine) runHandler(m *MonitorSpec, t Transition, rt *monRuntime) {
 	if addr == "" {
 		addr = targetHost(m.Probe)
 	}
-	cmdline := strings.NewReplacer("$SERVICESTATE$", state, "$SERVICESTATETYPE$", stype, "$SERVICEATTEMPT$", attempt,
-		"$HOSTADDRESS$", addr, "$SERVICEDESC$", m.Name).Replace(m.Handler)
+	cmdline := m.Handler
+	macros := map[string]string{"$SERVICESTATE$": state, "$SERVICESTATETYPE$": stype, "$SERVICEATTEMPT$": attempt,
+		"$HOSTADDRESS$": addr, "$SERVICEDESC$": m.Name}
 	env := []string{"UNAGIKUMA_MONITOR=" + m.Name, "UNAGIKUMA_STATE=" + state, "UNAGIKUMA_STATE_TYPE=" + stype,
 		"UNAGIKUMA_ATTEMPT=" + attempt, "UNAGIKUMA_ADDRESS=" + addr, "UNAGIKUMA_REASON=" + rt.LastReason}
 	timeout := e.cfg.Tunables.Duration("engine.handler-timeout")
@@ -142,7 +143,7 @@ func (e *Engine) runHandler(m *MonitorSpec, t Transition, rt *monRuntime) {
 	name := m.Name
 	go func() {
 		ctx, cancel := context.WithTimeout(e.runCtx, timeout)
-		code, out, err := probe.RunHandler(ctx, cmdline, env)
+		code, out, err := probe.RunHandler(ctx, cmdline, macros, env)
 		cancel()
 		e.do(func() {
 			delete(e.handling, name)

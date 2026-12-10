@@ -356,6 +356,16 @@ func (s *Store) AuditLog(q AuditQuery) ([]AuditEntry, error) {
 	return out, rows.Err()
 }
 
+// csvText keeps a cell text when a spreadsheet opens the file: a name or
+// browser string a stranger put in the log (a failed sign-in) that starts
+// like a formula gets a leading apostrophe.
+func csvText(s string) string {
+	if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+		return "'" + s
+	}
+	return s
+}
+
 // WriteAudit writes entries as CSV (one row each, detail as JSON) or JSON.
 func WriteAudit(w io.Writer, format string, items []AuditEntry) error {
 	switch format {
@@ -373,7 +383,11 @@ func WriteAudit(w io.Writer, format string, items []AuditEntry) error {
 				d = string(b)
 			}
 			session, ua := e.Client()
-			_ = cw.Write([]string{strconv.FormatInt(e.ID, 10), e.At.UTC().Format(time.RFC3339), e.Actor, e.Addr, e.Action, e.Target, e.Area, e.Risk, d, e.Hash, session, ua})
+			row := []string{strconv.FormatInt(e.ID, 10), e.At.UTC().Format(time.RFC3339), e.Actor, e.Addr, e.Action, e.Target, e.Area, e.Risk, d, e.Hash, session, ua}
+			for i := range row {
+				row[i] = csvText(row[i])
+			}
+			_ = cw.Write(row)
 		}
 		cw.Flush()
 		return cw.Error()

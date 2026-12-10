@@ -105,6 +105,8 @@ func jsonBody(v any) []byte {
 	return b
 }
 
+var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
+
 const ctJSON = "application/json; charset=utf-8"
 
 func (s *Sender) build(ctx context.Context, ch Channel, m *Message) (*http.Request, checkFunc, error) {
@@ -157,10 +159,14 @@ func (s *Sender) build(ctx context.Context, ch Channel, m *Message) (*http.Reque
 		req, err := s.newRequest(ctx, http.MethodPost, o["url"], ctJSON, jsonBody(map[string]any{"msgtype": "text", "text": text}), m)
 		return req, jsonCode("wecom", "0", "errcode"), err
 	case "slack":
-		req, err := s.newRequest(ctx, http.MethodPost, o["url"], ctJSON, jsonBody(map[string]string{"text": full}), m)
+		// Slack reads <!channel>, <@user> and <url|label> in text; the
+		// text carries what monitored services answer, so it is escaped.
+		req, err := s.newRequest(ctx, http.MethodPost, o["url"], ctJSON, jsonBody(map[string]string{"text": slackEscape.Replace(full)}), m)
 		return req, status2xx, err
 	case "discord":
-		req, err := s.newRequest(ctx, http.MethodPost, o["url"], ctJSON, jsonBody(map[string]string{"content": full}), m)
+		// @everyone, @here and <@id> in the text mention nobody.
+		req, err := s.newRequest(ctx, http.MethodPost, o["url"], ctJSON,
+			jsonBody(map[string]any{"content": full, "allowed_mentions": map[string]any{"parse": []string{}}}), m)
 		return req, status2xx, err
 	case "telegram":
 		api := strings.TrimRight(o["api"], "/")

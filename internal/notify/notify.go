@@ -167,7 +167,7 @@ var webhookExamples = []Example{
 	{"dingtalk", `{"msgtype":"text","text":{"content":"{{.Text}}"},"at":{"isAtAll":false}}`},
 	{"feishu", `{"msg_type":"text","content":{"text":"{{.Text}}"}}`},
 	{"slack", `{"text":"{{.Text}}"}`},
-	{"discord", `{"content":"{{.Text}}"}`},
+	{"discord", `{"content":"{{.Text}}","allowed_mentions":{"parse":[]}}`},
 	{"telegram", `{"chat_id":"123456789","text":"{{.Text}}"}`},
 	{"generic", `{"title":"{{.Title}}","kind":"{{.Kind}}","status":"{{.StatusText}}","monitor":"{{.Name}}","target":"{{.Target}}","reason":"{{.ReasonText}}","detail":"{{.Detail}}","started":"{{.Started}}","duration":"{{.DurationText}}","url":"{{.DetailURL}}"}`},
 	{"kuma", `{"touser":"@all","msgtype":"text","text":{"content":"{% if heartbeatJSON.status == 1 %}✅ UP{% else %}🔴 DOWN{% endif %} {{ monitorJSON.name }}\n{{ monitorJSON.hostname }}\n{{ heartbeatJSON.msg }}\n{{ heartbeatJSON.localDateTime }}"}}`},

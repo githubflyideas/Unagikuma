@@ -80,6 +80,14 @@ func escapeForJSON(d map[string]any) {
 		case string:
 			b, _ := json.Marshal(x)
 			d[k] = string(b[1 : len(b)-1])
+		case []string:
+			// {{.Tags}} prints the list; each value is escaped all the same.
+			esc := make([]string, len(x))
+			for i, v := range x {
+				b, _ := json.Marshal(v)
+				esc[i] = string(b[1 : len(b)-1])
+			}
+			d[k] = esc
 		case map[string]any:
 			escapeForJSON(x)
 		case kumaObject: // Kuma's monitorJSON and heartbeatJSON
@@ -107,6 +115,12 @@ func escapeForForm(d map[string]any) {
 		switch x := v.(type) {
 		case string:
 			d[k] = url.QueryEscape(x)
+		case []string:
+			esc := make([]string, len(x))
+			for i, v := range x {
+				esc[i] = url.QueryEscape(v)
+			}
+			d[k] = esc
 		case map[string]any:
 			escapeForForm(x)
 		case kumaObject: // Kuma's monitorJSON and heartbeatJSON
