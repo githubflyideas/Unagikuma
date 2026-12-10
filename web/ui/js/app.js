@@ -264,8 +264,8 @@ function Shell({ user, onLogout, onLang }) {
   // experiment); the number sits beside the logo so a favourite can be
   // noted. Picking one directly lives in Settings, Style and branding.
   const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextSkin(skin)).catch(() => {}); };
-  const skinTip = t('ui.skin.cycle', { n: skin || '—' });
-  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>${skin ? html`<span class="skin-badge" title=${skinTip}>#${skin}</span>` : null}`;
+  const skinTip = t('ui.skin.cycle');
+  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
