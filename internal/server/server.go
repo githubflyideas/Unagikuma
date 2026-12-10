@@ -387,6 +387,11 @@ func (s *Server) handle(pattern, scope string, f apiFunc) {
 			if audit {
 				s.writeAudit(pattern, r, authOf(r), rec, v)
 			}
+			// An account, a sign-in or a token changed: streams opened by
+			// it end now, not at the next heartbeat.
+			if r.Method != http.MethodGet && r.Method != http.MethodHead && authChanging(r.URL.Path) {
+				s.hub.Recheck()
+			}
 			if r.Method == http.MethodDelete {
 				deleted(w, v)
 				return

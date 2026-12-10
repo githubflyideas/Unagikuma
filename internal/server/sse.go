@@ -23,6 +23,28 @@ type Hub struct {
 	subs    map[*sseSub]struct{}
 	maxSubs func() int
 	ping    time.Duration
+	// recheck is closed (and replaced) when an account may have changed, so
+	// every open stream asks at once whether its caller is still allowed.
+	recheck chan struct{}
+}
+
+// Recheck makes every open stream check its caller now.
+func (h *Hub) Recheck() {
+	h.mu.Lock()
+	if h.recheck != nil {
+		close(h.recheck)
+	}
+	h.recheck = make(chan struct{})
+	h.mu.Unlock()
+}
+
+func (h *Hub) recheckChan() <-chan struct{} {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.recheck == nil {
+		h.recheck = make(chan struct{})
+	}
+	return h.recheck
 }
 
 type sseEvent struct {
@@ -193,10 +215,16 @@ func (h *Hub) ServeFiltered(w http.ResponseWriter, r *http.Request, filter sseFi
 
 	ping := time.NewTicker(h.ping)
 	defer ping.Stop()
+	rc := h.recheckChan()
 	for {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-rc:
+			rc = h.recheckChan()
+			if alive != nil && !alive() {
+				return
+			}
 		case ev, ok := <-sub.ch:
 			if !ok {
 				return // dropped as too slow
