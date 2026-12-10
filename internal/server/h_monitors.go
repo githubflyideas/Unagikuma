@@ -1214,7 +1214,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	if m == nil || m.Type == "PUSH" || m.Type == "COMPOSITE" {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "nothing to probe")
 	}
-	if ai := authOf(r); (m.Type == "EXEC" || m.Type == "SERVICE") && ai != nil && !ai.scopes["admin"] {
+	if ai := authOf(r); config.RunsPrograms(m.Type) && ai != nil && !ai.scopes["admin"] {
 		return nil, errExecAdmin
 	}
 	// Judged on the effective record, so an option a $DEFAULT gives it

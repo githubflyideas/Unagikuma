@@ -152,6 +152,8 @@ func deriveName(typ, target string, used map[string]bool) string {
 		}
 	case "SERVICE":
 		base, suffix = target, "-service"
+	case "TAILSCALE":
+		base, suffix = target, "-tailscale"
 	case "REDIS", "POSTGRES", "MYSQL", "GRPC", "SMTP", "WEBSOCKET", "MQTT", "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "ORACLE", "MINECRAFT", "SFTP":
 		h := target
 		if hh, _, err := net.SplitHostPort(target); err == nil {

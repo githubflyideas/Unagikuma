@@ -9,7 +9,7 @@ const TYPE_GROUPS = [
   ['web', ['HTTP', 'APP', 'TCP', 'PING', 'DOMAIN']],
   ['network', ['DNS', 'NTP', 'SNMP', 'SYSLOG', 'SIP', 'RADIUS', 'STEAM', 'UDP']],
   ['service', ['REDIS', 'POSTGRES', 'MYSQL', 'MONGODB', 'MSSQL', 'ORACLE', 'GRPC', 'SMTP', 'MQTT', 'AMQP', 'KAFKA', 'WEBSOCKET', 'SSH', 'MINECRAFT', 'SFTP', 'DOCKER']],
-  ['other', ['EXEC', 'SERVICE', 'PUSH', 'MANUAL', 'COMPOSITE']],
+  ['other', ['EXEC', 'SERVICE', 'TAILSCALE', 'PUSH', 'MANUAL', 'COMPOSITE']],
 ];
 
 // Types checked on a host and a port: the port has its own field and is
@@ -96,7 +96,7 @@ const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], R
 
 const PLACEHOLDER = {
   HTTP: 'https://example.com/health', APP: '10.0.0.5 or http://10.0.0.5:8404', TCP: 'db.example.lan:5432', PING: '192.168.1.1', UDP: '10.0.0.1:ntp',
-  DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '', SERVICE: 'nginx', MANUAL: '', COMPOSITE: '',
+  DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '', SERVICE: 'nginx', TAILSCALE: 'nas', MANUAL: '', COMPOSITE: '',
   REDIS: '10.0.0.20:6379', POSTGRES: 'db.example.lan:5432', MYSQL: 'db.example.lan:3306', GRPC: 'api.example.lan:50051',
   SIP: '10.0.0.4', RADIUS: '10.0.0.5', STEAM: 'game.example.lan', SMTP: 'mail.example.lan', WEBSOCKET: 'app.example.lan', MQTT: 'broker.example.lan', AMQP: 'mq.example.lan', MONGODB: 'db.example.lan', SSH: 'host.example.lan', KAFKA: 'kafka.example.lan', MSSQL: 'db.example.lan', ORACLE: 'db.example.lan', MINECRAFT: 'mc.example.lan', SFTP: 'files.example.lan', DOCKER: 'nginx', DOMAIN: 'example.com',
 };

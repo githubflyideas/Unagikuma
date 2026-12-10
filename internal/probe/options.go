@@ -78,6 +78,9 @@ func OptionsFor(typ string) []string {
 	case "SERVICE":
 		addMap(serviceOpts)
 		net = false
+	case "TAILSCALE":
+		addMap(tailscaleOpts)
+		net = false
 	case "MANUAL":
 		addMap(manualOpts)
 		net = false

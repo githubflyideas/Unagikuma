@@ -99,7 +99,7 @@ func (s *Server) allowsMonitors(ai *authInfo, names []string) bool {
 
 var errConfigAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may read the configuration text: it holds passwords and tokens")
 
-var errExecAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change EXEC and SERVICE checks: they run programs on the probe nodes")
+var errExecAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change EXEC, SERVICE and TAILSCALE checks: they run programs on the probe nodes")
 
 var errLocalAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change a check aimed at this machine itself or a cloud metadata address, or lift the cloud-metadata guard")
 
@@ -107,7 +107,7 @@ var errLocalAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administra
 func execDefs(cfg *config.Config) map[string]string {
 	out := map[string]string{}
 	for _, m := range cfg.Monitors {
-		if m.Type == "EXEC" || m.Type == "SERVICE" {
+		if config.RunsPrograms(m.Type) {
 			out[m.Name] = strings.Join([]string{m.Target, m.Opts["args"], m.Opts["address"], strings.Join(m.Nodes, ",")}, "\x00")
 		}
 		// An event handler runs a script on this server as well.

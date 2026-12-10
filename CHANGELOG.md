@@ -3,6 +3,7 @@
 
 **Added**
 - STEAM checks a Steam or Source-engine game server (A2S_INFO) and records the players.
+- TAILSCALE pings a node over the tailnet with the local `tailscale ping` (administrators only).
 - SERVICE takes `manager=pm2` to check a PM2 process (every instance online).
 - SFTP logs in over SSH (password or key, optional pinned host key) and opens the sftp subsystem.
 - MINECRAFT checks a Minecraft server (Server List Ping, no login) and records the players online.

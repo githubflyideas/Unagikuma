@@ -26,7 +26,7 @@ func (s *Server) monitorOptions(w http.ResponseWriter, r *http.Request) (any, er
 		default:
 			opts = append(opts, "timeout", "retry", "attempts", "recover-attempts", "degraded")
 		}
-		if typ != "PUSH" && typ != "EXEC" && typ != "DOMAIN" && typ != "SERVICE" && typ != "MANUAL" && typ != "COMPOSITE" {
+		if typ != "PUSH" && typ != "EXEC" && typ != "DOMAIN" && typ != "SERVICE" && typ != "TAILSCALE" && typ != "MANUAL" && typ != "COMPOSITE" {
 			opts = append(opts, "scope")
 		}
 		out[typ] = append(opts, "parent", "handler")

@@ -243,7 +243,7 @@ func (m *Monitor) Host() string {
 	switch m.Type {
 	case "PUSH":
 		return ""
-	case "EXEC", "DOCKER", "SERVICE":
+	case "EXEC", "DOCKER", "SERVICE", "TAILSCALE":
 		return m.Opts["address"] // the target is a plugin or a container
 	case "HTTP":
 		if u, err := url.Parse(m.Target); err == nil {
