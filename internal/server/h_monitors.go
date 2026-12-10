@@ -679,7 +679,7 @@ func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error
 	// monitor's state without signing in. Only a caller who may change
 	// the monitor (and so could rotate the address anyway) reads it.
 	ai := authOf(r)
-	if ai == nil || !ai.scopes["write"] {
+	if ai == nil || (!ai.scopes["write"] && !ai.scopes["admin"]) {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "only callers who may change this monitor may read its push address")
 	}
 	if !s.allowsMonitor(ai, name) {

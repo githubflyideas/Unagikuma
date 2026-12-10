@@ -93,6 +93,15 @@ func TestReadOnlyCallersSeeNoCredentials(t *testing.T) {
 	if code := anon.do("GET", "/api/v1/monitors/backup/push", nil, &got, "Authorization", "Bearer "+tokens["write"]); code != 200 || got.Token != push.Token {
 		t.Errorf("write token push address: %d", code)
 	}
+	var adm struct{ Token string }
+	if c := admin.do("POST", "/api/v1/tokens", map[string]any{"name": "adm", "scopes": []string{"admin"}}, &adm); c != 200 {
+		t.Fatalf("admin token: %d", c)
+	}
+	tokens["admin"] = adm.Token
+	// An administrator's own token reads it too: admin covers every scope.
+	if code := anon.do("GET", "/api/v1/monitors/backup/push", nil, &got, "Authorization", "Bearer "+tokens["admin"]); code != 200 || got.Token != push.Token {
+		t.Errorf("admin token push address: %d", code)
+	}
 	for who, c := range map[string]*env{"viewer": viewer} {
 		var raw map[string]any
 		if code := c.do("GET", "/api/v1/monitors/backup/push", nil, &raw); code != http.StatusForbidden || strings.Contains(flatten(raw), push.Token) {
