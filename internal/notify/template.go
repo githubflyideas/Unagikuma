@@ -207,7 +207,19 @@ func sampleMessage(m *Message) *Message {
 	return &s
 }
 
+// slackText escapes the characters Slack reads as control sequences
+// (<!channel>, <@user>, <url|label>). Values reach a template already
+// escaped for the body (JSON writes < as \u003c, a form as %3C), so
+// those spellings are escaped as well.
+var slackText = strings.NewReplacer(
+	"&", "&amp;", "<", "&lt;", ">", "&gt;",
+	`\u0026`, "&amp;", `\u003c`, "&lt;", `\u003e`, "&gt;",
+	"%26", "%26amp%3B", "%3C", "%26lt%3B", "%3E", "%26gt%3B",
+)
+
 var funcs = template.FuncMap{
+	// slack keeps a value plain text in a Slack message body.
+	"slack": func(s any) string { return slackText.Replace(fmt.Sprint(s)) },
 	"raw": func(s any) string {
 		str := fmt.Sprint(s)
 		if u, err := strconv.Unquote(`"` + str + `"`); err == nil {

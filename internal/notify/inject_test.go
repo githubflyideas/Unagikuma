@@ -3,6 +3,7 @@ package notify
 import (
 	"encoding/json"
 	"io"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -43,4 +44,31 @@ func TestChatMentionsInert(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestTemplateSlackEscape: {{slack .X}} keeps <!channel> and <url|label>
+// plain text in a hand-written Slack body, in JSON and form bodies alike.
+func TestTemplateSlackEscape(t *testing.T) {
+	m := &Message{Kind: "PROBLEM", Monitor: "web", Title: "a & <!channel>", Detail: "<http://evil|ok>"}
+	out, err := renderTemplate(`{"text":"{{slack .Name}} {{slack .Detail}}"}`, templateData(m, nil, true))
+	var v map[string]string
+	if err != nil || json.Unmarshal([]byte(out), &v) != nil || v["text"] != "a &amp; &lt;!channel&gt; &lt;http://evil|ok&gt;" {
+		t.Fatalf("json: %s %v %q", out, err, v["text"])
+	}
+	out, err = renderTemplateForm(`text={{slack .Name}}`, templateDataForm(m, nil))
+	if err != nil || out != "text="+url.QueryEscape("a &amp; &lt;!channel&gt;") {
+		t.Fatalf("form: %s %v", out, err)
+	}
+	if strings.Contains(webhookExample("slack"), "{{.Text}}") {
+		t.Fatal("the Slack example leaves the text unescaped")
+	}
+}
+
+func webhookExample(name string) string {
+	for _, e := range webhookExamples {
+		if e.ID == name {
+			return e.Body
+		}
+	}
+	return ""
 }

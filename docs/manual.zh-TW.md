@@ -310,7 +310,7 @@ ops-im IN CHANNEL feishu url=${secret:feishu_ops} at=all template="{{.Icon}} {{.
 - 摘要、報告和系統通知保留自己的文字。**測試**會顯示以範例填入的範本。
 - 無法解析的範本，或使用不存在名稱的範本，在主控台儲存通道時會被拒絕。在檔案中它是一個警告（`template_problem`）：會傳送內建文字，不存在的名稱為空。
 - `dingtalk`、`wecom` 或 `feishu` 通道上的 `at=` 會在問題時提及人員：`at=all`，或以逗號分隔的電話號碼（Feishu：使用者 id）。復原和報告不提及任何人。
-- `webhook` 通道以 JSON 傳送上述全部內容；`body=` 以你自己的範本取代它（`content-type=json|form|text`，標頭用 `header.Name=value`），`url=` 也可以包含名稱，這是 `method=GET` hook 能攜帶的全部內容。在 `form` 內文中，值會為你做 URL 跳脫，和 JSON 內文跳脫其值完全一樣，因此包含 `&` 或 `=` 的名稱仍是一個欄位的值；`{{raw .X}}` 傳送未跳脫的值，`{{urlquery .X}}` 不需要第二次跳脫。
+- `webhook` 通道以 JSON 傳送上述全部內容；`body=` 以你自己的範本取代它（`content-type=json|form|text`，標頭用 `header.Name=value`），`url=` 也可以包含名稱，這是 `method=GET` hook 能攜帶的全部內容。在 `form` 內文中，值會為你做 URL 跳脫，和 JSON 內文跳脫其值完全一樣，因此包含 `&` 或 `=` 的名稱仍是一個欄位的值；`{{raw .X}}` 傳送未跳脫的值，`{{urlquery .X}}` 不需要第二次跳脫。送往 Slack 的 hook 可用 `{{slack .X}}` 跳脫 `&`、`<` 與 `>`，使監控名稱或受監控服務回應中的 `<!channel>` 或偽裝的 `<url|label>` 只是純文字。
 - 中國的簡訊供應商只傳送已核准的範本：`params="{{.Name}}|{{.StatusText}}|{{.ReasonText}}"` 依序填入範本的變數。
 
 ### 限制、重試和後備

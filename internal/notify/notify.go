@@ -166,7 +166,7 @@ var webhookExamples = []Example{
 	{"wecom-bot", `{"msgtype":"text","text":{"content":"{{.Text}}"}}`},
 	{"dingtalk", `{"msgtype":"text","text":{"content":"{{.Text}}"},"at":{"isAtAll":false}}`},
 	{"feishu", `{"msg_type":"text","content":{"text":"{{.Text}}"}}`},
-	{"slack", `{"text":"{{.Text}}"}`},
+	{"slack", `{"text":"{{slack .Text}}"}`},
 	{"discord", `{"content":"{{.Text}}","allowed_mentions":{"parse":[]}}`},
 	{"telegram", `{"chat_id":"123456789","text":"{{.Text}}"}`},
 	{"generic", `{"title":"{{.Title}}","kind":"{{.Kind}}","status":"{{.StatusText}}","monitor":"{{.Name}}","target":"{{.Target}}","reason":"{{.ReasonText}}","detail":"{{.Detail}}","started":"{{.Started}}","duration":"{{.DurationText}}","url":"{{.DetailURL}}"}`},
