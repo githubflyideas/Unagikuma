@@ -33,7 +33,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
 - **A whole host list at once.** Under **Config › Host list**, fetch a list of hosts from a link or a file, choose the checks for each host in a table, and add them together. Hosts already here are skipped and never changed.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
-- **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 3 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do the extra interface styles after their trial and your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
+- **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 2 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do the extra interface styles after their trial and your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
 - **Themes and styles.** Perfume, Country, Industrial, Calm and Passion colours and the classic interface style are free; the three other styles each have a free seven-day trial; status colours mean the same in each.
 - **Speaks your language.** The interface comes in 16 languages.
 
@@ -47,7 +47,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 ./unagikuma
 ```
 
-On Windows, run `unagikuma.exe`. On macOS the binary is not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once, or right-click it in Finder and choose *Open*.
+On Windows, double-click `unagikuma.exe`: no console window opens, it runs behind a tray icon (right-click it to open the dashboard or quit), and your browser opens on the dashboard. From a terminal the same file is the CLI as usual — `unagikuma.exe --version`, `unagikuma.exe service install`, and so on. On macOS the binary is not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once, or right-click it in Finder and choose *Open*.
 
 **3.** Open http://localhost:8077 in your browser and create your admin account.
 
@@ -83,7 +83,7 @@ modules the binary was built from; its checksum is part of the signed
 
 - **One machine:** run the file, add a monitor, done. No separate database server and no agents to install.
 - **Two machines:** paste a join code under **Run mode**. Each machine checks and alerts on its own, so either one can go down without silencing your alerts.
-- **A cluster:** add more sites, within the node limit of your licence (3 nodes free, the master included). Every alert shows what each site sees, so you can tell "down everywhere" from "down from here".
+- **A cluster:** add more sites, within the node limit of your licence (2 nodes free, the master included). Every alert shows what each site sees, so you can tell "down everywhere" from "down from here".
 - **Accounts:** sign-in accounts belong to one machine and are not copied between machines. Before a standby can take over, create the accounts you need on it (**Settings › Users**).
 
 ![A failing monitor with each site's result](docs/images/screen-site-view.png)
@@ -137,4 +137,4 @@ Type the new password twice (it is not shown). Add `--generate` to get a random 
 
 ## License
 
-Unagikuma Source-Available License 1.0, see [LICENSE](LICENSE). Production use is free within the free limits (5 accounts; 300 monitors on a single installation, in a cluster 300 shared plus 30 of each site's own and 3 nodes), without getting around them, and not as a service for others; beyond that a commercial licence is needed. It never becomes open source: there is no change date. Offering it to others as a hosted, managed, embedded, OEM or white-label product needs a written agreement. Releases up to v2.6.37 were published under the Apache License 2.0 and v2.7.0 to v3.1.5 under the Business Source License 1.1; they stay under the licence they were published with.
+Unagikuma Source-Available License 1.0, see [LICENSE](LICENSE). Production use is free within the free limits (5 accounts; 300 monitors on a single installation, in a cluster 300 shared plus 30 of each site's own and 2 nodes), without getting around them, and not as a service for others; beyond that a commercial licence is needed. It never becomes open source: there is no change date. Offering it to others as a hosted, managed, embedded, OEM or white-label product needs a written agreement. Releases up to v2.6.37 were published under the Apache License 2.0 and v2.7.0 to v3.1.5 under the Business Source License 1.1; they stay under the licence they were published with.

@@ -29,7 +29,7 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 - **Una lista de hosts entera de una vez.** En **Configuración › Lista de hosts**, trae una lista de hosts desde un enlace o un archivo, elige las comprobaciones de cada host en una tabla y añádelos juntos. Los hosts que ya están se saltan y nunca se cambian.
 - **También vigila números.** Tráfico de puertos de switch y temperaturas por SNMP (v3 incluido), cualquier valor en una respuesta JSON, los números de aplicaciones conocidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO y más), un campo de Redis INFO o un número que devuelva una consulta SQL, con límites y alertas por cambio brusco.
 - **Fácil de respaldar.** Descarga solo la configuración o todo en un archivo cifrado, y restáuralo desde la misma página.
-- **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 3 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que los estilos extra de interfaz tras su prueba y tu propio nombre, logo y pie de página de estado.
+- **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 2 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que los estilos extra de interfaz tras su prueba y tu propio nombre, logo y pie de página de estado.
 - **Habla tu idioma.** La interfaz está disponible en 16 idiomas.
 
 ## Primeros pasos
@@ -74,7 +74,7 @@ Las versiones también incluyen una lista de componentes de software (`unagikuma
 
 - **Una máquina:** ejecuta el archivo, añade un monitor y listo. Sin servidor de base de datos aparte ni agentes que instalar.
 - **Dos máquinas:** pega un código de unión en **Modo de funcionamiento**. Cada máquina comprueba y alerta por su cuenta; si una cae, las alertas siguen llegando.
-- **Un clúster:** añade más sitios, dentro del límite de nodos de tu licencia (3 nodos gratis, el maestro incluido). Cada alerta muestra lo que ve cada sitio, para distinguir «caído en todas partes» de «caído desde aquí».
+- **Un clúster:** añade más sitios, dentro del límite de nodos de tu licencia (2 nodos gratis, el maestro incluido). Cada alerta muestra lo que ve cada sitio, para distinguir «caído en todas partes» de «caído desde aquí».
 - **Cuentas:** las cuentas de acceso pertenecen a una máquina y no se copian entre máquinas. Antes de que un standby pueda tomar el control, cree en él las cuentas que necesite (**Ajustes › Usuarios**).
 
 ![Un monitor caído con el resultado de cada sitio](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Escribe la nueva contraseña dos veces (no se muestra). Añade `--generate` para
 
 ## Licencia
 
-Unagikuma Source-Available License 1.0, consulta [LICENSE](LICENSE). El uso en producción es gratuito dentro de los límites gratuitos (5 cuentas; 300 monitores en una instalación única, en un clúster 300 compartidos más 30 propios por sitio; 3 nodos en un clúster), sin eludirlos y sin ofrecerlo como servicio a terceros; por encima hace falta una licencia comercial. Nunca pasa a código abierto: no hay fecha de cambio. Ofrecerlo a terceros como producto alojado, gestionado, integrado, OEM o de marca blanca requiere un acuerdo escrito. Las versiones hasta la v2.6.37 se publicaron con la Apache License 2.0 y de la v2.7.0 a la v3.1.5 con la Business Source License 1.1; siguen bajo la licencia con la que se publicaron.
+Unagikuma Source-Available License 1.0, consulta [LICENSE](LICENSE). El uso en producción es gratuito dentro de los límites gratuitos (5 cuentas; 300 monitores en una instalación única, en un clúster 300 compartidos más 30 propios por sitio; 2 nodos en un clúster), sin eludirlos y sin ofrecerlo como servicio a terceros; por encima hace falta una licencia comercial. Nunca pasa a código abierto: no hay fecha de cambio. Ofrecerlo a terceros como producto alojado, gestionado, integrado, OEM o de marca blanca requiere un acuerdo escrito. Las versiones hasta la v2.6.37 se publicaron con la Apache License 2.0 y de la v2.7.0 a la v3.1.5 con la Business Source License 1.1; siguen bajo la licencia con la que se publicaron.

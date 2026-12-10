@@ -29,7 +29,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 - **Cả danh sách máy chủ trong một lần.** Ở **Cấu hình › Danh sách máy chủ**, lấy danh sách máy chủ từ một liên kết hoặc tệp, chọn kiểm tra cho từng máy trong bảng, rồi thêm cùng lúc. Máy đã có sẽ bị bỏ qua và không bao giờ bị thay đổi.
 - **Cũng theo dõi các con số.** Lưu lượng cổng switch và nhiệt độ qua SNMP (kèm v3), bất kỳ giá trị nào trong phản hồi JSON, số liệu của các ứng dụng quen thuộc (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO và hơn nữa), một trường Redis INFO hoặc một số do truy vấn SQL trả về, với giới hạn và cảnh báo thay đổi đột ngột.
 - **Dễ sao lưu.** Tải chỉ cấu hình hoặc tất cả trong một tệp lưu trữ đã mã hóa, và khôi phục từ cùng một trang.
-- **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 3 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như các kiểu giao diện thêm sau thời gian dùng thử và tên, logo, chân trang trạng thái của riêng bạn.
+- **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 2 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như các kiểu giao diện thêm sau thời gian dùng thử và tên, logo, chân trang trạng thái của riêng bạn.
 - **Nói ngôn ngữ của bạn.** Giao diện có sẵn 16 ngôn ngữ.
 
 ## Bắt đầu nhanh
@@ -74,7 +74,7 @@ Bản phát hành cũng kèm danh mục thành phần phần mềm (`unagikuma-<
 
 - **Một máy:** chạy tệp, thêm một mục giám sát là xong. Không cần máy chủ cơ sở dữ liệu riêng và không cần cài agent.
 - **Hai máy:** dán mã tham gia ở **Chế độ vận hành**. Mỗi máy tự kiểm tra và cảnh báo, nên một máy ngừng thì cảnh báo vẫn không gián đoạn.
-- **Một cụm:** thêm địa điểm, trong giới hạn node của giấy phép của bạn (3 node miễn phí, gồm cả master). Mỗi cảnh báo đều cho thấy từng địa điểm đang thấy gì, để phân biệt "sập ở mọi nơi" với "chỉ sập khi nhìn từ đây".
+- **Một cụm:** thêm địa điểm, trong giới hạn node của giấy phép của bạn (2 node miễn phí, gồm cả master). Mỗi cảnh báo đều cho thấy từng địa điểm đang thấy gì, để phân biệt "sập ở mọi nơi" với "chỉ sập khi nhìn từ đây".
 - **Tài khoản:** tài khoản đăng nhập thuộc về từng máy và không được sao chép giữa các máy. Trước khi standby tiếp quản, hãy tạo sẵn trên đó các tài khoản bạn cần (**Cài đặt › Người dùng**).
 
 ![Một mục giám sát đang lỗi cùng kết quả của từng địa điểm](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Nhập mật khẩu mới hai lần (không hiển thị). Thêm `--generate` đ
 
 ## Giấy phép
 
-Unagikuma Source-Available License 1.0, xem [LICENSE](LICENSE). Dùng cho sản xuất miễn phí trong giới hạn miễn phí (5 tài khoản; 300 giám sát cho cài đặt đơn, trong cụm 300 dùng chung cộng 30 riêng của mỗi site; 3 node trong cụm), không lách giới hạn và không cung cấp như dịch vụ cho người khác; vượt quá cần giấy phép thương mại. Giấy phép này không bao giờ chuyển thành mã nguồn mở: không có ngày chuyển đổi. Cung cấp cho người khác dưới dạng sản phẩm lưu trữ, được quản lý, nhúng, OEM hoặc white-label cần có thỏa thuận bằng văn bản. Các bản phát hành đến v2.6.37 theo Apache License 2.0 và từ v2.7.0 đến v3.1.5 theo Business Source License 1.1; vẫn theo giấy phép lúc phát hành.
+Unagikuma Source-Available License 1.0, xem [LICENSE](LICENSE). Dùng cho sản xuất miễn phí trong giới hạn miễn phí (5 tài khoản; 300 giám sát cho cài đặt đơn, trong cụm 300 dùng chung cộng 30 riêng của mỗi site; 2 node trong cụm), không lách giới hạn và không cung cấp như dịch vụ cho người khác; vượt quá cần giấy phép thương mại. Giấy phép này không bao giờ chuyển thành mã nguồn mở: không có ngày chuyển đổi. Cung cấp cho người khác dưới dạng sản phẩm lưu trữ, được quản lý, nhúng, OEM hoặc white-label cần có thỏa thuận bằng văn bản. Các bản phát hành đến v2.6.37 theo Apache License 2.0 và từ v2.7.0 đến v3.1.5 theo Business Source License 1.1; vẫn theo giấy phép lúc phát hành.

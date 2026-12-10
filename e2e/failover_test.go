@@ -32,7 +32,7 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, "../cmd/unagikuma")
+	build := exec.Command("go", "build", "-tags", "e2e", "-o", bin, "../cmd/unagikuma")
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
 	if err := build.Run(); err != nil {
 		panic(err)

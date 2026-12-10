@@ -29,7 +29,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 - **Eine ganze Host-Liste auf einmal.** Unter **Konfiguration › Host-Liste** eine Liste von Hosts von einem Link oder aus einer Datei holen, in einer Tabelle die Prüfungen je Host wählen und alle zusammen hinzufügen. Hosts, die schon da sind, werden übersprungen und nie geändert.
 - **Beobachtet auch Zahlen.** Switch-Port-Verkehr und Temperaturen per SNMP (v3 inklusive), jeden Wert in einer JSON-Antwort, die Zahlen bekannter Anwendungen (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO und mehr), ein Redis-INFO-Feld oder eine Zahl aus einer SQL-Abfrage, mit Grenzen und Alarm bei plötzlicher Änderung.
 - **Einfach zu sichern.** Nur die Konfiguration herunterladen oder alles in einem verschlüsselten Archiv, und von derselben Seite wiederherstellen.
-- **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 3 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für die zusätzlichen Oberflächen-Stile nach ihrer Testzeit und für eigenen Namen, Logo und Statusseiten-Fußzeile.
+- **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 2 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für die zusätzlichen Oberflächen-Stile nach ihrer Testzeit und für eigenen Namen, Logo und Statusseiten-Fußzeile.
 - **Spricht Ihre Sprache.** Die Oberfläche gibt es in 16 Sprachen.
 
 ## Schnellstart
@@ -74,7 +74,7 @@ Zu den Versionen gehört auch eine Software-Stückliste (`unagikuma-<version>-sb
 
 - **Ein Rechner:** Datei starten, Monitor anlegen, fertig. Kein separater Datenbankserver und keine Agenten zu installieren.
 - **Zwei Rechner:** einen Beitrittscode unter **Betriebsart** einfügen. Jeder Rechner prüft und alarmiert selbst; fällt einer aus, gehen die Alarme trotzdem raus.
-- **Ein Cluster:** weitere Standorte, innerhalb der Knotengrenze Ihrer Lizenz (3 Knoten kostenlos, Master inklusive). Jeder Alarm zeigt, was jeder Standort sieht, damit du „überall down" von „nur von hier down" unterscheidest.
+- **Ein Cluster:** weitere Standorte, innerhalb der Knotengrenze Ihrer Lizenz (2 Knoten kostenlos, Master inklusive). Jeder Alarm zeigt, was jeder Standort sieht, damit du „überall down" von „nur von hier down" unterscheidest.
 - **Konten:** Anmeldekonten gehören zu einem Rechner und werden nicht zwischen Rechnern kopiert. Legen Sie die Konten, die Sie brauchen, auf dem Standby an, bevor er übernehmen soll (**Einstellungen › Benutzer**).
 
 ![Ein ausgefallener Monitor mit dem Ergebnis jedes Standorts](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Geben Sie das neue Passwort zweimal ein (es wird nicht angezeigt). Mit `--genera
 
 ## Lizenz
 
-Unagikuma Source-Available License 1.0, siehe [LICENSE](LICENSE). Der Produktiveinsatz ist innerhalb der kostenlosen Grenzen (5 Konten; einzeln 300 Monitore, im Cluster 300 gemeinsame plus 30 eigene je Standort; 3 Knoten im Cluster) frei, ohne sie zu umgehen und nicht als Dienst für andere; darüber hinaus ist eine kommerzielle Lizenz nötig. Sie wird nie Open Source: Es gibt kein Änderungsdatum. Wer sie als gehostetes, verwaltetes, eingebettetes, OEM- oder White-Label-Produkt an andere weitergibt, braucht eine schriftliche Vereinbarung. Versionen bis v2.6.37 wurden unter der Apache License 2.0 und v2.7.0 bis v3.1.5 unter der Business Source License 1.1 veröffentlicht; sie bleiben unter der Lizenz, mit der sie erschienen sind.
+Unagikuma Source-Available License 1.0, siehe [LICENSE](LICENSE). Der Produktiveinsatz ist innerhalb der kostenlosen Grenzen (5 Konten; einzeln 300 Monitore, im Cluster 300 gemeinsame plus 30 eigene je Standort; 2 Knoten im Cluster) frei, ohne sie zu umgehen und nicht als Dienst für andere; darüber hinaus ist eine kommerzielle Lizenz nötig. Sie wird nie Open Source: Es gibt kein Änderungsdatum. Wer sie als gehostetes, verwaltetes, eingebettetes, OEM- oder White-Label-Produkt an andere weitergibt, braucht eine schriftliche Vereinbarung. Versionen bis v2.6.37 wurden unter der Apache License 2.0 und v2.7.0 bis v3.1.5 unter der Business Source License 1.1 veröffentlicht; sie bleiben unter der Lizenz, mit der sie erschienen sind.

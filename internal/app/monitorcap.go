@@ -193,7 +193,9 @@ func (a *App) forgetImportSHA() {
 }
 
 // LicenseChanged applies the configuration again: this site's own zone,
-// held back by the limit, may now run.
+// held back by the limit, may now run, and a file refused for the node
+// limit applies if the licence now covers its nodes.
 func (a *App) LicenseChanged() {
+	a.cfg.retryNodeLimit()
 	a.Reapply()
 }

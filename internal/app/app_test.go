@@ -16,6 +16,7 @@ import (
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -327,7 +328,8 @@ func TestStarterConfig(t *testing.T) {
 
 func TestEngineConfigNodes(t *testing.T) {
 	ec := func(extra string) engine.Config {
-		a, _, _, _ := newApp(t, testConfig+extra)
+		a := newNodeApp(t, testConfig+extra)
+		installNodeLicense(t, a, license.File{MaxNodes: 10})
 		defer a.Store().Close()
 		return a.engineConfig(a.Config().Config)
 	}
@@ -388,12 +390,13 @@ bj   IN NODE "北京"
 }
 
 func TestScopedMonitorsReachOnlyTheirNodes(t *testing.T) {
-	a, _, _, _ := newApp(t, testConfig+`bj IN NODE "北京" region=north
+	a := newNodeApp(t, testConfig+`bj IN NODE "北京" region=north
 sh IN NODE "上海" region=east
 $SCOPE region:north
 bj-core IN PING 10.10.0.1
 $SCOPE *
 `)
+	installNodeLicense(t, a, license.File{MaxNodes: 10})
 	defer a.Store().Close()
 	cfg := a.Config().Config
 	ec := a.engineConfig(cfg)

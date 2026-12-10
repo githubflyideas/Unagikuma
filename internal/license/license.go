@@ -108,7 +108,7 @@ var Licensees = []string{LicenseeIndividual, LicenseeOrganization}
 // than this.
 const (
 	FreeUsers  = 5
-	FreeNodes  = 3
+	FreeNodes  = 2
 	FreeSingle = 300
 	FreeShared = 300
 	FreeSite   = 30

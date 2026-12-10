@@ -16,6 +16,11 @@
 - Nodes page: a machine that runs another version than the one you are looking at is marked "Other version".
 - Craftsman Workshop: from 1280px wide the pages no longer keep 190px free at the bottom, so the monitor, problem and event lists show several more rows.
 - Thirteen colour schemes are kept and the rest of the two hundred tried are gone. The scheme's number no longer shows beside the logo or in the picker; a stored choice of a removed scheme falls back to the default.
+- On Windows, double-clicking `unagikuma.exe` no longer opens a black console window: it runs behind a tray icon, opens the dashboard in your browser, and the tray menu opens the dashboard again or quits. The log goes to `unagikuma.log` in the data directory. Started from a terminal, the same file is the CLI exactly as before; `unagikuma.exe service install` still runs it as a Windows service.
+- Without a licence a cluster may now have 2 nodes, the master counted (was 3): the third node needs a licence and is refused with 402 `quota_exceeded`, joining with a join code, added through the API, or written into the configuration by hand. A configuration past the node limit is refused and not applied, however it got there; installing a licence that covers the nodes applies it without a restart.
+- Discord notifications no longer trigger `@everyone` or `@here` mentions, and Slack notifications show <!channel> and links in the text as plain text.
+- A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
+- Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
 **Added**
 - STEAM checks a Steam or Source-engine game server (A2S_INFO) and records the players.
@@ -27,14 +32,10 @@
 - PING takes `source=` (send from one of this machine's addresses) and `echo-timeout=` (a reply later than this counts as lost). A name with both IPv4 and IPv6 addresses is tried on the second family when the first gets no answer; the send budget counts both.
 - Two-factor sign-in (authenticator app, 6-digit codes) with 10 one-time recovery codes. Five wrong codes in a row lock the account's second step for 15 minutes. Turn it on from your name in the sidebar; an administrator can reset another account, and `unagikuma reset-2fa USER` does it on the server. API tokens are unchanged.
 
+
 **Security**
 - Validation of imported password hashes was strengthened further.
 - Text from monitored services and monitor settings is now escaped more strictly in event handlers, chat notifications, webhook bodies and the audit CSV export.
-
-**Changed**
-- Discord notifications no longer trigger `@everyone` or `@here` mentions, and Slack notifications show <!channel> and links in the text as plain text.
-- A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
-- Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
 ## v3.5.5 — 2026-12-10
 

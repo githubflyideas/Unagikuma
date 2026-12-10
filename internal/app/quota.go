@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/license"
@@ -13,8 +14,9 @@ import (
 // installation is a cluster of one, so it counts 1); a licence states its
 // own numbers (0 = no limit) and never gives fewer. A licence of an older
 // format carries no node limit and therefore allows any number of nodes.
-// Nothing is switched off when a number is exceeded, for example after a
-// licence is removed or expires; only adding more is refused.
+// The node limit has no grandfathering: a configuration past it is
+// refused, not applied, however it got there. For accounts only adding
+// more is refused.
 
 // ErrQuota means adding one more would exceed the licence.
 var ErrQuota = errors.New("licence quota")
@@ -28,7 +30,7 @@ type QuotaError struct {
 
 func (e *QuotaError) Error() string {
 	if e.Kind == "nodes" {
-		return fmt.Sprintf("a cluster may have %d nodes, the master included, and %d are in use; register for more (Settings › Registration)", e.Limit, e.Used)
+		return fmt.Sprintf("a cluster may have %d nodes without a licence, the master included, and %d are in use; a licence is needed for more (Settings › Registration)", e.Limit, e.Used)
 	}
 	return fmt.Sprintf("an installation may have %d %s and %d are in use; register for more (Settings › Registration)", e.Limit, e.Kind, e.Used)
 }
@@ -101,38 +103,28 @@ func NodeLimit(st license.State) int {
 	return st.MaxNodes
 }
 
-// NodeCap is the installation's standing against the node limit, for the
-// over-limit notice.
-type NodeCap struct {
-	Used       int  `json:"used"`
-	Limit      int  `json:"limit"` // 0 = no limit
-	Over       bool `json:"over"`
-	Registered bool `json:"registered"`
-}
-
-// NodeCap reports the current standing against the node limit.
-func (a *App) NodeCap() NodeCap {
-	st := a.License().State()
-	limit, used := NodeLimit(st), CountNodes(a.Config().Config)
-	return NodeCap{Used: used, Limit: limit, Over: limit > 0 && used > limit, Registered: st.Registered}
-}
-
-// nodeCapDiag is the refusal a configuration change gets when it would
-// raise the number of nodes past the limit and past what is already
-// there: only growth beyond the limit is refused, never the status quo,
-// and never a change that holds or lowers the count (the same rule as
-// monitorCapDiag).
-func (a *App) nodeCapDiag(old, new *config.Config) *config.Diagnostic {
+// nodeCapDiag is the refusal a configuration past the node limit gets.
+// There is no grandfathering for nodes (unlike monitorCapDiag): holding
+// or shrinking a count that is still past the limit is refused like
+// growing it, so an over-limit configuration is never applied.
+func (a *App) nodeCapDiag(new *config.Config) *config.Diagnostic {
+	// The limit is judged on the master, whose licence it is; a member
+	// site runs the master's configuration. Membership is read from
+	// its file, not IsMember: this runs under the configuration lock,
+	// and the agent lock is taken the other way round when joining.
+	if _, err := os.Stat(a.dataPath(agentFile)); err == nil {
+		return nil
+	}
 	limit := NodeLimit(a.License().State())
 	if limit == 0 {
 		return nil
 	}
 	nn := CountNodes(new)
-	if nn <= limit || nn <= CountNodes(old) {
+	if nn <= limit {
 		return nil
 	}
 	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "node_limit",
-		Msg: fmt.Sprintf("this change would raise the number of nodes to %d, past this installation's limit of %d (the master counts); to register, please contact the author (Settings › Registration)", nn, limit)}
+		Msg: fmt.Sprintf("this configuration has %d nodes, past this installation's limit of %d without a licence (the master counts); a licence is needed for more, please contact the author (Settings › Registration)", nn, limit)}
 }
 
 // capDiag is the licence ceiling a configuration change meets: the
@@ -144,7 +136,7 @@ func (a *App) capDiag(old, new *config.Config, skipMonitors bool) *config.Diagno
 			return d
 		}
 	}
-	return a.nodeCapDiag(old, new)
+	return a.nodeCapDiag(new)
 }
 
 // UserLimit is the number of accounts the installation may have (0 = no

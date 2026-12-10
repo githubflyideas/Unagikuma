@@ -4,6 +4,9 @@ package e2e
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/sha512"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -15,7 +18,28 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/license"
 )
+
+// installTestLicence puts a licence on s, signed with the test key the
+// e2e binary trusts (cmd/unagikuma/license_ring_e2e.go). Three nodes
+// are past the free limit; the failover race needs three.
+func installTestLicence(t *testing.T, s *server) {
+	t.Helper()
+	sum := sha512.Sum512([]byte("unagikuma e2e test licence key"))
+	raw := make([]byte, 66)
+	copy(raw[len(raw)-len(sum):], sum[:])
+	priv, err := ecdsa.ParseRawPrivateKey(elliptic.P521(), raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := license.Sign(priv, license.File{Customer: "Test", Licensee: license.LicenseeOrganization,
+		Product: license.Product, License: license.TypePerpetual, MaxNodes: 10})
+	if code := s.call("PUT", "/api/v1/license", f, nil); code != 200 {
+		t.Fatalf("install test licence: %d", code)
+	}
+}
 
 // ensure signs in again when the session is gone (a restart, a promote).
 func (s *server) ensure() {
@@ -173,6 +197,7 @@ func TestRetestConcurrentPromote(t *testing.T) {
 		t.Run(fmt.Sprintf("round%d", round), func(t *testing.T) {
 			a := start(t, "a", fmt.Sprintf(soaRT, "a"))
 			a.setup("admin", "master-pass-1")
+			installTestLicence(t, a)
 			b := start(t, "b", fmt.Sprintf(soaRT, "b"))
 			b.setup("local", "standby-pass-1")
 			c := start(t, "c", fmt.Sprintf(soaRT, "c"))
@@ -407,8 +432,8 @@ func rejoinAfterRefusal(t *testing.T, wait time.Duration, path string) {
 }
 
 // Several machines on one address join one after another without pause.
-// The default limits apply: a cluster has 3 nodes, the master included, so
-// two join and the rest are refused for the limit (402 quota_exceeded) —
+// The default limits apply: a cluster has 2 nodes, the master included, so
+// one joins and the rest are refused for the limit (402 quota_exceeded) —
 // never for the address (429), and the nodes that joined stay online.
 func TestRetestJoinsFromOneAddress(t *testing.T) {
 	a := start(t, "a", fmt.Sprintf(soa, "a"))
@@ -419,7 +444,7 @@ func TestRetestJoinsFromOneAddress(t *testing.T) {
 		s.setup("local", "node-pass-1")
 		nodes = append(nodes, s)
 	}
-	const room = 2 // 3 nodes less the master
+	const room = 1 // 2 nodes less the master
 	for i, s := range nodes {
 		var jc struct{ Code string }
 		if code := a.call("POST", "/api/v1/cluster/join_codes", map[string]string{"server": fmt.Sprintf("https://127.0.0.1:%d", a.port)}, &jc); code != 200 {

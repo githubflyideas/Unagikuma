@@ -101,8 +101,17 @@ func main() {
 		}
 		return
 	}
-	err = dispatch(cmd, args)
+	// Double-clicked on Windows (no console): run behind the tray
+	// icon. From a terminal this is false and the CLI is unchanged.
+	if prepareDesktop(cmd) {
+		err = runDesktop(func() error { return dispatch(cmd, args) })
+	} else {
+		err = dispatch(cmd, args)
+	}
 	if err != nil {
+		if desktopMode {
+			desktopError(err)
+		}
 		fmt.Fprintln(os.Stderr, "unagikuma:", err)
 		os.Exit(1)
 	}
@@ -232,6 +241,11 @@ func runServer(args []string) error {
 	if err := lvl.UnmarshalText([]byte(*logLevel)); err != nil {
 		return err
 	}
+	if desktopMode && *logFile == "" {
+		// No console to read: the log lives in the data directory.
+		_ = os.MkdirAll(*data, 0o700)
+		*logFile = filepath.Join(*data, "unagikuma.log")
+	}
 	log, err := newLogger(*logFile, lvl)
 	if err != nil {
 		return err
@@ -289,7 +303,7 @@ func runServer(args []string) error {
 	}
 	a, err := app.New(app.Options{
 		DataDir: *data, ConfigPath: *cfgPath, Instance: *instance, BaseURL: *baseURL, HeartbeatURL: *heartbeat,
-		AllowEnv: env, Log: log, Version: version, Listen: *listen, PortFixed: explicit, CanRestart: canRestart(), AuditRetention: auditKeep, GatewayMonitors: true,
+		AllowEnv: env, Log: log, Version: version, Listen: *listen, PortFixed: explicit, CanRestart: canRestart(), AuditRetention: auditKeep, GatewayMonitors: true, LicenseRing: licenseRing,
 	})
 	if err != nil {
 		var ie *app.InvalidError
@@ -335,6 +349,13 @@ func runServer(args []string) error {
 	ln := cluster.SniffListener(raw, a.PKI().TLSConfig(uiCert), 10*time.Second)
 	if _, port, _ := net.SplitHostPort(raw.Addr().String()); port != "" {
 		fmt.Fprintf(os.Stderr, "\n  Unagikuma is running: open http://localhost:%s/  (data: %s)\n\n", port, *data)
+		if onServerReady != nil {
+			scheme := "http"
+			if *certFile != "" {
+				scheme = "https"
+			}
+			onServerReady(fmt.Sprintf("%s://localhost:%s/", scheme, port))
+		}
 	}
 	log.Info("unagikuma started", "version", version, "listen", raw.Addr().String(), "data", *data, "config", a.ConfigPath(),
 		"agent_ca", a.PKI().Fingerprint())

@@ -29,7 +29,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 - **Toute une liste d’hôtes d’un coup.** Sous **Configuration › Liste d’hôtes**, récupérez une liste d’hôtes depuis un lien ou un fichier, choisissez les vérifications de chaque hôte dans un tableau et ajoutez-les ensemble. Les hôtes déjà présents sont ignorés et jamais modifiés.
 - **Surveille aussi les nombres.** Le trafic des ports de switch et les températures en SNMP (v3 inclus), toute valeur dans une réponse JSON, les nombres d’applications connues (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO et plus), un champ Redis INFO ou un nombre renvoyé par une requête SQL, avec des limites et des alertes de changement soudain.
 - **Facile à sauvegarder.** Téléchargez la configuration seule ou tout dans une archive chiffrée, et restaurez depuis la même page.
-- **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 3 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme les styles d’interface supplémentaires après leur essai et votre propre nom, logo et pied de page de statut.
+- **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 2 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme les styles d’interface supplémentaires après leur essai et votre propre nom, logo et pied de page de statut.
 - **Parle votre langue.** L’interface existe en 16 langues.
 
 ## Démarrage rapide
@@ -74,7 +74,7 @@ Les versions contiennent aussi une nomenclature logicielle (`unagikuma-<version>
 
 - **Une machine :** lancez le fichier, ajoutez un moniteur, c'est fini. Ni serveur de base de données séparé, ni agents à installer.
 - **Deux machines :** collez un code d'adhésion dans **Mode de fonctionnement**. Chaque machine vérifie et alerte de son côté ; si l'une tombe, les alertes continuent.
-- **Un cluster :** ajoutez d’autres sites, dans la limite de nœuds de votre licence (3 nœuds gratuits, maître inclus). Chaque alerte montre ce que voit chaque site, pour distinguer « en panne partout » de « en panne d'ici ».
+- **Un cluster :** ajoutez d’autres sites, dans la limite de nœuds de votre licence (2 nœuds gratuits, maître inclus). Chaque alerte montre ce que voit chaque site, pour distinguer « en panne partout » de « en panne d'ici ».
 - **Comptes :** les comptes de connexion appartiennent à une machine et ne sont pas copiés d'une machine à l'autre. Avant qu'un standby puisse reprendre, créez-y les comptes dont vous avez besoin (**Paramètres › Utilisateurs**).
 
 ![Un moniteur en panne avec le résultat de chaque site](docs/images/screen-site-view.png)
@@ -128,4 +128,4 @@ Tapez le nouveau mot de passe deux fois (il ne s'affiche pas). Ajoutez `--genera
 
 ## Licence
 
-Unagikuma Source-Available License 1.0, voir [LICENSE](LICENSE). L'utilisation en production est gratuite dans les limites gratuites (5 comptes ; 300 sondes pour une installation seule, en cluster 300 partagées plus 30 propres à chaque site ; 3 nœuds en cluster), sans les contourner et sans l'offrir comme service à des tiers ; au-delà, une licence commerciale est nécessaire. Elle ne devient jamais open source : il n'y a pas de date de changement. L'offrir à des tiers comme produit hébergé, géré, embarqué, OEM ou en marque blanche exige un accord écrit. Les versions jusqu'à v2.6.37 ont été publiées sous Apache License 2.0 et celles de v2.7.0 à v3.1.5 sous Business Source License 1.1 ; elles restent sous la licence avec laquelle elles ont été publiées.
+Unagikuma Source-Available License 1.0, voir [LICENSE](LICENSE). L'utilisation en production est gratuite dans les limites gratuites (5 comptes ; 300 sondes pour une installation seule, en cluster 300 partagées plus 30 propres à chaque site ; 2 nœuds en cluster), sans les contourner et sans l'offrir comme service à des tiers ; au-delà, une licence commerciale est nécessaire. Elle ne devient jamais open source : il n'y a pas de date de changement. L'offrir à des tiers comme produit hébergé, géré, embarqué, OEM ou en marque blanche exige un accord écrit. Les versions jusqu'à v2.6.37 ont été publiées sous Apache License 2.0 et celles de v2.7.0 à v3.1.5 sous Business Source License 1.1 ; elles restent sous la licence avec laquelle elles ont été publiées.

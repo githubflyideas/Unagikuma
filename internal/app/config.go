@@ -138,11 +138,31 @@ func (cm *configManager) load() error {
 		cm.touchStamp()
 		return nil
 	}
-	// The monitor and node limits hold at startup as they do while running:
-	// a file changed while the program was stopped is a hand edit like any
-	// other. Grown past a limit and past what last ran, it is not applied — the
-	// last version runs on. A first start has nothing to compare with: the
-	// file runs as it is, and an over-limit notice says so.
+	// The node limit has no grandfathering: a configuration past it is
+	// not applied at startup either, however it got there — a first
+	// start, a hand edit while stopped, an import, or a licence that
+	// ended meanwhile. The last version within the limit runs on; with
+	// none, repair mode waits for a configuration within it.
+	if d := cm.app.nodeCapDiag(cfg); d != nil {
+		if snaps, _ := cm.app.store.Snapshots(1); len(snaps) > 0 {
+			sn, _ := cm.app.store.SnapshotText(snaps[0].Serial)
+			f2, cfg2, d2 := config.Load(cm.path, []byte(sn.Text), cm.app.validators())
+			if !config.HasErrors(d2) && cm.app.nodeCapDiag(cfg2) == nil {
+				cm.cur = ConfigState{Text: sn.Text, SHA: shaOf([]byte(sn.Text)), Serial: cfg2.Serial, File: f2, Config: cfg2}
+				cm.banner = &Banner{Kind: "error", Code: d.Code, Message: d.Msg + "; the last version runs on", Diags: []config.Diagnostic{*d}}
+				cm.app.log.Error("monitors.conf is past the node limit; running the last version within it", "err", d.Msg)
+				cm.touchStamp()
+				return nil
+			}
+		}
+		return cm.repairWith(text, []config.Diagnostic{*d}, &Banner{Kind: "error", Code: d.Code, Message: d.Msg + "; nothing is being monitored yet — fix the configuration to start", Diags: []config.Diagnostic{*d}})
+	}
+	// The monitor limit holds at startup as it does while running: a file
+	// changed while the program was stopped is a hand edit like any
+	// other. Grown past the limit and past what last ran, it is not
+	// applied — the last version runs on. A first start has nothing to
+	// compare with: the file runs as it is, and an over-limit notice
+	// says so.
 	if !imported {
 		if snaps, _ := cm.app.store.Snapshots(1); len(snaps) > 0 {
 			sn, _ := cm.app.store.SnapshotText(snaps[0].Serial)
@@ -199,6 +219,25 @@ func (cm *configManager) repairWith(text []byte, diags []config.Diagnostic, bann
 	}
 	cm.touchStamp()
 	return nil
+}
+
+// retryNodeLimit re-reads the file after a licence change refused it
+// for the node limit: with a licence that covers the nodes, the file
+// applies without a restart or an edit.
+func (cm *configManager) retryNodeLimit() {
+	cm.mu.Lock()
+	defer cm.mu.Unlock()
+	if cm.banner == nil || cm.banner.Code != "node_limit" {
+		return
+	}
+	if err := cm.load(); err != nil {
+		cm.app.log.Error("re-reading monitors.conf after a licence change", "err", err)
+		return
+	}
+	if cm.banner == nil {
+		cm.app.applyConfig(cm.cur.Config)
+		cm.app.emit("banner", nil)
+	}
 }
 
 func (cm *configManager) touchStamp() {
@@ -367,16 +406,16 @@ func (cm *configManager) check() {
 		cm.setBanner(&Banner{Kind: "warning", Code: "serial_not_bumped", Message: "monitors.conf changed but the revision was not increased", Serial: cfg.Serial})
 	case config.CheckSerial(cfg.Serial, cm.cur.Serial) != nil:
 		cm.setBanner(&Banner{Kind: "warning", Code: "serial_lower", Message: config.CheckSerial(cfg.Serial, cm.cur.Serial).Error(), Serial: cfg.Serial})
-	case cm.app.consumeImportSHA(shaOf(text)):
-		// The file an import just wrote: the import ceiling already
-		// held it, so the monitor limit does not refuse it here.
-		_ = cm.apply(text, f, cfg, "file", "", "", nil, nil)
 	default:
-		// Still on a first start (repair mode), nothing has run yet: the
-		// fix runs as it is, like a first start.
-		var d *config.Diagnostic
-		if !cm.inRepair {
-			d = cm.app.capDiag(cm.cur.Config, cfg, false)
+		// The file an import just wrote is exempt from the monitor
+		// limit (the import ceiling already held it), never from the
+		// node limit. Still on a first start (repair mode), nothing
+		// has run yet: the fix runs as it is for monitors, like a
+		// first start — but the node limit refuses it all the same.
+		skipMonitors := cm.app.consumeImportSHA(shaOf(text))
+		d := cm.app.nodeCapDiag(cfg)
+		if d == nil && !cm.inRepair {
+			d = cm.app.capDiag(cm.cur.Config, cfg, skipMonitors)
 		}
 		if d != nil {
 			cm.setBanner(&Banner{Kind: "error", Code: d.Code, Message: d.Msg, Diags: []config.Diagnostic{*d}})
