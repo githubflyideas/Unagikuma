@@ -246,13 +246,13 @@ await step('two-factor sign-in: set up in the account, then sign in in two steps
   await p1.waitForSelector('.modal code.mono');
   const secret = (await p1.textContent('.modal code.mono')).replace(/\s+/g, '');
   if (!/^[A-Z2-7]{32}$/.test(secret)) throw new Error('key: ' + secret);
+  if (!(await p1.$('.modal svg.qr'))) throw new Error('no QR code');
+  // Six digits send themselves.
   await p1.fill('.modal input[autocomplete=one-time-code]', '000000');
-  await p1.click('.modal button.primary:has-text("Turn on")');
   await p1.waitForSelector('.modal .banner.error');
   await p1.fill('.modal input[autocomplete=one-time-code]', totp(secret));
-  await p1.click('.modal button.primary:has-text("Turn on")');
-  await p1.waitForSelector('.modal pre');
-  const codes = (await p1.textContent('.modal pre')).trim().split('\n');
+  await p1.waitForSelector('.modal .banner.warning');
+  const codes = await p1.$$eval('.modal .mono span', (xs) => xs.map((x) => x.textContent));
   if (codes.length !== 10) throw new Error('recovery codes: ' + codes.length);
   await p1.click('.modal button:has-text("I saved them")');
   await c1.close();
@@ -264,10 +264,8 @@ await step('two-factor sign-in: set up in the account, then sign in in two steps
   await p2.waitForSelector('input[autocomplete=one-time-code]');
   if (await p2.$('nav.nav')) throw new Error('signed in without the code');
   await p2.fill('input[autocomplete=one-time-code]', '000000');
-  await p2.click('.auth .btn.primary');
   await p2.waitForSelector('.banner.error');
   await p2.fill('input[autocomplete=one-time-code]', totp(secret, 1)); // the next step: the setup code is spent
-  await p2.click('.auth .btn.primary');
   await p2.waitForSelector('nav.nav');
   await c2.close();
   // A recovery code signs in once.
