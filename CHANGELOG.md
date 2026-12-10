@@ -845,7 +845,7 @@ A review by a tester: two critical and six high findings, and most of the medium
 - The search box sits next to the page title instead of at the far right of the top bar.
 - The screens tab keeps the on-duty wall screen only; the managers' summary is no longer offered as a wall link.
 - The overview's texts are worded for operators, and the cluster summary says what the per-site design does: each node checks and alerts on its own, the others' observations are for reference. It still described the majority vote that 2.6 removed.
-- The contact form shows name, status, e-mail, phone and the daily report; the channels follow the addresses until they are picked by hand, and the department, linked login and @name are under More. The status (active, on leave, moved, left) says what each one does.
+- The contact form shows name, status, e-mail, phone and the daily report; the channels follow the addresses until they are picked by hand, and the department, linked login and `@name` are under More. The status (active, on leave, moved, left) says what each one does.
 - The site-local configuration is `local.monitors.conf` (`site-local.conf` is renamed at startup) and shows its file name. A missing `$FILE` line is added on save, a short form such as `ping 8.8.4.4` is answered with the full line to write, and the errors say what a monitor line looks like. On a single machine the section stays hidden until the file holds something.
 - A new status page is titled "<this host> Unagikuma notice board", and the form says the title can be changed at any time.
 - The managers' summary is opened from the report tab, signed in; its form no longer makes links with a token.
