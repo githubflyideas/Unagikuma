@@ -2,7 +2,7 @@
 ## Unreleased
 
 **Fixed**
-- An API token with the admin scope can read a push monitor's address again (since 3.5.0 it was refused with 403, so scripts that look the address up never reported).
+- An API token with the admin scope can read a push monitor's address again (since 3.5.3 it was refused with 403, so scripts that look the address up never reported).
 
 **Changed**
 - Nodes page: a machine that runs another version than the one you are looking at is marked "Other version".
