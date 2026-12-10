@@ -3,6 +3,7 @@
 
 **Added**
 - STEAM checks a Steam or Source-engine game server (A2S_INFO) and records the players.
+- SERVICE takes `manager=pm2` to check a PM2 process (every instance online).
 - SFTP logs in over SSH (password or key, optional pinned host key) and opens the sftp subsystem.
 - MINECRAFT checks a Minecraft server (Server List Ping, no login) and records the players online.
 - All the monitors of one host together may send it at most 64 KiB a second and start at most 100 checks a second; a configuration over that is refused at load, naming the host. Loopback addresses are not limited.

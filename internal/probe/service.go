@@ -3,6 +3,7 @@ package probe
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"os/exec"
 	"regexp"
@@ -17,11 +18,16 @@ import (
 
 var serviceName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9@._:-]{0,127}$`)
 
-var serviceOpts = map[string]bool{"address": true}
+var serviceOpts = map[string]bool{"address": true, "manager": true}
 
 func validateService(target string, o opts) error {
 	if err := rejectUnknown(o, serviceOpts); err != nil {
 		return err
+	}
+	if o.has("manager") {
+		if m := o.str("manager", ""); m != "pm2" && m != "system" {
+			return errors.New("manager is system (the operating system's service manager) or pm2")
+		}
 	}
 	if !serviceName.MatchString(target) {
 		return errors.New("SERVICE target is a service name: letters, digits and @ . _ : -, up to 128")
@@ -33,8 +39,12 @@ func validateService(target string, o opts) error {
 var serviceExec = func(ctx context.Context, name string, args ...string) (string, int, error) {
 	var out bytes.Buffer
 	c := exec.CommandContext(ctx, name, args...)
-	c.Stdout = &out
+	cw := &capWriter{w: &out, n: serviceMaxOut}
+	c.Stdout = cw
 	err := c.Run()
+	if err == nil && cw.over {
+		return "", 0, errors.New("the tool printed more than 1 MiB")
+	}
 	var ee *exec.ExitError
 	if errors.As(err, &ee) {
 		return out.String(), ee.ExitCode(), nil
@@ -45,9 +55,35 @@ var serviceExec = func(ctx context.Context, name string, args ...string) (string
 // serviceGOOS is the operating system the check runs on (for tests).
 var serviceGOOS = runtime.GOOS
 
+// serviceMaxOut caps what a service tool may print.
+const serviceMaxOut = 1 << 20
+
+// capWriter keeps the first n bytes and discards the rest (reporting them
+// as written so the program is not blocked on its pipe).
+type capWriter struct {
+	w    *bytes.Buffer
+	n    int
+	over bool
+}
+
+func (c *capWriter) Write(p []byte) (int, error) {
+	if room := c.n - c.w.Len(); room < len(p) {
+		c.over = true
+		if room > 0 {
+			c.w.Write(p[:room])
+		}
+		return len(p), nil
+	}
+	c.w.Write(p)
+	return len(p), nil
+}
+
 func runService(ctx context.Context, s Spec) Result {
 	name := s.Target
 	var res Result
+	if s.Opts["manager"] == "pm2" {
+		return pm2State(ctx, name)
+	}
 	switch serviceGOOS {
 	case "linux":
 		res = systemdState(ctx, name)
@@ -164,4 +200,67 @@ func runManual(_ context.Context, s Spec) Result {
 		msg = "set to up by hand"
 	}
 	return ok("%s", msg)
+}
+
+// ---- PM2 ----
+
+// pm2State reads the process list PM2 prints for `pm2 jlist` and judges
+// every instance that carries the name.
+func pm2State(ctx context.Context, name string) Result {
+	out, code, err := serviceExec(ctx, "pm2", "jlist")
+	if err != nil {
+		if ctx.Err() != nil {
+			return fail(ReasonTimeout, "pm2 did not answer in time")
+		}
+		return serviceMissing("pm2", err)
+	}
+	if code != 0 {
+		return fail(ReasonProtoError, "pm2 exited with %d", code)
+	}
+	// PM2 may print notices before the list; the list is the first line
+	// that starts with "[{" or is "[]".
+	i, off := -1, 0
+	for _, ln := range strings.SplitAfter(out, "\n") {
+		if t := strings.TrimSpace(ln); strings.HasPrefix(t, "[{") || t == "[]" {
+			i = off
+			break
+		}
+		off += len(ln)
+	}
+	if i < 0 {
+		return fail(ReasonProtoError, "pm2 gave no process list")
+	}
+	var list []struct {
+		Name string `json:"name"`
+		Env  struct {
+			Status string `json:"status"`
+		} `json:"pm2_env"`
+	}
+	dec := json.NewDecoder(strings.NewReader(out[i:]))
+	if err := dec.Decode(&list); err != nil {
+		return fail(ReasonProtoError, "pm2 gave a process list that cannot be read")
+	}
+	var n, up int
+	var bad string
+	for _, p := range list {
+		if p.Name != name {
+			continue
+		}
+		n++
+		if p.Env.Status == "online" {
+			up++
+		} else if bad == "" {
+			bad = p.Env.Status
+		}
+	}
+	switch {
+	case n == 0:
+		return fail(ReasonAssertFailed, "pm2 has no process %s", name)
+	case up < n:
+		if len(bad) > 32 {
+			bad = bad[:32]
+		}
+		return fail(ReasonAssertFailed, "pm2 process %s: %d of %d instances online (%s)", name, up, n, oneLine(bad))
+	}
+	return ok("pm2 process %s is online (%d instance%s)", name, n, map[bool]string{true: "", false: "s"}[n == 1])
 }
