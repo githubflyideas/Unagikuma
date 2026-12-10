@@ -32,7 +32,7 @@
 - Text from monitored services and monitor settings is now escaped more strictly in event handlers, chat notifications, webhook bodies and the audit CSV export.
 
 **Changed**
-- Discord notifications no longer trigger @everyone or @here mentions, and Slack notifications show <!channel> and links in the text as plain text.
+- Discord notifications no longer trigger `@everyone` or `@here` mentions, and Slack notifications show <!channel> and links in the text as plain text.
 - A new template function, `{{slack .X}}`, escapes values for hand-written Slack webhook bodies, and the Slack example uses it. **If you wrote your own Slack body, change `{{.Text}}` to `{{slack .Text}}`.**
 - Deleting the only channel in a policy that has other settings or is in use, or the last member of a group channel, is now refused with a message naming the policy or group, instead of silently removing the policy.
 
