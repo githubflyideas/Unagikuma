@@ -2,6 +2,8 @@
 ## v3.6.0 — 2026-12-10
 
 **Fixed**
+
+- A database locked by another process no longer stalls the monitoring loop: incident, intent and audit writes give up after one second, are kept in memory and written once the lock is gone, and the log says the database is busy.
 - A sign-in now ends after 12 hours without use (`api.session-idle`, 5 minutes to 30 days); before, only the 30 days counted. An API token can be given a lifetime of 1 to 730 days (`expires_in_days`; the form offers 30, 90, 365 days or never), and the tokens list shows when each expires.
 - New passwords are refused when they are the user name, one character repeated or on a list of the most common ones (`password`, `12345678`, …); the eight-character minimum stays.
 - An open event stream ends at once, not at the next heartbeat, when its account is deleted, its password is changed or it signs out.

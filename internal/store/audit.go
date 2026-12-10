@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/csv"
@@ -77,7 +78,11 @@ func auditHash(prev string, at int64, actor, action, target, area, detail, addr,
 }
 
 // Audit appends an entry to the log.
-func (s *Store) Audit(e AuditEntry) error {
+func (s *Store) Audit(e AuditEntry) error { return s.auditWithin(e, 0) }
+
+// auditWithin is Audit that gives up as busy after wait (0: waits as long
+// as the database does).
+func (s *Store) auditWithin(e AuditEntry, wait time.Duration) error {
 	if e.At.IsZero() {
 		e.At = s.now()
 	}
@@ -92,9 +97,19 @@ func (s *Store) Audit(e AuditEntry) error {
 	if e.Risk == "" {
 		e.Risk = RiskOf(e.Action, e.Detail)
 	}
-	s.wmu.Lock()
+	ctx := context.Background()
+	if wait > 0 {
+		if !s.lockWithin(wait) {
+			return ErrLocked
+		}
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, wait)
+		defer cancel()
+	} else {
+		s.wmu.Lock()
+	}
 	defer s.wmu.Unlock()
-	tx, err := s.core.Begin()
+	tx, err := s.core.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
