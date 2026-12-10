@@ -8,7 +8,11 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 **English** · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Try the live demo (read-only, sample data)](https://githubflyideas.github.io/Unagikuma/)**
+<br>
+
+### ▶ [Try the live demo (read-only, sample data)](https://githubflyideas.github.io/Unagikuma/)
+
+<br>
 
 ![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v352.gif)
 
