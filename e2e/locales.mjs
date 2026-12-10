@@ -414,6 +414,12 @@ for (const lang of langsRun) {
           throw new Error(w.name + ': navigation labels cut: ' + t.navCut.join(' | '));
         }
         await assertListLayout('atelier', lang, w, pal);
+        // The list uses the screen's height: the account dock and index tabs sit in
+        // the right margin from 1280px, so nothing reserves room under the card.
+        if (w.width >= 1280) {
+          const gap = await page.evaluate(() => { const c = document.querySelector('.page.list .card.scroll'); return c ? innerHeight - c.getBoundingClientRect().bottom : null; });
+          if (gap !== null && gap > 60) { await shot('atelier', lang, w.name, pal); throw new Error(w.name + ': the monitor list leaves ' + Math.round(gap) + 'px unused under it'); }
+        }
         await assertChromePages('atelier', lang, w, pal);
         await shot('atelier', lang, w.name, pal);
       }

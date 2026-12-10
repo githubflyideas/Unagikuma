@@ -130,11 +130,14 @@
 }
 
 /* The index rail and the account dock are fixed at the right edge: the
-   page always keeps their room free, so neither covers content. Below
-   1280px the dock is 184px wide while the rail is 48px — reserve the
-   dock's width; the page bottom clears the dock's height. */
-:root[data-style="atelier"] .page { padding-bottom: 190px; }
+   page always keeps their room free, so neither covers content. From
+   1280px the right margin is wide enough for both, and the page keeps its
+   whole height for the lists. Below 1280px the dock is 184px wide while
+   the rail is 48px — reserve the dock's width; the page bottom clears the
+   dock's height. */
+:root[data-style="atelier"] .page { padding-bottom: 24px; }
 @media (max-width: 1279px) {
+  :root[data-style="atelier"] .page { padding-bottom: 190px; }
   :root[data-style="atelier"] .main { padding-inline: 24px 204px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
 }
