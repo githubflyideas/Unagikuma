@@ -511,6 +511,7 @@ func configFile(args []string) string {
 func checkOptions() config.Options {
 	return config.Options{
 		ValidateMonitor: app.ValidateMonitor,
+		ValidateTargets: app.ValidateTargets,
 		ValidateChannel: app.ValidateChannel,
 		ChannelWarnings: app.ChannelWarnings,
 	}

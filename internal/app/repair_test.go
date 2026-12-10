@@ -107,7 +107,7 @@ func TestRepairFixPastTheLimitRuns(t *testing.T) {
 	var sb strings.Builder
 	sb.WriteString("@ IN SOA unagikuma. admin.localhost. ( 2026102302 1s 500ms 300ms 2 )\n")
 	for i := 1; i <= 305; i++ {
-		sb.WriteString("bulk" + strconv.Itoa(i) + " IN PING 192.0.2.1\n")
+		sb.WriteString("bulk" + strconv.Itoa(i) + " IN PING 192.0.2." + strconv.Itoa(i%250+1) + "\n") // many hosts: one host may not get them all
 	}
 	if err := os.WriteFile(conf, []byte(sb.String()), 0o600); err != nil {
 		t.Fatal(err)

@@ -25,6 +25,15 @@ const (
 	MinEchoGap = 10 * time.Millisecond
 
 	headerBytes = 28 // IPv4 + ICMP or UDP header
+
+	// What all the monitors of one host may send it together. Each is within
+	// its own limit; a hundred of them are still an attack on the host. This
+	// machine itself is exempt: it is nobody's victim.
+	MaxTargetBytesPerSecond = 64 << 10
+	MaxTargetRunsPerSecond  = 100
+	// MinRunBytes is what a run of a check counts for in the host total at
+	// least: a small request still costs the host a connection.
+	MinRunBytes = 200
 )
 
 // SendBytes is how many bytes one run of the check sends, as far as the
@@ -92,4 +101,58 @@ func CheckRate(s Spec, attempts int, interval time.Duration) error {
 			perSecond, SendBytes(s), attempts, interval, MaxBytesPerSecond)
 	}
 	return nil
+}
+
+// Load is one monitor's sending, for the total on one host.
+type Load struct {
+	Host     string
+	Bytes    int // SendBytes of one run
+	Attempts int
+	Interval time.Duration
+	Nodes    int // machines that check it (1 when not known)
+	Disabled bool
+}
+
+// CheckTargetLoads adds the loads host by host, in order, and returns for
+// each one the error it earns when it is the one that takes its host past
+// MaxTargetBytesPerSecond or MaxTargetRunsPerSecond (nil otherwise).
+func CheckTargetLoads(loads []Load) []error {
+	errs := make([]error, len(loads))
+	type sum struct{ bytes, runs float64 }
+	total := map[string]*sum{}
+	for i, l := range loads {
+		h := strings.ToLower(strings.Trim(l.Host, "[]"))
+		if l.Disabled || h == "" || l.Interval <= 0 || exemptHost(h) {
+			continue
+		}
+		att, nodes := max(l.Attempts, 1), max(l.Nodes, 1)
+		// A run a second is the steady state; the attempts are what a failing
+		// check adds to the bytes, as for the monitor itself.
+		runs := float64(nodes) / l.Interval.Seconds()
+		bytes := runs * float64(att) * float64(max(l.Bytes, MinRunBytes))
+		t := total[h]
+		if t == nil {
+			t = &sum{}
+			total[h] = t
+		}
+		before := *t
+		t.bytes += bytes
+		t.runs += runs
+		switch {
+		case t.runs > MaxTargetRunsPerSecond && before.runs <= MaxTargetRunsPerSecond:
+			errs[i] = fmt.Errorf("%s would get %.0f checks per second from all the monitors that check it: at most %d; lengthen intervals or drop monitors", h, t.runs, MaxTargetRunsPerSecond)
+		case t.bytes > MaxTargetBytesPerSecond && before.bytes <= MaxTargetBytesPerSecond:
+			errs[i] = fmt.Errorf("%s would get %.0f bytes per second from all the monitors that check it: at most %d; lengthen intervals or shrink payloads", h, t.bytes, MaxTargetBytesPerSecond)
+		}
+	}
+	return errs
+}
+
+// exemptHost: this machine and its loopback names.
+func exemptHost(h string) bool {
+	if h == "localhost" || strings.HasSuffix(h, ".localhost") {
+		return true
+	}
+	a, err := netip.ParseAddr(h)
+	return err == nil && (a.IsLoopback() || a.IsUnspecified())
 }

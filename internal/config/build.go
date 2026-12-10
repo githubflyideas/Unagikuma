@@ -27,6 +27,10 @@ type Options struct {
 	SecretKnown func(name string) bool
 	// ValidateMonitor checks type-specific options (the probe package).
 	ValidateMonitor func(m *Monitor) error
+	// ValidateTargets checks what all the monitors send one host together;
+	// it returns an error for each monitor that takes its host over a limit
+	// (nil for the rest), index for index.
+	ValidateTargets func(ms []*Monitor) []error
 	// ValidateChannel checks channel options (the notify package).
 	ValidateChannel func(kind string, opts map[string]string) error
 	// ChannelWarnings reports what is wrong with a channel's message
@@ -1682,10 +1686,26 @@ func (b *builder) crossRefs() {
 	b.checkParents()
 	b.checkMembers()
 	b.checkSameChecks()
+	b.checkTargetLoads()
 	b.applyMonitorPolicies()
 	for _, n := range b.cfg.Nodes {
 		if b.cfg.FindPolicy(n.Policy) == nil {
 			b.errf(n.Pos, "unknown_policy", "node %s: policy %q is not defined", n.Name, n.Policy)
+		}
+	}
+}
+
+// checkTargetLoads refuses the monitor that takes one host past what all of
+// its monitors may send it together.
+func (b *builder) checkTargetLoads() {
+	if b.opt.ValidateTargets == nil {
+		return
+	}
+	errs := b.opt.ValidateTargets(b.cfg.Monitors)
+	for i, err := range errs {
+		if err != nil && i < len(b.cfg.Monitors) {
+			m := b.cfg.Monitors[i]
+			b.errf(m.Pos, "target_load", "%s: %v", m.Name, err)
 		}
 	}
 }
