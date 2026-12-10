@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/store"
+	"github.com/githubflyideas/unagikuma/internal/totp"
 )
 
 // capture runs f with stdout and stderr redirected, and returns both.
@@ -213,6 +215,42 @@ func TestCommandsOnARealInstallation(t *testing.T) {
 	}
 	if _, err := run("reset-password", "--data", filepath.Join(dir, "nothing-here")); err == nil {
 		t.Error("reset-password created an installation")
+	}
+
+	// A lost authenticator: the owner at the shell takes the second factor off.
+	func() {
+		st, err := store.Open(dir, store.Options{Tool: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer st.Close()
+		kek, _ := store.LoadOrCreateKey(dir)
+		uid, err := st.UserID("admin")
+		if err != nil {
+			t.Fatal(err)
+		}
+		sec, _ := st.Secrets(kek).TwoFAStart(uid)
+		code, _ := totp.Code(sec, time.Now().Unix()/totp.Period)
+		if _, err := st.Secrets(kek).TwoFAEnable(uid, code); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	if out, err := run("reset-2fa", "--data", dir, "admin"); err != nil {
+		t.Errorf("reset-2fa: %q %v", out, err)
+	}
+	func() {
+		st, _ := store.Open(dir, store.Options{Tool: true})
+		defer st.Close()
+		uid, _ := st.UserID("admin")
+		if st.TwoFAEnabled(uid) {
+			t.Error("reset-2fa left it on")
+		}
+	}()
+	if _, err := run("reset-2fa", "--data", dir, "nobody"); err == nil {
+		t.Error("reset-2fa for an unknown user succeeded")
+	}
+	if _, err := run("reset-2fa", "--data", filepath.Join(dir, "nothing-here")); err == nil {
+		t.Error("reset-2fa created an installation")
 	}
 
 	// Audit log: refused unregistered, like the web console, then read

@@ -34,6 +34,11 @@ func (s *Server) sessionRoutes() {
 	s.handle("POST /api/v1/session", "", s.sessionLogin)
 	s.handle("DELETE /api/v1/session", "read", s.sessionLogout)
 	s.handle("PUT /api/v1/session/password", "read", s.changePassword)
+	s.handle("POST /api/v1/session/2fa", "", s.session2FA)
+	s.handle("GET /api/v1/session/2fa", "read", s.twofaStatus)
+	s.handle("POST /api/v1/session/2fa/setup", "read", s.twofaSetup)
+	s.handle("POST /api/v1/session/2fa/enable", "read", s.twofaEnable)
+	s.handle("POST /api/v1/session/2fa/disable", "read", s.twofaDisable)
 }
 
 // monitorRoutes registers the overview and monitors.
@@ -206,6 +211,7 @@ func (s *Server) adminRoutes() {
 	s.handle("POST /api/v1/users", "admin", s.userCreate)
 	s.handle("PUT /api/v1/users/{id}", "admin", s.userUpdate)
 	s.handle("DELETE /api/v1/users/{id}", "admin", s.userDelete)
+	s.handle("DELETE /api/v1/users/{id}/2fa", "admin", s.userTwofaReset)
 	s.handle("GET /api/v1/tokens", "admin", s.tokensList)
 	s.handle("POST /api/v1/tokens", "admin", s.tokenCreate)
 	s.handle("DELETE /api/v1/tokens/{id}", "admin", s.tokenDelete)

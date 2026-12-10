@@ -165,13 +165,12 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 	if id, _, ok := s.parseDeviceCookie(r); ok {
 		s.loginDevice.OK(id)
 	}
-	res, tag, err := s.startSession(w, r, u.ID, u.Username)
-	if err != nil {
-		return nil, err
+	// The password was right; an account with a second factor gets a ticket
+	// for the second step, not a session.
+	if s.app.Store().TwoFAEnabled(u.ID) {
+		return map[string]any{"needs_2fa": true, "ticket": s.twofa.issue(s.now(), u.ID, u.Username), "expires_in": int(twoFATicketTTL.Seconds())}, nil
 	}
-	_ = s.app.Store().Audit(store.AuditEntry{Actor: u.Username, Action: "session.login", Addr: s.ip(r),
-		Detail: withClient(nil, s.client(r, &authInfo{sessionTag: tag}))})
-	return res, nil
+	return s.finishLogin(w, r, u.ID, u.Username)
 }
 
 func (s *Server) sessionLogout(w http.ResponseWriter, r *http.Request) (any, error) {

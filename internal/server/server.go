@@ -54,6 +54,7 @@ type Server struct {
 	api         *ratelimit.Keyed
 	login       *ratelimit.Keyed
 	loginFail   *ratelimit.Failures // failed sign-ins per source net
+	twofa       ticketBox
 	loginAcct   *ratelimit.Failures // failed sign-ins per account
 	loginDevice *ratelimit.Failures // failed sign-ins per device cookie
 	joins       *ratelimit.Keyed    // cluster requests not yet authenticated

@@ -192,3 +192,11 @@ func newRecoveryCode() string {
 func recoveryKey(s string) string {
 	return strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(s)))
 }
+
+// The same, with the key this Secrets was opened with.
+
+func (x *Secrets) TwoFAStart(uid int64) (string, error) { return x.s.TwoFAStart(uid, x.kek) }
+func (x *Secrets) TwoFAEnable(uid int64, code string) ([]string, error) {
+	return x.s.TwoFAEnable(uid, x.kek, code)
+}
+func (x *Secrets) TwoFACheck(uid int64, code string) error { return x.s.TwoFACheck(uid, x.kek, code) }
