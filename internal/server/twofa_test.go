@@ -229,3 +229,20 @@ func TestTwoFATicketsBounded(t *testing.T) {
 		t.Error("an expired ticket was accepted")
 	}
 }
+
+// An administrator turning 2FA off between the two steps ends the sign-in
+// cleanly; it is not a server error.
+func TestTwoFAResetBetweenSteps(t *testing.T) {
+	e := newEnv(t, twofaBind, nil)
+	e.setup()
+	enrol(t, e)
+	b := fresh(e)
+	r := password(b)
+	uid, _ := e.app.Store().UserID("admin")
+	if err := e.app.Store().TwoFADisable(uid); err != nil {
+		t.Fatal(err)
+	}
+	if c := b.do("POST", "/api/v1/session/2fa", map[string]string{"ticket": r.Ticket, "code": "000000"}, nil); c != 401 {
+		t.Fatalf("after a reset between the steps: %d, want 401", c)
+	}
+}

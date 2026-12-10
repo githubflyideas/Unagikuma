@@ -123,6 +123,10 @@ func (s *Server) session2FA(w http.ResponseWriter, r *http.Request) (any, error)
 		s.releaseLogin(r, t.user)
 		_ = s.app.Store().Audit(store.AuditEntry{Actor: t.user, Action: "session.2fa_locked", Addr: s.ip(r), Detail: withClient(nil, s.client(r, nil))})
 		return nil, rateLimited(store.TwoFALockFor)
+	case errors.Is(err, store.ErrTwoFANone):
+		s.releaseLogin(r, t.user)
+		s.twofa.drop(req.Ticket)
+		return nil, Errorf(http.StatusUnauthorized, CodeUnauthorized, "the sign-in expired: enter your password again")
 	case errors.Is(err, store.ErrTwoFABad):
 		_ = s.app.Store().Audit(store.AuditEntry{Actor: t.user, Action: "session.2fa_failed", Addr: s.ip(r), Detail: withClient(nil, s.client(r, nil))})
 		return nil, Errorf(http.StatusUnauthorized, CodeUnauthorized, "wrong code")
