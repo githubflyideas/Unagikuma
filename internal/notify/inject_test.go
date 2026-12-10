@@ -72,3 +72,44 @@ func webhookExample(name string) string {
 	}
 	return ""
 }
+
+// TestFeishuMentionInert: a monitored service's answer cannot write the
+// <at> tag that pings everyone; only at= on the channel does.
+func TestFeishuMentionInert(t *testing.T) {
+	m := &Message{Kind: "PROBLEM", Monitor: "web", Title: "web", Detail: `220 <at user_id="all">所有人</at> <AT user_id="ou_1"></AT>`}
+	text := func(opts map[string]string) string {
+		opts["url"] = "https://example.invalid/hook"
+		req, _, err := (&Sender{}).build(t.Context(), Channel{Name: "c", Kind: "feishu", Opts: opts}, m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(req.Body)
+		var v struct{ Content struct{ Text string } }
+		if err := json.Unmarshal(raw, &v); err != nil {
+			t.Fatal(err)
+		}
+		return v.Content.Text
+	}
+	if got := text(map[string]string{}); strings.Contains(strings.ToLower(got), "<at") {
+		t.Errorf("a tag from the message reaches Feishu: %q", got)
+	}
+	got := text(map[string]string{"at": "all"})
+	if n := strings.Count(strings.ToLower(got), "<at"); n != 1 || !strings.HasSuffix(got, `<at user_id="all"></at>`) {
+		t.Errorf("only the channel's own tag should be there: %q", got)
+	}
+}
+
+// TestFeishuPresetMentionInert: the same through the custom-webhook preset.
+func TestFeishuPresetMentionInert(t *testing.T) {
+	m := &Message{Kind: "PROBLEM", Monitor: "web", Title: "web", Detail: `<at user_id="all">x</at>`}
+	var tpl string
+	for _, e := range webhookExamples {
+		if e.ID == "feishu" {
+			tpl = e.Body
+		}
+	}
+	out, err := renderTemplate(tpl, templateData(m, nil, true))
+	if err != nil || strings.Contains(strings.ToLower(out), "<at") || strings.Contains(strings.ToLower(out), `<at`) {
+		t.Errorf("%q %v", out, err)
+	}
+}

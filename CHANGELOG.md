@@ -2,6 +2,7 @@
 ## v3.6.0 — 2026-12-10
 
 **Fixed**
+- A monitored service can no longer write Feishu's `<at>` tag in an alert to ping everyone (the native channel and the custom-webhook preset); only `at=` on the channel does.
 - An API token with the admin scope can read a push monitor's address again (since 3.5.3 it was refused with 403, so scripts that look the address up never reported).
 
 **Changed**

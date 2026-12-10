@@ -116,6 +116,10 @@ func (s *Sender) build(ctx context.Context, ch Channel, m *Message) (*http.Reque
 	at := mentions(o["at"], m)
 	switch ch.Kind {
 	case "feishu":
+		// Feishu reads <at user_id="all"></at> in text; the text carries what
+		// monitored services answer, so a "<" in it becomes a full-width one
+		// and only the channel's own at= writes the tag.
+		full = strings.ReplaceAll(full, "<", "＜")
 		for _, id := range at {
 			// The words inside the tag are shown when the id is unknown.
 			full += map[bool]string{true: `<at user_id="all"></at>`, false: `<at user_id="` + id + `"></at>`}[id == "all"]
