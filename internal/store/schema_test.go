@@ -44,6 +44,8 @@ var wantCoreCols = map[string][]string{
 	"site_observations":        {"node", "monitor", "epoch", "seq", "data"},
 	"subscribers":              {"id", "page", "email", "token", "created_at", "confirmed_at"},
 	"tokens":                   {"id", "name", "prefix", "hash", "scopes", "user_id", "created_at", "last_used", "groups"},
+	"user_2fa":                 {"user_id", "key_id", "secret", "enabled_at", "last_step", "failed", "locked_until"},
+	"user_recovery":            {"user_id", "hash", "used_at"},
 	"users":                    {"id", "username", "password", "created_at", "prefs", "role", "areas", "disabled", "groups"},
 	"value_samples":            {"monitor", "at", "v", "def_hash"},
 }
