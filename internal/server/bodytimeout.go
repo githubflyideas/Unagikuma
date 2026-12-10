@@ -3,6 +3,7 @@ package server
 import (
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -14,6 +15,13 @@ import (
 var (
 	bodyIdle = 30 * time.Second
 	bodyMax  = 10 * time.Minute
+	// A body must also keep a pace: after bodyGrace it has to average
+	// bodyMinRate bytes a second, or it is cut off. Without a floor a client
+	// that sends a byte every few seconds keeps the idle timer alive for
+	// the whole bodyMax, and a few hundred of them hold the server's
+	// connections.
+	bodyGrace   = 10 * time.Second
+	bodyMinRate = 1024
 )
 
 func bodyDeadline(next http.Handler) http.Handler {
@@ -23,7 +31,7 @@ func bodyDeadline(next http.Handler) http.Handler {
 			return
 		}
 		rc := http.NewResponseController(w)
-		b := &deadlineBody{rc: rc, body: r.Body, end: time.Now().Add(bodyMax)}
+		b := &deadlineBody{rc: rc, body: r.Body, end: time.Now().Add(bodyMax), at: time.Now()}
 		if b.extend() == nil {
 			r.Body = b
 			defer b.clear()
@@ -37,6 +45,8 @@ type deadlineBody struct {
 	body io.ReadCloser
 	end  time.Time
 	done bool
+	at   time.Time
+	got  int64
 }
 
 func (b *deadlineBody) extend() error {
@@ -59,6 +69,11 @@ func (b *deadlineBody) Read(p []byte) (int, error) {
 	if err != nil {
 		b.clear()
 	} else if n > 0 && !b.done {
+		b.got += int64(n)
+		if el := time.Since(b.at); el > bodyGrace && float64(b.got) < (el-bodyGrace).Seconds()*float64(bodyMinRate) {
+			b.clear()
+			return n, os.ErrDeadlineExceeded
+		}
 		_ = b.extend()
 	}
 	return n, err
