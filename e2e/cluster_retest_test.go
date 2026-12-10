@@ -432,8 +432,8 @@ func rejoinAfterRefusal(t *testing.T, wait time.Duration, path string) {
 }
 
 // Several machines on one address join one after another without pause.
-// The default limits apply: a cluster has 3 nodes, the master included, so
-// two join and the rest are refused for the limit (402 quota_exceeded) —
+// The default limits apply: a cluster has 2 nodes, the master included, so
+// one joins and the rest are refused for the limit (402 quota_exceeded) —
 // never for the address (429), and the nodes that joined stay online.
 func TestRetestJoinsFromOneAddress(t *testing.T) {
 	a := start(t, "a", fmt.Sprintf(soa, "a"))
@@ -444,7 +444,7 @@ func TestRetestJoinsFromOneAddress(t *testing.T) {
 		s.setup("local", "node-pass-1")
 		nodes = append(nodes, s)
 	}
-	const room = 2 // 3 nodes less the master
+	const room = 1 // 2 nodes less the master
 	for i, s := range nodes {
 		var jc struct{ Code string }
 		if code := a.call("POST", "/api/v1/cluster/join_codes", map[string]string{"server": fmt.Sprintf("https://127.0.0.1:%d", a.port)}, &jc); code != 200 {
