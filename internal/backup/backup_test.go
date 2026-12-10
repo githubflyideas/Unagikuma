@@ -215,3 +215,34 @@ func TestLegacyConfigEntryRestores(t *testing.T) {
 		t.Fatalf("restored %q %v", b, err)
 	}
 }
+
+// A small archive that unpacks to far more than it weighs (a compression
+// bomb) is refused while it is being written, not after the disk is full,
+// and leaves nothing behind.
+func TestRestoreRefusesBomb(t *testing.T) {
+	oldSlack := restoreSlack
+	restoreSlack = 1 << 20
+	defer func() { restoreSlack = oldSlack }()
+	var buf bytes.Buffer
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+	const size = 64 << 20
+	tw.WriteHeader(&tar.Header{Name: "core.db", Mode: 0o600, Size: size})
+	zeros := make([]byte, 1<<20)
+	for i := 0; i < size>>20; i++ {
+		tw.Write(zeros)
+	}
+	tw.Close()
+	gz.Close()
+	if buf.Len() > 1<<20 {
+		t.Fatalf("test archive is not small: %d", buf.Len())
+	}
+	dir := t.TempDir()
+	_, err := Restore(bytes.NewReader(buf.Bytes()), dir, filepath.Join(dir, "monitors.conf"), "", false)
+	if err == nil || !strings.Contains(err.Error(), "compress") {
+		t.Fatalf("a bomb was not refused for its ratio: %v", err)
+	}
+	if left, _ := filepath.Glob(filepath.Join(dir, "*")); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}

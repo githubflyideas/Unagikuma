@@ -187,7 +187,8 @@ func Restore(r io.Reader, dataDir, configPath, passphrase string, force bool) (m
 	if err != nil {
 		return m, err
 	}
-	gz, err := gzip.NewReader(in)
+	cin := &countReader{r: in}
+	gz, err := gzip.NewReader(cin)
 	if err != nil {
 		return m, fmt.Errorf("not a unagikuma backup: %w", err)
 	}
@@ -201,7 +202,7 @@ func Restore(r io.Reader, dataDir, configPath, passphrase string, force bool) (m
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return m, err
 	}
-	u := &unpacker{dataDir: dataDir, configPath: configPath, m: &m, allowed: map[string]bool{"core.db": true, "history.db": true, configEntry: true, legacyConfigEntry: true, "manifest.json": true}}
+	u := &unpacker{in: cin, dataDir: dataDir, configPath: configPath, m: &m, allowed: map[string]bool{"core.db": true, "history.db": true, configEntry: true, legacyConfigEntry: true, "manifest.json": true}}
 	for _, k := range append(keyFiles, idFiles...) {
 		u.allowed[k] = true
 	}
@@ -252,11 +253,13 @@ func openArchive(r io.Reader, passphrase string) (io.Reader, error) {
 // unpacker writes an archive's files next to where they go; nothing is
 // replaced until every entry has been read and checked.
 type unpacker struct {
+	in                  *countReader // the compressed bytes read so far
 	dataDir, configPath string
 	m                   *Manifest
 	allowed             map[string]bool
 	done                []stagedFile
 	written             int64 // bytes the entries so far declared
+	unpacked            int64 // bytes of earlier entries, for the ratio
 }
 
 type stagedFile struct{ tmp, dst string }
@@ -269,6 +272,49 @@ const (
 )
 
 var freeSpace = diskFree
+
+// A database compresses perhaps 10 to 50 times; an archive that unpacks to
+// more than restoreRatio times what was read, beyond restoreSlack, is a
+// compression bomb and is stopped while it is written, since the manifest
+// that could vouch for the archive comes last.
+const restoreRatio = 200
+
+var restoreSlack int64 = 64 << 20
+
+type countReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
+}
+
+// copyChecked copies one entry, refusing an archive that expands past the ratio.
+func (u *unpacker) copyChecked(dst io.Writer, src io.Reader, before int64) error {
+	buf := make([]byte, 1<<20)
+	var wrote int64
+	for {
+		n, err := src.Read(buf)
+		if n > 0 {
+			if _, werr := dst.Write(buf[:n]); werr != nil {
+				return werr
+			}
+			wrote += int64(n)
+			if u.in != nil && before+wrote > restoreRatio*u.in.n+restoreSlack {
+				return errors.New("the backup expands far more than a real one compresses; refusing to unpack it")
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
 
 func (u *unpacker) cleanup() {
 	for _, s := range u.done {
@@ -336,7 +382,8 @@ func (u *unpacker) entry(h *tar.Header, tr *tar.Reader) error {
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(f, tr)
+	err = u.copyChecked(f, tr, u.unpacked)
+	u.unpacked += h.Size
 	f.Close()
 	u.done = append(u.done, stagedFile{tmp, dst})
 	if err != nil {
