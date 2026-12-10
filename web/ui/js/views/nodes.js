@@ -29,6 +29,8 @@ export function Nodes({ embedded }) {
     try { await del('/nodes/' + encodeURIComponent(n.name), ifMatch(n.etag)); list.reload(); } catch (e) { toastError(e); }
   };
 
+  const selfNode = d.nodes.find(n => n.self);
+  const selfVersion = selfNode ? selfNode.version || '' : '';
   return html`<div class="col" style=${{ gap: '12px' }}>
     <div class="row">
       <p class="muted small spacer" style=${{ margin: 0 }}>${t(d.layout === 'single' ? 'ui.node.intro_single' : 'ui.node.intro')}</p>
@@ -40,7 +42,7 @@ export function Nodes({ embedded }) {
         <th>${t('ui.name')}</th><th>${t('ui.status')}</th><th>${t('ui.node.config')}</th><th>${t('ui.node.rtt')}</th>
         <th>${t('ui.node.clock')}</th><th>${t('ui.node.version')}</th><th>${t('ui.node.token')}</th><th></th>
       </tr></thead>
-      <tbody>${d.nodes.map(n => html`<${NodeRow} n=${n} onRevoke=${revoke} onRemove=${remove} onEdit=${setEditing} onHandover=${handover} />`)}</tbody>
+      <tbody>${d.nodes.map(n => html`<${NodeRow} n=${n} selfVersion=${selfVersion} onRevoke=${revoke} onRemove=${remove} onEdit=${setEditing} onHandover=${handover} />`)}</tbody>
     </table></div></div>
     <p class="faint small ltr" style=${{ margin: 0 }}>${t('ui.node.fingerprint')}: <span class="mono">${d.fingerprint}</span></p>
     <${Diverged} />
@@ -252,7 +254,7 @@ function SiteLocal({ single }) {
   </div></div>`;
 }
 
-function NodeRow({ n, onRevoke, onRemove, onEdit, onHandover }) {
+function NodeRow({ n, selfVersion, onRevoke, onRemove, onEdit, onHandover }) {
   const offline = !n.self && !n.online;
   return html`<tr>
     <td>
@@ -274,7 +276,7 @@ function NodeRow({ n, onRevoke, onRemove, onEdit, onHandover }) {
     <td class="nowrap">${n.self ? html`<span class="faint">–</span>` : msText(n.rtt_ms)}</td>
     <td class="nowrap">${n.self || offline ? html`<span class="faint">–</span>`
       : n.clock_ok ? html`<span class="ok-text">✓</span>` : html`<span class="warn-text">${t('ui.node.clock_off', { ms: Math.round(n.skew_ms) })}</span>`}</td>
-    <td class="small">${n.version || ''}<div class="sub ltr">${n.platform || ''}</div>${n.unsupported && html`<div class="sub warn-text" title=${n.unsupported.join(', ')}>${t('ui.node.needs_upgrade', { n: n.unsupported.length })}</div>`}</td>
+    <td class="small">${n.version || ''}${!n.self && n.online && n.version && selfVersion && n.version !== selfVersion && html` <span class="tag warn" title=${t('ui.node.version_differs_hint', { v: selfVersion })}>${t('ui.node.version_differs')}</span>`}<div class="sub ltr">${n.platform || ''}</div>${n.unsupported && html`<div class="sub warn-text" title=${n.unsupported.join(', ')}>${t('ui.node.needs_upgrade', { n: n.unsupported.length })}</div>`}</td>
     <td class="small">
       ${n.self ? '' : n.token ? html`<span class="mono ltr">${n.token.prefix}…</span><div class="sub"><${Ago} at=${n.token.last_used} />${n.token.last_addr ? ' · ' + n.token.last_addr : ''}</div>`
         : html`<span class="faint">${t('ui.node.no_token')}</span>`}
