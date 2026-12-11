@@ -8,6 +8,13 @@
 - The check that published text writes `@names` in code now reads `docs/spec/` and `CLAUDE.md` too.
 - The manual's link to the releases page (English and Traditional Chinese) led to a missing page on github.com; a test now checks the relative links of the READMEs and docs.
 - The READMEs said 31 monitor types; since 3.7.0 there are 35.
+- A monitors.conf written for 3.6 loads again: an empty `nodes=` or `region=`, or a `$SCOPE` that names no node, is a warning (every node checks it, as before 3.7) instead of an error that kept the whole file from loading.
+- A monitors.conf that is refused, at startup or when it is reloaded, is written to the log with its errors; one that loads with warnings logs them. Before, only the console banner said so.
+- The default public status page and its line in Announcements carry the logo and the organisation name (the registered ones, or Unagikuma) instead of the machine's host name.
+
+**Changed**
+
+- The audit log is under Settings › Advanced; old `#/settings/audit` links still open it.
 
 ## v3.7.0 — 2026-12-11
 
