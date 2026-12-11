@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/githubflyideas/unagikuma/internal/app"
 )
 
 // The status page's first screen is in the HTML itself.
@@ -85,6 +87,17 @@ secret-svc IN TCP 10.0.0.1:22 tags=public
 	}
 	if c := e.do("GET", "/api/v1/status_pages", nil, &list); c != 200 || len(list) != 1 || list[0].Name != "status" || list[0].Monitors != 0 || !strings.HasSuffix(list[0].URL, "/status") {
 		t.Fatalf("pages: %d %+v", c, list)
+	}
+	// The instance name is the host name unless set: neither the list of
+	// pages nor the public board shows it (3.7.0 titled the board with it).
+	if list[0].Title != app.ProductName {
+		t.Errorf("the default board is titled %q, want the product name, not the instance (host) name", list[0].Title)
+	}
+	var pub struct {
+		Title string `json:"title"`
+	}
+	if c := e.do("GET", "/api/v1/status/-", nil, &pub); c != 200 || pub.Title != app.ProductName {
+		t.Errorf("public board title: %d %q, want %q", c, pub.Title, app.ProductName)
 	}
 	for _, path := range []string{"/status", "/status/", "/status/status", "/api/v1/status/-", "/api/v1/status/status"} {
 		resp, err := e.ts.Client().Get(e.ts.URL + path)

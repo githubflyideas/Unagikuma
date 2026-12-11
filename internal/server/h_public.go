@@ -63,7 +63,10 @@ func (s *Server) defaultPage() *config.StatusPage {
 	if len(s.app.EffectiveConfig().StatusPages) > 0 {
 		return nil
 	}
-	title := strings.TrimSpace(s.app.Instance())
+	// Titled with the product's (or the registered installation's) name,
+	// never the instance name: that is the machine's host name unless set,
+	// and a public page must not publish it.
+	title := strings.TrimSpace(s.app.BrandName())
 	if title == "" {
 		title = "Status"
 	}
