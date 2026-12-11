@@ -651,8 +651,9 @@ func (s *Store) CreateSession(userID int64, ttl time.Duration) (id, csrf string,
 	id, csrf = randomString(32), randomString(24)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	_, err = s.core.Exec(`INSERT INTO sessions(id_hash,user_id,csrf,created_at,expires_at) VALUES(?,?,?,?,?)`,
-		sha(id), userID, csrf, ms(s.now()), ms(s.now().Add(ttl)))
+	now := s.now()
+	_, err = s.core.Exec(`INSERT INTO sessions(id_hash,user_id,csrf,created_at,expires_at,last_seen) VALUES(?,?,?,?,?,?)`,
+		sha(id), userID, csrf, ms(now), ms(now.Add(ttl)), ms(now))
 	return id, csrf, err
 }
 
@@ -681,7 +682,11 @@ func (s *Store) SessionByIDIdle(id string, idle time.Duration) (*Session, error)
 	if now.After(se.Expires) {
 		return nil, ErrNotFound
 	}
-	last := created
+	// A session made before 3.7.0 has no mark (every new one has): its
+	// idle time counts from now, the first time it is seen after the
+	// upgrade, not from when it was made, so an upgrade does not sign out
+	// everyone who signed in more than api.session-idle ago.
+	last := ms(now)
 	if seen.Valid {
 		last = seen.Int64
 	}
@@ -689,7 +694,7 @@ func (s *Store) SessionByIDIdle(id string, idle time.Duration) (*Session, error)
 		_ = s.DeleteSession(id)
 		return nil, ErrNotFound
 	}
-	if now.Sub(fromMS(last)) > time.Minute {
+	if !seen.Valid || now.Sub(fromMS(last)) > time.Minute {
 		s.wmu.Lock()
 		_, _ = s.core.Exec(`UPDATE sessions SET last_seen=? WHERE id_hash=?`, ms(now), sha(id))
 		s.wmu.Unlock()
