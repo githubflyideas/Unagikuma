@@ -1492,3 +1492,19 @@ input[type=file]::file-selector-button:hover { background: color-mix(in srgb, va
 .theme-sw i:first-child { inset-block-start: 6px; inset-inline-start: 8px; }
 .theme-sw i:last-child { inset-block-end: 6px; inset-inline-end: 8px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
 .skin-cell.on .theme-sw { border-color: var(--accent); }
+
+/* The sidebar's bottom block is folded by default: only the toggle and the
+   account row show; host, run mode, language and zoom open on request. */
+.side .foot-more { display: contents; }
+.side .foot-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; margin: 0 0 6px; padding: 0 6px; border: 0; border-radius: var(--radius); background: transparent; color: var(--side-muted, var(--muted)); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }
+.side .foot-toggle:hover { color: var(--side-text, var(--text)); background: var(--side-hover, transparent); }
+.side .foot-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.side .foot-toggle .ellipsis { flex: 1; min-width: 0; }
+.side .foot-toggle .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--faint, var(--muted)); }
+.side .foot-toggle .dot.on { background: var(--ok); }
+.side .foot-toggle .chev { flex: none; transition: transform .15s; }
+.side .foot-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+[dir="rtl"] .side .foot-toggle .chev { transform: scaleX(-1); }
+[dir="rtl"] .side .foot-toggle[aria-expanded="true"] .chev { transform: scaleX(-1) rotate(90deg); }
+.side .foot.folded .foot-more, .side .foot.folded .lang-zoom { display: none; }
+@media (prefers-reduced-motion: reduce) { .side .foot-toggle .chev { transition: none; } }

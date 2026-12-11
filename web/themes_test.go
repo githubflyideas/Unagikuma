@@ -144,3 +144,28 @@ func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 		}
 	}
 }
+
+// The sidebar's bottom block (host, run mode, language, zoom) is folded by
+// default behind a real button that says whether it is open and which
+// parts it controls; the choice is remembered.
+func TestSidebarFootFoldedByDefault(t *testing.T) {
+	app := readUI(t, "js/app.js")
+	for _, want := range []string{
+		"useState(storage('unagikuma.sidefoot') === 'open')",
+		`aria-expanded=${String(footOpen)}`,
+		`aria-controls="side-more side-lang"`,
+		"storage('unagikuma.sidefoot', footOpen ? 'closed' : 'open')",
+		`id="side-more"`, `id="side-lang"`,
+	} {
+		if !strings.Contains(app, want) {
+			t.Errorf("app.js lacks %s", want)
+		}
+	}
+	css := readUI(t, "app.css")
+	if !strings.Contains(css, ".side .foot.folded .foot-more, .side .foot.folded .lang-zoom { display: none; }") {
+		t.Error("the folded foot is not hidden")
+	}
+	if !strings.Contains(css, `[dir="rtl"] .side .foot-toggle .chev`) {
+		t.Error("the chevron does not turn for right-to-left")
+	}
+}

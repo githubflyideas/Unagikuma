@@ -271,6 +271,10 @@ function Shell({ user, onLogout, onLang }) {
   useEffect(() => onStyleLoaded(() => setStyleRev(n => n + 1)), []);
   const [mini, setMini] = useState(storage('unagikuma.side') === 'mini');
   const [acct, setAcct] = useState(false);
+  // The sidebar's bottom block (host name, run mode, language and zoom) is
+  // folded until asked for; the account row stays. The choice is kept.
+  const [footOpen, setFootOpen] = useState(storage('unagikuma.sidefoot') === 'open');
+  const toggleFoot = () => { storage('unagikuma.sidefoot', footOpen ? 'closed' : 'open'); setFootOpen(!footOpen); };
   const ov = useFetch(() => get('/overview'), []);
   useLive(['incident', 'state', 'serial', 'banner', 'directory'], ov.reload, 1500);
   useEffect(() => onConnection(setLive), []);
@@ -299,7 +303,7 @@ function Shell({ user, onLogout, onLang }) {
   const accountDock = html`<div class="account-dock">
       ${chrome !== 'side' && nodeName}
       ${chrome !== 'side' && runMode}
-      <div class="row nowrap lang-zoom"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
+      <div class="row nowrap lang-zoom" id="side-lang"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
       <div class="acct-row"><button type="button" class="acct-user" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}><span class="acct-av" aria-hidden="true">${String(user || '?').trim().charAt(0).toUpperCase()}</span><span class="ellipsis">${user}</span></button><button type="button" class="icon-btn acct-out" onClick=${onLogout} aria-label=${t('ui.logout')} title=${t('ui.logout')}>
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h3"/><path d="M12 6.5 15.5 10 12 13.5M15.5 10H8"/></svg></button></div>
     </div>`;
@@ -361,9 +365,11 @@ function Shell({ user, onLogout, onLang }) {
     <aside class=${'side' + (open ? ' open' : '')}>
       ${brandBlock('brand')}
       <nav class="nav">${navLinks}</nav>
-      <div class="foot">
-        ${nodeName}
-        ${runMode}
+      <div class=${'foot' + (chrome === 'side' && !footOpen ? ' folded' : '')}>
+        ${chrome === 'side' && html`<button type="button" class="foot-toggle" aria-expanded=${String(footOpen)} aria-controls="side-more side-lang" title=${t('ui.side.more')} onClick=${toggleFoot}>
+          <i class=${'dot' + (live ? ' on' : '')} aria-hidden="true"></i><span class="ellipsis">${t('ui.side.more')}</span>
+          <svg class="chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg></button>`}
+        <div class="foot-more" id="side-more">${nodeName}${runMode}</div>
         ${chrome === 'side' && accountDock}
       </div>
       ${acct && html`<${Modal} title=${t('ui.acc.title')} onClose=${() => setAcct(false)}><${Account} user=${user} embedded /><//>`}
