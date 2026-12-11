@@ -801,6 +801,9 @@ func (s *Server) tokenCreate(w http.ResponseWriter, r *http.Request) (any, error
 	if req.Name == "" || len(req.Scopes) == 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "name and scopes are required")
 	}
+	if err := checkRestriction("groups", req.Groups, false); err != nil {
+		return nil, err
+	}
 	groups := cleanList(req.Groups)
 	if len(groups) > 0 && slices.Contains(req.Scopes, "admin") {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "a token limited to groups cannot have the admin scope")

@@ -938,7 +938,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
 .top-brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; margin-inline-end: 8px; }
 .top-brand img { width: 36px; height: 36px; }
-.top-brand .edition { font-size: 11px; }
+.top-brand .edition { font-size: 11px; margin-inline-start: 6px; }
 .themes.styles { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 .themes.styles .style-swatch { white-space: nowrap; }
 
@@ -1102,6 +1102,7 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 .search input { min-width: 0; }
 .search select.sort { min-width: 0; max-width: 11em; text-overflow: ellipsis; }
 .brand > div:last-child { min-width: 0; }
+.brand .edition-ver { margin-inline-start: 0.3em; }
 .brand .edition { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
 .brand .edition-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
 .brand .edition-ver { flex: 0 0 auto; letter-spacing: 0.02em; }
@@ -1301,6 +1302,12 @@ input[type=file]::file-selector-button {
 .page-foot .icon-btn { width: var(--ctl-h); height: var(--ctl-h); }
 
 /* Numbered colour schemes: badge beside the logo and picker grid. */
+.style-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.style-btn { padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
+.style-btn:hover { border-color: var(--accent); }
+.style-btn.on { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.preview-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; }
+.style-tag { font-size: 11px; font-weight: 400; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
 .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .skin-cell { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
 .skin-cell:hover { border-color: var(--accent); }

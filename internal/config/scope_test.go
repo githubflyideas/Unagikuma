@@ -187,3 +187,39 @@ func TestRecordInjection(t *testing.T) {
 		t.Fatalf("%v %q", diags, cfg.FindMonitor("ok").Title)
 	}
 }
+
+// An empty list must not mean "every node": a monitor meant for some nodes
+// that ends up checked by all of them is a wrong setting that does harm, so
+// an empty nodes= or region= (or a $SCOPE of nothing but commas) is refused
+// where it is written. "region=global" and "$SCOPE *" say "all" out loud.
+func TestEmptyPlacementIsRefused(t *testing.T) {
+	base := "@ IN SOA master. ops.example.com. ( 1 1m 15s 5s 3 )\nbj IN NODE region=north\n"
+	for _, src := range []string{
+		"x IN PING 10.0.0.1 nodes=\n",
+		"x IN PING 10.0.0.1 nodes=,\n",
+		"x IN PING 10.0.0.1 nodes=\" \"\n",
+		"x IN PING 10.0.0.1 region=\n",
+		"$SCOPE ,\nx IN PING 10.0.0.1\n",
+	} {
+		_, _, diags := Load("t", []byte(base+src), Options{})
+		found := false
+		for _, d := range diags {
+			if d.Code == "invalid_value" || d.Code == "syntax" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%q: accepted as no restriction: %v", src, diags)
+		}
+	}
+	for _, src := range []string{
+		"x IN PING 10.0.0.1 region=global\n",
+		"x IN PING 10.0.0.1 nodes=bj\n",
+		"$SCOPE *\nx IN PING 10.0.0.1\n",
+		"x IN PING 10.0.0.1\n",
+	} {
+		if _, _, diags := Load("t", []byte(base+src), Options{}); HasErrors(diags) {
+			t.Errorf("%q: %v", src, diags)
+		}
+	}
+}

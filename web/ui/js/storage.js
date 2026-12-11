@@ -25,3 +25,15 @@ export function storageGet(k) {
 export function storageSet(k, v) {
   try { localStorage.setItem(storageKey(k), v); } catch { /* unavailable */ }
 }
+
+// Session storage: what lives only as long as this browser tab (a preview
+// that is not kept).
+export function sessionGet(k) {
+  try { return sessionStorage.getItem(storageKey(k)); } catch { return null; }
+}
+
+export function sessionSet(k, v) {
+  try {
+    if (v === null || v === '') sessionStorage.removeItem(storageKey(k)); else sessionStorage.setItem(storageKey(k), v);
+  } catch { /* unavailable or full */ }
+}

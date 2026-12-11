@@ -31,10 +31,10 @@ web/ui/styles/<id>/
 
    - `id` is the folder's name.
    - `registered`: a style is free unless this is true. A registered style
-     is listed for everyone and can be picked or set as the default
-     anywhere, but its files are served only on a registered installation
-     or while the installation's seven-day style trial (from the first
-     time a registered style is switched on) is running.
+     is listed for everyone and can be previewed anywhere (its files are
+     served to all, and the console shows it in the current tab only), but
+     it can be kept — as the default, for an account, on the status pages —
+     only on a registered installation.
    - `order` places it in the lists (lower first, then by id).
    - `chrome` is where the menu goes: `side` (the default) or `top`.
    - `names` is its name by language code (the codes of

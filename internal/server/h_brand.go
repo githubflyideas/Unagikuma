@@ -19,13 +19,12 @@ import (
 // styles/<id>/ holding theme.json (see docs/styles.md) and style.css. The
 // shipped packs are noc,
 // retail and atelier, and they are
-// registered — with a free trial: an unregistered installation may use
-// them for seven days from the first time one is switched on (see
-// app.StyleTrial); while the trial runs or has not started they can be
-// picked and set as the default, and once it has ended a stored choice
-// of one falls back to "classic" everywhere it is applied and setting
-// one is refused. A stored choice naming a style that is not there
-// (an older style) falls back to "classic" the same way.
+// registered: they can be looked at on any installation (the console
+// previews one for the session, which needs its sheet) but are kept, as the
+// default, for an account and on the status pages, only where the
+// installation is registered. A stored choice of one on an installation
+// that is not, or naming a style that is not there (an older style), falls
+// back to "classic" everywhere it is applied.
 
 const (
 	styleClassic    = "classic"
@@ -72,17 +71,6 @@ func (s *Server) styles() []styleInfo {
 	return list
 }
 
-// isStyle reports whether id is a theme pack of this build (the folder
-// styles/fonts, for one, is not).
-func (s *Server) isStyle(id string) bool {
-	for _, st := range s.styles() {
-		if st.ID == id {
-			return true
-		}
-	}
-	return false
-}
-
 func validStyleID(id string) bool {
 	if id == "" || len(id) > 32 {
 		return false
@@ -95,56 +83,22 @@ func validStyleID(id string) bool {
 	return true
 }
 
-// styleAllowed reports whether the style can be picked here: it must
-// exist, and a registered style needs a registered installation or a
-// trial that has not ended.
+// styleAllowed reports whether the style can be kept and worn here: it
+// must exist, and a registered style needs a registered installation.
 func (s *Server) styleAllowed(id string) bool {
 	for _, st := range s.styles() {
 		if st.ID == id {
-			if !st.Registered || s.app.License().State().Registered {
-				return true
-			}
-			return !s.app.StyleTrial().Ended
+			return !st.Registered || s.app.License().State().Registered
 		}
 	}
 	return false
-}
-
-// styleApplies reports whether the style takes effect here: a
-// registered style needs a registered installation or a trial that is
-// running (a trial that was never started applies nothing).
-func (s *Server) styleApplies(id string) bool {
-	for _, st := range s.styles() {
-		if st.ID == id {
-			if !st.Registered || s.app.License().State().Registered {
-				return true
-			}
-			return s.app.StyleTrial().Active
-		}
-	}
-	return false
-}
-
-// styleTrialJSON is the style trial as the console shows it.
-func (s *Server) styleTrialJSON() map[string]any {
-	if s.app.License().State().Registered {
-		return map[string]any{"state": "registered"}
-	}
-	switch t := s.app.StyleTrial(); {
-	case t.Active:
-		return map[string]any{"state": "active", "days_left": t.DaysLeft}
-	case t.Ended:
-		return map[string]any{"state": "ended"}
-	default:
-		return map[string]any{"state": "available"}
-	}
 }
 
 // defaultStyle is the style for everyone who has not chosen one, and for
 // the public status pages.
 func (s *Server) defaultStyle() string {
 	v, _ := s.app.Store().Setting(styleDefaultKey)
-	if v == "" || !s.styleApplies(v) {
+	if v == "" || !s.styleAllowed(v) {
 		return styleClassic
 	}
 	return v
@@ -164,13 +118,13 @@ func (s *Server) brandPublic(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, e)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "styles": list, "style_trial": s.styleTrialJSON()})
+	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "styles": list})
 }
 
 func (s *Server) brandGet(w http.ResponseWriter, r *http.Request) (any, error) {
 	b := s.app.BrandSettings()
 	return map[string]any{"name": b.Name, "logo": b.Logo, "icon": b.Icon, "allowed": b.Allowed,
-		"style": s.defaultStyle(), "product": app.ProductName, "style_trial": s.styleTrialJSON()}, nil
+		"style": s.defaultStyle(), "product": app.ProductName}, nil
 }
 
 func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -194,10 +148,6 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 		}
 		if !s.styleAllowed(v) {
 			return nil, registrationError(s)
-		}
-		if s.styleRegistered(v) && !s.app.License().State().Registered {
-			// Switching a registered style on starts its free trial.
-			s.app.StartStyleTrial()
 		}
 		if err := s.app.Store().SetSetting(styleDefaultKey, v); err != nil {
 			return nil, err
@@ -365,14 +315,6 @@ func (s *Server) serveBranded(w http.ResponseWriter, r *http.Request, p string) 
 	case "favicon.png":
 		if b, ok := s.app.BrandImageData(app.BrandIcon); ok {
 			writeImage(w, b)
-			return true
-		}
-	}
-	// Everything in a theme pack (styles/<id>/…) is served only where the
-	// style applies.
-	if rest, ok := strings.CutPrefix(p, "styles/"); ok {
-		if id, _, found := strings.Cut(rest, "/"); found && s.isStyle(id) && !s.styleApplies(id) {
-			writeError(w, notFound("style"))
 			return true
 		}
 	}

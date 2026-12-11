@@ -142,26 +142,6 @@ function NoticeForm({ initial, onClose, onSaved }) {
   <//>`;
 }
 
-// SupportFooter sets the text at the foot of every status page in place of
-// "Powered by Unagikuma": a registered installation only.
-export function SupportFooter() {
-  const d = useFetch(() => get('/status_support'), []);
-  const [text, setText] = useState(null);
-  if (!d.data) return null;
-  const v = text === null ? d.data.text : text;
-  const save = async (e) => {
-    e.preventDefault();
-    try { await put('/status_support', { text: v }); toast(t('ui.saved')); d.reload(); setText(null); } catch (err) { toastError(err); }
-  };
-  return html`<div class="card"><div class="hd"><h3>${t('ui.notice.support')}</h3></div><div class="bd">
-    <form class="form" onSubmit=${save}>
-      <${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
-        <input type="text" maxlength="120" value=${v} disabled=${!d.data.allowed} placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setText(e.target.value)} /><//>
-      ${d.data.allowed ? html`<div class="row"><div class="spacer"></div><button class="btn primary">${t('ui.save')}</button></div>`
-        : html`<div class="banner warning"><div class="spacer">${t('ui.notice.support_locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
-    </form></div></div>`;
-}
-
 // PublicPages says where the board can be read: each public status page
 // (the default one is /status), with its address to open and copy.
 function PublicPages() {

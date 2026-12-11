@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/license"
@@ -132,30 +131,5 @@ func TestMonitorCapRatchet(t *testing.T) {
 	}
 	if err := add("back"); err != nil {
 		t.Fatalf("add back to the limit: %v", err)
-	}
-}
-
-// The style trial: not started, running with days left, ended — and
-// starting it twice keeps the first start.
-func TestStyleTrialStates(t *testing.T) {
-	a, _, _, _ := newApp(t, testConfig)
-	defer a.Store().Close()
-	if tr := a.StyleTrial(); tr.Started || tr.Active || tr.Ended {
-		t.Fatalf("fresh: %+v", tr)
-	}
-	a.StartStyleTrial()
-	if tr := a.StyleTrial(); !tr.Active || tr.DaysLeft != StyleTrialDays {
-		t.Fatalf("started: %+v", tr)
-	}
-	past := a.now().AddDate(0, 0, -StyleTrialDays-1).UTC().Format(time.RFC3339)
-	if err := a.Store().SetSetting(styleTrialKey, past); err != nil {
-		t.Fatal(err)
-	}
-	if tr := a.StyleTrial(); !tr.Ended || tr.Active {
-		t.Fatalf("day 8: %+v", tr)
-	}
-	a.StartStyleTrial() // an ended trial does not restart
-	if tr := a.StyleTrial(); !tr.Ended {
-		t.Fatalf("restarted: %+v", tr)
 	}
 }

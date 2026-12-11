@@ -267,15 +267,14 @@ func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	if v, ok := m["lang"].(string); ok {
 		m["lang"] = i18n.Normalize(v)
 	}
+	// A registered style is looked at in the console for the session; keeping
+	// it for the account needs a registered installation.
+	if v, _ := m["style"].(string); v != "" && s.styleRegistered(v) && !s.styleAllowed(v) {
+		return nil, registrationError(s)
+	}
 	b, _ := json.Marshal(m)
 	if err := s.app.Store().SetPrefs(authOf(r).userID, string(b)); err != nil {
 		return nil, err
-	}
-	// Picking a registered style for the account switches it on, which
-	// starts its free trial (the choice itself is only stored; whether
-	// it applies is decided where styles are served).
-	if v, _ := m["style"].(string); s.styleRegistered(v) && !s.app.License().State().Registered {
-		s.app.StartStyleTrial()
 	}
 	return m, nil
 }

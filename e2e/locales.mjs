@@ -43,17 +43,26 @@ async function csrfHeaders() {
   return { 'Content-Type': 'application/json', 'X-Unagikuma-CSRF': s.csrf };
 }
 
+// The registered styles cannot be kept on this (unregistered) installation:
+// they are looked at the way a person does, as a preview in this tab.
+const FREE_STYLES = ['classic'];
+
 async function setPrefs(lang, style) {
   const headers = await csrfHeaders();
-  const body = { lang, style };
+  const body = FREE_STYLES.includes(style) ? { lang, style } : { lang };
   const res = await page.evaluate(async ({ headers, body }) => {
     const r = await fetch('/api/v1/preferences', { method: 'PUT', headers, body: JSON.stringify(body) });
     return { status: r.status, text: await r.text() };
   }, { headers, body });
   if (res.status !== 200) throw new Error('preferences ' + res.status + ' ' + res.text);
-  await page.evaluate(({ lang }) => {
+  await page.evaluate(({ lang, style, free }) => {
     try { localStorage.setItem('unagikuma.lang', lang); } catch { /* ignore */ }
-  }, { lang });
+    try {
+      const id = (document.documentElement.dataset.install || '').replace(/[^0-9A-Za-z_-]/g, '');
+      const key = id ? 'unagikuma.' + id + '.preview.style' : 'unagikuma.preview.style';
+      if (free) sessionStorage.removeItem(key); else sessionStorage.setItem(key, style);
+    } catch { /* ignore */ }
+  }, { lang, style, free: FREE_STYLES.includes(style) });
   await page.reload({ waitUntil: 'domcontentloaded' });
 }
 
