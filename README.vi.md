@@ -10,7 +10,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 **▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát và nhập danh sách máy chủ](docs/images/tour-v352.gif)
+![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát](docs/images/tour-v352.gif)
 
 ![Danh sách giám sát của cụm năm site: mỗi site thấy gì](docs/images/screen-monitors.png)
 
@@ -26,7 +26,6 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 - **Thấy TLS đã thỏa thuận.** Mỗi kiểm tra HTTPS hoặc TLS đều hiện phiên bản, bộ mã hóa, trao đổi khóa và chữ ký chứng chỉ đã thỏa thuận, đánh dấu thiết lập yếu và ghi nhận trao đổi khóa hậu lượng tử khi được thỏa thuận. Không cần bật gì cả.
 - **Trang trạng thái** giúp người dùng của bạn luôn nắm được tình hình.
 - **Dễ chuyển sang.** Mang các mục giám sát từ Uptime Kuma, Nagios, Checkmate hoặc Gatus sang, trên trang web hoặc bằng dòng lệnh.
-- **Cả danh sách máy chủ trong một lần.** Ở **Cấu hình › Danh sách máy chủ**, lấy danh sách máy chủ từ một liên kết hoặc tệp, chọn kiểm tra cho từng máy trong bảng, rồi thêm cùng lúc. Máy đã có sẽ bị bỏ qua và không bao giờ bị thay đổi.
 - **Cũng theo dõi các con số.** Lưu lượng cổng switch và nhiệt độ qua SNMP (kèm v3), bất kỳ giá trị nào trong phản hồi JSON, số liệu của các ứng dụng quen thuộc (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO và hơn nữa), một trường Redis INFO hoặc một số do truy vấn SQL trả về, với giới hạn và cảnh báo thay đổi đột ngột.
 - **Dễ sao lưu.** Tải chỉ cấu hình hoặc tất cả trong một tệp lưu trữ đã mã hóa, và khôi phục từ cùng một trang.
 - **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 2 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như các kiểu giao diện thêm sau thời gian dùng thử và tên, logo, chân trang trạng thái của riêng bạn.

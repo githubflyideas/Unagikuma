@@ -10,7 +10,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 **▶ [Demo daring (hanya baca, data contoh)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Menjalankan Unagikuma, membuka browser, melihat daftar monitor dan impor daftar host](docs/images/tour-v352.gif)
+![Menjalankan Unagikuma, membuka browser, melihat daftar monitor](docs/images/tour-v352.gif)
 
 ![Daftar monitor klaster lima situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
 
@@ -26,7 +26,6 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 - **Melihat TLS yang dinegosiasikan.** Setiap pemeriksaan HTTPS atau TLS menunjukkan versi, cipher suite, pertukaran kunci, dan tanda tangan sertifikat yang disepakati, menandai pengaturan yang lemah, dan mencatat pertukaran kunci pasca-kuantum bila dinegosiasikan. Tidak ada yang perlu dinyalakan.
 - **Halaman status** agar pengguna Anda selalu tahu kabar terbaru.
 - **Mudah pindah.** Bawa monitor Anda dari Uptime Kuma, Nagios, Checkmate, atau Gatus, lewat halaman web atau baris perintah.
-- **Satu daftar host sekaligus.** Di **Konfigurasi › Daftar host**, ambil daftar host dari tautan atau file, pilih pemeriksaan tiap host dalam tabel, lalu tambahkan bersama. Host yang sudah ada dilewati dan tidak pernah diubah.
 - **Mengawasi angka juga.** Lalu lintas port switch dan suhu lewat SNMP (termasuk v3), nilai apa pun dalam balasan JSON, angka aplikasi terkenal (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO, dan lainnya), field Redis INFO, atau angka hasil kueri SQL, dengan batas dan peringatan perubahan mendadak.
 - **Mudah dicadangkan.** Unduh konfigurasi saja atau semuanya dalam satu arsip terenkripsi, dan pulihkan dari halaman yang sama.
 - **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 2 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga gaya antarmuka tambahan setelah masa coba dan nama, logo, serta footer halaman status Anda sendiri.

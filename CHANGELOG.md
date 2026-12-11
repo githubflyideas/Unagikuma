@@ -25,6 +25,10 @@
 - The menu icons are one line-drawn set (same size, stroke and rounded ends) instead of a mix of text symbols; every style and colour scheme recolours them.
 - One finish across the console: a single type scale (page title, section title, body, meta, table header) with tabular figures for times, latencies and percentages; cards, tiles and dialogs share one radius and one soft shadow; buttons, inputs, selects, checkboxes, tabs and the search box show the same hover, pressed, keyboard-focus ring and disabled states; one filled primary button per view (a list's per-row Acknowledge is now a secondary button); table rows highlight on hover without losing a red row's tint; empty states have a mark and room, the loading spinner is centred, banners use softer borders.
 
+**Removed**
+
+- The host list import is gone: the Host list tab under Config, its two endpoints (`/api/v1/hostlist/preview` and `/api/v1/hostlist/import`, now 404), and its text in the READMEs. `#/config/hosts` opens Import. The Uptime Kuma, Nagios, Checkmate, Gatus and Unagikuma imports are unchanged. Audit entries it wrote earlier are still shown as high risk.
+
 ## v3.7.0 — 2026-12-11
 
 **Fixed**

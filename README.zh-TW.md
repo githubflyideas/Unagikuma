@@ -10,7 +10,7 @@
 
 **▶ [線上示範（唯讀，範例資料）](https://githubflyideas.github.io/Unagikuma/)**
 
-![執行 Unagikuma、開啟瀏覽器、查看監控清單和主機清單匯入](docs/images/tour-v352.gif)
+![執行 Unagikuma、開啟瀏覽器、查看監控清單](docs/images/tour-v352.gif)
 
 ![五個站點叢集的監控清單：洛杉磯、慕尼黑、東京、巴黎、新加坡各自看到的結果](docs/images/screen-monitors.png)
 
@@ -27,7 +27,6 @@
 - **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
 - **狀態頁**，讓你的使用者隨時了解服務狀態。
 - **輕鬆遷移。** 可以把 Uptime Kuma、Nagios、Checkmate、Gatus 或另一台 Unagikuma 裡的監控搬過來，網頁上或命令列都行。
-- **整張主機清單一次匯入。** 在 **設定 › 主機清單** 裡，從連結或檔案取得一份主機清單，在表格裡給每台主機選好檢查，一起加入。已經有的主機跳過，絕不改動。
 - **備份簡單。** 可以只下載設定，也可以把全部內容下載成一個加密壓縮檔，在同一頁還原。
 - **免費起步。** 未註冊也能監控和通知，限額是：5 個帳號（所有角色都算）、單機 300 個監控項目（叢集共用 300 個、每個站點自己的另各 30 個）、叢集 2 個節點（含主控）。稽核日誌照常記錄，查看需要註冊；保留額外介面樣式、以及自己的名稱、logo 和狀態頁頁尾，也需要註冊。授權只會放寬它寫明的限額，不會更少。
 - **主題和樣式。** Perfume、Country、Industrial、Calm、Passion 五種配色和經典介面樣式免費；另外三種樣式可在控制台預覽（只在本次工作階段生效、不儲存），註冊後才能保留；狀態顏色在每種裡意思相同。

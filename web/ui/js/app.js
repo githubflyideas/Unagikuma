@@ -332,7 +332,8 @@ function Shell({ user, onLogout, onLang }) {
     case 'alerts': view = OLD_ALERT_TABS[p[1]] || p[1] === 'changes' ? html`<${Notices} tab=${OLD_ALERT_TABS[p[1]] || 'pages'} />` : html`<${Alerts} tab=${['contacts', 'periods'].includes(p[1]) ? p[1] : 'channels'} />`; break;
     // Change notices moved to Alerts and notifications; the old address opens them there.
     case 'notices': view = html`<${Notices} tab=${p[1] === 'changes' ? 'pages' : p[1] || 'pages'} />`; break;
-    case 'config': view = html`<${ConfigView} tab=${p[1] || 'import'} />`; break;
+    // The host list import is gone; its old address opens the import page.
+    case 'config': view = html`<${ConfigView} tab=${p[1] === 'hosts' ? 'import' : p[1] || 'import'} />`; break;
     // Nodes used to be a Settings tab; its old address opens Run mode.
     case 'settings': view = p[1] === 'nodes' ? html`<div class="page"><${Nodes} /></div>`
       : p[1] === 'users' ? html`<${Alerts} tab="contacts" />` // logins are in the user list now

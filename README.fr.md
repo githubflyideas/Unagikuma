@@ -10,7 +10,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 **▶ [Démo en ligne (lecture seule, données d'exemple)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs et l'import de liste d'hôtes](docs/images/tour-v352.gif)
+![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs](docs/images/tour-v352.gif)
 
 ![La liste des sondes d'un cluster à cinq sites : ce que voit chacun](docs/images/screen-monitors.png)
 
@@ -26,7 +26,6 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 - **Voit le TLS négocié.** Chaque contrôle HTTPS ou TLS montre la version, la suite de chiffrement, l'échange de clés et la signature du certificat convenus, signale les réglages faibles et note un échange de clés post-quantique quand il est négocié. Rien à activer.
 - **Des pages de statut** pour tenir vos utilisateurs informés.
 - **Facile de changer.** Récupérez vos moniteurs depuis Uptime Kuma, Nagios, Checkmate ou Gatus, dans l'interface web ou en ligne de commande.
-- **Toute une liste d’hôtes d’un coup.** Sous **Configuration › Liste d’hôtes**, récupérez une liste d’hôtes depuis un lien ou un fichier, choisissez les vérifications de chaque hôte dans un tableau et ajoutez-les ensemble. Les hôtes déjà présents sont ignorés et jamais modifiés.
 - **Surveille aussi les nombres.** Le trafic des ports de switch et les températures en SNMP (v3 inclus), toute valeur dans une réponse JSON, les nombres d’applications connues (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO et plus), un champ Redis INFO ou un nombre renvoyé par une requête SQL, avec des limites et des alertes de changement soudain.
 - **Facile à sauvegarder.** Téléchargez la configuration seule ou tout dans une archive chiffrée, et restaurez depuis la même page.
 - **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 2 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme les styles d’interface supplémentaires après leur essai et votre propre nom, logo et pied de page de statut.

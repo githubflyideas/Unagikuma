@@ -14,7 +14,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 <br>
 
-![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v352.gif)
+![Running Unagikuma, opening the browser and the monitor list](docs/images/tour-v352.gif)
 
 ![The monitor list of a five-site cluster: what Los Angeles, Munich, Tokyo, Paris and Singapore each see](docs/images/screen-monitors.png)
 
@@ -31,7 +31,6 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 - **132 ways to send an alert.** Email, SMS and voice calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; and any webhook. Each can have its own message template.
 - **Status pages** to keep your users in the loop.
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
-- **A whole host list at once.** Under **Config › Host list**, fetch a list of hosts from a link or a file, choose the checks for each host in a table, and add them together. Hosts already here are skipped and never changed.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
 - **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 2 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do keeping the extra interface styles and your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
 - **Themes and styles.** Perfume, Country, Industrial, Calm and Passion colours and the classic interface style are free; the three other styles can be tried out in the console for the session (nothing is saved) and are kept once registered; status colours mean the same in each.

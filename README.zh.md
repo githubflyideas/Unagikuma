@@ -10,7 +10,7 @@
 
 **▶ [在线演示（只读，示例数据）](https://githubflyideas.github.io/Unagikuma/)**
 
-![运行 Unagikuma、打开浏览器、查看监控列表和主机列表导入](docs/images/tour-v352.gif)
+![运行 Unagikuma、打开浏览器、查看监控列表](docs/images/tour-v352.gif)
 
 ![五站点集群的监控列表：洛杉矶、慕尼黑、东京、巴黎、新加坡各自看到的结果](docs/images/screen-monitors.png)
 
@@ -26,7 +26,6 @@
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。
 - **轻松迁移。** 可以把 Uptime Kuma、Nagios、Checkmate 或 Gatus 里的监控搬过来,网页上或命令行都行。
-- **整张主机列表一次导入。** 在 **配置 › 主机列表** 里，从链接或文件取一份主机列表，在表格里给每台主机选好检查，一起添加。已经有的主机跳过，绝不改动。
 - **主题和样式。** Perfume、Country、Industrial、Calm、Passion 五种配色和经典界面样式免费；另外三种样式可在控制台里预览（只在本次会话生效、不保存），注册后才能保留；状态颜色在每种里意思相同。
 - **也盯数字。** SNMP 的交换机端口流量和温度（支持 v3）、JSON 回复里的任意数值、常见应用的指标（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等）、Redis INFO 字段、SQL 查询返回的数字，都可以设限值和突变告警。
 - **备份简单。** 可以只下载配置，也可以把全部内容下载成一个加密压缩包，在同一页恢复。

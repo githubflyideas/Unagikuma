@@ -59,3 +59,21 @@ func TestListPageCardsAboveTheListKeepTheirHeight(t *testing.T) {
 		t.Error("cards above a scrolling list may shrink and be clipped")
 	}
 }
+
+// The Config page has no Host list tab, and its old address opens Import.
+func TestConfigHasNoHostListTab(t *testing.T) {
+	cfg := readUI(t, "js/views/config.js")
+	if strings.Contains(cfg, "#/config/hosts") || strings.Contains(cfg, "HostListTab") {
+		t.Error("the Config page still has a Host list tab")
+	}
+	if !strings.Contains(readUI(t, "js/app.js"), "p[1] === 'hosts' ? 'import'") {
+		t.Error("the old #/config/hosts address no longer opens Import")
+	}
+	ui, err := FS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fs.Stat(ui, "js/views/hostlist.js"); err == nil {
+		t.Error("js/views/hostlist.js is back")
+	}
+}

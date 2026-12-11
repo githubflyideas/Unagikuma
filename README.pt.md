@@ -10,7 +10,7 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 
 **▶ [Demonstração online (só leitura, dados de exemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Rodar o Unagikuma, abrir o navegador, ver a lista de monitores e a importação de lista de hosts](docs/images/tour-v352.gif)
+![Rodar o Unagikuma, abrir o navegador, ver a lista de monitores](docs/images/tour-v352.gif)
 
 ![A lista de monitores de um cluster com cinco sites: o que cada um vê](docs/images/screen-monitors.png)
 
@@ -26,7 +26,6 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 - **Vê o TLS negociado.** Cada verificação HTTPS ou TLS mostra a versão, a suíte de cifra, a troca de chaves e a assinatura do certificado combinadas, marca ajustes fracos e anota uma troca de chaves pós-quântica quando negociada. Nada para ativar.
 - **Páginas de status** para manter seus usuários informados.
 - **Fácil de migrar.** Traga seus monitores do Uptime Kuma, Nagios, Checkmate ou Gatus, pela página web ou pela linha de comando.
-- **Uma lista de hosts inteira de uma vez.** Em **Configuração › Lista de hosts**, busque uma lista de hosts de um link ou arquivo, escolha as verificações de cada host numa tabela e adicione todos juntos. Hosts que já estão aqui são pulados e nunca alterados.
 - **Também vigia números.** Tráfego de portas de switch e temperaturas por SNMP (v3 incluído), qualquer valor numa resposta JSON, os números de aplicações conhecidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO e mais), um campo do Redis INFO ou um número que uma consulta SQL devolve, com limites e alertas de mudança brusca.
 - **Fácil de fazer backup.** Baixe só a configuração ou tudo num arquivo cifrado, e restaure da mesma página.
 - **Grátis para começar.** A vigilância e os alertas funcionam sem registro, dentro destes limites: 5 contas (todos os papéis contam), 300 monitores numa instalação única (num cluster 300 partilhados mais 30 próprios por site) e 2 nós num cluster, o mestre incluído. O registro de auditoria é gravado de qualquer forma; lê-lo exige registro, assim como os estilos extra de interface após o teste e seu próprio nome, logo e rodapé da página de status.
