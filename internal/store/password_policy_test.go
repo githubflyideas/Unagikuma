@@ -21,3 +21,27 @@ func TestPasswordPolicy(t *testing.T) {
 		t.Error("CreateUserRole accepted a common password")
 	}
 }
+
+// A changed or reset password follows the same rule as a new account; the
+// user name was refused only when the account was made (3.7.0).
+func TestSetPasswordRefusesUserName(t *testing.T) {
+	st, _, _ := open(t)
+	id, err := st.CreateUserRole("carol-ops", "x7Gq-2mZp", "viewer", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pw := range []string{"carol-ops", "CAROL-OPS", "password", "zzzzzzzz", "short"} {
+		if err := st.SetPassword(id, pw); err == nil {
+			t.Errorf("SetPassword accepted %q", pw)
+		}
+	}
+	if err := st.SetPassword(id, "Eval-pass-1234!"); err != nil {
+		t.Fatalf("a good password refused: %v", err)
+	}
+	if _, err := st.Authenticate("carol-ops", "Eval-pass-1234!"); err != nil {
+		t.Fatalf("the new password does not sign in: %v", err)
+	}
+	if err := st.SetPassword(id+1000, "Eval-pass-1234!"); err == nil {
+		t.Error("SetPassword of an unknown account reported success")
+	}
+}

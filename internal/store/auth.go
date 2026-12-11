@@ -569,11 +569,18 @@ func (s *Store) UserID(username string) (int64, error) {
 
 // SetPassword changes a user's password and ends their sessions.
 func (s *Store) SetPassword(userID int64, password string) error {
-	if len(password) < 8 {
-		return errors.New("password must be at least 8 characters")
+	// The same rule as a new account, the user name included: a changed
+	// or reset password must not be the one a guesser tries first.
+	var username string
+	err := s.core.QueryRow(`SELECT username FROM users WHERE id=?`, userID).Scan(&username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
 	}
-	if commonPassword[strings.ToLower(password)] || allSame(password) {
-		return errPasswordCommon
+	if err != nil {
+		return err
+	}
+	if err := ValidatePassword(username, password); err != nil {
+		return err
 	}
 	h := HashPassword(password)
 	s.wmu.Lock()
@@ -581,7 +588,7 @@ func (s *Store) SetPassword(userID int64, password string) error {
 	if _, err := s.core.Exec(`UPDATE users SET password=? WHERE id=?`, h, userID); err != nil {
 		return err
 	}
-	_, err := s.core.Exec(`DELETE FROM sessions WHERE user_id=?`, userID)
+	_, err = s.core.Exec(`DELETE FROM sessions WHERE user_id=?`, userID)
 	return err
 }
 
