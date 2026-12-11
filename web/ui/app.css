@@ -1389,3 +1389,9 @@ input[type=file]::file-selector-button {
   .ob-card .ob-b > p { flex-basis: 100%; white-space: normal; }
 }
 
+/* Menu icons are one SVG set sized by the icon's font size, so every
+   style that sizes .ico (14 to 26px) gets the same drawing at its size. */
+.nav-svg { width: 1.15em; height: 1.15em; display: block; margin-inline: auto; }
+.nav .ico { display: inline-grid; place-items: center; }
+.nav a.on .ico { opacity: 1; }
+

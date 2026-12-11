@@ -22,6 +22,7 @@
 - New default colours, quiet when everything is healthy and loud when it is not: grey surfaces and borders, one ink blue (`#24466f`) for the brand, primary buttons, the selected menu item, links and focus; OK is a small green dot, a warning amber, CRITICAL a red pill with the red bar on its row, paused and pending grey; healthy slots of the 24-hour bar are grey and only bad ones coloured. Industrial, the dark scheme, follows the same rules; the other schemes keep their colours with the same status meanings.
 - Classic layout: the logo, the name and the edition line are centred in the sidebar header.
 - Overview: Getting started is a short checklist, one line per step left with its action at the end (the full hint is the tooltip), instead of a row of tall boxes; Hide still dismisses it.
+- The menu icons are one line-drawn set (same size, stroke and rounded ends) instead of a mix of text symbols; every style and colour scheme recolours them.
 
 ## v3.7.0 — 2026-12-11
 

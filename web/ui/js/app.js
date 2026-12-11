@@ -208,17 +208,33 @@ function Login({ onDone, onLang }) {
 
 // ---- shell ----
 
+// One line icon set for the menu: 20px grid, 1.6 stroke, round ends, drawn
+// in the text colour so every style and scheme recolours it.
+const ICON_PATHS = {
+  overview: () => html`<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>`,
+  monitors: () => html`<path d="M2 10h3.5l2-5 4 10 2-5H18"/>`,
+  problems: () => html`<path d="M10 3.2 2.6 16.2h14.8z"/><path d="M10 8.2v3.6M10 14.2v.01"/>`,
+  events: () => html`<circle cx="10" cy="10" r="7"/><path d="M10 6.2V10l2.6 1.8"/>`,
+  alerts: () => html`<path d="M5.2 13.8V9a4.8 4.8 0 0 1 9.6 0v4.8l1.4 1.9H3.8z"/><path d="M8.4 18h3.2"/>`,
+  notices: () => html`<path d="M3.5 8v4h2.8l5.7 3.8V4.2L6.3 8z"/><path d="M14.8 7.6a3.4 3.4 0 0 1 0 4.8"/>`,
+  config: () => html`<path d="M7.2 4C5.4 4 5.2 5 5.2 6.8S4.4 10 3 10c1.4 0 2.2 1.4 2.2 3.2S5.4 16 7.2 16"/><path d="M12.8 4c1.8 0 2 1 2 2.8s.8 3.2 2.2 3.2c-1.4 0-2.2 1.4-2.2 3.2s-.2 2.8-2 2.8"/>`,
+  settings: () => html`<path d="M3.5 6.5h8M15.5 6.5h1M3.5 13.5h1M8.5 13.5h8"/><circle cx="13.5" cy="6.5" r="2"/><circle cx="6.5" cy="13.5" r="2"/>`,
+  advanced: () => html`<path d="M12.6 3.4a4 4 0 0 0-5 5.1l-4.2 4.2a1.8 1.8 0 0 0 2.6 2.6l4.2-4.2a4 4 0 0 0 5-5.1l-2.3 2.3-2.1-.4-.4-2.1z"/>`,
+  runmode: () => html`<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6.2 6h.01M6.2 14h.01"/>`,
+};
+const navIcon = (id) => html`<svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[id]()}</svg>`;
+
 const NAV = [
-  ['/', 'ui.nav.overview', '◎'],
-  ['/monitors', 'ui.nav.monitors', '☰'],
-  ['/problems', 'ui.nav.problems', '⚠'],
-  ['/events', 'ui.nav.events', '≡'],
-  ['/alerts', 'ui.nav.alerts', '✉'],
-  ['/notices', 'ui.nav.notices', '⚑'],
-  ['/config', 'ui.nav.config', '{}'],
-  ['/settings', 'ui.nav.settings', '⚙'],
-  ['/advanced', 'ui.nav.advanced', '⚒'],
-  ['/nodes', 'ui.nav.runmode', '⛭'],
+  ['/', 'ui.nav.overview', 'overview'],
+  ['/monitors', 'ui.nav.monitors', 'monitors'],
+  ['/problems', 'ui.nav.problems', 'problems'],
+  ['/events', 'ui.nav.events', 'events'],
+  ['/alerts', 'ui.nav.alerts', 'alerts'],
+  ['/notices', 'ui.nav.notices', 'notices'],
+  ['/config', 'ui.nav.config', 'config'],
+  ['/settings', 'ui.nav.settings', 'settings'],
+  ['/advanced', 'ui.nav.advanced', 'advanced'],
+  ['/nodes', 'ui.nav.runmode', 'runmode'],
 ];
 
 // A phone shows a short menu: monitors, alerts and notifications, settings.
@@ -333,7 +349,7 @@ function Shell({ user, onLogout, onLang }) {
   // Everyone has Settings for their own account (password).
   const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings' && path !== '/config') || me.role === 'admin'));
   const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''}>
-          <span class="ico" title=${mini ? tip(key) : ''}>${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
+          <span class="ico" title=${mini ? tip(key) : ''}>${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
@@ -452,7 +468,7 @@ function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues 
   }, [open]);
 
   const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>
-          <span class="ico">${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
+          <span class="ico">${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
