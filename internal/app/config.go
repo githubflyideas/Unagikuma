@@ -135,9 +135,11 @@ func (cm *configManager) load() error {
 		}
 		cm.cur = ConfigState{Text: sn.Text, SHA: shaOf([]byte(sn.Text)), Serial: cfg2.Serial, File: f2, Config: cfg2}
 		cm.banner = &Banner{Kind: "error", Code: "invalid", Message: "monitors.conf has errors; running the last good version", Diags: diags}
+		cm.logDiags("monitors.conf has errors; running the last good version", diags)
 		cm.touchStamp()
 		return nil
 	}
+	cm.logDiags("monitors.conf loaded with warnings", diags)
 	// The node limit has no grandfathering: a configuration past it is
 	// not applied at startup either, however it got there — a first
 	// start, a hand edit while stopped, an import, or a licence that
@@ -402,6 +404,7 @@ func (cm *configManager) check() {
 		} else {
 			cm.setBanner(&Banner{Kind: "error", Code: "invalid", Message: "monitors.conf has errors; the previous version keeps running", Diags: diags})
 		}
+		cm.logDiags("monitors.conf has errors; the previous version keeps running", diags)
 	case cfg.Serial == cm.cur.Serial:
 		cm.setBanner(&Banner{Kind: "warning", Code: "serial_not_bumped", Message: "monitors.conf changed but the revision was not increased", Serial: cfg.Serial})
 	case config.CheckSerial(cfg.Serial, cm.cur.Serial) != nil:
@@ -420,8 +423,38 @@ func (cm *configManager) check() {
 		if d != nil {
 			cm.setBanner(&Banner{Kind: "error", Code: d.Code, Message: d.Msg, Diags: []config.Diagnostic{*d}})
 		} else {
+			cm.logDiags("monitors.conf loaded with warnings", diags)
 			_ = cm.apply(text, f, cfg, "file", "", "", nil, nil)
 		}
+	}
+}
+
+// logDiagsMax is how many diagnostics one log entry lists; the banner and
+// "unagikuma check" show them all.
+const logDiagsMax = 10
+
+// logDiags writes why a monitors.conf was refused (errors) or what in one
+// that loads should be rewritten (warnings) to the server log: whoever
+// runs the server from a service manager reads the log, not the banner.
+func (cm *configManager) logDiags(msg string, diags []config.Diagnostic) {
+	refused := config.HasErrors(diags)
+	var lines []string
+	for _, d := range diags {
+		if refused && d.Severity != config.SevError {
+			continue
+		}
+		if len(lines) == logDiagsMax {
+			lines = append(lines, fmt.Sprintf("… and more (unagikuma check %s lists them all)", cm.path))
+			break
+		}
+		lines = append(lines, d.Error())
+	}
+	switch {
+	case len(lines) == 0:
+	case refused:
+		cm.app.log.Error(msg, "file", cm.path, "errors", strings.Join(lines, "; "))
+	default:
+		cm.app.log.Warn(msg, "file", cm.path, "warnings", strings.Join(lines, "; "))
 	}
 }
 
