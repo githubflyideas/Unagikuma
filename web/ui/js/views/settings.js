@@ -524,7 +524,7 @@ function TwoFactor() {
         </div>
       </div>
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.step2')}</p>
-      <input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.3em', textAlign: 'center', maxWidth: '12em' }} value=${f.code} inputmode="numeric" maxlength="7" autofocus autocomplete="one-time-code" spellcheck="false" placeholder="000000" aria-label=${t('ui.2fa.code')}
+      <input type="text" class="ltr mono code-input" value=${f.code} inputmode="numeric" maxlength="7" autofocus autocomplete="one-time-code" spellcheck="false" placeholder="000000" aria-label=${t('ui.2fa.code')}
         onInput=${(e) => { const v = e.target.value; setF({ ...f, code: v }); if (/^\d{6}$/.test(v.trim())) enable(v); }} onKeyDown=${enter(() => enable())} />
       ${error}
       <div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn primary" disabled=${busy} onClick=${() => enable()}>${t('ui.2fa.enable')}</button></div></div>`;

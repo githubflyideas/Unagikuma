@@ -71,7 +71,7 @@ function Hive({ items }) {
     const row = Math.floor(i / cols), col = i % cols;
     const st = statusOf(m);
     return html`<div class=${'wall-hex ' + st + (m.incident && m.incident.acked ? ' acked' : '')}
-      style=${{ width: size - gap + 'px', height: hh - gap * 1.1547 + 'px', left: ox + col * size + (row % 2 ? size / 2 : 0) + gap / 2 + 'px', top: oy + row * hh * 0.75 + gap / 2 + 'px', fontSize: font + 'px', paddingInline: size * 0.13 + 'px' }}
+      style=${{ width: size - gap + 'px', height: hh - gap * 1.1547 + 'px', left: ox + col * size + (row % 2 ? size / 2 : 0) + gap / 2 + 'px', top: oy + row * hh * 0.75 + gap / 2 + 'px', '--hex-fs': font + 'px', paddingInline: size * 0.13 + 'px' }}
       title=${m.title || m.name}>
       <span class="name">${m.title || m.name}</span>
       ${st !== 'ok' && size > 90 && html`<span class="st">${t(st === 'paused' ? 'ui.wall.paused' : 'status.' + st)}</span>`}

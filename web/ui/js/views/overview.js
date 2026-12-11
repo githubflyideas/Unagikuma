@@ -119,7 +119,7 @@ const COLOR = { ok: 'var(--ok)', bad: 'var(--critical)', warn: 'var(--degraded)'
 
 function Break({ x, y, label, warn, below }) {
   return html`<g class="fp-break"><circle cx=${x} cy=${y} r="12" fill=${warn ? 'var(--degraded)' : 'var(--critical)'} />
-    ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" style="font:700 13px var(--sans);fill:#1a1206">!</text>`
+    ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" class="warn-mark">!</text>`
       : html`<path d=${`M${x - 5},${y - 5} l10,10 m0,-10 l-10,10`} stroke="#fff" stroke-width="2.4" />`}</g>
     <text class="fp-sub" x=${x} y=${below ? y + 30 : y - 18} text-anchor="middle" style=${{ fill: warn ? 'var(--degraded)' : 'var(--critical)' }}>${label}</text>`;
 }

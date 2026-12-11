@@ -184,7 +184,7 @@ function Login({ onDone, onLang }) {
       <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.login.2fa_hint')}</p>
-        <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.2em', textAlign: 'center' }} value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
+        <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono code-input" value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
         <button class="btn primary" disabled=${busy}>${t('ui.login.submit')}</button>
         <button type="button" class="btn" onClick=${() => { setStep2(null); setCode(''); setErr(''); }}>${t('ui.login.2fa_back')}</button>
