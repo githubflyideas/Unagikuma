@@ -21,7 +21,7 @@ function styleName(id) {
 // StyleButtons: one button per style. A style this installation may keep is
 // applied at once and kept; a registered one is only looked at: it is shown
 // in this tab, nothing is saved, and the line below says so.
-function StyleButtons({ label, hint, saved, follow, onKeep }) {
+function StyleButtons({ label, hint, saved, follow, onKeep, note }) {
   const [, bump] = useState(0);
   useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
   const pv = previewStyle();
@@ -36,7 +36,7 @@ function StyleButtons({ label, hint, saved, follow, onKeep }) {
       ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (shown === s.id ? ' on' : '') + (s.allowed ? '' : ' locked')} aria-pressed=${String(shown === s.id)}
         onClick=${() => pick(s)}>${styleName(s.id)}${!s.allowed && html` <span class="style-tag">${t('ui.style.preview_tag')}</span>`}</button>`)}
     </div>
-    ${pv && html`<p class="small muted" style=${{ margin: '6px 0 0' }}>${t('ui.style.preview_note')}
+    ${pv && note && html`<p class="small muted preview-note">${t('ui.style.preview_note')}
       <a href="#/settings/registration">${t('ui.set.tab.registration')}</a>
       <button type="button" class="btn sm ghost" onClick=${() => setPreviewStyle('')}>${t('ui.style.preview_stop')}</button></p>`}
   <//>`;
@@ -90,7 +90,7 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
       ${pvLogo ? html`<button type="button" class="btn sm ghost" onClick=${() => setPreviewLogo('')}>${t('ui.style.preview_stop')}</button>`
         : has && html`<button type="button" class="btn sm ghost" onClick=${remove}>${t('ui.brand.remove')}</button>`}
     </div>
-    ${pvLogo && html`<p class="small muted" style=${{ margin: '6px 0 0' }}>${t('ui.brand.preview_note')}</p>`}<//>`;
+    ${pvLogo && html`<p class="small muted preview-note">${t('ui.brand.preview_note')}</p>`}<//>`;
 }
 
 
@@ -147,7 +147,7 @@ export function Branding() {
   return html`<div class="col" style=${{ gap: '16px' }}>
     <${Card} title=${t('ui.brand.style_title')}>
       <div class="form">
-        <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} />
+        <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} note=${true} />
         <${MyStyle} label=${t('ui.brand.style_mine')} />
         <${SkinPicker} />
       </div>
