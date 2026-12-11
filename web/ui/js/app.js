@@ -19,10 +19,8 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, nextTheme, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
-import { SKINS } from './skins.js';
-const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
 
 // Layouts are chosen in Settings, Style and branding.
 // Colour comes from five shared palettes, cycled by clicking the logo.
@@ -287,11 +285,11 @@ function Shell({ user, onLogout, onLang }) {
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
   const [skin, setSkin] = useState(currentSkin());
   useEffect(() => onSkinChange(setSkin), []);
-  // Clicking the logo steps to the next numbered skin (the selection
-  // experiment); the number sits beside the logo so a favourite can be
-  // noted. Picking one directly lives in Settings, Style and branding.
-  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextSkin(skin)).catch(() => {}); };
-  const skinTip = t('ui.skin.cycle');
+  // Clicking the logo steps this account to the next colour theme (the
+  // installation's default, then the sixteen in turn, then the default
+  // again). Picking one directly lives in the account's settings.
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextTheme()).catch(() => {}); };
+  const skinTip = t('ui.theme.cycle');
   const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';

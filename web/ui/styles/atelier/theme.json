@@ -1,5 +1,6 @@
 {
   "id": "atelier",
+  "registered": true,
   "order": 40,
   "chrome": "side",
   "names": {

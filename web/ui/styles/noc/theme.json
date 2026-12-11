@@ -1,5 +1,6 @@
 {
   "id": "noc",
+  "registered": true,
   "order": 10,
   "chrome": "top",
   "names": {

@@ -18,12 +18,14 @@ import (
 // (cards, tables, spacing, type), independent of the colour theme. They
 // are theme packs of the web files: every style but "classic" is a folder
 // styles/<id>/ holding theme.json (see docs/styles.md) and style.css. The
-// shipped packs are noc, retail and atelier. Every style and every colour
-// theme is free: choosing one keeps it at once, as the installation's
-// default or for an account, with no registration. (The name, logo, icon and
-// footer of the branding are what a registration unlocks.) A stored choice
-// naming a style that is not there (an older style) falls back to
-// "classic" everywhere it is applied.
+// shipped packs are noc, retail and atelier, and they are registered: they
+// can be looked at on any installation (the console previews one for the
+// session, which needs its sheet) but are kept, as the default, for an
+// account and on the status pages, only where the installation is
+// registered. A stored choice of one on an installation that is not, or
+// naming a style that is not there (an older style), falls back to
+// "classic" everywhere it is applied. The colour themes are free: one is
+// kept at once, as the installation's default.
 
 const (
 	styleClassic    = "classic"
@@ -40,7 +42,8 @@ var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
 
 // styleInfo is a theme pack's theme.json.
 type styleInfo struct {
-	ID string `json:"id"`
+	ID         string `json:"id"`
+	Registered bool   `json:"registered,omitempty"`
 	// Order places the style in the lists (lower first; then by id).
 	Order int `json:"order,omitempty"`
 	// Chrome is where the menu goes: side (the default), top or bottom.
@@ -90,12 +93,17 @@ func validStyleID(id string) bool {
 }
 
 // styleAllowed reports whether the style can be kept and worn here: it
-// must exist. No style needs a registration.
+// must exist, and a registered style needs a registered installation.
 func (s *Server) styleAllowed(id string) bool {
-	return s.styleKnown(id)
+	for _, st := range s.styles() {
+		if st.ID == id {
+			return !st.Registered || s.app.License().State().Registered
+		}
+	}
+	return false
 }
 
-// defaultTheme is the colour theme every account without a scheme of its
+// defaultTheme is the colour theme every account without a theme of its
 // own wears, and the public status pages.
 func (s *Server) defaultTheme() string {
 	v, _ := s.app.Store().Setting(themeDefaultKey)
@@ -148,8 +156,9 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 		return nil, err
 	}
 	// The name is the brand itself: writing it needs a registered
-	// installation, like the images. The default style and the colour
-	// theme are free.
+	// installation, like the images. The default style stays free,
+	// unless the style picked is itself a registered one; the colour theme
+	// is free.
 	if req.Name != nil && !s.app.License().State().Registered {
 		return nil, registrationError(s)
 	}
@@ -157,6 +166,9 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 		v := *req.Style
 		if v != styleClassic && !s.styleKnown(v) {
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no style %q", v)
+		}
+		if !s.styleAllowed(v) {
+			return nil, registrationError(s)
 		}
 		if err := s.app.Store().SetSetting(styleDefaultKey, v); err != nil {
 			return nil, err
@@ -223,6 +235,17 @@ func (s *Server) serveStyledShell(w http.ResponseWriter, r *http.Request, name s
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(injectBase(s.injectInstall(page), s.urlPrefix(r)))
 	return true
+}
+
+// styleRegistered reports whether the style is one of the registered
+// ones.
+func (s *Server) styleRegistered(id string) bool {
+	for _, st := range s.styles() {
+		if st.ID == id {
+			return st.Registered
+		}
+	}
+	return false
 }
 
 func (s *Server) styleKnown(id string) bool {

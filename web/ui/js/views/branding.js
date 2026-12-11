@@ -5,8 +5,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, installThemeOf, setInstallTheme, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
-import { SKINS } from '../skins.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
@@ -20,16 +19,27 @@ function styleName(id) {
   return v === k ? id : v;
 }
 
-// StyleButtons: one button per style. Every style is free: a click applies
-// it and keeps it.
-function StyleButtons({ label, hint, saved, follow, onKeep }) {
+// StyleButtons: one button per style. A style this installation may keep is
+// applied at once and kept; a registered one is only looked at: it is shown
+// in this tab, nothing is saved, and the line below says so.
+function StyleButtons({ label, hint, saved, follow, onKeep, note }) {
+  const [, bump] = useState(0);
+  useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
+  const pv = previewStyle();
+  const shown = pv || saved;
+  const pick = async (s) => {
+    if (s.allowed) { setPreviewStyle(''); await onKeep(s.id); } else setPreviewStyle(s.id);
+  };
   return html`<${Field} label=${label} hint=${hint}>
     <div class="style-btns" role="group" aria-label=${label}>
-      ${follow !== undefined && html`<button type="button" class=${'style-btn' + (saved === '' ? ' on' : '')} aria-pressed=${String(saved === '')}
-        onClick=${() => onKeep('')}>${t('ui.style.follow', { name: styleName(brand.style) })}</button>`}
-      ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (saved === s.id ? ' on' : '')} aria-pressed=${String(saved === s.id)}
-        onClick=${() => onKeep(s.id)}>${styleName(s.id)}</button>`)}
+      ${follow !== undefined && html`<button type="button" class=${'style-btn' + (shown === '' ? ' on' : '')} aria-pressed=${String(shown === '')}
+        onClick=${() => { setPreviewStyle(''); onKeep(''); }}>${t('ui.style.follow', { name: styleName(brand.style) })}</button>`}
+      ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (shown === s.id ? ' on' : '') + (s.allowed ? '' : ' locked')} aria-pressed=${String(shown === s.id)}
+        onClick=${() => pick(s)}>${styleName(s.id)}${!s.allowed && html` <span class="style-tag">${t('ui.style.preview_tag')}</span>`}</button>`)}
     </div>
+    ${pv && note && html`<p class="small muted preview-note">${t('ui.style.preview_note')}
+      <a href="#/settings/registration">${t('ui.set.tab.registration')}</a>
+      <button type="button" class="btn sm ghost" onClick=${() => setPreviewStyle('')}>${t('ui.style.preview_stop')}</button></p>`}
   <//>`;
 }
 
@@ -85,28 +95,22 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 }
 
 
-// SkinPicker: the 100 numbered colour schemes. Click one to use it; its
-// number shows beside the logo so favourites can be noted before the set
-// is pruned down to the keepers. (Internal names keep "skin" so stored
-// preferences survive; the user-facing word is colour scheme.)
-// Specials (#101+) carry a designed name; Chinese locales show it in
-// Chinese, everywhere else in English.
-function skinName(s) {
-  const l = currentLang();
-  return l === 'zh' || l === 'zh-TW' ? s.name : s.nameEn;
-}
-
-function SkinPicker() {
-  const [skin, setSkin] = useState(currentSkin());
-  useEffect(() => onSkinChange(setSkin), []);
-  const pick = (n) => { setMySkin(n).catch((err) => toastError(err)); };
-  return html`<${Field} label=${t('ui.skin.title')} hint=${t('ui.skin.hint')}>
-    <div class="skin-grid">
-      <button type="button" class=${'skin-cell skin-none' + (skin === 0 ? ' on' : '')} aria-pressed=${String(skin === 0)} onClick=${() => pick(0)}>${t('ui.skin.none')}</button>
-      ${SKINS.map(s => html`<button type="button" class=${'skin-cell' + (skin === s.n ? ' on' : '')} aria-pressed=${String(skin === s.n)}
-        title=${s.name ? skinName(s) : ''} onClick=${() => pick(s.n)}>
-        <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 30%, ${s.tokens['--bg']} 30% 55%, ${s.tokens['--accent']} 55% 80%, ${s.tokens['--accent2']} 80% 100%)` }}></span>
-        ${s.name && html`<span class="skin-n">${skinName(s)}</span>`}</button>`)}
+// MyTheme: the account's own colour theme, instead of the installation's.
+// "Use installation default" (the default) wears whatever the administrator
+// picked; otherwise one of the sixteen, following the device or fixed
+// light or dark.
+export function MyTheme() {
+  const [own, setOwn] = useState(parseTheme(currentSkin()));
+  useEffect(() => onSkinChange((v) => setOwn(parseTheme(v))), []);
+  const keep = (word) => setMySkin(word).catch((err) => toastError(err));
+  return html`<${Field} label=${t('ui.theme.mine')} hint=${t('ui.theme.mine_hint')}>
+    <div class="row">
+      <select aria-label=${t('ui.theme.mine')} value=${own ? own.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, own ? own.mode : '') : '')}>
+        <option value="">${t('ui.theme.use_default')}</option>
+        ${THEMES.map(x => html`<option value=${x.id}>${x.name}</option>`)}
+      </select>
+      ${own && html`<${Seg} label=${t('ui.theme.mode')} value=${own.mode} onChange=${(m) => keep(themeWord(own.id, m))}
+        options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} />`}
     </div><//>`;
 }
 
@@ -115,7 +119,7 @@ function SkinPicker() {
 // each one's accent); the buttons above choose whether the theme follows
 // the device, or stays light or dark. Every theme is free, and a click
 // keeps it at once as the installation's colour theme: everyone without a
-// colour scheme of their own wears it, and so do the public status pages.
+// theme of their own wears it, and so do the public status pages.
 // Status colours do not change with the theme.
 function ThemePicker() {
   const [cur, setCur] = useState(installThemeOf());
@@ -125,7 +129,6 @@ function ThemePicker() {
     try {
       await put('/branding', { theme: word });
       setInstallTheme(word);
-      if (currentSkin()) await setMySkin(0); // your own scheme would hide the pick
     } catch (err) { toastError(err); }
   };
   const choose = (m) => { setMode(m); if (cur) keep(themeWord(cur.id, m)); };
@@ -171,11 +174,10 @@ export function Branding() {
       <div class="form">
         <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} note=${true} />
         <${MyStyle} label=${t('ui.brand.style_mine')} />
-        <${SkinPicker} />
       </div>
     <//>
     <${Card} title=${t('ui.theme')}>
-      <div class="form"><${ThemePicker} /></div>
+      <div class="form"><${ThemePicker} /><${MyTheme} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
       <form class="form grid" onSubmit=${save}>

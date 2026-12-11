@@ -243,7 +243,7 @@ func (s *Server) sessionUser(r *http.Request) (string, error) {
 }
 
 // prefKey is what an account's own preferences may hold: its console
-// style, language, time zone and numbered skin, each a short word.
+// style, language, time zone and colour theme (key "skin"), each a short word.
 var prefKey = regexp.MustCompile(`^[A-Za-z0-9_+./-]{0,64}$`)
 
 func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -266,6 +266,11 @@ func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if v, ok := m["lang"].(string); ok {
 		m["lang"] = i18n.Normalize(v)
+	}
+	// A registered style is looked at in the console for the session; keeping
+	// it for the account needs a registered installation.
+	if v, _ := m["style"].(string); v != "" && s.styleRegistered(v) && !s.styleAllowed(v) {
+		return nil, registrationError(s)
 	}
 	b, _ := json.Marshal(m)
 	if err := s.app.Store().SetPrefs(authOf(r).userID, string(b)); err != nil {

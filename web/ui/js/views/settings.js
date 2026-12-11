@@ -5,7 +5,7 @@ import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { DELIVERY_KEYS } from './alerts.js';
-import { Branding, MyStyle } from './branding.js';
+import { Branding, MyStyle, MyTheme } from './branding.js';
 import { useFetch, Loading, ErrorBox, Empty, Field, Card, Modal, Copy, Ago, bytes, toast, toastError, errText, confirmDialog, Pick, useDocTitle, regionTitle, msText } from '../ui.js';
 
 const EXIT_KEY = 'localnet.exit-target';
@@ -562,6 +562,7 @@ export function Account({ user, embedded }) {
     <p class="muted">${t('ui.acc.signed_in', { user })}</p>
     <${TwoFactor} />
     <${MyStyle} />
+    <${MyTheme} />
     <hr style=${{ margin: 'var(--sp-1) 0' }} />
     <${Field} label=${t('ui.acc.old')}><input type="password" value=${f.old} onInput=${(e) => setF({ ...f, old: e.target.value })} required autocomplete="current-password" /><//>
     <${Field} label=${t('ui.acc.new')}><input type="password" value=${f.new} onInput=${(e) => setF({ ...f, new: e.target.value })} required autocomplete="new-password" /><//>

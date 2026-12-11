@@ -566,7 +566,7 @@ $SCOPE *                               ; back to every site
 
 點擊標誌可變更色彩配置；每次點擊取五種中的下一種：Calm、Perfume、Country、Industrial 和 Passion（在選取一種之前是 Calm）。每種風格都有相同的五種。選擇依瀏覽器保留。狀態顏色在每個主題中意思相同。
 
-「設定 › 進階 › Buy me a coffee」另提供十六套色彩主題（Slate、Graphite、Mono、Ocean、Arctic、Teal、Forest、Olive、Sand、Honey、Terracotta、Cherry、Rose、Plum、Violet、Indigo），每套都有淺色與深色，可選「跟隨裝置」、「淺色」或「深色」。你選的色彩主題會立即保留為整個安裝的預設（套用於所有帳號與公開狀態頁；帳號自己用標誌選的配色優先），免費，不需註冊。每套主題的文字與狀態顏色都符合 WCAG AA（4.5:1）。
+「設定 › 進階 › Buy me a coffee」另提供十六套色彩主題（Slate、Graphite、Mono、Ocean、Arctic、Teal、Forest、Olive、Sand、Honey、Terracotta、Cherry、Rose、Plum、Violet、Indigo），每套都有淺色與深色，可選「跟隨裝置」、「淺色」或「深色」。你選的主題會立即保留為整個安裝的預設（套用於所有帳號與公開狀態頁）；每個帳號也可以自行覆蓋（「設定 › 你的帳號 › 我的配色主題」：使用系統預設，或十六套之一，可跟隨裝置、淺色或深色），點擊標誌可依序切換這十六套並回到預設。免費，不需註冊。每套主題的文字與狀態顏色都符合 WCAG AA（4.5:1）。
 
 ## 註冊與限額
 

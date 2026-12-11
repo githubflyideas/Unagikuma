@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"io/fs"
 	"regexp"
 	"strings"
 	"testing"
@@ -170,24 +171,24 @@ func TestSidebarFootFoldedByDefault(t *testing.T) {
 	}
 }
 
-// Colour themes and styles are free: a click keeps a theme at once as the
-// installation's (PUT /branding), the status pages wear it, and no text
-// offers a "preview only, register to keep" for them. Only the logo can
-// still be tried out without being kept.
-func TestThemesAreFreeAndInstallationWide(t *testing.T) {
+// Colour themes are free: a click keeps a theme at once as the
+// installation's (PUT /branding) and the status pages wear it. The three
+// layout styles stay registered: preview only until registered, with the
+// tag and the note that say so.
+func TestThemesAreFreeAndStylesStayRegistered(t *testing.T) {
 	b := readUI(t, "js/views/branding.js")
-	for _, want := range []string{"put('/branding', { theme: word })", "setInstallTheme(word)"} {
+	for _, want := range []string{"put('/branding', { theme: word })", "setInstallTheme(word)", "setPreviewStyle", "ui.style.preview_tag", "ui.style.preview_note"} {
 		if !strings.Contains(b, want) {
 			t.Errorf("branding.js lacks %s", want)
 		}
 	}
-	for _, gone := range []string{"setPreviewStyle", "previewStyle", "ui.style.preview_tag", "ui.style.preview_note"} {
-		if strings.Contains(b, gone) || strings.Contains(readUI(t, "js/styles.js"), gone) {
-			t.Errorf("a style preview is left: %s", gone)
-		}
-	}
 	if !strings.Contains(readUI(t, "js/status.js"), "applyPublicTheme()") {
 		t.Error("the public status page does not wear the installation's theme")
+	}
+	for _, id := range []string{"atelier", "noc", "retail"} {
+		if !strings.Contains(readUI(t, "styles/"+id+"/theme.json"), `"registered": true`) {
+			t.Errorf("style %s is no longer registered-only", id)
+		}
 	}
 	for _, l := range i18n.Langs() {
 		raw, _ := i18n.Catalog(l.Code)
@@ -196,9 +197,47 @@ func TestThemesAreFreeAndInstallationWide(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, k := range []string{"ui.style.preview_tag", "ui.style.preview_note"} {
-			if _, ok := m[k]; ok {
-				t.Errorf("%s still has %s", l.Code, k)
+			if m[k] == "" {
+				t.Errorf("%s lacks %s", l.Code, k)
 			}
 		}
 	}
+}
+
+// One Theme section: the administrator's pick is the installation's default,
+// each account may override it (or use the default), and the old numbered
+// colour schemes are gone. A stored number is just "the default"; the logo
+// click steps through the sixteen themes.
+func TestAccountThemeOverride(t *testing.T) {
+	st := readUI(t, "js/styles.js")
+	for _, gone := range []string{"SKINS", "skins.js", "nextSkin"} {
+		for _, f := range []string{"js/styles.js", "js/app.js", "js/views/branding.js"} {
+			if strings.Contains(readUI(t, f), gone) {
+				t.Errorf("%s still has %s from the old colour schemes", f, gone)
+			}
+		}
+	}
+	if _, err := fs.ReadFile(mustFS(t), "js/skins.js"); err == nil {
+		t.Error("js/skins.js (the numbered colour schemes) is still shipped")
+	}
+	for _, want := range []string{"export function nextTheme", "export async function setMySkin", "parseTheme(skin) || parseTheme(installTheme)"} {
+		if !strings.Contains(st, want) {
+			t.Errorf("styles.js lacks %s", want)
+		}
+	}
+	if !strings.Contains(readUI(t, "js/app.js"), "setMySkin(nextTheme())") {
+		t.Error("the logo click does not cycle the themes")
+	}
+	if !strings.Contains(readUI(t, "js/views/settings.js"), "<${MyTheme} />") || !strings.Contains(readUI(t, "js/views/branding.js"), "export function MyTheme") {
+		t.Error("an account cannot pick its own theme")
+	}
+}
+
+func mustFS(t *testing.T) fs.FS {
+	t.Helper()
+	ui, err := FS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ui
 }
