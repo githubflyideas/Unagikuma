@@ -29055,6 +29055,10 @@
                           "domain": {
                             "type": "string"
                           },
+                          "logo": {
+                            "description": "the page's logo address; the default board gives logo.png, the installation's brand logo",
+                            "type": "string"
+                          },
                           "monitors": {
                             "type": "integer"
                           },

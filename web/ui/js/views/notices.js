@@ -147,14 +147,14 @@ function NoticeForm({ initial, onClose, onSaved }) {
 function PublicPages() {
   const pages = useFetch(() => listOf('/status_pages'), []);
   if (!pages.data) return null;
-  const Line = ({ title, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
-    <b>${title}</b>
+  const Line = ({ title, logo, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
+    ${logo && html`<img class="page-logo" src=${logo} alt="" />`}<b>${title}</b>
     <a class="ltr mono small" href=${url} target="_blank" rel="noopener">${url}</a>
     <div class="spacer"></div>
     <a class="btn sm" href=${url} target="_blank" rel="noopener">${t('ui.notice.open')}</a><${Copy} text=${url} /></div>`;
   return html`<div class="card"><div class="hd"><h3>${t('ui.notice.pages_title')}</h3></div>
     <div class="bd col" style=${{ gap: '10px' }}>
-      ${pages.data.map(p => html`<${Line} title=${p.title} url=${p.url} />`)}
+      ${pages.data.map(p => html`<${Line} title=${p.title} logo=${p.logo} url=${p.url} />`)}
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.pages_hint')}</p>
     </div></div>`;
 }

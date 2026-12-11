@@ -25,6 +25,7 @@ func (s *Server) statusPages(w http.ResponseWriter, r *http.Request) (any, error
 	type pageJSON struct {
 		Name        string `json:"name"`
 		Title       string `json:"title"`
+		Logo        string `json:"logo,omitempty"`
 		URL         string `json:"url"`
 		Domain      string `json:"domain,omitempty"`
 		Subscribe   string `json:"subscribe,omitempty"`
@@ -44,7 +45,7 @@ func (s *Server) statusPages(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	for _, sp := range pages {
 		c := counts[sp.Name]
-		out = append(out, pageJSON{sp.Name, sp.Title, s.pageURL(sp), sp.Domain, sp.Subscribe, len(s.published(sp)), c[0], c[1], sp.Select})
+		out = append(out, pageJSON{sp.Name, sp.Title, sp.Logo, s.pageURL(sp), sp.Domain, sp.Subscribe, len(s.published(sp)), c[0], c[1], sp.Select})
 	}
 	return out, nil
 }

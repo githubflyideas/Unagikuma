@@ -95,9 +95,14 @@ secret-svc IN TCP 10.0.0.1:22 tags=public
 	}
 	var pub struct {
 		Title string `json:"title"`
+		Logo  string `json:"logo"`
 	}
-	if c := e.do("GET", "/api/v1/status/-", nil, &pub); c != 200 || pub.Title != app.ProductName {
-		t.Errorf("public board title: %d %q, want %q", c, pub.Title, app.ProductName)
+	if c := e.do("GET", "/api/v1/status/-", nil, &pub); c != 200 || pub.Title != app.ProductName || pub.Logo != "logo.png" {
+		t.Errorf("public board: %d %q %q, want %q with the brand logo", c, pub.Title, pub.Logo, app.ProductName)
+	}
+	var withLogo []struct{ Logo string }
+	if e.do("GET", "/api/v1/status_pages", nil, &withLogo); len(withLogo) != 1 || withLogo[0].Logo != "logo.png" {
+		t.Errorf("the pages list does not give the board's logo: %+v", withLogo)
 	}
 	for _, path := range []string{"/status", "/status/", "/status/status", "/api/v1/status/-", "/api/v1/status/status"} {
 		resp, err := e.ts.Client().Get(e.ts.URL + path)
