@@ -223,6 +223,59 @@ func TestReleaseGuardFailsClosedAndAncestor(t *testing.T) {
 	}
 }
 
+// A release made by hand on github.com for the tag being published has no
+// files yet; the workflow fills it in, so the guard lets it through. One
+// that already holds files is a finished release and still stops it, and
+// a lookup that fails stops it too.
+func TestReleaseGuardHandMadeRelease(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "release-guard.sh")
+	dir := t.TempDir()
+	changelog := filepath.Join(dir, "CHANGELOG.md")
+	openapi := filepath.Join(dir, "openapi.json")
+	mustWrite(t, changelog, "# Changelog\n## v3.2.11 — 2026-12-03\n\n- fix\n")
+	mustWrite(t, openapi, `{"info":{"version":"3.2.11"}}`+"\n")
+	tip := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a stand-in gh shell script")
+	}
+	run := func(assets string) ([]byte, error) {
+		bin := t.TempDir()
+		fake := "#!/bin/sh\n" +
+			"case \"$2\" in\n" +
+			"list) printf 'v3.2.10\\nv3.2.11\\n';;\n" +
+			"view) " + assets + ";;\n" +
+			"esac\n"
+		mustWrite(t, filepath.Join(bin, "gh"), fake)
+		if err := os.Chmod(filepath.Join(bin, "gh"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(script)
+		cmd.Dir = dir
+		env := []string{}
+		for _, kv := range os.Environ() {
+			if !strings.HasPrefix(kv, "EXISTING_RELEASES=") && !strings.HasPrefix(kv, "PATH=") {
+				env = append(env, kv)
+			}
+		}
+		cmd.Env = append(env, "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "GH_TOKEN=x",
+			"TAG=v3.2.11", "RELEASE_SHA="+tip, "MAIN_SHA="+tip, "CHANGELOG="+changelog, "OPENAPI="+openapi)
+		return cmd.CombinedOutput()
+	}
+	if out, err := run("echo 0"); err != nil {
+		t.Fatalf("an empty hand-made release stopped the tag: %v\n%s", err, out)
+	}
+	if out, err := run("echo 3"); err == nil || !strings.Contains(string(out), "not greater than the highest existing release") {
+		t.Fatalf("a release that already has files let the tag through: %v\n%s", err, out)
+	}
+	if out, err := run("exit 1"); err == nil || !strings.Contains(string(out), "cannot read the release") {
+		t.Fatalf("a failed lookup of the release let the tag through: %v\n%s", err, out)
+	}
+	if out, err := run("echo none"); err == nil || !strings.Contains(string(out), "cannot read the release") {
+		t.Fatalf("an unreadable file count let the tag through: %v\n%s", err, out)
+	}
+}
+
 func runGuard(t *testing.T, script, dir string, env ...string) ([]byte, error) {
 	t.Helper()
 	var cmd *exec.Cmd

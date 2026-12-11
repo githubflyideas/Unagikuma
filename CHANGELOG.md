@@ -4,6 +4,7 @@
 **Fixed**
 
 - A limit that is cleaned down to nothing no longer means no limit. Creating or changing an operator with a blank section (or `*` beside names), an account or an API token with a blank monitor group, is refused with 400 instead of giving it access to everything; in monitors.conf an empty `nodes=` or `region=`, or a `$SCOPE` that names no node, is refused where it is written (`region=global` and `$SCOPE *` say "every node"). An empty list still means all.
+- A release made by hand on github.com for the tag being published no longer stops the release guard when it has no files yet; the workflow adds them. A release that already has files still stops it.
 - A database locked by another process no longer stalls the monitoring loop: incident, intent and audit writes give up after one second, are kept in memory and written once the lock is gone, and the log says the database is busy.
 - A sign-in now ends after 12 hours without use (`api.session-idle`, 5 minutes to 30 days); before, only the 30 days counted. An API token can be given a lifetime of 1 to 730 days (`expires_in_days`; the form offers 30, 90, 365 days or never), and the tokens list shows when each expires.
 - New passwords are refused when they are the user name, one character repeated or on a list of the most common ones (`password`, `12345678`, …); the eight-character minimum stays.
