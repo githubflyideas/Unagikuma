@@ -132,10 +132,10 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
           <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
           <${AckTrail} inc=${inc} tag="div" cls="sub" />
         </td>
-        <td class="nowrap small muted hide-sm">
+        <td class="nowrap small muted hide-sm inc-meta">
           ${open ? html`${t('ui.inc.open_for')} ${dur((Date.now() - new Date(st.opened_at)) / 1000)}` : html`${t('ui.inc.lasted')} ${dur((new Date(st.resolved_at) - new Date(st.opened_at)) / 1000)}`}
-          <div>${tn('ui.inc.notified', toldCount(st))}</div>
-          <div><a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a></div>
+          ${' · '}${tn('ui.inc.notified', toldCount(st))}
+          ${' · '}<a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
         </td>
         ${!compact || open ? html`<td class="right nowrap">
           ${open && !st.acked && html`<button class="btn sm primary" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}

@@ -27,7 +27,7 @@ export function eventText(e) {
 
 export function EventRows({ items, hideMonitor }) {
   if (!items.length) return html`<${Empty}>${t('ui.events.none')}<//>`;
-  return html`<div class="tbl-wrap"><table class="tbl"><tbody>${items.map(e => html`<tr>
+  return html`<div class="tbl-wrap"><table class="tbl ev-rows"><tbody>${items.map(e => html`<tr>
     <td style=${{ width: '18px' }}><${Dot} status=${SEV[e.severity] || 'pending'} /></td>
     <td class="nowrap small muted">${fmtTime(e.at)}</td>
     <td class="nowrap"><span class="tag">${e.type}</span></td>

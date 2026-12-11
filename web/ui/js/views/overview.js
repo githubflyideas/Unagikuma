@@ -435,12 +435,9 @@ export function Overview() {
   const d = ov.data;
   const rows = mons.data ? mons.data.items : [];
   const cluster = d.layout === 'cluster';
+  // What needs attention comes first; the path map, which explains it, follows.
   return html`<div class="page">
     <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
-    <${Card} title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
-      <${FaultPath} paths=${d.paths || []} rows=${rows} />
-      <${Story} s=${storyOf(d, rows)} />
-    <//>
     <div class="grid g-side ov-grid">
       <div class="col" style=${{ gap: '16px' }}>
         <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
@@ -463,6 +460,10 @@ export function Overview() {
         ${d.pending_notifications > 0 && html`<div class="banner info ov-o8">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
       </div>
     </div>
+    <${Card} class="ov-path" title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
+      <${FaultPath} paths=${d.paths || []} rows=${rows} />
+      <${Story} s=${storyOf(d, rows)} />
+    <//>
   </div>`;
 }
 
