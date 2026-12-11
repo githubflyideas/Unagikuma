@@ -52,7 +52,7 @@ function EventsTab() {
   };
   const items = first.data ? [first.data, ...pages].flatMap(p => p.items) : [];
   const last = pages.length ? pages[pages.length - 1] : first.data;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row">
       <${HistorySite} value=${site} onChange=${s=>{setPages([]);setSite(s);}} />
  <select style=${{ width: 'auto' }} value=${type} onChange=${(e) => { setPages([]); setType(e.target.value); }} aria-label=${t('ui.type')}>
@@ -77,7 +77,7 @@ function NotificationsTab() {
   const [filter, setFilter] = useState('');
   const list = useFetch(() => get('/notifications' + qs({site,filter, limit: 100 })), [site,filter]);
   useLive(['event'], list.reload, 1500);
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <${HistorySite} value=${site} onChange=${setSite} />
  <div class="chips">${['', 'failed', 'fallback', 'drill'].map(f => html`<button class=${'chip' + (filter === f ? ' on' : '')} onClick=${() => setFilter(f)}>${t('ui.notif.filter.' + (f || 'all'))}</button>`)}</div>
     <div class="card scroll"><div class="bd flush tbl-wrap">

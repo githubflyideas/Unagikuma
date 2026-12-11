@@ -72,7 +72,7 @@ function TemplateField({ label, value, onChange }) {
   };
   const preset = Object.keys(TEMPLATES).find(k => TEMPLATES[k].replace(/\\n/g, '\n') === value) || (value ? 'custom' : '');
   return html`<${Field} label=${label} hint=${t('ui.ch.tpl_hint')}>
-    <div class="col" style=${{ gap: '8px' }}>
+    <div class="col" style=${{ gap: 'var(--sp-2)' }}>
       <select value=${preset} onChange=${(e) => e.target.value !== 'custom' && onChange((TEMPLATES[e.target.value] || '').replace(/\\n/g, '\n'))} aria-label=${t('ui.ch.tpl_pick')}>
         <option value="">${t('ui.ch.tpl.builtin')}</option>
         ${Object.keys(TEMPLATES).map(k => html`<option value=${k}>${t('ui.ch.tpl.' + k)}</option>`)}
@@ -98,8 +98,8 @@ function AtField({ label, kind, value, onChange, people }) {
   const pick = byPhone ? (people || []).filter(p => p.status === 'active').flatMap(p => (p.phones || []).map(ph => ({ name: p.name, phone: ph }))) : [];
   const nameOf = (x) => { const m = pick.find(p => p.phone === x); return m ? m.name : x; };
   return html`<${Field} label=${label} hint=${byPhone ? t('ui.ch.at_hint2') : t('ui.ch.at_hint_feishu')}>
-    <div class="col" style=${{ gap: '8px' }}>
-      <div class="row" style=${{ gap: '12px', flexWrap: 'wrap' }}>
+    <div class="col" style=${{ gap: 'var(--sp-2)' }}>
+      <div class="row" style=${{ gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
         <label class="switch"><input type="checkbox" checked=${all} onChange=${(e) => toggleAll(e.target.checked)} /> ${t('ui.ch.at_all')}</label>
         ${byPhone && html`<select value="" onChange=${(e) => add(e.target.value)} aria-label=${t('ui.ch.at_pick')} style=${{ width: 'auto' }}>
           <option value="">${pick.length ? t('ui.ch.at_pick') : t('ui.ch.at_pick_none')}</option>
@@ -118,7 +118,7 @@ function PrefixField({ label, value, onChange }) {
   const host = (ov.data && ov.data.instance) || 'unagikuma';
   const suggested = t('ui.ch.prefix_default', { host });
   return html`<${Field} label=${label} hint=${t('ui.ch.prefix_hint')}>
-    <div class="row" style=${{ gap: '8px' }}>
+    <div class="row" style=${{ gap: 'var(--sp-2)' }}>
       <input type="text" value=${value} placeholder=${suggested} onInput=${(e) => onChange(e.target.value)} style=${{ flex: '1 1 200px' }} />
       ${value !== suggested && html`<button type="button" class="btn sm" onClick=${() => onChange(suggested)}>${t('ui.ch.prefix_use')}</button>`}
     </div><//>`;
@@ -131,7 +131,7 @@ function PeriodField({ label, value, onChange, periods }) {
   const names = periods.map(p => p.name);
   const known = !name || names.includes(name);
   return html`<${Field} label=${label} hint=${html`${periods.length ? t('ui.ch.period_hint2') : t('ui.ch.period_none')} <a href="#/alerts/periods" target="_blank" rel="noopener">${t('ui.per.add')}</a>`}>
-    <div class="row" style=${{ gap: '8px', flexWrap: 'wrap' }}>
+    <div class="row" style=${{ gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
       <select value=${name} onChange=${(e) => onChange(e.target.value ? (outside ? '!' : '') + e.target.value : '')} style=${{ flex: '1 1 200px' }}>
         <option value="">${t('ui.ch.period_always')}</option>
         ${periods.map(p => html`<option value=${p.name}>${p.name} · ${p.rule}</option>`)}
@@ -308,7 +308,7 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
             if (!ex || (v.trim() && !await confirmDialog(t('ui.ch.example_replace')))) return;
             setOpts({ ...opts, [f.key]: ex.body, 'content-type': 'json' });
           };
-          const examples = f.examples && f.examples.length > 0 && html`<select value="" onChange=${pick} aria-label=${t('ui.ch.example_pick')} style=${{ marginBottom: '6px' }}>
+          const examples = f.examples && f.examples.length > 0 && html`<select value="" onChange=${pick} aria-label=${t('ui.ch.example_pick')} style=${{ marginBottom: 'var(--sp-2)' }}>
             <option value="">${t('ui.ch.example_pick')}</option>
             ${f.examples.map(x => html`<option value=${x.id}>${t('ui.ch.example.' + x.id)}</option>`)}</select>`;
           return html`<${Field} label=${label} hint=${f.key === 'template' ? t('ui.ch.template_hint') : f.key === 'body' && kind.startsWith('custom-') ? t('ui.ch.custom_hint') : f.key === 'body' && kind === 'webhook' ? t('ui.ch.webhook_body_hint') : ''}>${examples || ''}<textarea class="ltr mono" rows="5" value=${f.key === 'template' ? v.replace(/\\n/g, '\n') : v} placeholder=${(f.placeholder || '').replace(/\\n/g, '\n')} onInput=${(e) => set(f.key, e.target.value)}></textarea><//>`;
@@ -328,8 +328,8 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
         ${test.err ? errText(test.err) : test.res.ok
           ? (test.res.warning === 'connection_only_success' ? t('ui.ch.test_ok_connection') : t('ui.ch.test_ok'))
           : html`${t('ui.ch.test_failed')}: <span class="ltr">${test.res.error || (test.res.status ? 'HTTP ' + test.res.status : '')}</span>`}
-        ${test.res && test.res.diagnostic && test.res.diagnostic.filtered > 0 && html`<div class="small" style=${{ marginTop: '6px' }}>${t('ui.ch.test_filtered', { n: test.res.diagnostic.filtered, kept: test.res.diagnostic.kept || 0 })}</div>`}
-        ${test.res && test.res.diagnostic && test.res.diagnostic.issues && test.res.diagnostic.issues.length > 0 && html`<div class="small" style=${{ marginTop: '4px' }}>${test.res.diagnostic.issues.map(i => html`<div><span class="rdot"></span> <${IssueLine} i=${i} /></div>`)}</div>`}
+        ${test.res && test.res.diagnostic && test.res.diagnostic.filtered > 0 && html`<div class="small" style=${{ marginTop: 'var(--sp-2)' }}>${t('ui.ch.test_filtered', { n: test.res.diagnostic.filtered, kept: test.res.diagnostic.kept || 0 })}</div>`}
+        ${test.res && test.res.diagnostic && test.res.diagnostic.issues && test.res.diagnostic.issues.length > 0 && html`<div class="small" style=${{ marginTop: 'var(--sp-1)' }}>${test.res.diagnostic.issues.map(i => html`<div><span class="rdot"></span> <${IssueLine} i=${i} /></div>`)}</div>`}
       </div>`}
       ${initial && initial.issues && initial.issues.length > 0 && html`<div class="banner warning">${initial.issues.map(i => html`<div><span class="rdot"></span> <${IssueLine} i=${i} /></div>`)}</div>`}
       <div class="row">
@@ -369,7 +369,7 @@ function ChannelsTab() {
     } catch (e) { toastError(e); }
   };
   if (!list.data || !kinds.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.ch.intro')}</p><button class="btn primary" onClick=${() => setEdit({})}>${t('ui.ch.add')}</button></div>
     <${AlertChannels} channels=${list.data} onSaved=${list.reload} />
     <${DeliveryRules} />
@@ -406,7 +406,7 @@ function AlertChannels({ channels, onSaved }) {
     try { await put('/alert_channels', form); toast(t('ui.saved')); setForm(null); d.reload(); onSaved(); } catch (e2) { toastError(e2); }
     setBusy(false);
   };
-  return html`<div class="card"><div class="bd row small" style=${{ padding: '10px 14px' }}>
+  return html`<div class="card"><div class="bd row small" style=${{ padding: 'var(--sp-3) var(--sp-4)' }}>
       <b>${t('ui.ch.alert_title')}</b>
       <span class="spacer ltr">${cur.channels.length ? cur.channels.join(cur.mode === 'all' ? ' + ' : ' → ') : html`<span class="warn-text">${t('ui.ch.alert_none')}</span>`}</span>
       ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setForm({ channels: cur.channels.slice(), mode: cur.mode || 'fallback' })}>${t('ui.edit')}</button>`}</div>
@@ -457,7 +457,7 @@ function DeliveryRules() {
     } catch (e2) { toastError(e2); }
     setBusy(false);
   };
-  return html`<div class="card"><div class="bd row small" style=${{ padding: '10px 14px' }}>
+  return html`<div class="card"><div class="bd row small" style=${{ padding: 'var(--sp-3) var(--sp-4)' }}>
       <b>${t('ui.dr.title')}</b><span class="muted spacer">${summary}</span>
       ${me.role === 'admin' && html`<button class="btn sm" onClick=${start}>${t('ui.edit')}</button>`}</div>
     ${open && html`<${Modal} title=${t('ui.dr.title')} onClose=${() => setOpen(false)} wide>

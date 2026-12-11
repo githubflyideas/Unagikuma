@@ -166,7 +166,7 @@ export function Branding() {
       toast(t('ui.saved'));
     } catch (err) { toastError(err); }
   };
-  return html`<div class="col" style=${{ gap: '16px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-4)' }}>
     <${Card} title=${t('ui.brand.style_title')}>
       <div class="form">
         <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} note=${true} />

@@ -31,7 +31,7 @@ func TestListsStayDense(t *testing.T) {
 	if cell := prob[i : i+strings.Index(prob[i:], "</td>")]; strings.Contains(cell, "<div") {
 		t.Errorf("the problem meta is stacked on several lines again: %s", cell)
 	}
-	if !strings.Contains(read("js/views/events.js"), `class="tbl ev-rows"`) || !strings.Contains(css, ".page.list .tbl.ev-rows tbody td { padding-block: 3px; }") {
+	if !strings.Contains(read("js/views/events.js"), `class="tbl ev-rows"`) || !strings.Contains(css, ".page.list .tbl.ev-rows tbody td { padding-block: var(--sp-1); }") {
 		t.Error("event rows lost their compact padding")
 	}
 	if d := block(t, css, ".ov-o2 > .bd {"); !strings.Contains(d, "overflow: auto") || !strings.Contains(d, "100vh") {

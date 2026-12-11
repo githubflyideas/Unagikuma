@@ -208,7 +208,7 @@ export function Problems({ tab }) {
     <${ProblemTabs} tab=${tab} />
     <${Verdict} ov=${ov.data} />
     ${(tab === 'unhandled' || tab === 'all') && html`<${SetupIssues} ov=${ov.data} />`}
-    ${selectable && selected.size > 0 && html`<div class="row card" style=${{ padding: '8px 12px' }}>
+    ${selectable && selected.size > 0 && html`<div class="row card" style=${{ padding: 'var(--sp-2) var(--sp-3)' }}>
       <span>${tn('ui.inc.selected', selected.size)}</span><div class="spacer"></div>
       <button class="btn sm primary" onClick=${() => bulk('ack')}>${t('ui.inc.ack')}</button>
       <button class="btn sm" onClick=${() => bulk('silence')}>${t('ui.inc.silence')} 1h</button>

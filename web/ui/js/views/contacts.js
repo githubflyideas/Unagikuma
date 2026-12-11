@@ -104,13 +104,13 @@ function PersonForm({ initial, channels, onClose, onSaved }) {
       </div>
       <${Field} label=${t('ui.dir.emails')} hint=${t('ui.dir.list_hint')}><input type="text" class="ltr" value=${f.emails} onInput=${set('emails')} placeholder="li@example.com" /><//>
       <${Field} label=${t('ui.dir.phones')} hint=${t('ui.dir.list_hint')}><input type="text" class="ltr" value=${f.phones} onInput=${set('phones')} placeholder="+8613800000000" /><//>
-      ${list(f.phones).filter(oddPhone).length > 0 && html`<div class="small warn-text" style=${{ marginTop: '-6px' }}>${t('ui.dir.phone_odd', { list: list(f.phones).filter(oddPhone).join(', ') })}</div>`}
+      ${list(f.phones).filter(oddPhone).length > 0 && html`<div class="small warn-text" style=${{ marginTop: 'calc(var(--sp-2) * -1)' }}>${t('ui.dir.phone_odd', { list: list(f.phones).filter(oddPhone).join(', ') })}</div>`}
       <label class="switch"><input type="checkbox" checked=${f.report} onChange=${(e) => setF({ ...f, report: e.target.checked })} /> ${t('ui.report.receives')}</label>
       <p class="small muted" style=${{ margin: 0 }}>${!channels.length ? t('ui.dir.notify_none')
         : notify.length ? t('ui.dir.notify_auto', { list: notify.join(', ') }) : t('ui.dir.notify_auto_none')}</p>
       <details open=${!!(p.username || p.note || picked)}>
         <summary class="small">${t('ui.dir.more')}</summary>
-        <div class="col" style=${{ gap: '10px', marginTop: '10px' }}>
+        <div class="col" style=${{ gap: 'var(--sp-3)', marginTop: 'var(--sp-3)' }}>
           ${channels.length > 0 && html`<${Field} label=${t('ui.dir.notify')} hint=${t('ui.dir.notify_hint')}>
             <div class="col">${channels.map(c => html`<label class="switch">
               <input type="checkbox" checked=${notify.includes(c.name)} disabled=${!has[c.contact] && !notify.includes(c.name)} onChange=${() => toggle(c.name)} />
@@ -189,11 +189,11 @@ export function ContactsTab() {
   const clearBounce = async (b) => {
     try { await del('/bounces?kind=' + encodeURIComponent(b.kind) + '&address=' + encodeURIComponent(b.address)); d.reload(); } catch (e) { toastError(e); }
   };
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.dir.intro')}</p>
       <button class="btn primary" onClick=${() => admin ? setChoose(true) : setEdit({})}>${t('ui.dir.add')}</button></div>
     ${choose && html`<${Modal} title=${t('ui.dir.add')} onClose=${() => setChoose(false)}>
-      <div class="col" style=${{ gap: '10px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-3)' }}>
         <button class="btn primary choice" onClick=${() => { setChoose(false); setLogin({ initial: {} }); }}><b>${t('ui.dir.add_login')}</b><span class="small">${t('ui.dir.add_login_hint')}</span></button>
         <button class="btn choice" onClick=${() => { setChoose(false); setEdit({}); }}><b>${t('ui.dir.add_contact')}</b><span class="small">${t('ui.dir.add_contact_hint')}</span></button>
       </div><//>`}
@@ -264,7 +264,7 @@ export function NewAddresses({ kind, addresses, onAdd, onSkip, onClose }) {
     } catch (e) { setErr(e); setBusy(false); }
   };
   return html`<${Modal} title=${t('ui.dir.new_title')} onClose=${onClose}>
-    <div class="col" style=${{ gap: '10px' }}>
+    <div class="col" style=${{ gap: 'var(--sp-3)' }}>
       <p class="small" style=${{ margin: 0 }}><span class="rdot"></span> ${t('ui.dir.new_intro')}</p>
       ${addresses.map((a, i) => html`<div class="two">
         <div class="ltr" style=${{ alignSelf: 'center' }}>${a}</div>

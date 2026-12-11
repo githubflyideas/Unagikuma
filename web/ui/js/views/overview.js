@@ -1,5 +1,6 @@
 // Overview: where a failure is on the way to the targets, every monitor at
 // a glance, what needs attention and what was held back.
+import { Headline } from '../headline.js';
 import { html, useState } from '../lib.js';
 import { t, tn, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
@@ -62,7 +63,7 @@ export function HealthCard({ health, dns, class: cls }) {
           <span>${!hb.configured ? t('ui.health.hb_off') : hb.last_error ? hb.last_error : html`${t('ui.health.hb_ok')} <${Ago} at=${hb.last_ok} />`}</span>
         </div></a>`}
     </div>
-    ${(h.anomalies || []).length > 0 && html`<div class="col" style=${{ marginTop: '12px' }}>
+    ${(h.anomalies || []).length > 0 && html`<div class="col" style=${{ marginTop: 'var(--sp-3)' }}>
       ${h.anomalies.map(a => html`<div class="banner error">${t('sys.anomaly.' + a.kind + (a.suspected ? '_suspected' : ''), { gateway: a.detail })} · <${Ago} at=${a.since} /></div>`)}
     </div>`}
     ${h.interrupted && html`<p class="small muted" style=${{ marginBottom: 0 }}>${t('ui.health.interrupted', { duration: dur(h.interrupted.duration_s) })} · <${Ago} at=${h.interrupted.at} /></p>`}
@@ -81,7 +82,7 @@ function Channels({ channels, alerting }) {
       <td class="right">${c.success_rate == null ? '–' : html`<span class=${c.success_rate < 0.95 ? 'err-text' : 'ok-text'}>${pct(c.success_rate, 1)}</span>`}</td>
     </tr>`)}</tbody>
   </table>
-  ${!alerting && html`<div class="banner warning" style=${{ margin: '10px' }}>${t('ui.ov.no_default_chain')}</div>`}`;
+  ${!alerting && html`<div class="banner warning" style=${{ margin: 'var(--sp-3)' }}>${t('ui.ov.no_default_chain')}</div>`}`;
 }
 
 
@@ -314,7 +315,7 @@ export function Hive({ rows }) {
   })}
   ${tip && html`<div class="hextip" style=${{ left: tip.x + 'px', top: tip.y + 'px' }}>
     <div class="row nowrap"><b class="ellipsis">${tip.r.title}</b><${Pill} status=${tip.r.status} /><span class="tag">${tip.r.depth}</span></div>
-    <div class="mono muted ltr" style=${{ margin: '4px 0' }}>${tip.r.target}</div>
+    <div class="mono muted ltr" style=${{ margin: 'var(--sp-1) 0' }}>${tip.r.target}</div>
     ${tip.r.status !== 'ok' && (tip.r.reason || tip.r.unknown_reason) && html`<div>${reasonText(tip.r.reason || tip.r.unknown_reason, tip.r.detail)}</div>`}
     ${(tip.r.observations?.rows || []).map(v => html`<div class="row nowrap" style=${{ justifyContent: 'space-between' }}><span class="muted">${v.node_id}</span><${ObservationCell} value=${v} /></div>`)}
   </div>`}
@@ -413,12 +414,12 @@ function Saved({ week }) {
   const dmx = Math.max(1, ...days.map(x => heldCount(x.counts)));
   const items = ((d.data && d.data.items) || []).filter(x => x.name === open);
   return html`${!total ? html`<p class="muted small" style=${{ margin: 0 }}>${t('ui.value.none')}</p>` : html`<div class="bignum"><strong>${fmtNum(total)}</strong><span class="muted">${t('ui.ov.saved_unit')}</span></div>
-    <p class="small" style=${{ margin: '0 0 10px' }}>${t('ui.value.summary', { n: fmtNum(total) })}</p>
+    <p class="small" style=${{ margin: '0 0 var(--sp-3)' }}>${t('ui.value.summary', { n: fmtNum(total) })}</p>
     ${days.length > 0 && html`<div class="dbars" role="img" aria-label=${t('ui.value.by_day')}>${days.map(x => html`<div class="dbar" title=${x.day + ': ' + heldCount(x.counts)}>
       <i style=${{ height: (heldCount(x.counts) / dmx * 100) + '%' }}></i><span>${x.day.slice(5).replace('-', '/')}</span></div>`)}</div>`}
     <div class="sbars">${parts.map(([k, l, n]) => html`<button type="button" class="sbar" disabled=${!n} onClick=${() => setOpen(k)} title=${n ? t('ui.value.show') : ''}>
       <span>${l}</span><b class="mono">${fmtNum(n)}</b><div class="track"><i style=${{ width: (n / mx * 100) + '%' }}></i></div></button>`)}</div>`}
-    ${soft > 0 && html`<p class="small muted" style=${{ margin: '10px 0 0' }}><a href="#/" onClick=${(e) => { e.preventDefault(); setOpen(SOFT); }} title=${t('ui.value.soft_tip')}>${t('ui.value.soft_note', { n: fmtNum(soft) })}</a></p>`}
+    ${soft > 0 && html`<p class="small muted" style=${{ margin: 'var(--sp-3) 0 0' }}><a href="#/" onClick=${(e) => { e.preventDefault(); setOpen(SOFT); }} title=${t('ui.value.soft_tip')}>${t('ui.value.soft_note', { n: fmtNum(soft) })}</a></p>`}
     ${open && html`<${Modal} title=${t('ui.value.' + open)} onClose=${() => setOpen(null)}>
       ${!items.length ? html`<p class="muted small">${t('ui.value.list_none')}</p>` : html`<table class="tbl small">
         <thead><tr><th>${t('ui.time')}</th><th>${t('ui.value.monitor')}</th></tr></thead>
@@ -440,9 +441,10 @@ export function Overview() {
   const cluster = d.layout === 'cluster';
   // What needs attention comes first; the path map, which explains it, follows.
   return html`<div class="page">
+    <${Headline} counts=${d.counts} />
     <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
     <div class="grid g-side ov-grid">
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
           ${cluster && html`<${Seg} value=${view} onChange=${setView} options=${[['hive', t('ui.ov.view_hive')], ['matrix', t('ui.ov.view_matrix')]]} />`}`}>
           ${!mons.data ? html`<${Loading} />` : view === 'matrix' && cluster ? html`<${Matrix} rows=${rows} nodes=${d.paths || []} />` : html`<${Hive} rows=${rows} />`}
@@ -453,7 +455,7 @@ export function Overview() {
         <//>`}
         <${HealthCard} class="ov-o6" health=${d.health} dns=${d.dns} />
       </div>
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o2" title=${t('ui.ov.todo')} flush actions=${html`<a class="btn sm" href="#/problems">${t('ui.ov.all_problems')}</a>`}>
           ${inc.data ? html`<${IncidentList} items=${inc.data.items} reload=${() => { inc.reload(); ov.reload(); }} compact empty=${d.confirming > 0 ? html`<b>${t('ui.top.confirming', { n: d.confirming })}</b>${t('ui.inc.confirming_hint')}` : null} />` : html`<${Loading} />`}
         <//>

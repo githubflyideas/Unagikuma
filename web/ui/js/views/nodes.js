@@ -31,7 +31,7 @@ export function Nodes({ embedded }) {
 
   const selfNode = d.nodes.find(n => n.self);
   const selfVersion = selfNode ? selfNode.version || '' : '';
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row">
       <p class="muted small spacer" style=${{ margin: 0 }}>${t(d.layout === 'single' ? 'ui.node.intro_single' : 'ui.node.intro')}</p>
       ${d.layout === 'single' && html`<button class="btn" onClick=${() => setJoining(true)}>${t('ui.join.join')}</button>`}
@@ -96,7 +96,7 @@ function JoinCode({ server, onClose }) {
       <${Field} label=${t('ui.node.server')} hint=${t('ui.node.server_hint')}>
         <div class="row nowrap"><input type="url" class="ltr" value=${addr} onInput=${(e) => setAddr(e.target.value.trim())} />
           <button class="btn primary">${t('ui.join.generate')}</button></div><//>
-      ${res && html`<div class="col" style=${{ gap: '8px' }}>
+      ${res && html`<div class="col" style=${{ gap: 'var(--sp-2)' }}>
         <div class="row"><span class="small muted spacer">${t('ui.join.expires', { time: fmtTime(res.expires) })}</span><${Copy} text=${res.code} /></div>
         <pre class="code" tabindex="0" style=${{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>${res.code}</pre>
       </div>`}
@@ -185,14 +185,14 @@ function Membership({ state, d, reload }) {
         : html`<span class="tag">${t('ui.rep.follow')}</span>`}</dd>`}
       <dt>${t('ui.gw.title')}</dt><dd><${Gateway} g=${d.gateway} /></dd>
     </dl>
-    ${d.peers && d.peers.length > 0 && html`<h3 style=${{ margin: '14px 0 6px' }}>${t('ui.rep.peers')}</h3>
+    ${d.peers && d.peers.length > 0 && html`<h3 style=${{ margin: 'var(--sp-4) 0 var(--sp-2)' }}>${t('ui.rep.peers')}</h3>
       <table class="tbl"><tbody>${d.peers.map(p => {
         const ln = (d.local_nodes || []).find(x => x.node === p.name);
         return html`<tr><td class="mono">${p.name}</td><td class="mono ltr small">${p.addr}</td>
           <td><${Dot} status=${p.ok ? 'ok' : 'critical'} /> ${p.ok ? t('ui.rep.reachable') : t('ui.rep.unreachable')}</td>
           <td>${ln && ln.verdict && html`<${Verdict} v=${ln.verdict} />`}</td></tr>`;
       })}</tbody></table>`}
-    ${copy && copy.size > 0 && html`<div class="row" style=${{ marginTop: '12px' }}><p class="small muted spacer" style=${{ margin: 0 }}>${t('ui.ha.promote_hint')}</p>
+    ${copy && copy.size > 0 && html`<div class="row" style=${{ marginTop: 'var(--sp-3)' }}><p class="small muted spacer" style=${{ margin: 0 }}>${t('ui.ha.promote_hint')}</p>
       <button class="btn danger" onClick=${promote}>${t('ui.ha.promote')}</button></div>`}
     </div></div>
     <${SiteLocal} />`;
@@ -235,7 +235,7 @@ function SiteLocal({ single }) {
     <p class="small muted" style=${{ margin: 0 }}>${t('ui.sl.hint')}</p>
     <div class="small" style=${{ margin: 0 }}>
       <div>${t('ui.sl.howto')}</div>
-      <pre class="mono ltr small" style=${{ margin: '6px 0 0' }}>${SL_EXAMPLE}</pre>
+      <pre class="mono ltr small" style=${{ margin: 'var(--sp-2) 0 0' }}>${SL_EXAMPLE}</pre>
       <div class="muted">${t('ui.sl.howto_more')}</div>
     </div>
     <textarea class="ltr mono" rows="6" value=${cur} onInput=${(e) => setText(e.target.value)} aria-label=${t('ui.sl.title')}
@@ -243,10 +243,10 @@ function SiteLocal({ single }) {
     ${res && res.diagnostics && html`<ul class="small err-text">${res.diagnostics.map(d => html`<li>${d.pos && d.pos.line ? t('ui.sl.line', { n: d.pos.line }) + ' ' : ''}${msg(d)}</li>`)}</ul>`}
     ${sugg.length > 0 && html`<div class="small">
       <div>${t('ui.sl.suggest')}</div>
-      <ul style=${{ margin: '4px 0 0' }}>${sugg.map(sg => html`<li class="row" style=${{ gap: '8px' }}>
+      <ul style=${{ margin: 'var(--sp-1) 0 0' }}>${sugg.map(sg => html`<li class="row" style=${{ gap: 'var(--sp-2)' }}>
         <span>${t('ui.sl.line', { n: sg.line })}</span><code class="ltr">${sg.text}</code>
         <button class="btn sm" onClick=${() => replace([sg])}>${t('ui.sl.replace')}</button></li>`)}</ul>
-      ${sugg.length > 1 && html`<button class="btn" style=${{ marginTop: '6px' }} onClick=${() => replace(sugg)}>${t('ui.sl.replace_all')}</button>`}
+      ${sugg.length > 1 && html`<button class="btn" style=${{ marginTop: 'var(--sp-2)' }} onClick=${() => replace(sugg)}>${t('ui.sl.replace_all')}</button>`}
     </div>`}
     <div class="row">
       ${!cur.trim() && html`<button class="btn" onClick=${() => setText(SL_EXAMPLE + '\n')}>${t('ui.sl.insert_example')}</button>`}
@@ -313,7 +313,7 @@ function Diverged() {
     try { await del('/cluster/diverged/' + d.id); r.reload(); } catch (e) { toastError(e); }
   };
   return html`<div class="card"><div class="hd"><h2>${t('ui.dv.title')}</h2></div><div class="bd">
-    <p class="small muted" style=${{ margin: '0 0 8px' }}>${t('ui.dv.hint')}</p>
+    <p class="small muted" style=${{ margin: '0 0 var(--sp-2)' }}>${t('ui.dv.hint')}</p>
     <table class="tbl"><tbody>${r.data.items.map(d => html`<tr>
       <td class="mono">${d.site}</td>
       <td>${t('ui.dv.versions', { v: d.version, term: d.term, base: d.base_version })}</td>

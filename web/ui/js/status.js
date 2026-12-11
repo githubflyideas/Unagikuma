@@ -3,11 +3,15 @@ import { html, render, useState, useEffect } from './lib.js';
 import { t, setLang, detectLang, loadLanguages, fmtZonedTime as fmtTime } from './i18n.js';
 import { Beats, pct, useInterval } from './ui.js';
 import { applyPublicTheme } from './styles.js';
+import { Headline } from './headline.js';
 // uptimeLine is "24h 99.9% · 7d 99.8%"; a window with no history yet says
 // so in words ("collecting") instead of a dash, and so does a monitor
 // with none at all.
 const uptimeLine = (windows, up) => windows.every(w => up[w] == null) ? t('ui.uptime.collecting')
   : windows.map(w => `${w} ${up[w] == null ? t('ui.uptime.collecting') : pct(up[w])}`).join(' · ');
+
+// The statuses of the page's monitors, counted for the headline.
+const tallyCounts = (list) => { const c = { total: list.length }; for (const m of list) c[m.status] = (c[m.status] || 0) + 1; return c; };
 
 const SEV = { info: 'info', minor: 'warning', major: 'error', maintenance: 'info' };
 const api = (name, what) => 'api/v1/status/' + encodeURIComponent(name) + (what ? '/' + what : '');
@@ -96,7 +100,7 @@ function Page({ name }) {
   return html`<div class="pub">
     <div class="head">${d.logo && html`<img src=${d.logo} alt="" />`}<h1>${d.title}</h1></div>
     ${link && html`<div class=${'banner ' + (link.ok ? 'ok' : 'error')}>${link.ok || link.err}</div>`}
-    ${d.monitors.length > 0 && html`<div class=${'overall ' + d.status}>${d.status === 'ok' ? '✓ ' + t('ui.pub.all_ok') : d.status === 'degraded' ? '! ' + t('ui.pub.degraded') : d.status === 'critical' ? '✗ ' + t('ui.pub.outage') : '… ' + t('ui.pub.not_yet')}</div>`}
+    ${d.monitors.length > 0 && html`<${Headline} counts=${tallyCounts(d.monitors)} sub=${d.status === 'ok' ? t('ui.pub.all_ok') : d.status === 'degraded' ? t('ui.pub.degraded') : d.status === 'critical' ? t('ui.pub.outage') : t('ui.pub.not_yet')} size=${56} />`}
     ${open.map(a => html`<${Notice} a=${a} />`)}
     ${(d.maintenance || []).length > 0 && html`<section class="card"><div class="hd"><h2>${t('ui.pub.maintenance')}</h2></div>
       <div class="bd col">${d.maintenance.map(m => html`<div><b>${m.title}</b>

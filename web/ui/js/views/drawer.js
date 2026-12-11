@@ -19,7 +19,7 @@ function Decide({ row }) {
     return html`<div class="decide"><div class="drow"><b>${t('ui.path.host')}</b>
       <span class=${'vote ' + (row.status === 'ok' ? 'ok' : row.status === 'critical' ? 'fail' : 'abstain')}><i></i>${row.status === 'ok' ? msText(row.latency_ms) : reasonText(row.reason || row.unknown_reason, row.detail) || t('status.' + row.status)}</span>
       <span class="tag">${row.depth}</span></div>
-      <p class="small muted" style=${{ margin: '8px 0 0' }}>${t('ui.drawer.single')}</p></div>`;
+      <p class="small muted" style=${{ margin: 'var(--sp-2) 0 0' }}>${t('ui.drawer.single')}</p></div>`;
   }
   return html`<div class="decide">${row.votes.map(v => html`<div class="drow"><b>${v.node}</b>
       <span class=${'vote ' + (v.vote === 'ok' ? 'ok' : v.vote === 'fail' ? 'fail' : 'abstain')}><i></i>${voteText(v)}</span>
@@ -80,8 +80,8 @@ function Drawer({ name, onClose }) {
           <div class="spacer"></div><button class="btn sm" onClick=${onClose}>${t('ui.close')} Esc</button></div>
         <h1 class="ellipsis">${row.title}</h1>
         <div class="mono muted ltr ellipsis">${row.target}</div>
-        ${row.status !== 'ok' && (row.reason || row.unknown_reason) && html`<div style=${{ marginTop: '8px' }}>${reasonText(row.reason || row.unknown_reason, row.detail)}</div>`}
-        <div class="row" style=${{ marginTop: '12px' }}>
+        ${row.status !== 'ok' && (row.reason || row.unknown_reason) && html`<div style=${{ marginTop: 'var(--sp-2)' }}>${reasonText(row.reason || row.unknown_reason, row.detail)}</div>`}
+        <div class="row" style=${{ marginTop: 'var(--sp-3)' }}>
           <button class="btn sm primary" onClick=${run(() => checkNow(name, row.title))}>${t('ui.mon.check_now')}</button>
           ${inc && !inc.acked && html`<button class="btn sm" onClick=${run(() => post(`/incidents/${inc.id}/ack`, {}), '')}>${t('ui.inc.ack')}</button>`}
           ${inc && html`<button class="btn sm" onClick=${run(() => post(`/incidents/${inc.id}/silence`, { duration_s: 3600 }), t('ui.inc.silenced'))}>${t('ui.inc.silence')} 1h</button>`}

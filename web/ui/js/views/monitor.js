@@ -174,7 +174,7 @@ function ValueCard({ v }) {
       ${v.crit && html`<dt>${t('ui.val.crit')}</dt><dd class="ltr">${v.crit}</dd>`}
       ${v.change && html`<dt>${t('ui.val.change')}</dt><dd class="ltr">${v.change}</dd>`}
     </dl>
-    ${v.detail && html`<p class="small muted ltr" style=${{ margin: '6px 0 0' }}>${v.detail}</p>`}
+    ${v.detail && html`<p class="small muted ltr" style=${{ margin: 'var(--sp-2) 0 0' }}>${v.detail}</p>`}
   <//>`;
 }
 
@@ -194,7 +194,7 @@ function TLSCard({ tls }) {
       ${tls.cert_signature && html`<dt>${t('ui.tls.cert_signature')}</dt><dd class="ltr">${tls.cert_signature}</dd>`}
       ${tls.cert_key && html`<dt>${t('ui.tls.cert_key')}</dt><dd class="ltr">${tls.cert_key}</dd>`}
     </dl>
-    ${(tls.weak || []).map(w => html`<p class="small warn-text" style=${{ margin: '6px 0 0' }}>${weakText(w)}</p>`)}
+    ${(tls.weak || []).map(w => html`<p class="small warn-text" style=${{ margin: 'var(--sp-2) 0 0' }}>${weakText(w)}</p>`)}
   <//>`;
 }
 
@@ -275,7 +275,7 @@ export function MonitorDetail({ name }) {
     </div>
     <div class="card"><div class="bd">
       <div class="row mon-head" style=${{ alignItems: 'flex-start' }}>
-        <div class="col spacer" style=${{ gap: '4px', minWidth: 0 }}>
+        <div class="col spacer" style=${{ gap: 'var(--sp-1)', minWidth: 0 }}>
           <div class="row"><${Pill} status=${status} soft=${row.state_type === 'soft' && status !== 'ok'} /><h1 class="ellipsis">${row.title}</h1>
             ${row.title !== row.name && html`<span class="muted ltr">${row.name}</span>`}</div>
           <div class="row small"><span class="tag">${row.written_type}</span><span class="ltr mono">${row.target}</span>
@@ -285,7 +285,7 @@ export function MonitorDetail({ name }) {
             ${row.tags.map(tg => html`<span class="tag">${tg.k}${tg.v ? ':' + tg.v : ''}</span>`)}
             ${row.flags.includes('weak') && html`<span class="tag weak">${t('ui.flag.weak')}</span>`}
             ${row.flags.includes('weak_tls') && html`<span class="tag weak" title=${t('ui.flag.weak_tls_hint')}>${t('ui.flag.weak_tls')}</span>`}</div>
-          ${d.data.description && html`<p class="muted" style=${{ margin: '4px 0 0' }}>${d.data.description}</p>`}
+          ${d.data.description && html`<p class="muted" style=${{ margin: 'var(--sp-1) 0 0' }}>${d.data.description}</p>`}
         </div>
         <div class="row">
           <button class="btn" onClick=${check}>${t('ui.mon.check_now')}</button>
@@ -294,7 +294,7 @@ export function MonitorDetail({ name }) {
           <button class="btn danger" onClick=${remove}>${t('ui.delete')}</button>
         </div>
       </div>
-      ${status !== 'ok' && status !== 'pending' && (row.reason || row.unknown_reason) && html`<div class=${'banner ' + (status === 'critical' ? 'error' : 'warning')} style=${{ marginTop: '12px' }}>
+      ${status !== 'ok' && status !== 'pending' && (row.reason || row.unknown_reason) && html`<div class=${'banner ' + (status === 'critical' ? 'error' : 'warning')} style=${{ marginTop: 'var(--sp-3)' }}>
         <div><b>${reasonText(row.reason || row.unknown_reason, row.detail)}</b>
           ${row.detail && html`<div class="small">${detailText(row.detail)}</div>`}
           ${status === 'unreachable' && html`<div class="small">${t('ui.mon.unreachable_hint', { parent: (row.parents || []).join(', ') })}</div>`}
@@ -322,19 +322,19 @@ export function MonitorDetail({ name }) {
     ${row.observations && html`<${ObservationTable} snapshot=${row.observations} />`}
 
     <${Card} title=${t('ui.mon.history')} actions=${html`<${Seg} value=${range} onChange=${setRange} options=${['1h', '6h', '24h', '7d', '30d'].map(r => [r, r])} />`}>
-      <div class="col" style=${{ gap: '14px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Beats} big cells=${beats.data && beats.data.items[name]} />
         <${LatencyChart} name=${name} range=${range} />
       </div>
     <//>
 
     <div class="grid g-side">
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} title=${t('ui.mon.recent_checks')} flush><${Evidence} items=${d.data.evidence} /><//>
         <${Card} title=${t('ui.mon.incidents')} flush><${IncidentList} items=${d.data.incidents || []} reload=${d.reload} compact empty=${t('ui.mon.no_incidents')} /><//>
         <${Card} title=${t('ui.mon.timeline')} flush>${tl.data ? html`<${EventRows} items=${tl.data.items} hideMonitor />` : html`<${Loading} />`}<//>
       </div>
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         ${row.value && html`<${ValueCard} v=${row.value} />`}
         ${row.tls && html`<${TLSCard} tls=${row.tls} />`}
         <${Card} title=${t('ui.mon.settings')}>
