@@ -1,5 +1,5 @@
 # Changelog
-## v3.7.1 — unreleased
+## Unreleased
 
 **Fixed**
 
