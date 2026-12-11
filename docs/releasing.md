@@ -33,6 +33,11 @@ tags so the same tests are not started twice). That workflow:
   `release.yml@refs/tags/vX.Y.Z`); and publishes the GitHub release
   with the CHANGELOG section as its notes.
 
+A tag can also be made on github.com by publishing a release for it. If
+that release has no files yet, the guard lets it through and the workflow
+adds the files and, when the text is empty, the notes. A release that
+already has files stops the tag.
+
 A failing CI job cancels the publish: the release job has `needs: ci`,
 so it does not start if any CI job is red. That is enforced in the
 workflow itself, not only by waiting for `ci` on `main` before the

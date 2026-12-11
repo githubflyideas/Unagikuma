@@ -87,6 +87,20 @@ if [ -z "${EXISTING_RELEASES+x}" ]; then
       echo "release-guard: cannot list the published releases" >&2
       exit 1
     fi
+    # A release made by hand on github.com for this very tag has no files
+    # yet and the workflow fills it in. One that already holds files is a
+    # finished release and stays in the list. A lookup that fails or
+    # answers with anything but a number stops the release.
+    if printf '%s\n' "$EXISTING_RELEASES" | grep -qx "$TAG"; then
+      if ! files=$(gh release view "$TAG" --json assets -q '.assets | length') ||
+        ! printf '%s' "$files" | grep -Eq '^[0-9]+$'; then
+        echo "release-guard: cannot read the release $TAG" >&2
+        exit 1
+      fi
+      if [ "$files" -eq 0 ]; then
+        EXISTING_RELEASES=$(printf '%s\n' "$EXISTING_RELEASES" | grep -vx "$TAG" || true)
+      fi
+    fi
   else
     # The tag being pushed is already in the git tag list; it is not a
     # published release yet, so it is left out of the comparison.
