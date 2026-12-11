@@ -799,6 +799,9 @@ body.summarypage { background: var(--bg); }
   .page.list .card.scroll { flex: 1 1 auto; min-height: 160px; display: flex; flex-direction: column; overflow: hidden; }
   .page.list .card.scroll > .bd { flex: 1 1 auto; min-height: 0; overflow: auto; }
   .page.list .card.scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); }
+  /* Only the list gives up height; the tabs, the verdict and the setup
+     problems above it keep theirs instead of being cut to a thin bar. */
+  .page.list > :not(.card.scroll), .page.list .col:has(.card.scroll) > :not(.card.scroll) { flex-shrink: 0; }
 }
 
 /* Team, region and tag filters of the monitor list. */

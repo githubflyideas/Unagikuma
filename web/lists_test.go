@@ -42,3 +42,20 @@ func TestListsStayDense(t *testing.T) {
 		t.Error("Needs attention should come before the path map")
 	}
 }
+
+// On a list page only the scrolling list shrinks: a card above it (the
+// setup problems on Problems) keeps its height instead of being cut to a
+// thin bar with half a button.
+func TestListPageCardsAboveTheListKeepTheirHeight(t *testing.T) {
+	ui, err := FS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := fs.ReadFile(ui, "app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), ".page.list > :not(.card.scroll), .page.list .col:has(.card.scroll) > :not(.card.scroll) { flex-shrink: 0; }") {
+		t.Error("cards above a scrolling list may shrink and be clipped")
+	}
+}
