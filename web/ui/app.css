@@ -1482,3 +1482,13 @@ input[type=file]::file-selector-button:hover { background: color-mix(in srgb, va
 
 /* Sign-in and first setup: the card stands on the page. */
 .auth .card { box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .08); }
+
+/* Colour themes: a cell shows the light variant on the upper left and the
+   dark one on the lower right, each with its accent. */
+.theme-mode { margin-bottom: 10px; }
+.theme-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.theme-sw { position: relative; display: block; height: 44px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; }
+.theme-sw i { position: absolute; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.theme-sw i:first-child { inset-block-start: 6px; inset-inline-start: 8px; }
+.theme-sw i:last-child { inset-block-end: 6px; inset-inline-end: 8px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
+.skin-cell.on .theme-sw { border-color: var(--accent); }

@@ -5,6 +5,7 @@ import { get, put } from './api.js';
 import { setProduct } from './ui.js';
 import { storageGet, storageSet, sessionGet, sessionSet } from './storage.js';
 import { SKINS } from './skins.js';
+import { THEMES } from './themes.js';
 
 const CACHE = 'unagikuma.style';
 export const brand = { name: 'Unagikuma', style: 'classic', styles: [{ id: 'classic', allowed: true }] };
@@ -155,24 +156,62 @@ export function setPhone(on) {
   applyStyle(currentStyle());
 }
 
-// Numbered colour schemes (selection experiment): 0 = named palettes,
-// a generated token set applied over the base palette. The choice follows
-// the account (preferences), cached locally so it applies without a flash.
+// Colour schemes. The choice follows the account (preferences, key "skin")
+// and is cached locally so it applies without a flash. It is either one of
+// the numbered schemes (a number: 0 = the named palettes) or one of the
+// sixteen themes: "ocean" follows the device's light or dark setting,
+// "ocean.light" and "ocean.dark" fix it. Both are token sets laid over the
+// base palette; the status colours stay with the base palette.
 const SKIN_CACHE = 'unagikuma.skin';
-let skin = 0;
+let skin = 0; // a number, or the theme's stored word
+let theme = null; // {id, mode} while a theme is worn
+let appliedKeys = [];
+let restorePalette = () => {};
 const skinListeners = new Set();
+const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 export function currentSkin() { return skin; }
+export function currentTheme() { return theme; }
 export function onSkinChange(f) { skinListeners.add(f); return () => skinListeners.delete(f); }
-export function applySkin(n) {
-  n = Number(n);
-  const entry = Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
-  skin = entry ? n : 0;
+// The base palette the page opened with comes back when no scheme is worn.
+export function onPaletteRestore(f) { restorePalette = f; }
+export function parseTheme(v) {
+  const m = /^([a-z]+)(?:\.(light|dark))?$/.exec(String(v == null ? '' : v));
+  if (!m || !THEMES.some(x => x.id === m[1])) return null;
+  return { id: m[1], mode: m[2] || '' };
+}
+export const themeWord = (id, mode) => id + (mode ? '.' + mode : '');
+function setTokens(root, tokens) {
+  for (const k of appliedKeys) root.style.removeProperty(k);
+  appliedKeys = Object.keys(tokens);
+  for (const [k, v] of Object.entries(tokens)) root.style.setProperty(k, v);
+}
+function paintTheme() {
   const root = document.documentElement;
-  if (entry) {
-    root.dataset.theme = entry.dark ? 'industrial' : 'calm';
-    for (const [k, v] of Object.entries(entry.tokens)) root.style.setProperty(k, v);
+  const entry = THEMES.find(x => x.id === theme.id);
+  const dark = theme.mode ? theme.mode === 'dark' : !!(systemDark && systemDark.matches);
+  root.dataset.theme = dark ? 'industrial' : 'calm';
+  setTokens(root, entry[dark ? 'dark' : 'light']);
+}
+if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => { if (theme && !theme.mode) paintTheme(); });
+export function applySkin(v) {
+  const root = document.documentElement;
+  const th = parseTheme(v);
+  if (th) {
+    theme = th;
+    skin = themeWord(th.id, th.mode);
+    paintTheme();
   } else {
-    for (const k of Object.keys(SKINS[0].tokens)) root.style.removeProperty(k);
+    theme = null;
+    const n = Number(v);
+    const entry = v !== '' && v != null && Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
+    skin = entry ? n : 0;
+    if (entry) {
+      root.dataset.theme = entry.dark ? 'industrial' : 'calm';
+      setTokens(root, entry.tokens);
+    } else {
+      setTokens(root, {});
+      restorePalette();
+    }
   }
   storageSet(SKIN_CACHE, skin ? String(skin) : '');
   for (const f of skinListeners) f(skin);

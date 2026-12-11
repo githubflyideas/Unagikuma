@@ -1,11 +1,13 @@
-// Styles and branding: the default style, each account's own style, and
-// the installation's name, logo and browser icon.
+// Styles and branding (the Settings tab "Buy me a coffee"): the colour
+// themes, the default style, each account's own style, and the
+// installation's name, logo and browser icon.
 import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX } from '../styles.js';
+import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, currentTheme, themeWord } from '../styles.js';
 import { SKINS } from '../skins.js';
+import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
 // language, in English where it has no name there; Classic is named by the
@@ -119,6 +121,31 @@ function SkinPicker() {
     </div><//>`;
 }
 
+// ThemePicker: sixteen colour themes, each with a light and a dark variant.
+// A cell shows both (light on the upper left, dark on the lower right, with
+// each one's accent); the buttons below choose whether the theme follows
+// the device, or stays light or dark. The choice follows the account, like
+// the numbered schemes. Status colours do not change with the theme.
+function ThemePicker() {
+  const [cur, setCur] = useState(currentTheme());
+  const [mode, setMode] = useState(cur ? cur.mode : '');
+  const [sk, setSk] = useState(currentSkin());
+  useEffect(() => onSkinChange((v) => { const c = currentTheme(); setCur(c); setSk(v); if (c) setMode(c.mode); }), []);
+  const keep = (word) => setMySkin(word).catch((err) => toastError(err));
+  const pick = (id) => keep(themeWord(id, mode));
+  const choose = (m) => { setMode(m); if (cur) keep(themeWord(cur.id, m)); };
+  return html`<${Field} label=${t('ui.theme')} hint=${t('ui.theme.hint')}>
+    <div class="theme-mode"><${Seg} label=${t('ui.theme.mode')} value=${mode} onChange=${choose}
+      options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} /></div>
+    <div class="skin-grid theme-grid">
+      <button type="button" class=${'skin-cell skin-none' + (sk === 0 ? ' on' : '')} aria-pressed=${String(sk === 0)} onClick=${() => keep(0)}>${t('ui.tun.default')}</button>
+      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (cur && cur.id === x.id ? ' on' : '')} aria-pressed=${String(!!cur && cur.id === x.id)} onClick=${() => pick(x.id)}>
+        <span class="theme-sw" style=${{ background: `linear-gradient(135deg, ${x.light['--bg']} 0 50%, ${x.dark['--bg']} 50% 100%)` }}>
+          <i style=${{ background: x.light['--accent'] }}></i><i style=${{ background: x.dark['--accent'] }}></i></span>
+        <span class="skin-n">${x.name}</span></button>`)}
+    </div><//>`;
+}
+
 export function Branding() {
   const d = useFetch(() => get('/branding'), []);
   const f = useFetch(() => get('/status_support'), []);
@@ -151,6 +178,9 @@ export function Branding() {
         <${MyStyle} label=${t('ui.brand.style_mine')} />
         <${SkinPicker} />
       </div>
+    <//>
+    <${Card} title=${t('ui.theme')}>
+      <div class="form"><${ThemePicker} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
       <form class="form" onSubmit=${save}>

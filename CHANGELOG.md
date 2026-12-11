@@ -28,6 +28,7 @@
 **Removed**
 
 - The host list import is gone: the Host list tab under Config, its two endpoints (`/api/v1/hostlist/preview` and `/api/v1/hostlist/import`, now 404), and its text in the READMEs. `#/config/hosts` opens Import. The Uptime Kuma, Nagios, Checkmate, Gatus and Unagikuma imports are unchanged. Audit entries it wrote earlier are still shown as high risk.
+- Settings › Advanced › Buy me a coffee (the former Style & Branding tab, now the last Advanced item; old `#/settings/branding` links still open it) offers sixteen colour themes, each with a light and a dark variant (follow the device, light or dark). Every text and status colour meets WCAG AA; the current palette stays the default; the choice is kept with the account and is free.
 
 ## v3.7.0 — 2026-12-11
 

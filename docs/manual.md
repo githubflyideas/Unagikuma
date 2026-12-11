@@ -568,6 +568,8 @@ Open it signed in (**Announcements › Summary**), or for someone who does not s
 
 Click the logo to change the colour palette; each click takes the next of the five: Calm, Perfume, Country, Industrial and Passion (Calm until one is picked). Every style has the same five. The choice is kept per browser. Status colours mean the same in every theme.
 
+Settings › Advanced › Buy me a coffee also offers sixteen colour themes (Slate, Graphite, Mono, Ocean, Arctic, Teal, Forest, Olive, Sand, Honey, Terracotta, Cherry, Rose, Plum, Violet, Indigo), each with a light and a dark variant; choose Follow device, Light or Dark. The choice is kept with your account, is free, and needs no registration. Text and status colours in every theme meet WCAG AA (4.5:1).
+
 ## Registration and quotas
 
 Without a licence everything works, within these limits: up to 5 accounts; on a single installation up to 300 monitors; in a cluster up to 300 monitors in the shared configuration and up to 30 in each site's own configuration, and up to 2 nodes, the master included. Every account counts toward the 5, whatever its role. The audit log is registered-only (it is recorded either way; reading, exporting and verifying it needs a registration). To register, contact the author with the installation number shown under **Settings › Registration**; a trial licence is issued for that number. Install the `license.json` you receive there.

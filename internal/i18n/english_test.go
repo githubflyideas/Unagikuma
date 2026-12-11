@@ -13,10 +13,11 @@ import (
 // and fails here. Lower a number when a catalog gets better, never raise
 // it without checking each new identical text is right in that language.
 // (+2 each: the product names SQL Server and Oracle; two-factor adds "Code"
-// to de +2 and fr +2.)
+// to de +2 and fr +2; the Settings tab "Buy me a coffee" is that exact English
+// name in every language, +1 each.)
 var englishBudget = map[string]int{
-	"ar": 24, "bn": 32, "de": 111, "es": 54, "fr": 110, "hi": 32, "id": 104, "ja": 31,
-	"ko": 29, "pt": 72, "ru": 35, "ur": 29, "vi": 56, "zh-TW": 22, "zh": 22,
+	"ar": 25, "bn": 33, "de": 112, "es": 55, "fr": 111, "hi": 33, "id": 105, "ja": 32,
+	"ko": 30, "pt": 73, "ru": 36, "ur": 30, "vi": 57, "zh-TW": 23, "zh": 23,
 }
 
 func TestFewTextsLeftInEnglish(t *testing.T) {

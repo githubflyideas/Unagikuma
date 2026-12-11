@@ -766,8 +766,10 @@ function Audit() {
 
 // Everyday settings, and the advanced ones that most installations set
 // once or never: they have their own place in the sidebar.
-const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'branding', 'registration'];
-export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'keywords', 'audit'];
+const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'registration'];
+// Style and branding (now "Buy me a coffee") is the last of the advanced tabs;
+// its old address, #/settings/branding, opens it there.
+export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'keywords', 'audit', 'branding'];
 
 export function Settings({ tab, user, advanced, phone }) {
   useDocTitle(t(advanced ? 'ui.nav.advanced' : 'ui.nav.settings'));

@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 import { SKINS } from './skins.js';
 const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
@@ -37,6 +37,7 @@ function paletteOf(v) {
 function applyPalette(v) {
   document.documentElement.dataset.theme = paletteOf(v);
 }
+onPaletteRestore(() => applyPalette(storage('unagikuma.palette') || storage('unagikuma.theme')));
 
 // The interface can be shown larger, as a whole: text, icons, charts and
 // tables keep their proportions.

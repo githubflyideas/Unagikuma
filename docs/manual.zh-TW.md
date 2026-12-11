@@ -566,6 +566,8 @@ $SCOPE *                               ; back to every site
 
 點擊標誌可變更色彩配置；每次點擊取五種中的下一種：Calm、Perfume、Country、Industrial 和 Passion（在選取一種之前是 Calm）。每種風格都有相同的五種。選擇依瀏覽器保留。狀態顏色在每個主題中意思相同。
 
+「設定 › 進階 › Buy me a coffee」另提供十六套色彩主題（Slate、Graphite、Mono、Ocean、Arctic、Teal、Forest、Olive、Sand、Honey、Terracotta、Cherry、Rose、Plum、Violet、Indigo），每套都有淺色與深色，可選「跟隨裝置」、「淺色」或「深色」。選擇隨帳號保留，免費，不需註冊。每套主題的文字與狀態顏色都符合 WCAG AA（4.5:1）。
+
 ## 註冊與限額
 
 沒有授權時一切都能運作，在這些限制內：最多 5 個帳號；在單套安裝上最多 300 個監控項目；在叢集中共用設定最多 300 個監控項目，每個站點自己的設定最多 30 個，最多 2 個節點，包括主節點。每個帳號都計入 5 個，無論其角色。稽核日誌只有註冊後可用（無論如何都會記錄；讀取、匯出和驗證它需要註冊）。要註冊，請聯絡作者，並提供**設定 › 註冊**下顯示的安裝編號；會為該編號發行試用授權。在那裡安裝你收到的 `license.json`。
