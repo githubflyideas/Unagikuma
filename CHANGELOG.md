@@ -18,6 +18,7 @@
 - Problems, events and the overview's Needs attention list show more at once: a problem's age, notifications and report link share one line, rows are tighter, the overview puts the list above the path map and scrolls it inside its card. At 1366×768 the Problems page shows 9 problems (was 6) and Overview 3 (was 0); at 1920×1080, 15 (was 10), 8 (was 1) and 27 events (was 22).
 - Classic layout: the logo is larger (64px) and on a line of its own, with the name and edition under it; a registered logo of another shape keeps its proportions within the sidebar, and the collapsed sidebar still shows it at 36px.
 - New default colours, quiet when everything is healthy and loud when it is not: grey surfaces and borders, one ink blue (`#24466f`) for the brand, primary buttons, the selected menu item, links and focus; OK is a small green dot, a warning amber, CRITICAL a red pill with the red bar on its row, paused and pending grey; healthy slots of the 24-hour bar are grey and only bad ones coloured. Industrial, the dark scheme, follows the same rules; the other schemes keep their colours with the same status meanings.
+- Classic layout: the logo, the name and the edition line are centred in the sidebar header.
 
 ## v3.7.0 — 2026-12-11
 

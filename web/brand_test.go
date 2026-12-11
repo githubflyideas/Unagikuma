@@ -9,7 +9,8 @@ import (
 )
 
 // In the classic layout the logo has a line of its own above the name and
-// is noticeably larger than the name; the collapsed sidebar shrinks it.
+// is noticeably larger than the name, all centred; the collapsed sidebar
+// shrinks it.
 func TestClassicLogoStandsAboveTheName(t *testing.T) {
 	ui, err := FS()
 	if err != nil {
@@ -20,8 +21,11 @@ func TestClassicLogoStandsAboveTheName(t *testing.T) {
 		t.Fatal(err)
 	}
 	css := string(b)
-	if d := block(t, css, `[data-style="classic"] .side .brand {`); !strings.Contains(d, "flex-direction: column") {
-		t.Errorf("classic brand is not stacked: %s", d)
+	if d := block(t, css, `[data-style="classic"] .side .brand {`); !strings.Contains(d, "flex-direction: column") || !strings.Contains(d, "align-items: center") || !strings.Contains(d, "text-align: center") {
+		t.Errorf("classic brand is not stacked and centred: %s", d)
+	}
+	if d := block(t, css, `[data-style="classic"] .side .brand .edition {`); !strings.Contains(d, "justify-content: center") {
+		t.Errorf("the edition line is not centred under the name: %s", d)
 	}
 	d := block(t, css, `[data-style="classic"] .side .brand img {`)
 	m := regexp.MustCompile(`height: (\d+)px`).FindStringSubmatch(d)
