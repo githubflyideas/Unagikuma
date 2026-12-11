@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.8.0 — 2026-12-11
 
 **Fixed**
 
