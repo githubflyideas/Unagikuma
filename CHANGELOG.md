@@ -6,6 +6,7 @@
 - Upgrading to 3.7 no longer signs out everyone who signed in more than 12 hours before it. A session made by an earlier version starts its idle time (`api.session-idle`) when it is first used after the upgrade, not when it was made.
 - A changed or reset password (your own, an administrator's reset, `unagikuma reset-password`) is refused when it is the user name, as a new account's already was in 3.7.0, and the message now says so ("the password may not be the user name") instead of calling it too common.
 - The check that published text writes `@names` in code now reads `docs/spec/` and `CLAUDE.md` too.
+- The manual's link to the releases page (English and Traditional Chinese) led to a missing page on github.com; a test now checks the relative links of the READMEs and docs.
 
 ## v3.7.0 — 2026-12-11
 
