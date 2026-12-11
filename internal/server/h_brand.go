@@ -71,17 +71,6 @@ func (s *Server) styles() []styleInfo {
 	return list
 }
 
-// isStyle reports whether id is a theme pack of this build (the folder
-// styles/fonts, for one, is not).
-func (s *Server) isStyle(id string) bool {
-	for _, st := range s.styles() {
-		if st.ID == id {
-			return true
-		}
-	}
-	return false
-}
-
 func validStyleID(id string) bool {
 	if id == "" || len(id) > 32 {
 		return false
