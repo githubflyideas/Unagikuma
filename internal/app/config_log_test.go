@@ -38,7 +38,8 @@ func TestConfigDiagnosticsReachTheLog(t *testing.T) {
 
 	// A 3.6 file with an empty nodes= loads, and the log says what to write.
 	old := strings.Replace(testConfig, `title="内网站点"`, `title="内网站点" nodes=`, 1)
-	_, _, logs3, _ := newApp(t, old)
+	a3, _, logs3, _ := newApp(t, old)
+	t.Cleanup(func() { a3.Store().Close() }) // Windows cannot remove an open database
 	got = logs3.String()
 	if !strings.Contains(got, "level=WARN") || !strings.Contains(got, "loaded with warnings") || !strings.Contains(got, "region=global") {
 		t.Errorf("a file loaded with a warning is not in the log:\n%s", got)

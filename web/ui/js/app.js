@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, nextTheme, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, setMySkin, nextTheme, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
@@ -283,8 +283,6 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  const [skin, setSkin] = useState(currentSkin());
-  useEffect(() => onSkinChange(setSkin), []);
   // Clicking the logo steps this account to the next colour theme (the
   // installation's default, then the sixteen in turn, then the default
   // again). Picking one directly lives in the account's settings.

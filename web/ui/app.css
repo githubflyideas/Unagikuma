@@ -153,7 +153,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-4) 0; }
 /* ---- shell ---- */
 .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; transition: grid-template-columns .15s; }
 .shell.mini { grid-template-columns: 64px 1fr; }
-.side { background: var(--side); border-inline-end: 1px solid var(--border); padding: var(--sp-4) var(--sp-3); position: sticky; top: 0; height: calc(100vh / var(--zoom, 1)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-1); }
+.side { background: var(--side); border-inline-end: 1px solid var(--border); padding: var(--sp-4) var(--sp-2); position: sticky; top: 0; height: calc(100vh / var(--zoom, 1)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-1); }
 .brand { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-4); font-weight: 750; font-size: var(--fs-title); letter-spacing: .2px; color: var(--text); text-align: center; }
 .brand img { width: 84px; height: 84px; object-fit: contain; }
 
@@ -162,7 +162,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-4) 0; }
 .logo-cycle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand .edition { font-weight: 500; font-size: var(--fs-meta); letter-spacing: 0; margin-top: var(--sp-1); }
 .side .foot .host { font-size: var(--fs-meta); }
-.nav a { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 6px; color: var(--text); font-weight: 500; }
+.nav a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-radius: 6px; color: var(--text); font-weight: 500; }
 .nav a:hover { background: var(--panel-2); text-decoration: none; }
 .nav a.on { background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .nav .count { margin-inline-start: auto; background: var(--critical); color: #fff; border-radius: 10px; padding: 0 var(--sp-2); font-size: var(--fs-meta); font-weight: 700; min-width: 20px; text-align: center; }
@@ -1020,12 +1020,12 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .mon-head .tabs { margin-bottom: 0; flex-wrap: nowrap; }
 /* What is done to the picked monitors takes the place of the add buttons at the end of the top row, on one line: wider than the room, it scrolls and never wraps. */
 .mon-bulk { display: flex; gap: var(--sp-2); flex-wrap: nowrap; white-space: nowrap; overflow-x: auto; min-width: 0; max-width: 100%; align-items: center; padding: var(--sp-2) var(--sp-3); border-radius: var(--r, 8px); background: var(--panel-2, rgba(127, 127, 127, .08)); border: 1px solid var(--line); font-size: var(--fs-meta); font-weight: 600; }
-.page.list .tbl th, .page.list .tbl td { padding: var(--sp-2) var(--sp-3); }
-.page.list .tbl th.sel, .page.list .tbl td.sel { padding-inline: var(--sp-3) var(--sp-1); width: 28px; }
+.page.list .tbl th, .page.list .tbl td { padding: var(--sp-2); }
+.page.list .tbl th.sel, .page.list .tbl td.sel { padding-inline: var(--sp-2) var(--sp-1); width: 28px; }
 .mon-name { max-width: 360px; min-width: 160px; }
 .mon-name .sub { line-height: 1.3; margin-top: 0; }
 .mon-beats { min-width: 112px; width: 128px; }
-.page.list .tbl td.act { padding-inline: var(--sp-2) var(--sp-3); }
+.page.list .tbl td.act { padding-inline: var(--sp-2); }
 @media (max-width: 1120px) {
   .mon-name { max-width: 240px; }
   .page.list .tbl th, .page.list .tbl td { padding: var(--sp-2) var(--sp-2); }
@@ -1618,3 +1618,7 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .headline-sub { margin: 0; color: var(--muted); font-size: var(--fs-body); line-height: var(--lh-body); }
 @media (max-width: 560px) { .headline { gap: var(--sp-3); } .headline h2.display { font-size: var(--fs-kpi); } .headline .mark { width: 36px; height: 36px; } }
 .pub .headline { padding-block: var(--sp-4); --mark: 56px; }
+
+/* A chip is one label and one count on one line; the row wraps between chips. */
+.chip { white-space: nowrap; flex: none; line-height: 1.2; }
+.chip b { line-height: inherit; }

@@ -50,7 +50,7 @@
 :root[data-style="retail"] .brand img { width: 52px; height: 52px; border-radius: 14px; background: var(--panel); padding: var(--sp-1); }
 :root[data-style="retail"] .brand .edition { display: none; }
 :root[data-style="retail"] .nav { position: static; flex: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 82px; gap: var(--sp-2); align-content: start; padding: 0; background: none; }
-:root[data-style="retail"] .side .nav a, :root[data-style="retail"] .shell.mini .nav a { flex-direction: column; justify-content: center; gap: var(--sp-1); padding: var(--sp-2) var(--sp-1); border-radius: 16px; text-align: center; font-weight: 700; line-height: 1.1; color: var(--accent-text); background: var(--tile, var(--accent)); position: relative; box-shadow: 0 4px 0 rgba(0, 0, 0, .22); }
+:root[data-style="retail"] .side .nav a, :root[data-style="retail"] .shell.mini .nav a { flex-direction: column; justify-content: center; gap: var(--sp-1); padding: var(--sp-2) 0; border-radius: 16px; text-align: center; font-size: var(--fs-caption); font-weight: 700; line-height: 1.1; color: var(--accent-text); background: var(--tile, var(--accent)); position: relative; box-shadow: 0 4px 0 rgba(0, 0, 0, .22); }
 :root[data-style="retail"] .nav a:nth-child(5n+1) { --tile: var(--accent); } :root[data-style="retail"] .nav a:nth-child(5n+2) { --tile: var(--ok); } :root[data-style="retail"] .nav a:nth-child(5n+3) { --tile: var(--degraded); } :root[data-style="retail"] .nav a:nth-child(5n+4) { --tile: var(--unknown); } :root[data-style="retail"] .nav a:nth-child(5n) { --tile: var(--maint); }
 :root[data-style="retail"] .nav .ico { width: auto; font-size: var(--fs-kpi); opacity: 1; } :root[data-style="retail"] .shell.mini .nav .lbl { display: revert; }
 :root[data-style="retail"] .side .nav a:hover { filter: brightness(1.12); text-decoration: none; }
@@ -79,7 +79,7 @@
 :root[data-style="retail"] .tbl td { padding-block: var(--sp-4); border-bottom: 2px dotted var(--border); } :root[data-style="retail"] .tbl tr.click:hover td { background: var(--accent-soft); } :root[data-style="retail"] .tbl tbody tr.critical td { background: var(--critical-soft); } :root[data-style="retail"] .tbl tbody tr.critical td:first-child { box-shadow: inset 5px 0 0 var(--critical); }
 :root[data-style="retail"] .pill { font-weight: 800; }
 :root[data-style="retail"] .card.scroll .tbl th { position: sticky; top: 0; }
-[data-style="retail"] .page.list .tbl th, [data-style="retail"] .page.list .tbl td { padding-block: var(--sp-2); padding-inline: var(--sp-3); }
+[data-style="retail"] .page.list .tbl th, [data-style="retail"] .page.list .tbl td { padding-block: var(--sp-2); padding-inline: var(--sp-2); }
 [data-style="retail"] .page.list .tbl th .th-sort { color: inherit; }
 [data-style="retail"] .mon-bulk { border: 2px dashed var(--line); background: var(--panel); }
 
