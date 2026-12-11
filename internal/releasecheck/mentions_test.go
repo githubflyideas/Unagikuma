@@ -45,8 +45,9 @@ func TestBareMentionsAreFound(t *testing.T) {
 // link a stranger's account (or ping everyone) when it is published.
 func TestNoBareMentionsInDocs(t *testing.T) {
 	root := repoRoot(t)
-	files := []string{filepath.Join(root, "CHANGELOG.md")}
-	for _, g := range []string{"README*.md", filepath.Join("docs", "*.md")} {
+	files := []string{filepath.Join(root, "CHANGELOG.md"), filepath.Join(root, "CLAUDE.md")}
+	// docs/spec is published on github.com like the manual.
+	for _, g := range []string{"README*.md", filepath.Join("docs", "*.md"), filepath.Join("docs", "spec", "*.md")} {
 		m, _ := filepath.Glob(filepath.Join(root, g))
 		files = append(files, m...)
 	}

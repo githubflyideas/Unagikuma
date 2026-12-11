@@ -569,11 +569,18 @@ func (s *Store) UserID(username string) (int64, error) {
 
 // SetPassword changes a user's password and ends their sessions.
 func (s *Store) SetPassword(userID int64, password string) error {
-	if len(password) < 8 {
-		return errors.New("password must be at least 8 characters")
+	// The same rule as a new account, the user name included: a changed
+	// or reset password must not be the one a guesser tries first.
+	var username string
+	err := s.core.QueryRow(`SELECT username FROM users WHERE id=?`, userID).Scan(&username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
 	}
-	if commonPassword[strings.ToLower(password)] || allSame(password) {
-		return errPasswordCommon
+	if err != nil {
+		return err
+	}
+	if err := ValidatePassword(username, password); err != nil {
+		return err
 	}
 	h := HashPassword(password)
 	s.wmu.Lock()
@@ -581,7 +588,7 @@ func (s *Store) SetPassword(userID int64, password string) error {
 	if _, err := s.core.Exec(`UPDATE users SET password=? WHERE id=?`, h, userID); err != nil {
 		return err
 	}
-	_, err := s.core.Exec(`DELETE FROM sessions WHERE user_id=?`, userID)
+	_, err = s.core.Exec(`DELETE FROM sessions WHERE user_id=?`, userID)
 	return err
 }
 
@@ -644,8 +651,9 @@ func (s *Store) CreateSession(userID int64, ttl time.Duration) (id, csrf string,
 	id, csrf = randomString(32), randomString(24)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	_, err = s.core.Exec(`INSERT INTO sessions(id_hash,user_id,csrf,created_at,expires_at) VALUES(?,?,?,?,?)`,
-		sha(id), userID, csrf, ms(s.now()), ms(s.now().Add(ttl)))
+	now := s.now()
+	_, err = s.core.Exec(`INSERT INTO sessions(id_hash,user_id,csrf,created_at,expires_at,last_seen) VALUES(?,?,?,?,?,?)`,
+		sha(id), userID, csrf, ms(now), ms(now.Add(ttl)), ms(now))
 	return id, csrf, err
 }
 
@@ -674,7 +682,11 @@ func (s *Store) SessionByIDIdle(id string, idle time.Duration) (*Session, error)
 	if now.After(se.Expires) {
 		return nil, ErrNotFound
 	}
-	last := created
+	// A session made before 3.7.0 has no mark (every new one has): its
+	// idle time counts from now, the first time it is seen after the
+	// upgrade, not from when it was made, so an upgrade does not sign out
+	// everyone who signed in more than api.session-idle ago.
+	last := ms(now)
 	if seen.Valid {
 		last = seen.Int64
 	}
@@ -682,7 +694,7 @@ func (s *Store) SessionByIDIdle(id string, idle time.Duration) (*Session, error)
 		_ = s.DeleteSession(id)
 		return nil, ErrNotFound
 	}
-	if now.Sub(fromMS(last)) > time.Minute {
+	if !seen.Valid || now.Sub(fromMS(last)) > time.Minute {
 		s.wmu.Lock()
 		_, _ = s.core.Exec(`UPDATE sessions SET last_seen=? WHERE id_hash=?`, ms(now), sha(id))
 		s.wmu.Unlock()
@@ -907,6 +919,8 @@ func (s *Store) instanceKey() (string, error) {
 // InstanceKey is the installation secret used to sign device cookies.
 func (s *Store) InstanceKey() (string, error) { return s.instanceKey() }
 
+var errPasswordName = errors.New("the password may not be the user name")
+
 var errPasswordCommon = errors.New("that password is too common or too simple: choose a longer one that is not a known word or a run of one character")
 
 // commonPassword lists passwords every guessing list starts with, and the
@@ -942,7 +956,10 @@ func ValidatePassword(username, password string) error {
 	if len(password) < 8 {
 		return errors.New("password must be at least 8 characters")
 	}
-	if strings.EqualFold(password, username) || commonPassword[strings.ToLower(password)] || allSame(password) {
+	if strings.EqualFold(password, username) {
+		return errPasswordName
+	}
+	if commonPassword[strings.ToLower(password)] || allSame(password) {
 		return errPasswordCommon
 	}
 	return nil

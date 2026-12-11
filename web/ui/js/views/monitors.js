@@ -305,7 +305,7 @@ export function Monitors({ query }) {
     <div class="card scroll"><div class="bd flush tbl-wrap">
       ${!list.data ? html`<${Loading} />` : !total ? html`<${Empty} title=${t('ui.mon.none')}><p>${t('ui.mon.none_hint')}</p>${me.member ? html`<p class="small muted">${t('ui.member.shared_on_master', { name: me.masterName })}</p>` : html`<a class="btn primary" href="#/monitors/new" title=${tip('ui.mon.add')}>${t('ui.mon.add')}</a>`}<//>` :
         !rows.length ? html`<${Empty} title=${t('ui.mon.no_match')} /> ` :
-        view === 'hive' ? html`<div class="row" style=${{ padding: '12px 16px 0' }}><${Legend} /></div><${Hive} rows=${rows} />` :
+        view === 'hive' ? html`<div class="row" style=${{ padding: 'var(--sp-3) var(--sp-4) 0' }}><${Legend} /></div><${Hive} rows=${rows} />` :
         html`<table class="tbl mon-table">
           <thead><tr>
             <th class="sel"><input type="checkbox" checked=${allPicked} onChange=${toggleAll} aria-label=${t('ui.mon.select_all')} title=${t('ui.mon.select_all')} /></th>
@@ -313,7 +313,7 @@ export function Monitors({ query }) {
             <${Th} k="latency" cls="right hide-sm" title=${tip('ui.latency')}>${t('ui.latency')}<//><${Th} k="uptime" cls="right" title=${t('ui.mon.window24h')}>${t('ui.uptime24h')}<//><${Th} k="last_change" cls="hide-sm hide-md" title=${tip('ui.mon.changed')}>${t('ui.mon.changed')}<//><th class="act"></th>
           </tr></thead>
           <tbody>${tbody}</tbody>
-        </table>${rows.length > shown ? html`<div class="row" style=${{ justifyContent: 'center', padding: '12px' }}>
+        </table>${rows.length > shown ? html`<div class="row" style=${{ justifyContent: 'center', padding: 'var(--sp-3)' }}>
           <button class="btn" onClick=${() => setShown(shown + PAGE)}>${t('ui.mon.show_more', { n: fmtNum(Math.min(PAGE, rows.length - shown)), left: fmtNum(rows.length - shown) })}</button>
           <button class="btn" onClick=${() => setShown(rows.length)}>${t('ui.mon.show_all', { n: fmtNum(rows.length) })}</button></div>` : ''}`}
     </div></div>

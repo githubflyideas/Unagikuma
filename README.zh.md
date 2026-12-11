@@ -10,7 +10,7 @@
 
 **▶ [在线演示（只读，示例数据）](https://githubflyideas.github.io/Unagikuma/)**
 
-![运行 Unagikuma、打开浏览器、查看监控列表和主机列表导入](docs/images/tour-v352.gif)
+![运行 Unagikuma、打开浏览器、查看监控列表](docs/images/tour-v352.gif)
 
 ![五站点集群的监控列表：洛杉矶、慕尼黑、东京、巴黎、新加坡各自看到的结果](docs/images/screen-monitors.png)
 
@@ -21,16 +21,15 @@
 - **多个地点,一个视图。** 加入其他机器就成了集群:共用一份配置,每个站点各自检查,并能看到其他站点的结果。
 - **改错了能退回。** 每次配置修改都是一个版本,可以和当前版本对比差异,也可以回退到任何旧版本;回退本身也是一个新版本。
 - **每次修改都有记录。** 审计日志记下谁改了什么、改之前和改之后的内容,哈希链能发现记录被改动。查看审计日志需要注册。
-- **31 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
+- **35 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
 - **132 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。
 - **轻松迁移。** 可以把 Uptime Kuma、Nagios、Checkmate 或 Gatus 里的监控搬过来,网页上或命令行都行。
-- **整张主机列表一次导入。** 在 **配置 › 主机列表** 里，从链接或文件取一份主机列表，在表格里给每台主机选好检查，一起添加。已经有的主机跳过，绝不改动。
-- **主题和样式。** Perfume、Country、Industrial、Calm、Passion 五种配色和经典界面样式免费；另外三种样式可在控制台里预览（只在本次会话生效、不保存），注册后才能保留；状态颜色在每种里意思相同。
+- **主题和样式。** 十六套配色主题（各有浅色和深色）免费：管理员选定安装的默认，每个账号也可以自选；经典界面样式也免费；另外三种样式可在控制台里预览（只在本次会话生效、不保存），注册后才能保留；状态颜色在每种里意思相同。
 - **也盯数字。** SNMP 的交换机端口流量和温度（支持 v3）、JSON 回复里的任意数值、常见应用的指标（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等）、Redis INFO 字段、SQL 查询返回的数字，都可以设限值和突变告警。
 - **备份简单。** 可以只下载配置，也可以把全部内容下载成一个加密压缩包，在同一页恢复。
-- **免费起步。** 未注册也能监控和告警，限额是：5 个账号（所有角色都算）、单机 300 个监控项（集群全局 300 个、每个站点自己的另各 30 个）、集群 2 个节点（含主控）。审计日志照常记录，查看需要注册；保留额外界面样式、以及自己的名称、logo 和状态页页脚，也需要注册。
+- **免费起步。** 未注册也能监控和告警，限额是：5 个账号（所有角色都算）、单机 300 个监控项（集群全局 300 个、每个站点自己的另各 30 个）、集群 2 个节点（含主控）。审计日志照常记录，查看需要注册；自己的名称、logo 和状态页页脚，也需要注册。
 - **说你的语言。** 界面支持 16 种语言。
 
 ## 快速上手

@@ -63,11 +63,16 @@ func (s *Server) defaultPage() *config.StatusPage {
 	if len(s.app.EffectiveConfig().StatusPages) > 0 {
 		return nil
 	}
-	title := strings.TrimSpace(s.app.Instance())
+	// Titled with the product's (or the registered installation's) name
+	// and logo, never the instance name: that is the machine's host name
+	// unless set, and a public page must not publish it. logo.png is the
+	// registered logo once there is one (see serveBranded), so both follow
+	// the branding.
+	title := strings.TrimSpace(s.app.BrandName())
 	if title == "" {
 		title = "Status"
 	}
-	return &config.StatusPage{Name: defaultPageName, Title: title, Select: "", Path: "/status", Windows: []string{"24h", "7d", "30d", "90d"}}
+	return &config.StatusPage{Name: defaultPageName, Title: title, Logo: "logo.png", Select: "", Path: "/status", Windows: []string{"24h", "7d", "30d", "90d"}}
 }
 
 // statusPageJSON is public: only titles, statuses and uptime of the

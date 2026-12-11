@@ -5,7 +5,7 @@ import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { DELIVERY_KEYS } from './alerts.js';
-import { Branding, MyStyle } from './branding.js';
+import { Branding, MyStyle, MyTheme } from './branding.js';
 import { useFetch, Loading, ErrorBox, Empty, Field, Card, Modal, Copy, Ago, bytes, toast, toastError, errText, confirmDialog, Pick, useDocTitle, regionTitle, msText } from '../ui.js';
 
 const EXIT_KEY = 'localnet.exit-target';
@@ -97,7 +97,7 @@ function General({ part = 'general' }) {
           ${(cities.data || []).map(c => html`<option value=${c.id}>${t('ui.city.' + c.id)} — ${c.label}${c.anycast ? ' (' + t('ui.set.exit_anycast_tag') + ')' : ''}</option>`)}</select>
         <button type="button" class="btn" onClick=${() => { setCc(''); suggest({ mode: 'auto' }); }} disabled=${sug && sug.busy}>${sug && sug.busy ? t('ui.set.exit_measuring') : t('ui.set.exit_suggest')}</button></div>
     ${sug && sug.err && html`<div class="banner error">${errText(sug.err)}</div>`}
-    ${sug && sug.candidates && html`<div class="card"><div class="bd col" style=${{ gap: '8px' }}>
+    ${sug && sug.candidates && html`<div class="card"><div class="bd col" style=${{ gap: 'var(--sp-2)' }}>
       <p class="small muted" style=${{ margin: 0 }}>${t('ui.set.exit_result')}${sug.public_addr ? ' · ' + t('ui.set.exit_public', { addr: sug.public_addr }) : ''}</p>
       ${sug.mode === 'auto' && html`<div class="small muted">${sug.trace_error ? t('ui.set.exit_no_trace') : t('ui.set.exit_route') + ': ' + routeText(sug.hops)}</div>`}
       ${!sug.suggested.length && html`<div class="banner warning">${t('ui.set.exit_none')}</div>`}
@@ -143,7 +143,7 @@ function HeartbeatForm({ f, setF }) {
     }, 300);
     return () => clearTimeout(id);
   }, [JSON.stringify(f)]);
-  return html`<div class="subopts col" style=${{ gap: '10px' }}>
+  return html`<div class="subopts col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="two">
       <${Field} label=${t('ui.hb.method')}><select value=${push ? 'PUSH' : 'GET'} onChange=${set('heartbeat_method')}>
         <option value="GET">GET</option><option value="PUSH">PUSH (POST)</option></select><//>
@@ -151,7 +151,7 @@ function HeartbeatForm({ f, setF }) {
           <option value="json">JSON</option><option value="text">${t('ui.hb.text')}</option></select><//>`}
     </div>
     <${Field} label=${t('ui.hb.host_info')} hint=${push ? '' : t('ui.hb.host_info_hint')}>
-      <div class="row" style=${{ gap: '16px' }}>${HB_FIELDS.map(k => html`<label class="switch"><input type="checkbox" checked=${fields.includes(k)}
+      <div class="row" style=${{ gap: 'var(--sp-4)' }}>${HB_FIELDS.map(k => html`<label class="switch"><input type="checkbox" checked=${fields.includes(k)}
         onChange=${(e) => toggleField(k, e.target.checked)} /> ${t('ui.hb.field.' + k)} <span class="muted small ltr">${k}</span></label>`)}</div><//>
     <div class="two">
       <${Field} label=${t('ui.hb.auth')}><select value=${auth} onChange=${set('heartbeat_auth')}>
@@ -166,7 +166,7 @@ function HeartbeatForm({ f, setF }) {
       <${Field} label=${t('ui.hb.key_name')}><input type="text" class="ltr" value=${f.heartbeat_key_name || ''} placeholder="X-Api-Key" onInput=${set('heartbeat_key_name')} /><//>
       <${Field} label=${t('ui.hb.key_value')}><input type="password" class="ltr" autocomplete="new-password" value=${f.heartbeat_key_value || ''} onInput=${set('heartbeat_key_value')} /><//></div>`}
     ${pv && html`<div><div class="small muted">${t('ui.hb.preview')}</div>${pv.err ? html`<div class="banner error">${errText(pv.err)}</div>`
-      : html`<pre class="ltr small" style=${{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: '4px 0 0' }}>${pv.method + ' ' + pv.url + '\n' + pv.headers.map(([k, v]) => k + ': ' + v).join('\n') + (pv.body ? '\n\n' + pv.body : '')}</pre>`}</div>`}
+      : html`<pre class="ltr small" style=${{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', margin: 'var(--sp-1) 0 0' }}>${pv.method + ' ' + pv.url + '\n' + pv.headers.map(([k, v]) => k + ': ' + v).join('\n') + (pv.body ? '\n\n' + pv.body : '')}</pre>`}</div>`}
   </div>`;
 }
 
@@ -198,7 +198,7 @@ function Tunables() {
   };
   const groups = {};
   for (const r of rows) (groups[r.key.split('.')[0]] = groups[r.key.split('.')[0]] || []).push(r);
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.tun.intro')}</p>
     <div class="row">
       <input type="search" style=${{ maxWidth: '320px' }} placeholder=${t('ui.tun.search')} value=${filter} onInput=${(e) => setFilter(e.target.value)} />
@@ -251,7 +251,7 @@ function Regions() {
     try { await del('/regions/' + encodeURIComponent(rg.name)); list.reload(); } catch (e) { toastError(e); }
   };
   const toggle = (n) => setForm({ ...form, nodes: form.nodes.includes(n) ? form.nodes.filter(x => x !== n) : [...form.nodes, n] });
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.region.intro')}</p>
       ${nodeNames.length > 1 ? html`<button class="btn primary" onClick=${() => setForm({ name: '', nodes: [] })}>${t('ui.region.add')}</button>`
         : html`<a class="small" href="#/nodes">${t('ui.region.no_nodes')}</a>`}</div>
@@ -296,7 +296,7 @@ function Tokens() {
     try { await del('/tokens/' + tk.id); list.reload(); } catch (e) { toastError(e); }
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [], days: 90 })}>${t('ui.tok.add')}</button></div>
     ${created && html`<div class="banner ok"><div class="col spacer"><b>${t('ui.tok.created')}</b><div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${created}</code><${Copy} text=${created} /></div></div></div>`}
     <div class="card"><div class="bd flush tbl-wrap">
@@ -341,7 +341,7 @@ function Secrets() {
     try { await del('/secrets/' + encodeURIComponent(s.name)); list.reload(); } catch (e) { toastError(e); }
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.sec.intro')} <code class="ltr">${'${secret:name}'}</code></p>
       <button class="btn primary" onClick=${() => setForm({ name: '', value: '' })}>${t('ui.sec.add')}</button></div>
     <div class="card"><div class="bd flush tbl-wrap">
@@ -367,7 +367,7 @@ function Keywords() {
   const zh = currentLang() === 'zh';
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
   const rows = list.data.filter(k => !q || k.keyword.includes(q.toLowerCase()) || String(k.port) === q || k.service.toLowerCase().includes(q.toLowerCase()));
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.kw.intro')}</p>
     <div class="row">
       <input type="search" style=${{ maxWidth: '280px' }} placeholder=${t('ui.kw.search')} value=${q} onInput=${(e) => setQ(e.target.value)} />
@@ -422,7 +422,7 @@ function PortCard() {
       : p.master ? html`<p class="small muted">${t('ui.port.master')}</p>`
       : html`<form class="form" onSubmit=${save}>
         <${Field} label=${t('ui.port.new')} hint=${t('ui.port.hint')}>
-          <div class="row" style=${{ gap: '8px' }}><input type="number" min="1024" max="65535" class="ltr" value=${port} placeholder=${String(next)} onInput=${(e) => setPort(e.target.value)} style=${{ maxWidth: '140px' }} />
+          <div class="row" style=${{ gap: 'var(--sp-2)' }}><input type="number" min="1024" max="65535" class="ltr" value=${port} placeholder=${String(next)} onInput=${(e) => setPort(e.target.value)} style=${{ maxWidth: '140px' }} />
           <button class="btn" disabled=${busy || !port}>${t('ui.save')}</button></div><//>
       </form>`}
     ${p.next > 0 && html`<div class="banner info small"><div class="spacer">${t('ui.port.pending', { port: p.next, url: urlFor(p.next) })}</div>
@@ -445,7 +445,7 @@ function System() {
         <dt>${t('ui.sys.clients')}</dt><dd>${d.sse_clients}</dd>
         <dt>${t('ui.sys.listen')}</dt><dd class="mono ltr">${d.listen || '–'}</dd>
       </dl>
-      ${d.ui_plaintext && html`<div class="banner warning small" style=${{ marginTop: '10px' }}>${t('ui.sys.ui_plaintext')}</div>`}
+      ${d.ui_plaintext && html`<div class="banner warning small" style=${{ marginTop: 'var(--sp-3)' }}>${t('ui.sys.ui_plaintext')}</div>`}
     <//>
     ${me.role === 'admin' && html`<${PortCard} />`}
     <${Card} title=${t('ui.sys.storage')}>
@@ -508,23 +508,23 @@ function TwoFactor() {
   if (mode === 'codes') {
     body = html`<div class="form">
       <div class="banner warning small">${t('ui.2fa.recovery_hint')}</div>
-      <div class="mono ltr" style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 24px', userSelect: 'all' }}>${codes.map((c) => html`<span>${c}</span>`)}</div>
+      <div class="mono ltr" style=${{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-1) var(--sp-6)', userSelect: 'all' }}>${codes.map((c) => html`<span>${c}</span>`)}</div>
       <div class="row"><${Copy} text=${codes.join('\n')} /><button type="button" class="btn" onClick=${download}>${t('ui.2fa.download')}</button><div class="spacer"></div><button type="button" class="btn primary" onClick=${back}>${t('ui.2fa.saved')}</button></div></div>`;
   } else if (mode === 'setup' && !key) {
     body = html`<div class="form">${pw}${error}<div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn primary" disabled=${busy} onClick=${start}>${t('ui.2fa.setup')}</button></div></div>`;
   } else if (mode === 'setup') {
     body = html`<div class="form">
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.step1')}</p>
-      <div class="row nowrap" style=${{ alignItems: 'flex-start', gap: '16px' }}>
+      <div class="row nowrap" style=${{ alignItems: 'flex-start', gap: 'var(--sp-4)' }}>
         <${QR} text=${key.uri} />
-        <div class="col" style=${{ gap: '6px', minWidth: 0 }}>
+        <div class="col" style=${{ gap: 'var(--sp-2)', minWidth: 0 }}>
           <span class="muted small">${t('ui.2fa.cant_scan')}</span>
           <code class="mono ltr" style=${{ userSelect: 'all', wordBreak: 'break-all' }}>${key.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
           <div class="row"><${Copy} text=${key.secret} /><a class="btn" href=${key.uri}>${t('ui.2fa.open')}</a></div>
         </div>
       </div>
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.2fa.step2')}</p>
-      <input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.3em', textAlign: 'center', maxWidth: '12em' }} value=${f.code} inputmode="numeric" maxlength="7" autofocus autocomplete="one-time-code" spellcheck="false" placeholder="000000" aria-label=${t('ui.2fa.code')}
+      <input type="text" class="ltr mono code-input" value=${f.code} inputmode="numeric" maxlength="7" autofocus autocomplete="one-time-code" spellcheck="false" placeholder="000000" aria-label=${t('ui.2fa.code')}
         onInput=${(e) => { const v = e.target.value; setF({ ...f, code: v }); if (/^\d{6}$/.test(v.trim())) enable(v); }} onKeyDown=${enter(() => enable())} />
       ${error}
       <div class="row"><div class="spacer"></div>${cancel}<button type="button" class="btn primary" disabled=${busy} onClick=${() => enable()}>${t('ui.2fa.enable')}</button></div></div>`;
@@ -538,7 +538,7 @@ function TwoFactor() {
       <button type="button" class="btn" onClick=${() => setMode(st.enabled ? 'off' : 'setup')}>${st.enabled ? t('ui.2fa.disable') : t('ui.2fa.setup')}</button></div>
       ${st.enabled && st.recovery_left <= 2 && html`<div class="banner warning small">${t('ui.2fa.low', { n: st.recovery_left })}</div>`}`;
   }
-  return html`<div class="form"><strong>${t('ui.2fa.title')}</strong>${body}<hr style=${{ margin: '2px 0' }} /></div>`;
+  return html`<div class="form"><strong>${t('ui.2fa.title')}</strong>${body}<hr style=${{ margin: 'var(--sp-1) 0' }} /></div>`;
 }
 
 // Account changes the signed-in person's password. It opens from their
@@ -562,7 +562,8 @@ export function Account({ user, embedded }) {
     <p class="muted">${t('ui.acc.signed_in', { user })}</p>
     <${TwoFactor} />
     <${MyStyle} />
-    <hr style=${{ margin: '2px 0' }} />
+    <${MyTheme} />
+    <hr style=${{ margin: 'var(--sp-1) 0' }} />
     <${Field} label=${t('ui.acc.old')}><input type="password" value=${f.old} onInput=${(e) => setF({ ...f, old: e.target.value })} required autocomplete="current-password" /><//>
     <${Field} label=${t('ui.acc.new')}><input type="password" value=${f.new} onInput=${(e) => setF({ ...f, new: e.target.value })} required autocomplete="new-password" /><//>
     <${Field} label=${t('ui.setup.confirm')}><input type="password" value=${f.confirm} onInput=${(e) => setF({ ...f, confirm: e.target.value })} required autocomplete="new-password" /><//>
@@ -606,21 +607,21 @@ function CheckScripts() {
   if (!rep.data) return rep.error ? html`<${ErrorBox} error=${rep.error} />` : html`<${Loading} />`;
   const r = rep.data;
   const chip = (st) => html`<span class=${'pill ' + (st === 'ok' ? 'ok' : st === 'differs' || st === 'offline' ? 'degraded' : 'critical')}>${t('ui.scripts.state.' + st)}</span>`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.scripts.intro')} <code class="ltr">${(r.dirs || []).join(', ')}</code></p>
     ${r.problems > 0 && html`<div class="banner error">${t('ui.scripts.problems', { n: r.problems })}</div>`}
     <${Card} title=${t('ui.scripts.checks')} flush>
-      ${!r.checks.length ? html`<p class="muted small" style=${{ padding: '12px' }}>${t('ui.scripts.none')}</p>` : html`<div class="tbl-wrap"><table class="tbl dense">
+      ${!r.checks.length ? html`<p class="muted small" style=${{ padding: 'var(--sp-3)' }}>${t('ui.scripts.none')}</p>` : html`<div class="tbl-wrap"><table class="tbl dense">
         <thead><tr><th>${t('ui.monitor')}</th><th>${t('ui.scripts.script')}</th><th>${t('ui.audit.area')}</th><th>${t('ui.scripts.nodes')}</th></tr></thead>
         <tbody>${r.checks.map(c => html`<tr>
           <td><a href=${'#/monitors/' + encodeURIComponent(c.monitor)} class="ltr">${c.monitor}</a>${c.paused && html` <span class="tag">${t('ui.scripts.paused')}</span>`}</td>
           <td class="ltr"><code>${c.plugin}</code></td>
           <td class="ltr small">${c.area || ''}</td>
-          <td>${c.nodes.map(n => html`<span class="nowrap" style=${{ marginInlineEnd: '10px' }}><span class="ltr">${n.node}</span> ${chip(n.state)}</span>`)}</td>
+          <td>${c.nodes.map(n => html`<span class="nowrap" style=${{ marginInlineEnd: 'var(--sp-3)' }}><span class="ltr">${n.node}</span> ${chip(n.state)}</span>`)}</td>
         </tr>`)}</tbody></table></div>`}
     <//>
     ${r.nodes.map(n => html`<${Card} title=${n.node + (n.local ? ' · ' + t('ui.scripts.this_node') : '') + (n.online ? '' : ' · ' + t('ui.scripts.state.offline'))} flush>
-      ${!n.scripts.length ? html`<p class="muted small" style=${{ padding: '12px' }}>${t('ui.scripts.empty_dir')}</p>` : html`<div class="tbl-wrap"><table class="tbl dense">
+      ${!n.scripts.length ? html`<p class="muted small" style=${{ padding: 'var(--sp-3)' }}>${t('ui.scripts.empty_dir')}</p>` : html`<div class="tbl-wrap"><table class="tbl dense">
         <thead><tr><th>${t('ui.scripts.script')}</th><th>${t('ui.scripts.size')}</th><th>${t('ui.scripts.hash')}</th><th></th></tr></thead>
         <tbody>${n.scripts.map(s => html`<tr><td class="ltr"><code>${s.name}</code></td><td class="small">${bytes(s.size)}</td><td class="ltr small muted">${s.hash || ''}</td>
           <td>${!s.exec && chip('not_executable')}</td></tr>`)}</tbody></table></div>`}
@@ -652,7 +653,7 @@ function Registration() {
   // Over the limit only stops adding more; nothing is switched off.
   const quota = (used, limit) => !limit ? html`${used} <span class="muted small">· ${t('ui.reg.unlimited')}</span>`
     : html`<span class=${used > limit ? 'warn-text' : ''}>${t('ui.reg.usage', { used, limit })}</span>${used > limit ? html` <span class="small muted">${t('ui.reg.over_quota')}</span>` : ''}`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <${Card} title=${s.registered ? t('ui.reg.registered_to', { name: s.customer }) : s.kind === 'expired' ? t('ui.reg.expired') : t('ui.reg.unregistered')}
       actions=${s.registered && html`<button class="btn sm" onClick=${remove}>${t('ui.reg.remove')}</button>`}>
       ${!s.registered && html`<p class="small muted" style=${{ marginTop: 0 }}>${t('ui.reg.intro')} ${t('ui.reg.free_note', { n: s.free_users, m: s.free_monitors, c: s.free_shared_monitors })} ${t('ui.reg.free_nodes', { k: s.free_nodes })} ${t('ui.reg.contact')}</p>`}
@@ -711,11 +712,11 @@ function Audit() {
     } catch (e) { setErr(e); }
   };
   useEffect(() => { load(); setCheck(null); }, [f.action, f.range, f.risk, f.site, f.session]);
-  if (err && err.code === 'registration_required') return html`<div class="card"><div class="bd col" style=${{ gap: '10px' }}>
+  if (err && err.code === 'registration_required') return html`<div class="card"><div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
     <b>${t('ui.audit.locked')}</b><p class="small muted" style=${{ margin: 0 }}>${t('ui.audit.locked_hint')} ${t('ui.reg.contact')}</p>
     <div><a class="btn primary" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div></div></div>`;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.audit.intro')}</p>
     ${limited > 0 && html`<div class="banner warning small">${t('ui.audit.limited', { days: limited })} <a href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
     <form class="row" onSubmit=${(e) => { e.preventDefault(); load(); }}>
@@ -731,7 +732,7 @@ function Audit() {
         <option value="">${t('ui.audit.any_time')}</option>
         ${['24h', '7d', '30d', '90d'].map(r => html`<option value=${r}>${r}</option>`)}
       </select>
-      <label class="row small" style=${{ gap: '4px' }}><input type="checkbox" checked=${f.risk === 'high'} onChange=${(e) => setF({ ...f, risk: e.target.checked ? 'high' : '' })} />${t('ui.audit.high_only')}</label>
+      <label class="row small" style=${{ gap: 'var(--sp-1)' }}><input type="checkbox" checked=${f.risk === 'high'} onChange=${(e) => setF({ ...f, risk: e.target.checked ? 'high' : '' })} />${t('ui.audit.high_only')}</label>
       ${sites.length > 0 && html`<select value=${f.site} onChange=${set('site')} aria-label=${t('ui.audit.site')} title=${t('ui.audit.site_hint')}>
         <option value="">${t('ui.audit.site_here')}</option>
         ${sites.map((x) => html`<option value=${x}>${t('ui.audit.site_of', { site: x })}</option>`)}
@@ -766,8 +767,10 @@ function Audit() {
 
 // Everyday settings, and the advanced ones that most installations set
 // once or never: they have their own place in the sidebar.
-const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'branding', 'audit', 'registration'];
-export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'keywords'];
+const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'registration'];
+// Style and branding (now "Buy me a coffee") is the last of the advanced tabs;
+// its old address, #/settings/branding, opens it there.
+export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'keywords', 'audit', 'branding'];
 
 export function Settings({ tab, user, advanced, phone }) {
   useDocTitle(t(advanced ? 'ui.nav.advanced' : 'ui.nav.settings'));

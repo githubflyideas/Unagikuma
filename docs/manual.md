@@ -19,7 +19,7 @@ How to install, configure and run Unagikuma. The [README](../README.md) has the 
 
 ## Quick start
 
-Download the archive for your platform from the [releases](../../releases), unpack it and run:
+Download the archive for your platform from the [releases](https://github.com/githubflyideas/Unagikuma/releases), unpack it and run:
 
 ```sh
 ./unagikuma            # listens on :8077, keeps its data in ./data
@@ -414,7 +414,7 @@ unagikuma report incident 42 --format md|html|json [--lang zh] [-o report.md]
 public IN STATUSPAGE "Example Inc. status" select="group:public" subscribe=mailer domain=status.example.com
 ```
 
-- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown. With no `STATUSPAGE` record there is still a public page at `/status` that shows the announcement board and no monitor (every monitor is on the on-duty wall screen, which needs a sign-in); the first record you define takes its place and says which monitors it shows, and `/status` then redirects to the first record's page, so links to it keep working.
+- A page shows the selected monitors with their uptime over `windows=` (24h, 7d, 30d, 90d), at `/status/NAME`. Targets and reasons are never shown. With no `STATUSPAGE` record there is still a public page at `/status` that shows the announcement board and no monitor, titled with the product name (or your registered name), never the machine's host name (every monitor is on the on-duty wall screen, which needs a sign-in); the first record you define takes its place and says which monitors it shows, and `/status` then redirects to the first record's page, so links to it keep working.
 - **Announcements** are written under **Announcements**: a title, a message and a severity, `info`, `minor`, `major` or `maintenance` (the API refuses any other; the console calls them Notice, Minor issue, Major outage and Maintenance); open ones are shown on top, resolved ones under *Past notices* for `statuspage.resolved-shown` (7 days). Maintenance windows of the page's monitors within the next week are listed too.
 - **Subscriptions.** With `subscribe=CHANNEL` (an e-mail channel) visitors can subscribe by e-mail. They confirm with a link first, and every message has an unsubscribe link. When you publish or update an announcement, tick *E-mail subscribers*. Requests are limited per address (`statuspage.subscribe-rate`) and unconfirmed subscriptions are capped (`statuspage.max-pending`). Every page also has an Atom feed at `/status/NAME/feed.atom`.
 - **Own host name.** With `domain=status.example.com`, requests for that name get the page at `/` (and `/feed.atom`); the console and its API are not reachable under it. Point the name at the server and put a TLS proxy in front, or give the server a certificate for it.
@@ -539,7 +539,7 @@ Where notifications go:
 - A monitor may have one of two exceptions: `mute=yes` (problems are recorded, nothing is sent) or `system-channel=yes` (it goes to the system channels instead).
 - **System channels** are channels with `system=yes`. They receive the system's own notices, every alert while there are no alert channels, and the problems the alert channels failed to deliver.
 
-**Settings › Audit** lists every change to accounts, roles and sections (before and after), tokens, secrets (names only), nodes and the configuration, with the person or token, the section, and the source address; configuration edits made in the file on disk are listed too (each record as it was and as it is now), and so are sign-ins and failed logins, backups, restores, imports, password resets, and what the system did by itself (holds during a local outage and their release, restarts, crashes, clock jumps, upgrades). High-risk entries are highlighted and can be filtered by risk, person, source address, sign-in and time. `GET /api/v1/audit?actor=&action=&area=&session=` serves the same to administrators.
+**Advanced › Audit** lists every change to accounts, roles and sections (before and after), tokens, secrets (names only), nodes and the configuration, with the person or token, the section, and the source address; configuration edits made in the file on disk are listed too (each record as it was and as it is now), and so are sign-ins and failed logins, backups, restores, imports, password resets, and what the system did by itself (holds during a local outage and their release, restarts, crashes, clock jumps, upgrades). High-risk entries are highlighted and can be filtered by risk, person, source address, sign-in and time. `GET /api/v1/audit?actor=&action=&area=&session=` serves the same to administrators.
 
 Every entry made through the web UI or the API also says which sign-in and which browser or program it came from (`detail.client`: `session` and `ua`; the CSV export has them as its last two columns). The sign-in is a short tag, the same for every change made in one sign-in and different for every sign-in, so people who share one account, even behind one office address, can still be told apart; click a tag to list that sign-in's changes. An API token's tag is its prefix. Giving each person their own account under **Settings › Users** still says more than a tag can.
 
@@ -567,6 +567,8 @@ Open it signed in (**Announcements › Summary**), or for someone who does not s
 ## Themes
 
 Click the logo to change the colour palette; each click takes the next of the five: Calm, Perfume, Country, Industrial and Passion (Calm until one is picked). Every style has the same five. The choice is kept per browser. Status colours mean the same in every theme.
+
+Settings › Advanced › Buy me a coffee also offers sixteen colour themes (Slate, Graphite, Mono, Ocean, Arctic, Teal, Forest, Olive, Sand, Honey, Terracotta, Cherry, Rose, Plum, Violet, Indigo), each with a light and a dark variant; choose Follow device, Light or Dark. The theme you pick there is kept at once as the installation's default for every account, including the public status pages. Each account may override it for itself (Settings › your account › Your colour theme: Use installation default, or one of the sixteen, following the device, light or dark); clicking the logo steps through the sixteen and back to the default. Themes are free and need no registration. Text and status colours in every theme meet WCAG AA (4.5:1).
 
 ## Registration and quotas
 

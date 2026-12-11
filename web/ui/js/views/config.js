@@ -1,6 +1,5 @@
 // monitors.conf: the file (read-only), its history and imports.
 import { html, useState } from '../lib.js';
-import { HostListTab } from './hostlist.js';
 import { t, tn, tip, fmtTime, detailText } from '../i18n.js';
 import { api, get, post, del, getCSRF, me } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Field, Modal, Card, PRODUCT, toast, toastError, confirmDialog, useDocTitle } from '../ui.js';
@@ -79,7 +78,7 @@ function ImportReport({ r, source }) {
   const row = (i) => html`<li><b>${i.source}</b>${i.type ? html` <span class="small muted">(${i.type})</span>` : ''}<div class="small">${i.why}${i.todo ? html` <span class="muted">${i.todo}</span>` : ''}</div></li>`;
   return html`<div class="card"><div class="hd"><h2>${t('ui.import.report')}</h2><div class="spacer"></div>
       ${r.report && html`<button class="btn sm" onClick=${download}>${t('ui.import.report_dl')}</button>`}</div>
-    <div class="bd col" style=${{ gap: '10px' }}>
+    <div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
       <p style=${{ margin: 0 }}>${t('ui.import.report_counts', { look: look.length, left: left.length })}</p>
       ${look.length > 0 && html`<div><b>${t('ui.import.report_look')}</b><ul class="small">${look.map(row)}</ul></div>`}
       ${left.length > 0 && html`<div><b>${t('ui.import.report_left')}</b><ul class="small">${left.map(row)}</ul></div>`}
@@ -91,7 +90,7 @@ export function Diff({ text }) {
   if (!text) return html`<p class="muted small">${t('ui.config.no_diff')}</p>`;
   const rows = diffRows(text);
   const changed = rows.some(r => r.kind !== 'same');
-  return html`<div class="col" style=${{ gap: '8px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-2)' }}>
     <div class="seg" role="tablist">${[['split', 'ui.config.diff_split'], ['changes', 'ui.config.diff_changes'], ['unified', 'ui.config.diff_unified']].map(([k, label]) =>
       html`<button type="button" role="tab" aria-selected=${mode === k} class=${'btn sm' + (mode === k ? ' primary' : '')} onClick=${() => setMode(k)}>${t(label)}</button>`)}</div>
     ${!changed ? html`<p class="muted small">${t('ui.config.no_diff')}</p>`
@@ -128,7 +127,7 @@ function EditTab() {
   const copy = async () => {
     try { await navigator.clipboard.writeText(cur.data.text); toast(t('ui.copied')); } catch (e) { toastError(e); }
   };
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row">
       <span class="muted small ltr">${cur.data.path} · ${t('ui.config.serial')} ${cur.data.serial}</span>
       <div class="spacer"></div>
@@ -136,7 +135,7 @@ function EditTab() {
       <button class="btn" onClick=${cur.reload}>${t('ui.config.reload')}</button>
     </div>
     <div class="banner info small">${t('ui.config.readonly')}</div>
-    ${diags.length > 0 && html`<div class=${'banner ' + (errors.length ? 'error' : 'warning')}><ul class="small" style=${{ margin: 0, paddingInlineStart: '18px' }}>
+    ${diags.length > 0 && html`<div class=${'banner ' + (errors.length ? 'error' : 'warning')}><ul class="small" style=${{ margin: 0, paddingInlineStart: 'var(--sp-4)' }}>
       ${diags.slice(0, 20).map(d => html`<li class="ltr">${t('ui.config.line', { line: d.pos.line })}: ${detailText(d.message)}</li>`)}
     </ul></div>`}
     <${FileView} value=${cur.data.text} diags=${diags} />
@@ -235,7 +234,7 @@ function ImportTab() {
     } catch (e) { toastError(e); }
   };
   const userList = (prev && prev.users) || [];
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="card"><div class="bd form">
       <${Field} label=${t('ui.import.source')}>
         <div class="src-cards" role="radiogroup">${[['nagios', 'Nagios', 'ui.import.src_nagios'], ['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['gatus', 'Gatus', 'ui.import.src_gatus'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['unagikuma', PRODUCT, 'ui.import.src_unagikuma']].map(([k, name, hint]) => html`
@@ -274,7 +273,7 @@ function ImportTab() {
       <button class="btn sm primary" onClick=${addContacts}>${t('ui.dir.import')}</button></div>`}
     ${prev && html`<div class="card"><div class="hd"><h2>${t('ui.import.summary', { monitors: prev.monitors, channels: prev.channels })}${userList.length > 0 ? ' · ' + t('ui.import.accounts', { n: userList.length }) : ''}</h2><div class="spacer"></div>
         <button class="btn primary" disabled=${busy || prev.blocked} onClick=${() => send(true)}>${t('ui.import.apply')}</button></div>
-      <div class="bd col" style=${{ gap: '10px' }}>
+      <div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
         <${ImportReport} r=${prev} source=${source} />
         ${userList.length > 0 && html`<p class="small" style=${{ margin: 0 }}>${t('ui.import.users_will', { role: t('ui.user.role.' + role), area: area.trim() || '*' })}
           <span class="ltr"> ${userList.map(u => u.username + (u.active ? '' : ' ✕')).join(', ')}</span></p>`}
@@ -319,12 +318,12 @@ function ExportCards() {
   return html`<${Card} title=${t('ui.export.title')}>
     <div class="grid g2">
       <div class="form">
-        <h3 style=${{ margin: '0 0 6px' }}>${t('ui.export.config_title')}</h3>
+        <h3 style=${{ margin: '0 0 var(--sp-2)' }}>${t('ui.export.config_title')}</h3>
         <p class="small muted" style=${{ margin: 0 }}>${t('ui.export.config_hint')}</p>
         <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${!!busy} onClick=${config}>${busy === 'config' ? html`<span class="spin"></span>` : t('ui.export.config_btn')}</button></div>
       </div>
       <form class="form" onSubmit=${everything}>
-        <h3 style=${{ margin: '0 0 6px' }}>${t('ui.export.all_title')}</h3>
+        <h3 style=${{ margin: '0 0 var(--sp-2)' }}>${t('ui.export.all_title')}</h3>
         <p class="small muted" style=${{ margin: 0 }}>${t('ui.export.all_hint')}</p>
         <${Field} label=${t('ui.export.pass')} hint=${t('ui.export.pass_hint')}>
           <input type="password" autocomplete="new-password" value=${pass} onInput=${(e) => setPass(e.target.value)} /><//>
@@ -369,7 +368,7 @@ function RestoreCard() {
       ${error ? html`<${ErrorBox} error=${error} />` : null}
       ${staged ? html`<div class="banner warning" role="status">
         <p style=${{ margin: 0 }}><strong>${t('ui.restore.staged', { instance: staged.instance || '-', created: when(staged.created), version: staged.version || '-' })}</strong></p>
-        <div class="row" style=${{ marginTop: '8px' }}><div class="spacer"></div><button type="button" class="btn" onClick=${cancel}>${t('ui.restore.cancel')}</button></div>
+        <div class="row" style=${{ marginTop: 'var(--sp-2)' }}><div class="spacer"></div><button type="button" class="btn" onClick=${cancel}>${t('ui.restore.cancel')}</button></div>
       </div>` : null}
       <form class="form" onSubmit=${submit}>
         <p class="small muted" style=${{ margin: 0 }}>${t('ui.restore.hint')}</p>
@@ -388,10 +387,9 @@ export function ConfigView({ tab }) {
   return html`<div class="page">
     <div class="tabs">
       <a href="#/config/import" class=${tab === 'import' ? 'on' : ''} title=${tip('ui.import.tab')}>${t('ui.import.tab')}</a>
-      <a href="#/config/hosts" class=${tab === 'hosts' ? 'on' : ''}>${t('ui.hosts.tab')}</a>
       <a href="#/config/edit" class=${tab === 'edit' ? 'on' : ''}>monitors.conf</a>
       <a href="#/config/history" class=${tab === 'history' ? 'on' : ''} title=${tip('ui.config.history')}>${t('ui.config.history')}</a>
     </div>
-    ${tab === 'history' ? html`<${HistoryTab} />` : tab === 'import' ? html`<${ImportTab} />` : tab === 'hosts' ? html`<${HostListTab} />` : html`<${EditTab} />`}
+    ${tab === 'history' ? html`<${HistoryTab} />` : tab === 'import' ? html`<${ImportTab} />` : html`<${EditTab} />`}
   </div>`;
 }

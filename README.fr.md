@@ -10,7 +10,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 **▶ [Démo en ligne (lecture seule, données d'exemple)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs et l'import de liste d'hôtes](docs/images/tour-v352.gif)
+![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs](docs/images/tour-v352.gif)
 
 ![La liste des sondes d'un cluster à cinq sites : ce que voit chacun](docs/images/screen-monitors.png)
 
@@ -21,12 +21,11 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 - **Plusieurs lieux, une seule vue.** Ajoutez des machines et elles forment un cluster : une configuration partagée, chaque site vérifie de son côté et montre ce que voient les autres.
 - **Des modifications avec filet.** Chaque modification de configuration est une version. Comparez-la à la version actuelle et restaurez n’importe quelle version antérieure ; la restauration est elle-même une nouvelle version.
 - **Chaque modification est consignée.** Le journal d’audit indique qui a changé quoi, avant et après, et sa chaîne de hachages révèle si une entrée a été altérée. Sa lecture nécessite un enregistrement.
-- **31 types de moniteur.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, vérifications par script, Docker, gRPC, Redis, PostgreSQL, MySQL, expiration de domaine, et des vérifications de service pour SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP et RADIUS. Un moniteur peut aussi surveiller un service système, garder un statut mis à la main ou combiner d’autres moniteurs.
+- **35 types de moniteur.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, vérifications par script, Docker, gRPC, Redis, PostgreSQL, MySQL, expiration de domaine, et des vérifications de service pour SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP et RADIUS. Un moniteur peut aussi surveiller un service système, garder un statut mis à la main ou combiner d’autres moniteurs.
 - **132 façons d’envoyer une alerte.** E-mail, SMS et appels vocaux ; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat ; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog ; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise ; et tout webhook. Chaque canal peut avoir son propre modèle de message.
 - **Voit le TLS négocié.** Chaque contrôle HTTPS ou TLS montre la version, la suite de chiffrement, l'échange de clés et la signature du certificat convenus, signale les réglages faibles et note un échange de clés post-quantique quand il est négocié. Rien à activer.
 - **Des pages de statut** pour tenir vos utilisateurs informés.
 - **Facile de changer.** Récupérez vos moniteurs depuis Uptime Kuma, Nagios, Checkmate ou Gatus, dans l'interface web ou en ligne de commande.
-- **Toute une liste d’hôtes d’un coup.** Sous **Configuration › Liste d’hôtes**, récupérez une liste d’hôtes depuis un lien ou un fichier, choisissez les vérifications de chaque hôte dans un tableau et ajoutez-les ensemble. Les hôtes déjà présents sont ignorés et jamais modifiés.
 - **Surveille aussi les nombres.** Le trafic des ports de switch et les températures en SNMP (v3 inclus), toute valeur dans une réponse JSON, les nombres d’applications connues (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO et plus), un champ Redis INFO ou un nombre renvoyé par une requête SQL, avec des limites et des alertes de changement soudain.
 - **Facile à sauvegarder.** Téléchargez la configuration seule ou tout dans une archive chiffrée, et restaurez depuis la même page.
 - **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 2 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme les styles d’interface supplémentaires après leur essai et votre propre nom, logo et pied de page de statut.

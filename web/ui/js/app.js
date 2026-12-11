@@ -19,10 +19,8 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, setMySkin, nextTheme, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
-import { SKINS } from './skins.js';
-const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
 
 // Layouts are chosen in Settings, Style and branding.
 // Colour comes from five shared palettes, cycled by clicking the logo.
@@ -37,6 +35,7 @@ function paletteOf(v) {
 function applyPalette(v) {
   document.documentElement.dataset.theme = paletteOf(v);
 }
+onPaletteRestore(() => applyPalette(storage('unagikuma.palette') || storage('unagikuma.theme')));
 
 // The interface can be shown larger, as a whole: text, icons, charts and
 // tables keep their proportions.
@@ -183,7 +182,7 @@ function Login({ onDone, onLang }) {
       <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.login.2fa_hint')}</p>
-        <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono" style=${{ fontSize: '20px', letterSpacing: '0.2em', textAlign: 'center' }} value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
+        <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono code-input" value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
         <button class="btn primary" disabled=${busy}>${t('ui.login.submit')}</button>
         <button type="button" class="btn" onClick=${() => { setStep2(null); setCode(''); setErr(''); }}>${t('ui.login.2fa_back')}</button>
@@ -208,17 +207,33 @@ function Login({ onDone, onLang }) {
 
 // ---- shell ----
 
+// One line icon set for the menu: 20px grid, 1.6 stroke, round ends, drawn
+// in the text colour so every style and scheme recolours it.
+const ICON_PATHS = {
+  overview: () => html`<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>`,
+  monitors: () => html`<path d="M2 10h3.5l2-5 4 10 2-5H18"/>`,
+  problems: () => html`<path d="M10 3.2 2.6 16.2h14.8z"/><path d="M10 8.2v3.6M10 14.2v.01"/>`,
+  events: () => html`<circle cx="10" cy="10" r="7"/><path d="M10 6.2V10l2.6 1.8"/>`,
+  alerts: () => html`<path d="M5.2 13.8V9a4.8 4.8 0 0 1 9.6 0v4.8l1.4 1.9H3.8z"/><path d="M8.4 18h3.2"/>`,
+  notices: () => html`<path d="M3.5 8v4h2.8l5.7 3.8V4.2L6.3 8z"/><path d="M14.8 7.6a3.4 3.4 0 0 1 0 4.8"/>`,
+  config: () => html`<path d="M7.2 4C5.4 4 5.2 5 5.2 6.8S4.4 10 3 10c1.4 0 2.2 1.4 2.2 3.2S5.4 16 7.2 16"/><path d="M12.8 4c1.8 0 2 1 2 2.8s.8 3.2 2.2 3.2c-1.4 0-2.2 1.4-2.2 3.2s-.2 2.8-2 2.8"/>`,
+  settings: () => html`<path d="M3.5 6.5h8M15.5 6.5h1M3.5 13.5h1M8.5 13.5h8"/><circle cx="13.5" cy="6.5" r="2"/><circle cx="6.5" cy="13.5" r="2"/>`,
+  advanced: () => html`<path d="M12.6 3.4a4 4 0 0 0-5 5.1l-4.2 4.2a1.8 1.8 0 0 0 2.6 2.6l4.2-4.2a4 4 0 0 0 5-5.1l-2.3 2.3-2.1-.4-.4-2.1z"/>`,
+  runmode: () => html`<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6.2 6h.01M6.2 14h.01"/>`,
+};
+const navIcon = (id) => html`<svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[id]()}</svg>`;
+
 const NAV = [
-  ['/', 'ui.nav.overview', '◎'],
-  ['/monitors', 'ui.nav.monitors', '☰'],
-  ['/problems', 'ui.nav.problems', '⚠'],
-  ['/events', 'ui.nav.events', '≡'],
-  ['/alerts', 'ui.nav.alerts', '✉'],
-  ['/notices', 'ui.nav.notices', '⚑'],
-  ['/config', 'ui.nav.config', '{}'],
-  ['/settings', 'ui.nav.settings', '⚙'],
-  ['/advanced', 'ui.nav.advanced', '⚒'],
-  ['/nodes', 'ui.nav.runmode', '⛭'],
+  ['/', 'ui.nav.overview', 'overview'],
+  ['/monitors', 'ui.nav.monitors', 'monitors'],
+  ['/problems', 'ui.nav.problems', 'problems'],
+  ['/events', 'ui.nav.events', 'events'],
+  ['/alerts', 'ui.nav.alerts', 'alerts'],
+  ['/notices', 'ui.nav.notices', 'notices'],
+  ['/config', 'ui.nav.config', 'config'],
+  ['/settings', 'ui.nav.settings', 'settings'],
+  ['/advanced', 'ui.nav.advanced', 'advanced'],
+  ['/nodes', 'ui.nav.runmode', 'runmode'],
 ];
 
 // A phone shows a short menu: monitors, alerts and notifications, settings.
@@ -254,6 +269,10 @@ function Shell({ user, onLogout, onLang }) {
   useEffect(() => onStyleLoaded(() => setStyleRev(n => n + 1)), []);
   const [mini, setMini] = useState(storage('unagikuma.side') === 'mini');
   const [acct, setAcct] = useState(false);
+  // The sidebar's bottom block (host name, run mode, language and zoom) is
+  // folded until asked for; the account row stays. The choice is kept.
+  const [footOpen, setFootOpen] = useState(storage('unagikuma.sidefoot') === 'open');
+  const toggleFoot = () => { storage('unagikuma.sidefoot', footOpen ? 'closed' : 'open'); setFootOpen(!footOpen); };
   const ov = useFetch(() => get('/overview'), []);
   useLive(['incident', 'state', 'serial', 'banner', 'directory'], ov.reload, 1500);
   useEffect(() => onConnection(setLive), []);
@@ -264,13 +283,11 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  const [skin, setSkin] = useState(currentSkin());
-  useEffect(() => onSkinChange(setSkin), []);
-  // Clicking the logo steps to the next numbered skin (the selection
-  // experiment); the number sits beside the logo so a favourite can be
-  // noted. Picking one directly lives in Settings, Style and branding.
-  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextSkin(skin)).catch(() => {}); };
-  const skinTip = t('ui.skin.cycle');
+  // Clicking the logo steps this account to the next colour theme (the
+  // installation's default, then the sixteen in turn, then the default
+  // again). Picking one directly lives in the account's settings.
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextTheme()).catch(() => {}); };
+  const skinTip = t('ui.theme.cycle');
   const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
@@ -282,7 +299,7 @@ function Shell({ user, onLogout, onLang }) {
   const accountDock = html`<div class="account-dock">
       ${chrome !== 'side' && nodeName}
       ${chrome !== 'side' && runMode}
-      <div class="row nowrap lang-zoom"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
+      <div class="row nowrap lang-zoom" id="side-lang"><${LangSelect} onChange=${onLang} /><${ZoomSelect} /></div>
       <div class="acct-row"><button type="button" class="acct-user" title=${t('ui.acc.open')} onClick=${() => setAcct(true)}><span class="acct-av" aria-hidden="true">${String(user || '?').trim().charAt(0).toUpperCase()}</span><span class="ellipsis">${user}</span></button><button type="button" class="icon-btn acct-out" onClick=${onLogout} aria-label=${t('ui.logout')} title=${t('ui.logout')}>
         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h3"/><path d="M12 6.5 15.5 10 12 13.5M15.5 10H8"/></svg></button></div>
     </div>`;
@@ -316,7 +333,8 @@ function Shell({ user, onLogout, onLang }) {
     case 'alerts': view = OLD_ALERT_TABS[p[1]] || p[1] === 'changes' ? html`<${Notices} tab=${OLD_ALERT_TABS[p[1]] || 'pages'} />` : html`<${Alerts} tab=${['contacts', 'periods'].includes(p[1]) ? p[1] : 'channels'} />`; break;
     // Change notices moved to Alerts and notifications; the old address opens them there.
     case 'notices': view = html`<${Notices} tab=${p[1] === 'changes' ? 'pages' : p[1] || 'pages'} />`; break;
-    case 'config': view = html`<${ConfigView} tab=${p[1] || 'import'} />`; break;
+    // The host list import is gone; its old address opens the import page.
+    case 'config': view = html`<${ConfigView} tab=${p[1] === 'hosts' ? 'import' : p[1] || 'import'} />`; break;
     // Nodes used to be a Settings tab; its old address opens Run mode.
     case 'settings': view = p[1] === 'nodes' ? html`<div class="page"><${Nodes} /></div>`
       : p[1] === 'users' ? html`<${Alerts} tab="contacts" />` // logins are in the user list now
@@ -333,7 +351,7 @@ function Shell({ user, onLogout, onLang }) {
   // Everyone has Settings for their own account (password).
   const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings' && path !== '/config') || me.role === 'admin'));
   const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''}>
-          <span class="ico" title=${mini ? tip(key) : ''}>${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
+          <span class="ico" title=${mini ? tip(key) : ''}>${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}
@@ -343,9 +361,11 @@ function Shell({ user, onLogout, onLang }) {
     <aside class=${'side' + (open ? ' open' : '')}>
       ${brandBlock('brand')}
       <nav class="nav">${navLinks}</nav>
-      <div class="foot">
-        ${nodeName}
-        ${runMode}
+      <div class=${'foot' + (chrome === 'side' && !footOpen ? ' folded' : '')}>
+        ${chrome === 'side' && html`<button type="button" class="foot-toggle" aria-expanded=${String(footOpen)} aria-controls="side-more side-lang" title=${t('ui.side.more')} onClick=${toggleFoot}>
+          <i class=${'dot' + (live ? ' on' : '')} aria-hidden="true"></i><span class="ellipsis">${t('ui.side.more')}</span>
+          <svg class="chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg></button>`}
+        <div class="foot-more" id="side-more">${nodeName}${runMode}</div>
         ${chrome === 'side' && accountDock}
       </div>
       ${acct && html`<${Modal} title=${t('ui.acc.title')} onClose=${() => setAcct(false)}><${Account} user=${user} embedded /><//>`}
@@ -452,7 +472,7 @@ function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues 
   }, [open]);
 
   const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>
-          <span class="ico">${ico}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
+          <span class="ico">${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
           ${path === '/settings' && scriptProblems > 0 && html`<span class="count" title=${t('ui.scripts.badge', { n: scriptProblems })}>${scriptProblems}</span>`}

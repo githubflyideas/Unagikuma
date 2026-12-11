@@ -41,7 +41,7 @@ function AppFields({ profiles, optVal, setMany }) {
   const p = profiles.find(x => x.id === optVal('app'));
   const primary = p ? (p.fields.find(x => x.primary) || p.fields[0]).key : '';
   const field = optVal('field') || primary;
-  return html`<div class="col" style=${{ gap: '10px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="two">
       <${Field} label=${t('ui.mon.app')} hint=${t('ui.mon.app_hint')}>
         <select value=${optVal('app')} onChange=${(e) => setMany([['app', e.target.value], ['field', '']])} required>
@@ -137,7 +137,7 @@ function ProbeResult({ r }) {
   const st = r.vote === 'ok' ? (r.degraded ? 'degraded' : 'ok') : r.vote === 'fail' ? 'critical' : 'unknown';
   const ev = r.evidence || {};
   return html`<div class=${'banner ' + (st === 'ok' ? 'ok' : st === 'critical' ? 'error' : 'warning')}>
-    <div class="col" style=${{ gap: '4px' }}>
+    <div class="col" style=${{ gap: 'var(--sp-1)' }}>
       <div class="row"><${Pill} status=${st} /> <b>${reasonText(r.reason, r.detail)}</b> <span class="muted">${msText(r.latency_ms)} · ${r.depth}</span></div>
       <div class="small">${detailText(r.detail)}</div>
       ${ev.peer && html`<div class="small ltr">${t('ui.ev.peer')}: ${ev.peer}</div>`}
@@ -254,7 +254,7 @@ export function MonitorEditor({ name }) {
   return html`<div class="page">
     <div class="row"><a href=${editing ? '#/monitors/' + enc(name) : '#/monitors'} class="muted">← ${t('ui.back')}</a></div>
     <form class="card" onSubmit=${save}>
-      <div class="hd"><h2>${editing ? t('ui.mon.edit_title', { name }) : t('ui.mon.add')}</h2></div>
+      <div class="hd"><h2>${editing ? html`${t('ui.edit')} <span class="hd-name ltr">${name}</span>` : t('ui.mon.add')}</h2></div>
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
           <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value) })} disabled=${editing && f.type === 'PUSH'}>
@@ -275,7 +275,7 @@ export function MonitorEditor({ name }) {
               : html`<input type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" class="ltr" list="common-ports" value=${f.port} onInput=${(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} placeholder=${TCP_START_PORT} required />
               <datalist id="common-ports">${COMMON_PORTS.map(([n, label]) => html`<option value=${String(n)}>${label}</option>`)}</datalist>`}<//>
         </div>`}
-        ${same && same.same.length > 0 && html`<div class="banner warning"><div class="col" style=${{ gap: '6px' }}>
+        ${same && same.same.length > 0 && html`<div class="banner warning"><div class="col" style=${{ gap: 'var(--sp-2)' }}>
           <div>${t('ui.mon.same_check', { names: same.same.map(m => m.title || m.name).join(', ') })}</div>
           <label class="row nowrap"><input type="checkbox" checked=${optVal('share') === 'yes'} onChange=${(e) => setOwn('share')({ target: { value: e.target.checked ? 'yes' : '' } })} />
             <span>${t('ui.mon.share')}</span></label>
@@ -286,7 +286,7 @@ export function MonitorEditor({ name }) {
           <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>`}
         ${f.type === 'REDIS' && html`<${RedisField} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} />`}
         ${f.type === 'APP' && html`<${AppFields} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} />`}
-        ${f.type === 'DNS' && html`<div class="col" style=${{ gap: '10px' }}>
+        ${f.type === 'DNS' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
           <div class="two">
             <${Field} label=${t('ui.mon.dns_query')} hint=${t('ui.mon.dns_query_hint')}>
               <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="www.example.com" /><//>
@@ -299,7 +299,7 @@ export function MonitorEditor({ name }) {
         <div class="two">
           <${Field} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><${Combo} value=${f.interval} onValue=${(v) => setF({ ...f, interval: v })} options=${PRESETS.interval} placeholder="1m" /><//>
           <${Field} label=${t('ui.mon.notify')} hint=${f.mute ? t('ui.mon.mute_hint') : f.sys ? t('ui.mon.system_channel_hint') : t('ui.mon.notify_hint')}>
-            <div class="col" style=${{ gap: '6px' }}>
+            <div class="col" style=${{ gap: 'var(--sp-2)' }}>
               <label class="switch"><input type="checkbox" checked=${f.mute} onChange=${(e) => setF({ ...f, mute: e.target.checked, sys: e.target.checked ? false : f.sys })} /> ${t('ui.mon.mute')}</label>
               <label class="switch"><input type="checkbox" checked=${f.sys} onChange=${(e) => setF({ ...f, sys: e.target.checked, mute: e.target.checked ? false : f.mute })} /> ${t('ui.mon.system_channel')}</label>
             </div><//>
@@ -322,14 +322,14 @@ export function MonitorEditor({ name }) {
         <${Field} label=${t('ui.description')}><textarea rows="2" value=${f.description} onInput=${set('description')}></textarea><//>
         <details class="adv-opts" open=${f.opts.some(o => !own.includes(o.k))}>
           <summary>${t('ui.mon.options')} <span class="small muted">${t('ui.mon.options_summary')}</span></summary>
-          <p class="small muted" style=${{ margin: '6px 0 8px' }}>${t('ui.mon.options_hint2')}</p>
+          <p class="small muted" style=${{ margin: 'var(--sp-2) 0 var(--sp-2)' }}>${t('ui.mon.options_hint2')}</p>
           <div class="col">
             ${f.opts.map((o, i) => {
               if (own.includes(o.k)) return null;
               const known = suggestions.includes(o.k);
               const custom = o.custom || (o.k && !known);
               return html`<div class="opt-row">
-                <div class="row nowrap" style=${{ gap: '6px' }}>
+                <div class="row nowrap" style=${{ gap: 'var(--sp-2)' }}>
                   <select value=${custom ? '__custom' : o.k} aria-label=${t('ui.key')} style=${{ maxWidth: '260px' }}
                     onChange=${(e) => { const opts = f.opts.slice(); opts[i] = e.target.value === '__custom' ? { k: '', v: o.v, custom: true } : { k: e.target.value, v: o.v }; setF({ ...f, opts }); }}>
                     <option value="">${t('ui.mon.opt_pick')}</option>

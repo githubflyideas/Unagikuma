@@ -2,15 +2,14 @@ package importer
 
 import (
 	"strings"
-
-	"github.com/githubflyideas/unagikuma/internal/hostlist"
+	"unicode"
 )
 
 // Display text carried from another tool — a monitor's title and
 // description, its group and device names, tag values, a maintenance
-// window's or status page's title — is cleaned the same way host-list
-// text is (hostlist.Text): quotes, backslashes, control characters and
-// "${" are removed until no reference opening is left, so nothing in an
+// window's or status page's title — is cleaned: quotes, backslashes,
+// control characters and "${" are removed until no reference opening is
+// left, so nothing in an
 // imported name can become a ${secret:} or ${env:} reference here.
 // Functional text (targets, commands, bodies, keywords, templates) is
 // not cleaned: changing it would change what is checked or sent.
@@ -21,7 +20,26 @@ import (
 // cleanName is the cleaning itself, with no length cut: imported
 // titles and descriptions keep their length (the title's own 64
 // character limit is applied by the caller, as before).
-func cleanName(s string) string { return hostlist.Text(s, len([]rune(s))) }
+func cleanName(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r == '"' || r == '\\':
+		case unicode.IsControl(r) || r == '\u2028' || r == '\u2029':
+			b.WriteRune(' ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	s = b.String()
+	// "${" opens a reference; remove it until none is left. One pass is
+	// not enough: removing one can join a "$" and a "{" that stood apart,
+	// and the quotes and backslashes deleted above can do the same.
+	for strings.Contains(s, "${") {
+		s = strings.ReplaceAll(s, "${", "")
+	}
+	return strings.Join(strings.Fields(s), " ")
+}
 
 // cleanedNote is the report wording for one cleaned field.
 func cleanedNote(what string) (why, todo string) {

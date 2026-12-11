@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/githubflyideas/unagikuma/internal/app"
 )
 
 // The status page's first screen is in the HTML itself.
@@ -85,6 +87,22 @@ secret-svc IN TCP 10.0.0.1:22 tags=public
 	}
 	if c := e.do("GET", "/api/v1/status_pages", nil, &list); c != 200 || len(list) != 1 || list[0].Name != "status" || list[0].Monitors != 0 || !strings.HasSuffix(list[0].URL, "/status") {
 		t.Fatalf("pages: %d %+v", c, list)
+	}
+	// The instance name is the host name unless set: neither the list of
+	// pages nor the public board shows it (3.7.0 titled the board with it).
+	if list[0].Title != app.ProductName {
+		t.Errorf("the default board is titled %q, want the product name, not the instance (host) name", list[0].Title)
+	}
+	var pub struct {
+		Title string `json:"title"`
+		Logo  string `json:"logo"`
+	}
+	if c := e.do("GET", "/api/v1/status/-", nil, &pub); c != 200 || pub.Title != app.ProductName || pub.Logo != "logo.png" {
+		t.Errorf("public board: %d %q %q, want %q with the brand logo", c, pub.Title, pub.Logo, app.ProductName)
+	}
+	var withLogo []struct{ Logo string }
+	if e.do("GET", "/api/v1/status_pages", nil, &withLogo); len(withLogo) != 1 || withLogo[0].Logo != "logo.png" {
+		t.Errorf("the pages list does not give the board's logo: %+v", withLogo)
 	}
 	for _, path := range []string{"/status", "/status/", "/status/status", "/api/v1/status/-", "/api/v1/status/status"} {
 		resp, err := e.ts.Client().Get(e.ts.URL + path)

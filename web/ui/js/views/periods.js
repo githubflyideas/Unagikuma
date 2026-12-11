@@ -117,7 +117,7 @@ export function PeriodsTab() {
     try { await del('/periods/' + encodeURIComponent(p.name)); list.reload(); } catch (e) { toastError(e); }
   };
   if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.per.intro')}</p>
       ${admin && html`<button class="btn primary" onClick=${() => setEdit({})}>${t('ui.per.add')}</button>`}</div>
     <div class="card"><div class="bd flush tbl-wrap">

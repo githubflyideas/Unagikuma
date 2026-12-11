@@ -14,7 +14,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 <br>
 
-![Running Unagikuma, opening the browser, the monitor list and the host list import](docs/images/tour-v352.gif)
+![Running Unagikuma, opening the browser and the monitor list](docs/images/tour-v352.gif)
 
 ![The monitor list of a five-site cluster: what Los Angeles, Munich, Tokyo, Paris and Singapore each see](docs/images/screen-monitors.png)
 
@@ -25,16 +25,15 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 - **Several places, one view.** Add machines and they become a cluster: one shared configuration, and each site checks on its own and shows what the others see.
 - **Changes with a safety net.** Every configuration change is a version. Compare it with the current one and restore any earlier version; the restore is itself a new version.
 - **Every change on record.** The audit log lists who changed what, before and after, and its chain of hashes shows if an entry was altered. Reading it needs a registration.
-- **31 monitor types.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, script checks, Docker, gRPC, Redis, PostgreSQL, MySQL, domain expiry, and service checks for SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP and RADIUS. A monitor can also watch a system service, hold a status set by hand, or combine other monitors.
+- **35 monitor types.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, script checks, Docker, gRPC, Redis, PostgreSQL, MySQL, domain expiry, and service checks for SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP and RADIUS. A monitor can also watch a system service, hold a status set by hand, or combine other monitors.
 - **Sees the TLS it negotiates.** Every HTTPS or TLS check shows the version, cipher suite, key exchange and certificate signature it agreed on, marks weak settings, and notes a post-quantum key exchange when one is negotiated. Nothing to turn on.
 - **Watches numbers too.** Switch port traffic and temperatures over SNMP (v3 included), any value in a JSON reply, the numbers of well-known applications (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO and more), a Redis INFO field or a number a SQL query returns, with limits, conditions of two fields and sudden-change alerts against the same time yesterday.
 - **132 ways to send an alert.** Email, SMS and voice calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; and any webhook. Each can have its own message template.
 - **Status pages** to keep your users in the loop.
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
-- **A whole host list at once.** Under **Config › Host list**, fetch a list of hosts from a link or a file, choose the checks for each host in a table, and add them together. Hosts already here are skipped and never changed.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
-- **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 2 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do keeping the extra interface styles and your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
-- **Themes and styles.** Perfume, Country, Industrial, Calm and Passion colours and the classic interface style are free; the three other styles can be tried out in the console for the session (nothing is saved) and are kept once registered; status colours mean the same in each.
+- **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 2 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
+- **Themes and styles.** The sixteen colour themes (each light and dark) are free: the administrator picks the installation's default and each account may use its own; so is the classic interface style; the three other styles can be tried out in the console for the session (nothing is saved) and are kept once registered; status colours mean the same in each.
 - **Speaks your language.** The interface comes in 16 languages.
 
 ## Quick start

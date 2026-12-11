@@ -243,7 +243,7 @@ func (s *Server) sessionUser(r *http.Request) (string, error) {
 }
 
 // prefKey is what an account's own preferences may hold: its console
-// style, language, time zone and numbered skin, each a short word.
+// style, language, time zone and colour theme (key "skin"), each a short word.
 var prefKey = regexp.MustCompile(`^[A-Za-z0-9_+./-]{0,64}$`)
 
 func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {

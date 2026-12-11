@@ -38,7 +38,7 @@ function WeeklySettings() {
   return html`<div class="card"><div class="hd"><h3>${t('ui.report.weekly')}</h3><div class="spacer"></div>
       <button class="btn sm" onClick=${send} disabled=${busy}>${t('ui.report.weekly_send')}</button></div>
     <div class="bd form">
-      <div class="row" style=${{ gap: '16px', flexWrap: 'wrap' }}>
+      <div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
         <label class="switch"><input type="checkbox" checked=${val('notify.weekly-report') === 'on'} onChange=${(e) => setTun({ 'notify.weekly-report': e.target.checked ? 'on' : 'off' })} /> ${t('ui.report.weekly_enabled')}</label>
         <select value=${day} onChange=${(e) => setTun({ 'notify.weekly-report-at': e.target.value + ' ' + at })} aria-label=${t('ui.report.weekly_day')} style=${{ width: 'auto' }}>
           ${WEEKDAYS.map(d => html`<option value=${d}>${t('ui.per.day.' + d)}</option>`)}</select>
@@ -76,7 +76,7 @@ function ReportSettings({ r, onChange }) {
     } catch (e) { toastError(e); }
   };
   return html`<div class="card"><div class="hd"><h3>${t('ui.report.settings')}</h3></div><div class="bd form">
-    <div class="row" style=${{ gap: '16px', flexWrap: 'wrap' }}>
+    <div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
       <label class="switch"><input type="checkbox" checked=${val('notify.daily-report') !== 'off'} onChange=${(e) => setTun({ 'notify.daily-report': e.target.checked ? 'on' : 'off' })} /> ${t('ui.report.enabled')}</label>
       <label class="small">${t('ui.report.times')} <select value=${String(times.length)} onChange=${(e) => setTimes(spread(Number(e.target.value)))} style=${{ width: 'auto' }}>
         ${[1, 2, 3, 4].map(n => html`<option value=${String(n)}>${tn('ui.report.times_n', n)}</option>`)}</select></label>
@@ -84,7 +84,7 @@ function ReportSettings({ r, onChange }) {
         onChange=${(e) => e.target.value && setTimes(times.map((x, j) => j === i ? e.target.value : x))} />`)}
     </div>
     <${Field} label=${t('ui.report.channels_of')} hint=${chans.length ? t('ui.report.channels_hint') : ''}>
-      ${chans.length ? html`<div class="row" style=${{ gap: '14px', flexWrap: 'wrap' }}>${chans.map(c => html`<label class="switch"><input type="checkbox" checked=${takes(c)} onChange=${(e) => setTakes(c, e.target.checked)} /> <span class="ltr">${c.name}</span></label>`)}</div>`
+      ${chans.length ? html`<div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>${chans.map(c => html`<label class="switch"><input type="checkbox" checked=${takes(c)} onChange=${(e) => setTakes(c, e.target.checked)} /> <span class="ltr">${c.name}</span></label>`)}</div>`
         : html`<span class="small muted">${t('ui.report.channels_none')}</span>`}<//>
   </div></div>`;
 }
@@ -101,7 +101,7 @@ function ReportTab() {
   };
   if (!rep.data) return rep.error ? html`<${ErrorBox} error=${rep.error} />` : html`<${Loading} />`;
   const r = rep.data;
-  return html`<div class="col" style=${{ gap: '12px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${r.enabled
       ? t('ui.report.intro', { at: r.at.split(',').join(', '), via: viaText(r.policy) })
       : html`<span class="warn-text">${t('ui.report.off', { where: t('ui.nav.advanced') + ' › ' + t('ui.set.tab.tunables') })}</span>`}</p>
@@ -137,7 +137,7 @@ export function Notices({ tab }) {
 // LinkCard opens a read-only page (the wall screen or the managers'
 // summary) here.
 export function LinkCard({ page, k }) {
-  return html`<div class="card"><div class="hd"><h2>${t('ui.look.' + k)}</h2></div><div class="bd col" style=${{ gap: '10px' }}>
+  return html`<div class="card"><div class="hd"><h2>${t('ui.look.' + k)}</h2></div><div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="small muted" style=${{ margin: 0 }}>${t('ui.look.' + k + '_hint')}</p>
     <div class="row"><a class="btn" href=${'/' + page} target="_blank" rel="noopener">${t('ui.look.' + k + '_open')}</a></div>
   </div></div>`;

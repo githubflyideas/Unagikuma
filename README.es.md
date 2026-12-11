@@ -10,7 +10,7 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 
 **▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores y la importación de listas de hosts](docs/images/tour-v352.gif)
+![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores](docs/images/tour-v352.gif)
 
 ![La lista de monitores de un clúster de cinco sitios: lo que ve cada uno](docs/images/screen-monitors.png)
 
@@ -21,12 +21,11 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 - **Varios lugares, una sola vista.** Añade máquinas y forman un clúster: una configuración compartida, y cada sitio comprueba por su cuenta y muestra lo que ven los demás.
 - **Cambios con red de seguridad.** Cada cambio de configuración es una versión. Puedes compararla con la actual y restaurar cualquier versión anterior; la restauración es a su vez una versión nueva.
 - **Cada cambio queda registrado.** El registro de auditoría muestra quién cambió qué, antes y después, y su cadena de hashes revela si una entrada fue alterada. Leerlo requiere registro.
-- **31 tipos de monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, comprobaciones con script, Docker, gRPC, Redis, PostgreSQL, MySQL, caducidad de dominios y comprobaciones de servicio para SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP y RADIUS. Un monitor también puede vigilar un servicio del sistema, mantener un estado puesto a mano o combinar otros monitores.
+- **35 tipos de monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, comprobaciones con script, Docker, gRPC, Redis, PostgreSQL, MySQL, caducidad de dominios y comprobaciones de servicio para SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP y RADIUS. Un monitor también puede vigilar un servicio del sistema, mantener un estado puesto a mano o combinar otros monitores.
 - **132 formas de enviar una alerta.** Correo, SMS y llamadas de voz; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; y cualquier webhook. Cada canal puede tener su propia plantilla de mensaje.
 - **Ve el TLS que negocia.** Cada comprobación HTTPS o TLS muestra la versión, la suite de cifrado, el intercambio de claves y la firma del certificado acordados, marca los ajustes débiles y anota un intercambio de claves poscuántico cuando se negocia. Nada que activar.
 - **Páginas de estado** para mantener informados a tus usuarios.
 - **Fácil de cambiar.** Trae tus monitores desde Uptime Kuma, Nagios, Checkmate o Gatus, en la página web o en la línea de comandos.
-- **Una lista de hosts entera de una vez.** En **Configuración › Lista de hosts**, trae una lista de hosts desde un enlace o un archivo, elige las comprobaciones de cada host en una tabla y añádelos juntos. Los hosts que ya están se saltan y nunca se cambian.
 - **También vigila números.** Tráfico de puertos de switch y temperaturas por SNMP (v3 incluido), cualquier valor en una respuesta JSON, los números de aplicaciones conocidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO y más), un campo de Redis INFO o un número que devuelva una consulta SQL, con límites y alertas por cambio brusco.
 - **Fácil de respaldar.** Descarga solo la configuración o todo en un archivo cifrado, y restáuralo desde la misma página.
 - **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 2 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que los estilos extra de interfaz tras su prueba y tu propio nombre, logo y pie de página de estado.

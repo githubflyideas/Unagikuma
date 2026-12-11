@@ -325,3 +325,54 @@ func TestRegisteredStyles(t *testing.T) {
 		t.Fatalf("wall shell with a registered default: %d %s", c, b)
 	}
 }
+
+// The colour theme is free: an unregistered installation keeps one at
+// once, the public brand carries it for the sign-in and status pages, and
+// it can be cleared. (The name, logo, icon and footer stay registered-only;
+// see TestBranding.)
+func TestInstallationTheme(t *testing.T) {
+	e := newEnv(t, testBind, packUI)
+	e.setup()
+
+	var pub map[string]any
+	if c := e.do("GET", "/api/v1/brand", nil, &pub); c != 200 {
+		t.Fatalf("public: %d", c)
+	}
+	if pub["theme"] != "" {
+		t.Fatalf("a theme before any was picked: %v", pub["theme"])
+	}
+	// The colour theme is kept at once, for everyone (the public brand
+	// carries it for the sign-in and status pages), and can be cleared.
+	for _, w := range []string{"ocean", "plum.dark", "sand.light"} {
+		var got map[string]any
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
+			t.Fatalf("theme %s unregistered: %d %v", w, c, got)
+		}
+		_ = e.do("GET", "/api/v1/brand", nil, &pub)
+		if pub["theme"] != w {
+			t.Fatalf("public theme after %s: %v", w, pub["theme"])
+		}
+	}
+	for _, bad := range []string{"Ocean", "ocean.blue", "ocean dark", "../x", "a-very-long-theme-name"} {
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": bad}, nil); c != 400 {
+			t.Fatalf("theme %q: %d", bad, c)
+		}
+	}
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": ""}, nil); c != 200 {
+		t.Fatalf("clear the theme: %d", c)
+	}
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" {
+		t.Fatalf("theme after clearing: %v", pub["theme"])
+	}
+	// The name is still a registration feature, and a refused name writes
+	// no theme either.
+	var er struct{ Code string }
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"name": "X", "theme": "ocean"}, &er); c != 402 || er.Code != CodeRegistration {
+		t.Fatalf("name unregistered: %d %+v", c, er)
+	}
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" {
+		t.Fatalf("a refused write kept a theme: %v", pub["theme"])
+	}
+}

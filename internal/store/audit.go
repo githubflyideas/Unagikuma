@@ -45,6 +45,8 @@ func unmarshalDetail(s string, v *map[string]any) error { return json.Unmarshal(
 
 // highRisk lists actions (or their prefixes, ending in ".") that change
 // who may do what, remove things, or move the whole installation.
+// "hostlist.import" is no longer written (the host list import is gone);
+// entries recorded by earlier versions keep their risk.
 var highRisk = []string{
 	"user.", "token.", "secret.", "session.login_failed", "settings.", "registration.",
 	"backup.restore", "backup.download", "export.", "import.", "hostlist.import", "config.rollback", "config.bump",

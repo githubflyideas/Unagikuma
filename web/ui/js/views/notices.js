@@ -129,7 +129,7 @@ function NoticeForm({ initial, onClose, onSaved }) {
           ? html`<textarea name="body" rows="10" value=${f.body} onInput=${set('body')}></textarea>`
           : html`<div class="md-preview" dangerouslySetInnerHTML=${{ __html: preview }}></div>`}
       <//>
-      <div class="row" style=${{ gap: '16px', flexWrap: 'wrap' }}>
+      <div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
         <label class="switch"><input type="checkbox" checked=${f.pinned} onChange=${set('pinned')} /> ${t('ui.notice.pinned')}</label>
         <label class="switch"><input type="checkbox" checked=${f.resolved} onChange=${set('resolved')} /> ${t('ui.notice.resolved')}</label>
         <label class="switch"><input type="checkbox" checked=${f.notify} onChange=${set('notify')} /> ${t('ui.notice.notify_board')}</label>
@@ -147,14 +147,14 @@ function NoticeForm({ initial, onClose, onSaved }) {
 function PublicPages() {
   const pages = useFetch(() => listOf('/status_pages'), []);
   if (!pages.data) return null;
-  const Line = ({ title, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
-    <b>${title}</b>
+  const Line = ({ title, logo, url }) => html`<div class="row" style=${{ flexWrap: 'wrap' }}>
+    ${logo && html`<img class="page-logo" src=${logo} alt="" />`}<b>${title}</b>
     <a class="ltr mono small" href=${url} target="_blank" rel="noopener">${url}</a>
     <div class="spacer"></div>
     <a class="btn sm" href=${url} target="_blank" rel="noopener">${t('ui.notice.open')}</a><${Copy} text=${url} /></div>`;
   return html`<div class="card"><div class="hd"><h3>${t('ui.notice.pages_title')}</h3></div>
-    <div class="bd col" style=${{ gap: '10px' }}>
-      ${pages.data.map(p => html`<${Line} title=${p.title} url=${p.url} />`)}
+    <div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
+      ${pages.data.map(p => html`<${Line} title=${p.title} logo=${p.logo} url=${p.url} />`)}
       <p class="muted small" style=${{ margin: 0 }}>${t('ui.notice.pages_hint')}</p>
     </div></div>`;
 }
@@ -177,7 +177,7 @@ export function NoticesTab() {
     try { await del('/announcements/' + a.id); reload(); } catch (e) { toastError(e); }
   };
   const items = list.data ? [...list.data.items, ...more] : [];
-  return html`<div class="col board" style=${{ gap: '12px' }}>
+  return html`<div class="col board" style=${{ gap: 'var(--sp-3)' }}>
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.notice.intro')}</p>
       ${me.role !== 'viewer' && html`<button class="btn primary" onClick=${() => setEdit({})}>${t('ui.notice.add')}</button>`}</div>
     <${PublicPages} />

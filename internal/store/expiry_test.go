@@ -76,3 +76,36 @@ func TestSessionIdleTimeout(t *testing.T) {
 		t.Errorf("SessionByID: %v", err)
 	}
 }
+
+// A session made by 3.6 has no last_seen. Upgrading must not sign it out
+// because it was made more than the idle time ago (3.7.0 counted from
+// created_at, so everyone who signed in before yesterday lost the session
+// at the upgrade); its idle time starts when it is first seen afterwards.
+func TestSessionFromBeforeIdleUpgrade(t *testing.T) {
+	s, c, _ := open(t)
+	uid, _ := s.CreateUser("root", "correct horse battery")
+	id, _, err := s.CreateSession(uid, 30*24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// What 3.6 left behind: no mark.
+	if _, err := s.core.Exec(`UPDATE sessions SET last_seen=NULL`); err != nil {
+		t.Fatal(err)
+	}
+	idle := 12 * time.Hour
+	c.t = c.t.Add(3 * 24 * time.Hour)
+	if _, err := s.SessionByIDIdle(id, idle); err != nil {
+		t.Fatalf("a session from before the upgrade ended at the first use after it: %v", err)
+	}
+	// From now on it is an ordinary session: idle for longer ends it.
+	c.t = c.t.Add(idle + time.Minute)
+	if _, err := s.SessionByIDIdle(id, idle); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("an idle upgraded session still works: %v", err)
+	}
+	// A new session carries its mark from the start.
+	id2, _, _ := s.CreateSession(uid, 30*24*time.Hour)
+	var seen *int64
+	if err := s.core.QueryRow(`SELECT last_seen FROM sessions WHERE id_hash=?`, sha(id2)).Scan(&seen); err != nil || seen == nil {
+		t.Fatalf("a new session has no last_seen: %v %v", seen, err)
+	}
+}

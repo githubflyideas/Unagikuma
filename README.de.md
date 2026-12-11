@@ -10,7 +10,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 
 **▶ [Live-Demo (nur lesen, Beispieldaten)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma starten, den Browser öffnen, die Monitorliste und den Hostlisten-Import ansehen](docs/images/tour-v352.gif)
+![Unagikuma starten, den Browser öffnen, die Monitorliste ansehen](docs/images/tour-v352.gif)
 
 ![Die Monitorliste eines Clusters mit fünf Standorten: was Los Angeles, München, Tokio, Paris und Singapur jeweils sehen](docs/images/screen-monitors.png)
 
@@ -21,12 +21,11 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 - **Mehrere Orte, eine Sicht.** Weitere Rechner hinzufügen, und es wird ein Cluster: eine gemeinsame Konfiguration, jeder Standort prüft selbst und zeigt, was die anderen sehen.
 - **Änderungen mit Netz und doppeltem Boden.** Jede Konfigurationsänderung ist eine Version. Sie lässt sich mit der aktuellen vergleichen, und jede frühere Version kann wiederhergestellt werden; das Wiederherstellen ist selbst eine neue Version.
 - **Jede Änderung ist protokolliert.** Das Audit-Log zeigt, wer was geändert hat, vorher und nachher; die Hash-Kette verrät, ob ein Eintrag verändert wurde. Zum Lesen ist eine Registrierung nötig.
-- **31 Monitor-Typen.** HTTP, TCP, UDP, Ping, DNS, NTP, SNMP, Syslog, Push, Skriptprüfungen, Docker, gRPC, Redis, PostgreSQL, MySQL, Domain-Ablauf und Dienstprüfungen für SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP und RADIUS. Ein Monitor kann auch einen Systemdienst beobachten, einen von Hand gesetzten Status halten oder andere Monitore verbinden.
+- **35 Monitor-Typen.** HTTP, TCP, UDP, Ping, DNS, NTP, SNMP, Syslog, Push, Skriptprüfungen, Docker, gRPC, Redis, PostgreSQL, MySQL, Domain-Ablauf und Dienstprüfungen für SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP und RADIUS. Ein Monitor kann auch einen Systemdienst beobachten, einen von Hand gesetzten Status halten oder andere Monitore verbinden.
 - **132 Wege, einen Alarm zu senden.** E-Mail, SMS und Sprachanrufe; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; und jeder Webhook. Jeder Kanal kann eine eigene Nachrichtenvorlage haben.
 - **Sieht das ausgehandelte TLS.** Jede HTTPS- oder TLS-Prüfung zeigt die vereinbarte Version, Cipher-Suite, den Schlüsselaustausch und die Zertifikatssignatur, markiert schwache Einstellungen und vermerkt einen Post-Quanten-Schlüsselaustausch, wenn einer ausgehandelt wurde. Nichts einzuschalten.
 - **Statusseiten**, damit Ihre Nutzer immer Bescheid wissen.
 - **Einfacher Umstieg.** Monitore aus Uptime Kuma, Nagios, Checkmate oder Gatus übernehmen, in der Weboberfläche oder auf der Kommandozeile.
-- **Eine ganze Host-Liste auf einmal.** Unter **Konfiguration › Host-Liste** eine Liste von Hosts von einem Link oder aus einer Datei holen, in einer Tabelle die Prüfungen je Host wählen und alle zusammen hinzufügen. Hosts, die schon da sind, werden übersprungen und nie geändert.
 - **Beobachtet auch Zahlen.** Switch-Port-Verkehr und Temperaturen per SNMP (v3 inklusive), jeden Wert in einer JSON-Antwort, die Zahlen bekannter Anwendungen (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO und mehr), ein Redis-INFO-Feld oder eine Zahl aus einer SQL-Abfrage, mit Grenzen und Alarm bei plötzlicher Änderung.
 - **Einfach zu sichern.** Nur die Konfiguration herunterladen oder alles in einem verschlüsselten Archiv, und von derselben Seite wiederherstellen.
 - **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 2 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für die zusätzlichen Oberflächen-Stile nach ihrer Testzeit und für eigenen Namen, Logo und Statusseiten-Fußzeile.

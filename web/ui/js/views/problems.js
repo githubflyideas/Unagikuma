@@ -101,7 +101,7 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
           <p class="faint">${meta} · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a></p>
         </div>
         ${open && html`<div class="acts">
-          ${!st.acked ? html`<button class="btn sm primary" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
+          ${!st.acked ? html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
             : html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
           <${SilenceMenu} inc=${inc} onDone=${reload} />
         </div>`}
@@ -132,13 +132,13 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
           <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
           <${AckTrail} inc=${inc} tag="div" cls="sub" />
         </td>
-        <td class="nowrap small muted hide-sm">
+        <td class="nowrap small muted hide-sm inc-meta">
           ${open ? html`${t('ui.inc.open_for')} ${dur((Date.now() - new Date(st.opened_at)) / 1000)}` : html`${t('ui.inc.lasted')} ${dur((new Date(st.resolved_at) - new Date(st.opened_at)) / 1000)}`}
-          <div>${tn('ui.inc.notified', toldCount(st))}</div>
-          <div><a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a></div>
+          ${' · '}${tn('ui.inc.notified', toldCount(st))}
+          ${' · '}<a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
         </td>
         ${!compact || open ? html`<td class="right nowrap">
-          ${open && !st.acked && html`<button class="btn sm primary" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}
+          ${open && !st.acked && html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}
           ${open && st.acked && html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
           ${open && ' '}
           ${open && html`<${SilenceMenu} inc=${inc} onDone=${reload} />`}
@@ -208,7 +208,7 @@ export function Problems({ tab }) {
     <${ProblemTabs} tab=${tab} />
     <${Verdict} ov=${ov.data} />
     ${(tab === 'unhandled' || tab === 'all') && html`<${SetupIssues} ov=${ov.data} />`}
-    ${selectable && selected.size > 0 && html`<div class="row card" style=${{ padding: '8px 12px' }}>
+    ${selectable && selected.size > 0 && html`<div class="row card" style=${{ padding: 'var(--sp-2) var(--sp-3)' }}>
       <span>${tn('ui.inc.selected', selected.size)}</span><div class="spacer"></div>
       <button class="btn sm primary" onClick=${() => bulk('ack')}>${t('ui.inc.ack')}</button>
       <button class="btn sm" onClick=${() => bulk('silence')}>${t('ui.inc.silence')} 1h</button>

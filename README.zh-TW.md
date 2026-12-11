@@ -10,7 +10,7 @@
 
 **▶ [線上示範（唯讀，範例資料）](https://githubflyideas.github.io/Unagikuma/)**
 
-![執行 Unagikuma、開啟瀏覽器、查看監控清單和主機清單匯入](docs/images/tour-v352.gif)
+![執行 Unagikuma、開啟瀏覽器、查看監控清單](docs/images/tour-v352.gif)
 
 ![五個站點叢集的監控清單：洛杉磯、慕尼黑、東京、巴黎、新加坡各自看到的結果](docs/images/screen-monitors.png)
 
@@ -21,16 +21,15 @@
 - **多個地點，一個畫面。** 加入其他機器就成了叢集：共用一份設定，每個站點各自檢查，也能看到其他站點的結果。
 - **改錯了能退回。** 每次設定修改都是一個版本，可以和目前版本比對差異，也可以退回任何舊版本；退回本身也是一個新版本。
 - **每次修改都有記錄。** 稽核日誌記下誰改了什麼、改之前和改之後的內容，雜湊鏈能發現記錄被竄改。查看稽核日誌需要註冊。
-- **31 種監控類型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、腳本檢查、Docker、gRPC、Redis、PostgreSQL、MySQL、網域到期，還有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服務檢查。也可以盯一個系統服務、手動設一個狀態，或把幾個監控項目組合起來。
+- **35 種監控類型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、腳本檢查、Docker、gRPC、Redis、PostgreSQL、MySQL、網域到期，還有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服務檢查。也可以盯一個系統服務、手動設一個狀態，或把幾個監控項目組合起來。
 - **看得見協商出的 TLS。** 每個 HTTPS 或 TLS 檢查都會顯示協商的版本、密碼套件、金鑰交換和憑證簽名，標出弱項，協商上後量子金鑰交換時也會註明。無需任何設定。
 - **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
 - **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
 - **狀態頁**，讓你的使用者隨時了解服務狀態。
 - **輕鬆遷移。** 可以把 Uptime Kuma、Nagios、Checkmate、Gatus 或另一台 Unagikuma 裡的監控搬過來，網頁上或命令列都行。
-- **整張主機清單一次匯入。** 在 **設定 › 主機清單** 裡，從連結或檔案取得一份主機清單，在表格裡給每台主機選好檢查，一起加入。已經有的主機跳過，絕不改動。
 - **備份簡單。** 可以只下載設定，也可以把全部內容下載成一個加密壓縮檔，在同一頁還原。
-- **免費起步。** 未註冊也能監控和通知，限額是：5 個帳號（所有角色都算）、單機 300 個監控項目（叢集共用 300 個、每個站點自己的另各 30 個）、叢集 2 個節點（含主控）。稽核日誌照常記錄，查看需要註冊；保留額外介面樣式、以及自己的名稱、logo 和狀態頁頁尾，也需要註冊。授權只會放寬它寫明的限額，不會更少。
-- **主題和樣式。** Perfume、Country、Industrial、Calm、Passion 五種配色和經典介面樣式免費；另外三種樣式可在控制台預覽（只在本次工作階段生效、不儲存），註冊後才能保留；狀態顏色在每種裡意思相同。
+- **免費起步。** 未註冊也能監控和通知，限額是：5 個帳號（所有角色都算）、單機 300 個監控項目（叢集共用 300 個、每個站點自己的另各 30 個）、叢集 2 個節點（含主控）。稽核日誌照常記錄，查看需要註冊；自己的名稱、logo 和狀態頁頁尾，也需要註冊。授權只會放寬它寫明的限額，不會更少。
+- **主題和樣式。** 十六套配色主題（各有淺色和深色）免費：管理員選定安裝的預設，每個帳號也可以自選；經典介面樣式也免費；另外三種樣式可在控制台預覽（只在本次工作階段生效、不儲存），註冊後才能保留；狀態顏色在每種裡意思相同。
 - **說你的語言。** 介面支援 16 種語言。
 
 ## 快速上手

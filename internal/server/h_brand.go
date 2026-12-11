@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -17,19 +18,27 @@ import (
 // (cards, tables, spacing, type), independent of the colour theme. They
 // are theme packs of the web files: every style but "classic" is a folder
 // styles/<id>/ holding theme.json (see docs/styles.md) and style.css. The
-// shipped packs are noc,
-// retail and atelier, and they are
-// registered: they can be looked at on any installation (the console
-// previews one for the session, which needs its sheet) but are kept, as the
-// default, for an account and on the status pages, only where the
-// installation is registered. A stored choice of one on an installation
-// that is not, or naming a style that is not there (an older style), falls
-// back to "classic" everywhere it is applied.
+// shipped packs are noc, retail and atelier, and they are registered: they
+// can be looked at on any installation (the console previews one for the
+// session, which needs its sheet) but are kept, as the default, for an
+// account and on the status pages, only where the installation is
+// registered. A stored choice of one on an installation that is not, or
+// naming a style that is not there (an older style), falls back to
+// "classic" everywhere it is applied. The colour themes are free: one is
+// kept at once, as the installation's default.
 
 const (
 	styleClassic    = "classic"
 	styleDefaultKey = "ui.style"
+	// themeDefaultKey holds the installation's colour theme, as the word the
+	// console stores ("ocean", "ocean.dark"); empty is the stock palette.
+	themeDefaultKey = "ui.theme"
 )
+
+// themeWord is what a stored colour theme may be: a theme's short name,
+// optionally fixed to light or dark. The console ignores a name it does
+// not have.
+var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
 
 // styleInfo is a theme pack's theme.json.
 type styleInfo struct {
@@ -94,6 +103,16 @@ func (s *Server) styleAllowed(id string) bool {
 	return false
 }
 
+// defaultTheme is the colour theme every account without a theme of its
+// own wears, and the public status pages.
+func (s *Server) defaultTheme() string {
+	v, _ := s.app.Store().Setting(themeDefaultKey)
+	if !themeWord.MatchString(v) {
+		return ""
+	}
+	return v
+}
+
 // defaultStyle is the style for everyone who has not chosen one, and for
 // the public status pages.
 func (s *Server) defaultStyle() string {
@@ -118,26 +137,28 @@ func (s *Server) brandPublic(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, e)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "styles": list})
+	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "theme": s.defaultTheme(), "styles": list})
 }
 
 func (s *Server) brandGet(w http.ResponseWriter, r *http.Request) (any, error) {
 	b := s.app.BrandSettings()
 	return map[string]any{"name": b.Name, "logo": b.Logo, "icon": b.Icon, "allowed": b.Allowed,
-		"style": s.defaultStyle(), "product": app.ProductName}, nil
+		"style": s.defaultStyle(), "theme": s.defaultTheme(), "product": app.ProductName}, nil
 }
 
 func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	var req struct {
 		Name  *string `json:"name"`
 		Style *string `json:"style"`
+		Theme *string `json:"theme"`
 	}
 	if err := decodeJSON(r, 4<<10, &req); err != nil {
 		return nil, err
 	}
 	// The name is the brand itself: writing it needs a registered
 	// installation, like the images. The default style stays free,
-	// unless the style picked is itself a registered one.
+	// unless the style picked is itself a registered one; the colour theme
+	// is free.
 	if req.Name != nil && !s.app.License().State().Registered {
 		return nil, registrationError(s)
 	}
@@ -153,6 +174,16 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, err
 		}
 		auditOf(r).note("style", v)
+	}
+	if req.Theme != nil {
+		v := *req.Theme
+		if !themeWord.MatchString(v) {
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no colour theme %q", v)
+		}
+		if err := s.app.Store().SetSetting(themeDefaultKey, v); err != nil {
+			return nil, err
+		}
+		auditOf(r).note("theme", v)
 	}
 	if req.Name != nil {
 		if err := s.app.SetBrandName(*req.Name); err != nil {

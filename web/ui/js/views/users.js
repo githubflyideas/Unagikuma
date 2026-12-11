@@ -65,7 +65,7 @@ export function LoginForm({ initial, onClose, onSaved, onDeleted, channels }) {
           <${Field} label=${t('ui.dir.emails')}><input type="text" class="ltr" value=${form.emails} onInput=${(e) => setForm({ ...form, emails: e.target.value })} placeholder="li@example.com" /><//>
           <${Field} label=${t('ui.dir.phones')}><input type="text" class="ltr" value=${form.phones} onInput=${(e) => setForm({ ...form, phones: e.target.value })} placeholder="+8613800000000" /><//>
         </div>
-        <p class="small muted" style=${{ margin: '-6px 0 0' }}>${t('ui.user.contact_optional')}</p>`}
+        <p class="small muted" style=${{ margin: 'calc(var(--sp-2) * -1) 0 0' }}>${t('ui.user.contact_optional')}</p>`}
       <${Field} label=${t('ui.user.password')} hint=${form.id ? t('ui.user.password_keep') : t('ui.setup.short')}>
         <input type="password" autocomplete="new-password" minlength="8" required=${!form.id} value=${form.password} onInput=${(e) => setForm({ ...form, password: e.target.value })} /><//>
       <${Field} label=${t('ui.user.role')} hint=${t('ui.user.role.' + form.role + '_hint')}>

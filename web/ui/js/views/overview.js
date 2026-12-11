@@ -1,5 +1,6 @@
 // Overview: where a failure is on the way to the targets, every monitor at
 // a glance, what needs attention and what was held back.
+import { Headline } from '../headline.js';
 import { html, useState } from '../lib.js';
 import { t, tn, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
@@ -62,7 +63,7 @@ export function HealthCard({ health, dns, class: cls }) {
           <span>${!hb.configured ? t('ui.health.hb_off') : hb.last_error ? hb.last_error : html`${t('ui.health.hb_ok')} <${Ago} at=${hb.last_ok} />`}</span>
         </div></a>`}
     </div>
-    ${(h.anomalies || []).length > 0 && html`<div class="col" style=${{ marginTop: '12px' }}>
+    ${(h.anomalies || []).length > 0 && html`<div class="col" style=${{ marginTop: 'var(--sp-3)' }}>
       ${h.anomalies.map(a => html`<div class="banner error">${t('sys.anomaly.' + a.kind + (a.suspected ? '_suspected' : ''), { gateway: a.detail })} · <${Ago} at=${a.since} /></div>`)}
     </div>`}
     ${h.interrupted && html`<p class="small muted" style=${{ marginBottom: 0 }}>${t('ui.health.interrupted', { duration: dur(h.interrupted.duration_s) })} · <${Ago} at=${h.interrupted.at} /></p>`}
@@ -81,7 +82,7 @@ function Channels({ channels, alerting }) {
       <td class="right">${c.success_rate == null ? '–' : html`<span class=${c.success_rate < 0.95 ? 'err-text' : 'ok-text'}>${pct(c.success_rate, 1)}</span>`}</td>
     </tr>`)}</tbody>
   </table>
-  ${!alerting && html`<div class="banner warning" style=${{ margin: '10px' }}>${t('ui.ov.no_default_chain')}</div>`}`;
+  ${!alerting && html`<div class="banner warning" style=${{ margin: 'var(--sp-3)' }}>${t('ui.ov.no_default_chain')}</div>`}`;
 }
 
 
@@ -119,7 +120,7 @@ const COLOR = { ok: 'var(--ok)', bad: 'var(--critical)', warn: 'var(--degraded)'
 
 function Break({ x, y, label, warn, below }) {
   return html`<g class="fp-break"><circle cx=${x} cy=${y} r="12" fill=${warn ? 'var(--degraded)' : 'var(--critical)'} />
-    ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" style="font:700 13px var(--sans);fill:#1a1206">!</text>`
+    ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" class="warn-mark">!</text>`
       : html`<path d=${`M${x - 5},${y - 5} l10,10 m0,-10 l-10,10`} stroke="#fff" stroke-width="2.4" />`}</g>
     <text class="fp-sub" x=${x} y=${below ? y + 30 : y - 18} text-anchor="middle" style=${{ fill: warn ? 'var(--degraded)' : 'var(--critical)' }}>${label}</text>`;
 }
@@ -314,7 +315,7 @@ export function Hive({ rows }) {
   })}
   ${tip && html`<div class="hextip" style=${{ left: tip.x + 'px', top: tip.y + 'px' }}>
     <div class="row nowrap"><b class="ellipsis">${tip.r.title}</b><${Pill} status=${tip.r.status} /><span class="tag">${tip.r.depth}</span></div>
-    <div class="mono muted ltr" style=${{ margin: '4px 0' }}>${tip.r.target}</div>
+    <div class="mono muted ltr" style=${{ margin: 'var(--sp-1) 0' }}>${tip.r.target}</div>
     ${tip.r.status !== 'ok' && (tip.r.reason || tip.r.unknown_reason) && html`<div>${reasonText(tip.r.reason || tip.r.unknown_reason, tip.r.detail)}</div>`}
     ${(tip.r.observations?.rows || []).map(v => html`<div class="row nowrap" style=${{ justifyContent: 'space-between' }}><span class="muted">${v.node_id}</span><${ObservationCell} value=${v} /></div>`)}
   </div>`}
@@ -368,22 +369,25 @@ function Onboarding({ d, reload }) {
   };
   const dismiss = () => { storageSet('unagikuma.onboard', 'done'); setHidden(true); };
   // Done steps fold away: only what is left to do is shown.
-  const step = (i, title, hint, body) => steps[i] ? null : html`<div class=${'ob-step' + (steps[i] ? ' done' : '')}>
+  // Each step left is one line: what, why (cut short; the whole text is its
+  // tooltip) and the action. Only the first step, which takes a list of
+  // addresses, keeps a box of its own.
+  const step = (i, title, hint, body) => steps[i] ? null : html`<div class=${'ob-step' + (steps[i] ? ' done' : '') + (i === 0 ? ' wide' : '')}>
     <div class="ob-n" aria-label=${steps[i] ? t('ui.ob.done') : t('ui.ob.todo')} title=${steps[i] ? t('ui.ob.done') : t('ui.ob.todo')}>${steps[i] ? '✓' : '!'}</div>
-    <div class="ob-b"><b>${title}</b><p class="muted small">${hint}</p>${!steps[i] && body}</div></div>`;
+    <div class="ob-b"><b>${title}</b><p class="muted small" title=${hint}>${hint}</p>${!steps[i] && body}</div></div>`;
   const doneN = steps.filter(Boolean).length;
-  return html`<${Card} title=${doneN ? t('ui.ob.title') + ' · ' + t('ui.ob.progress', { done: doneN, n: steps.length }) : t('ui.ob.title')} actions=${html`<button class="btn sm ghost" onClick=${dismiss}>${t('ui.ob.hide')}</button>`}>
+  return html`<${Card} class="ob-card" title=${doneN ? t('ui.ob.title') + ' · ' + t('ui.ob.progress', { done: doneN, n: steps.length }) : t('ui.ob.title')} actions=${html`<button class="btn sm ghost" onClick=${dismiss}>${t('ui.ob.hide')}</button>`}>
     <div class="ob">
       ${step(0, t('ui.ob.s1'), t('ui.ob.s1_hint'), html`<div class="col">
         <textarea class="ltr mono" rows="4" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'https://www.example.com\n10.0.0.5:5432\n10.0.0.1:ntp\nping 192.168.1.1'}></textarea>
         <div class="row"><button class="btn primary" disabled=${busy || !text.trim()} onClick=${add}>${t('ui.ob.add')}</button>
           <a class="btn" href="#/config/import">${t('ui.ob.import')}</a></div></div>`)}
-      ${step(1, t('ui.ob.s2'), t('ui.ob.s2_hint'), html`<a class="btn primary" href="#/alerts/channels">${t('ui.ov.add_channel')}</a>`)}
+      ${step(1, t('ui.ob.s2'), t('ui.ob.s2_hint'), html`<a class="btn sm primary" href="#/alerts/channels">${t('ui.ov.add_channel')}</a>`)}
       ${step(2, t('ui.ob.s3'), t('ui.ob.s3_hint'), steps[1]
-        ? html`<a class="btn" href="#/alerts/channels">${t('ui.ob.policy')}</a>`
-        : html`<a class="btn" href="#/alerts/channels">${t('ui.ob.channel_first')}</a>`)}
-      ${step(3, t('ui.ob.s4'), t('ui.ob.s4_hint'), html`<a class="btn" href="#/alerts/contacts">${t('ui.ob.contacts')}</a>`)}
-      ${step(4, t('ui.ob.s5'), t('ui.ob.s5_hint'), html`<a class="btn" href="#/notices/pages">${t('ui.ob.announce')}</a>`)}
+        ? html`<a class="btn sm" href="#/alerts/channels">${t('ui.ob.policy')}</a>`
+        : html`<a class="btn sm" href="#/alerts/channels">${t('ui.ob.channel_first')}</a>`)}
+      ${step(3, t('ui.ob.s4'), t('ui.ob.s4_hint'), html`<a class="btn sm" href="#/alerts/contacts">${t('ui.ob.contacts')}</a>`)}
+      ${step(4, t('ui.ob.s5'), t('ui.ob.s5_hint'), html`<a class="btn sm" href="#/notices/pages">${t('ui.ob.announce')}</a>`)}
     </div>
   <//>`;
 }
@@ -410,12 +414,12 @@ function Saved({ week }) {
   const dmx = Math.max(1, ...days.map(x => heldCount(x.counts)));
   const items = ((d.data && d.data.items) || []).filter(x => x.name === open);
   return html`${!total ? html`<p class="muted small" style=${{ margin: 0 }}>${t('ui.value.none')}</p>` : html`<div class="bignum"><strong>${fmtNum(total)}</strong><span class="muted">${t('ui.ov.saved_unit')}</span></div>
-    <p class="small" style=${{ margin: '0 0 10px' }}>${t('ui.value.summary', { n: fmtNum(total) })}</p>
+    <p class="small" style=${{ margin: '0 0 var(--sp-3)' }}>${t('ui.value.summary', { n: fmtNum(total) })}</p>
     ${days.length > 0 && html`<div class="dbars" role="img" aria-label=${t('ui.value.by_day')}>${days.map(x => html`<div class="dbar" title=${x.day + ': ' + heldCount(x.counts)}>
       <i style=${{ height: (heldCount(x.counts) / dmx * 100) + '%' }}></i><span>${x.day.slice(5).replace('-', '/')}</span></div>`)}</div>`}
     <div class="sbars">${parts.map(([k, l, n]) => html`<button type="button" class="sbar" disabled=${!n} onClick=${() => setOpen(k)} title=${n ? t('ui.value.show') : ''}>
       <span>${l}</span><b class="mono">${fmtNum(n)}</b><div class="track"><i style=${{ width: (n / mx * 100) + '%' }}></i></div></button>`)}</div>`}
-    ${soft > 0 && html`<p class="small muted" style=${{ margin: '10px 0 0' }}><a href="#/" onClick=${(e) => { e.preventDefault(); setOpen(SOFT); }} title=${t('ui.value.soft_tip')}>${t('ui.value.soft_note', { n: fmtNum(soft) })}</a></p>`}
+    ${soft > 0 && html`<p class="small muted" style=${{ margin: 'var(--sp-3) 0 0' }}><a href="#/" onClick=${(e) => { e.preventDefault(); setOpen(SOFT); }} title=${t('ui.value.soft_tip')}>${t('ui.value.soft_note', { n: fmtNum(soft) })}</a></p>`}
     ${open && html`<${Modal} title=${t('ui.value.' + open)} onClose=${() => setOpen(null)}>
       ${!items.length ? html`<p class="muted small">${t('ui.value.list_none')}</p>` : html`<table class="tbl small">
         <thead><tr><th>${t('ui.time')}</th><th>${t('ui.value.monitor')}</th></tr></thead>
@@ -435,14 +439,12 @@ export function Overview() {
   const d = ov.data;
   const rows = mons.data ? mons.data.items : [];
   const cluster = d.layout === 'cluster';
+  // What needs attention comes first; the path map, which explains it, follows.
   return html`<div class="page">
+    <${Headline} counts=${d.counts} />
     <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
-    <${Card} title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
-      <${FaultPath} paths=${d.paths || []} rows=${rows} />
-      <${Story} s=${storyOf(d, rows)} />
-    <//>
     <div class="grid g-side ov-grid">
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
           ${cluster && html`<${Seg} value=${view} onChange=${setView} options=${[['hive', t('ui.ov.view_hive')], ['matrix', t('ui.ov.view_matrix')]]} />`}`}>
           ${!mons.data ? html`<${Loading} />` : view === 'matrix' && cluster ? html`<${Matrix} rows=${rows} nodes=${d.paths || []} />` : html`<${Hive} rows=${rows} />`}
@@ -453,7 +455,7 @@ export function Overview() {
         <//>`}
         <${HealthCard} class="ov-o6" health=${d.health} dns=${d.dns} />
       </div>
-      <div class="col" style=${{ gap: '16px' }}>
+      <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o2" title=${t('ui.ov.todo')} flush actions=${html`<a class="btn sm" href="#/problems">${t('ui.ov.all_problems')}</a>`}>
           ${inc.data ? html`<${IncidentList} items=${inc.data.items} reload=${() => { inc.reload(); ov.reload(); }} compact empty=${d.confirming > 0 ? html`<b>${t('ui.top.confirming', { n: d.confirming })}</b>${t('ui.inc.confirming_hint')}` : null} />` : html`<${Loading} />`}
         <//>
@@ -463,6 +465,10 @@ export function Overview() {
         ${d.pending_notifications > 0 && html`<div class="banner info ov-o8">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
       </div>
     </div>
+    <${Card} class="ov-path" title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
+      <${FaultPath} paths=${d.paths || []} rows=${rows} />
+      <${Story} s=${storyOf(d, rows)} />
+    <//>
   </div>`;
 }
 

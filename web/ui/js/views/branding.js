@@ -1,11 +1,12 @@
-// Styles and branding: the default style, each account's own style, and
-// the installation's name, logo and browser icon.
+// Styles and branding (the Settings tab "Buy me a coffee"): the colour
+// themes, the default style, each account's own style, and the
+// installation's name, logo and browser icon.
 import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX } from '../styles.js';
-import { SKINS } from '../skins.js';
+import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
+import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
 // language, in English where it has no name there; Classic is named by the
@@ -94,28 +95,52 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 }
 
 
-// SkinPicker: the 100 numbered colour schemes. Click one to use it; its
-// number shows beside the logo so favourites can be noted before the set
-// is pruned down to the keepers. (Internal names keep "skin" so stored
-// preferences survive; the user-facing word is colour scheme.)
-// Specials (#101+) carry a designed name; Chinese locales show it in
-// Chinese, everywhere else in English.
-function skinName(s) {
-  const l = currentLang();
-  return l === 'zh' || l === 'zh-TW' ? s.name : s.nameEn;
+// MyTheme: the account's own colour theme, instead of the installation's.
+// "Use installation default" (the default) wears whatever the administrator
+// picked; otherwise one of the sixteen, following the device or fixed
+// light or dark.
+export function MyTheme() {
+  const [own, setOwn] = useState(parseTheme(currentSkin()));
+  useEffect(() => onSkinChange((v) => setOwn(parseTheme(v))), []);
+  const keep = (word) => setMySkin(word).catch((err) => toastError(err));
+  return html`<${Field} label=${t('ui.theme.mine')} hint=${t('ui.theme.mine_hint')}>
+    <div class="row">
+      <select aria-label=${t('ui.theme.mine')} value=${own ? own.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, own ? own.mode : '') : '')}>
+        <option value="">${t('ui.theme.use_default')}</option>
+        ${THEMES.map(x => html`<option value=${x.id}>${x.name}</option>`)}
+      </select>
+      ${own && html`<${Seg} label=${t('ui.theme.mode')} value=${own.mode} onChange=${(m) => keep(themeWord(own.id, m))}
+        options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} />`}
+    </div><//>`;
 }
 
-function SkinPicker() {
-  const [skin, setSkin] = useState(currentSkin());
-  useEffect(() => onSkinChange(setSkin), []);
-  const pick = (n) => { setMySkin(n).catch((err) => toastError(err)); };
-  return html`<${Field} label=${t('ui.skin.title')} hint=${t('ui.skin.hint')}>
-    <div class="skin-grid">
-      <button type="button" class=${'skin-cell skin-none' + (skin === 0 ? ' on' : '')} aria-pressed=${String(skin === 0)} onClick=${() => pick(0)}>${t('ui.skin.none')}</button>
-      ${SKINS.map(s => html`<button type="button" class=${'skin-cell' + (skin === s.n ? ' on' : '')} aria-pressed=${String(skin === s.n)}
-        title=${s.name ? skinName(s) : ''} onClick=${() => pick(s.n)}>
-        <span class="skin-sw" style=${{ background: `linear-gradient(135deg, ${s.tokens['--side']} 0 30%, ${s.tokens['--bg']} 30% 55%, ${s.tokens['--accent']} 55% 80%, ${s.tokens['--accent2']} 80% 100%)` }}></span>
-        ${s.name && html`<span class="skin-n">${skinName(s)}</span>`}</button>`)}
+// ThemePicker: sixteen colour themes, each with a light and a dark variant.
+// A cell shows both (light on the upper left, dark on the lower right, with
+// each one's accent); the buttons above choose whether the theme follows
+// the device, or stays light or dark. Every theme is free, and a click
+// keeps it at once as the installation's colour theme: everyone without a
+// theme of their own wears it, and so do the public status pages.
+// Status colours do not change with the theme.
+function ThemePicker() {
+  const [cur, setCur] = useState(installThemeOf());
+  const [mode, setMode] = useState(cur ? cur.mode : '');
+  useEffect(() => onSkinChange(() => { const c = installThemeOf(); setCur(c); if (c) setMode(c.mode); }), []);
+  const keep = async (word) => {
+    try {
+      await put('/branding', { theme: word });
+      setInstallTheme(word);
+    } catch (err) { toastError(err); }
+  };
+  const choose = (m) => { setMode(m); if (cur) keep(themeWord(cur.id, m)); };
+  return html`<${Field} label=${t('ui.theme.mode')} hint=${t('ui.theme.hint')}>
+    <div class="theme-mode"><${Seg} label=${t('ui.theme.mode')} value=${mode} onChange=${choose}
+      options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} /></div>
+    <div class="skin-grid theme-grid">
+      <button type="button" class=${'skin-cell skin-none' + (!cur ? ' on' : '')} aria-pressed=${String(!cur)} onClick=${() => keep('')}>${t('ui.tun.default')}</button>
+      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (cur && cur.id === x.id ? ' on' : '')} aria-pressed=${String(!!cur && cur.id === x.id)} onClick=${() => keep(themeWord(x.id, mode))}>
+        <span class="theme-sw" style=${{ background: `linear-gradient(135deg, ${x.light['--bg']} 0 50%, ${x.dark['--bg']} 50% 100%)` }}>
+          <i style=${{ background: x.light['--accent'] }}></i><i style=${{ background: x.dark['--accent'] }}></i></span>
+        <span class="skin-n">${x.name}</span></button>`)}
     </div><//>`;
 }
 
@@ -144,24 +169,26 @@ export function Branding() {
       toast(t('ui.saved'));
     } catch (err) { toastError(err); }
   };
-  return html`<div class="col" style=${{ gap: '16px' }}>
+  return html`<div class="col" style=${{ gap: 'var(--sp-4)' }}>
     <${Card} title=${t('ui.brand.style_title')}>
       <div class="form">
         <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} note=${true} />
         <${MyStyle} label=${t('ui.brand.style_mine')} />
-        <${SkinPicker} />
       </div>
     <//>
+    <${Card} title=${t('ui.theme')}>
+      <div class="form"><${ThemePicker} /><${MyTheme} /></div>
+    <//>
     <${Card} title=${t('ui.brand.title')}>
-      <form class="form" onSubmit=${save}>
+      <form class="form grid" onSubmit=${save}>
         ${!b.allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
-          <div class="row nowrap"><input type="text" maxlength="40" class="spacer" value=${name === null ? b.name : name} placeholder=${b.product}
+          <div class="row nowrap"><input type="text" maxlength="40" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
             onInput=${(e) => setName(e.target.value)} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
         ${f.data && html`<${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
-          <input type="text" maxlength="120" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
+          <input type="text" maxlength="120" class="w-lg" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
             placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} /><//>`}
         <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${name === null && foot === null}>${t('ui.save')}</button></div>
       </form>

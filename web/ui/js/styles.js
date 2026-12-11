@@ -4,7 +4,7 @@
 import { get, put } from './api.js';
 import { setProduct } from './ui.js';
 import { storageGet, storageSet, sessionGet, sessionSet } from './storage.js';
-import { SKINS } from './skins.js';
+import { THEMES } from './themes.js';
 
 const CACHE = 'unagikuma.style';
 export const brand = { name: 'Unagikuma', style: 'classic', styles: [{ id: 'classic', allowed: true }] };
@@ -100,6 +100,7 @@ export async function loadBrand() {
     const b = await get('/brand');
     Object.assign(brand, b);
     setProduct(b.name);
+    setInstallTheme(b.theme);
   } catch { /* keep the defaults */ }
   applyStyle(currentStyle());
 }
@@ -109,7 +110,7 @@ export async function loadMyStyle() {
   try {
     const p = await get('/preferences');
     mine = (p && typeof p.style === 'string') ? p.style : '';
-    if (p && p.skin !== undefined) applySkin(p.skin);
+    applySkin(p ? p.skin : ''); // a number from the old colour schemes is not a theme: the default is worn
   } catch { mine = ''; }
   applyStyle(currentStyle());
 }
@@ -155,35 +156,94 @@ export function setPhone(on) {
   applyStyle(currentStyle());
 }
 
-// Numbered colour schemes (selection experiment): 0 = named palettes,
-// a generated token set applied over the base palette. The choice follows
-// the account (preferences), cached locally so it applies without a flash.
+// Colour themes: sixteen, each with a light and a dark variant. The
+// installation has one default (a setting, free for everyone); an account
+// may wear its own instead (preferences, key "skin", kept under that name
+// so stored choices survive). "ocean" follows the device's light or dark
+// setting, "ocean.light" and "ocean.dark" fix it. A value that is not a
+// theme (an old numbered colour scheme) means the installation's default,
+// silently. A theme is a token set laid over the base palette; the status
+// colours stay with the base palette.
 const SKIN_CACHE = 'unagikuma.skin';
-let skin = 0;
+const THEME_CACHE = 'unagikuma.theme.install';
+let installTheme = ''; // the installation's colour theme word
+let skin = ''; // the account's own theme word; '' wears the installation's
+let theme = null; // {id, mode} while a theme is worn
+let appliedKeys = [];
+let restorePalette = () => {};
 const skinListeners = new Set();
+const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 export function currentSkin() { return skin; }
+export function currentTheme() { return theme; }
 export function onSkinChange(f) { skinListeners.add(f); return () => skinListeners.delete(f); }
-export function applySkin(n) {
-  n = Number(n);
-  const entry = Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
-  skin = entry ? n : 0;
+// The base palette the page opened with comes back when no scheme is worn.
+export function onPaletteRestore(f) { restorePalette = f; }
+export function parseTheme(v) {
+  const m = /^([a-z]+)(?:\.(light|dark))?$/.exec(String(v == null ? '' : v));
+  if (!m || !THEMES.some(x => x.id === m[1])) return null;
+  return { id: m[1], mode: m[2] || '' };
+}
+export const themeWord = (id, mode) => id + (mode ? '.' + mode : '');
+function setTokens(root, tokens) {
+  for (const k of appliedKeys) root.style.removeProperty(k);
+  appliedKeys = Object.keys(tokens);
+  for (const [k, v] of Object.entries(tokens)) root.style.setProperty(k, v);
+}
+function paintTheme() {
   const root = document.documentElement;
-  if (entry) {
-    root.dataset.theme = entry.dark ? 'industrial' : 'calm';
-    for (const [k, v] of Object.entries(entry.tokens)) root.style.setProperty(k, v);
-  } else {
-    for (const k of Object.keys(SKINS[0].tokens)) root.style.removeProperty(k);
+  const entry = THEMES.find(x => x.id === theme.id);
+  const dark = theme.mode ? theme.mode === 'dark' : !!(systemDark && systemDark.matches);
+  root.dataset.theme = dark ? 'industrial' : 'calm';
+  setTokens(root, entry[dark ? 'dark' : 'light']);
+}
+if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => { if (theme && !theme.mode) paintTheme(); });
+// What is worn: the account's own theme if it has one, else the
+// installation's, else the stock palette.
+function wear() {
+  const root = document.documentElement;
+  theme = parseTheme(skin) || parseTheme(installTheme);
+  if (theme) paintTheme();
+  else {
+    setTokens(root, {});
+    restorePalette();
   }
-  storageSet(SKIN_CACHE, skin ? String(skin) : '');
+}
+export function applySkin(v) {
+  const own = parseTheme(v);
+  skin = own ? themeWord(own.id, own.mode) : '';
+  wear();
+  storageSet(SKIN_CACHE, skin);
   for (const f of skinListeners) f(skin);
   return skin;
 }
-export function applyCachedSkin() { applySkin(storageGet(SKIN_CACHE)); }
-export async function setMySkin(n) {
-  applySkin(n);
+// The installation's colour theme (set by an administrator, free for all).
+export function installThemeOf() { return parseTheme(installTheme); }
+export function setInstallTheme(v) {
+  installTheme = parseTheme(v) ? String(v) : '';
+  storageSet(THEME_CACHE, installTheme);
+  wear();
+  for (const f of skinListeners) f(skin);
+}
+// Public pages (the status pages) wear the installation's theme too.
+export async function applyPublicTheme() {
+  installTheme = storageGet(THEME_CACHE) || '';
+  wear();
+  try { setInstallTheme((await get('/brand')).theme); } catch { /* keep the cached one */ }
+}
+export function applyCachedSkin() { installTheme = storageGet(THEME_CACHE) || ''; applySkin(storageGet(SKIN_CACHE)); }
+export async function setMySkin(word) {
+  applySkin(word);
   const p = await get('/preferences').catch(() => ({}));
   const next = { ...(p || {}) };
   delete next.user;
-  if (skin) next.skin = String(skin); else delete next.skin;
+  if (skin) next.skin = skin; else delete next.skin;
   await put('/preferences', next);
+}
+// nextTheme is the theme after the current one for the logo click: the
+// installation's default, then the sixteen in turn, then the default again.
+export function nextTheme() {
+  const own = parseTheme(skin);
+  if (!own) return themeWord(THEMES[0].id, '');
+  const i = THEMES.findIndex(x => x.id === own.id);
+  return i + 1 < THEMES.length ? themeWord(THEMES[i + 1].id, own.mode) : '';
 }

@@ -1,0 +1,243 @@
+package web
+
+import (
+	"encoding/json"
+	"io/fs"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/githubflyideas/unagikuma/internal/i18n"
+)
+
+type theme struct {
+	ID    string            `json:"id"`
+	Name  string            `json:"name"`
+	Light map[string]string `json:"light"`
+	Dark  map[string]string `json:"dark"`
+}
+
+func loadThemes(t *testing.T) []theme {
+	t.Helper()
+	m := regexp.MustCompile(`(?s)export const THEMES = (\[.*\]);`).FindStringSubmatch(readUI(t, "js/themes.js"))
+	if m == nil {
+		t.Fatal("themes.js has no THEMES table")
+	}
+	var th []theme
+	if err := json.Unmarshal([]byte(m[1]), &th); err != nil {
+		t.Fatal(err)
+	}
+	return th
+}
+
+// Sixteen colour themes, each with a light and a dark variant that carry
+// every token, and every text and status colour meets WCAG AA (4.5:1) on
+// the surfaces it sits on. Status colours are the base palette's (a theme
+// may only deepen OK and paused in its light variant), so they mean the
+// same in every theme.
+func TestSixteenThemesHoldAA(t *testing.T) {
+	th := loadThemes(t)
+	if len(th) != 16 {
+		t.Fatalf("%d themes, want 16", len(th))
+	}
+	css := readUI(t, "app.css")
+	base := map[string]string{}
+	for mode, sel := range map[string]string{"light": `:root, :root[data-theme="paper"]`, "dark": `:root[data-theme="ink"]`} {
+		d := block(t, css, sel)
+		for _, n := range []string{"--ok", "--degraded", "--critical", "--unknown", "--pending", "--maint"} {
+			base[mode+n] = token(t, d, n)
+		}
+	}
+	tokens := []string{"--bg", "--side", "--panel", "--panel-2", "--border", "--border-strong", "--text", "--muted", "--faint",
+		"--accent", "--accent2", "--accent-soft", "--accent-text", "--link", "--side-text", "--side-muted", "--side-hover",
+		"--side-on", "--side-on-text", "--side-mark", "--empty"}
+	seen := map[string]bool{}
+	for _, x := range th {
+		if !regexp.MustCompile(`^[a-z]+$`).MatchString(x.ID) || seen[x.ID] || x.Name == "" {
+			t.Errorf("theme %q: bad, repeated or unnamed id", x.ID)
+		}
+		seen[x.ID] = true
+		for mode, v := range map[string]map[string]string{"light": x.Light, "dark": x.Dark} {
+			for _, k := range tokens {
+				if !regexp.MustCompile(`^#[0-9a-f]{6}$`).MatchString(v[k]) {
+					t.Errorf("%s %s: %s = %q is not #rrggbb", x.ID, mode, k, v[k])
+				}
+			}
+			on := func(fg string, bgs ...string) {
+				for _, bg := range bgs {
+					if r := contrast(v[fg], v[bg]); r < 4.5 {
+						t.Errorf("%s %s: %s on %s is %.2f:1, want 4.5:1", x.ID, mode, fg, bg, r)
+					}
+				}
+			}
+			surfaces := []string{"--bg", "--panel", "--panel-2", "--side"}
+			for _, f := range []string{"--text", "--muted", "--faint", "--link"} {
+				on(f, surfaces...)
+			}
+			on("--side-text", "--side", "--side-on")
+			on("--side-muted", "--side", "--side-on")
+			on("--side-on-text", "--side-on", "--side")
+			on("--accent-text", "--accent")
+			on("--accent", "--panel")
+			for _, n := range []string{"--ok", "--degraded", "--critical", "--unknown", "--pending", "--maint"} {
+				c := base[mode+n]
+				if o, ok := v[n]; ok {
+					c = o
+				}
+				for _, s := range surfaces {
+					if r := contrast(c, v[s]); r < 4.5 {
+						t.Errorf("%s %s: status %s (%s) on %s is %.2f:1, want 4.5:1", x.ID, mode, n, c, s, r)
+					}
+				}
+			}
+		}
+	}
+}
+
+// The theme choice is kept with the account's other preferences: the stored
+// word ("ocean", "ocean.dark") is a short name the preferences accept, and
+// the code reads it back.
+func TestThemeWordIsAValidPreference(t *testing.T) {
+	word := regexp.MustCompile(`^[A-Za-z0-9_+./-]{0,64}$`) // server prefKey
+	for _, x := range loadThemes(t) {
+		for _, w := range []string{x.ID, x.ID + ".light", x.ID + ".dark"} {
+			if !word.MatchString(w) {
+				t.Errorf("%q is not a valid preference value", w)
+			}
+		}
+	}
+	st := readUI(t, "js/styles.js")
+	if !strings.Contains(st, "export function parseTheme") || !strings.Contains(st, "(?:\\.(light|dark))?") {
+		t.Error("styles.js no longer reads a stored theme word")
+	}
+}
+
+// Style and branding is the last Advanced tab, named "Buy me a coffee" in
+// every language, and its old address still opens it.
+func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
+	s := readUI(t, "js/views/settings.js")
+	adv := regexp.MustCompile(`ADVANCED_TABS = \[([^\]]*)\]`).FindStringSubmatch(s)
+	if adv == nil || !strings.HasSuffix(strings.TrimSpace(adv[1]), "'branding'") {
+		t.Errorf("branding is not the last advanced tab: %v", adv)
+	}
+	if m := regexp.MustCompile(`const TABS = \[([^\]]*)\]`).FindStringSubmatch(s); m == nil || strings.Contains(m[1], "branding") {
+		t.Errorf("branding is still a Settings tab: %v", m)
+	}
+	if !strings.Contains(readUI(t, "js/app.js"), "ADVANCED_TABS.includes(p[1]) ? html`<${Settings} advanced tab=${p[1]}") {
+		t.Error("an old #/settings/<advanced tab> address no longer opens the advanced tab")
+	}
+	for _, l := range i18n.Langs() {
+		b, ok := i18n.Catalog(l.Code)
+		if !ok {
+			t.Fatal(l.Code)
+		}
+		var m map[string]string
+		if err := json.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		if m["ui.set.tab.branding"] != "Buy me a coffee" {
+			t.Errorf("%s: ui.set.tab.branding = %q", l.Code, m["ui.set.tab.branding"])
+		}
+		for _, k := range []string{"ui.theme.hint", "ui.theme.mode", "ui.theme.mode.system", "ui.theme.mode.light", "ui.theme.mode.dark"} {
+			if m[k] == "" {
+				t.Errorf("%s: %s missing", l.Code, k)
+			}
+		}
+	}
+}
+
+// The sidebar's bottom block (host, run mode, language, zoom) is folded by
+// default behind a real button that says whether it is open and which
+// parts it controls; the choice is remembered.
+func TestSidebarFootFoldedByDefault(t *testing.T) {
+	app := readUI(t, "js/app.js")
+	for _, want := range []string{
+		"useState(storage('unagikuma.sidefoot') === 'open')",
+		`aria-expanded=${String(footOpen)}`,
+		`aria-controls="side-more side-lang"`,
+		"storage('unagikuma.sidefoot', footOpen ? 'closed' : 'open')",
+		`id="side-more"`, `id="side-lang"`,
+	} {
+		if !strings.Contains(app, want) {
+			t.Errorf("app.js lacks %s", want)
+		}
+	}
+	css := readUI(t, "app.css")
+	if !strings.Contains(css, ".side .foot.folded .foot-more, .side .foot.folded .lang-zoom { display: none; }") {
+		t.Error("the folded foot is not hidden")
+	}
+	if !strings.Contains(css, `[dir="rtl"] .side .foot-toggle .chev`) {
+		t.Error("the chevron does not turn for right-to-left")
+	}
+}
+
+// Colour themes are free: a click keeps a theme at once as the
+// installation's (PUT /branding) and the status pages wear it. The three
+// layout styles stay registered: preview only until registered, with the
+// tag and the note that say so.
+func TestThemesAreFreeAndStylesStayRegistered(t *testing.T) {
+	b := readUI(t, "js/views/branding.js")
+	for _, want := range []string{"put('/branding', { theme: word })", "setInstallTheme(word)", "setPreviewStyle", "ui.style.preview_tag", "ui.style.preview_note"} {
+		if !strings.Contains(b, want) {
+			t.Errorf("branding.js lacks %s", want)
+		}
+	}
+	if !strings.Contains(readUI(t, "js/status.js"), "applyPublicTheme()") {
+		t.Error("the public status page does not wear the installation's theme")
+	}
+	for _, id := range []string{"atelier", "noc", "retail"} {
+		if !strings.Contains(readUI(t, "styles/"+id+"/theme.json"), `"registered": true`) {
+			t.Errorf("style %s is no longer registered-only", id)
+		}
+	}
+	for _, l := range i18n.Langs() {
+		raw, _ := i18n.Catalog(l.Code)
+		var m map[string]string
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range []string{"ui.style.preview_tag", "ui.style.preview_note"} {
+			if m[k] == "" {
+				t.Errorf("%s lacks %s", l.Code, k)
+			}
+		}
+	}
+}
+
+// One Theme section: the administrator's pick is the installation's default,
+// each account may override it (or use the default), and the old numbered
+// colour schemes are gone. A stored number is just "the default"; the logo
+// click steps through the sixteen themes.
+func TestAccountThemeOverride(t *testing.T) {
+	st := readUI(t, "js/styles.js")
+	for _, gone := range []string{"SKINS", "skins.js", "nextSkin"} {
+		for _, f := range []string{"js/styles.js", "js/app.js", "js/views/branding.js"} {
+			if strings.Contains(readUI(t, f), gone) {
+				t.Errorf("%s still has %s from the old colour schemes", f, gone)
+			}
+		}
+	}
+	if _, err := fs.ReadFile(mustFS(t), "js/skins.js"); err == nil {
+		t.Error("js/skins.js (the numbered colour schemes) is still shipped")
+	}
+	for _, want := range []string{"export function nextTheme", "export async function setMySkin", "parseTheme(skin) || parseTheme(installTheme)"} {
+		if !strings.Contains(st, want) {
+			t.Errorf("styles.js lacks %s", want)
+		}
+	}
+	if !strings.Contains(readUI(t, "js/app.js"), "setMySkin(nextTheme())") {
+		t.Error("the logo click does not cycle the themes")
+	}
+	if !strings.Contains(readUI(t, "js/views/settings.js"), "<${MyTheme} />") || !strings.Contains(readUI(t, "js/views/branding.js"), "export function MyTheme") {
+		t.Error("an account cannot pick its own theme")
+	}
+}
+
+func mustFS(t *testing.T) fs.FS {
+	t.Helper()
+	ui, err := FS()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ui
+}

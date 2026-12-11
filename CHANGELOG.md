@@ -1,4 +1,44 @@
 # Changelog
+## v3.8.0 — 2026-12-11
+
+**Fixed**
+
+- Upgrading to 3.7 no longer signs out everyone who signed in more than 12 hours before it. A session made by an earlier version starts its idle time (`api.session-idle`) when it is first used after the upgrade, not when it was made.
+- A changed or reset password (your own, an administrator's reset, `unagikuma reset-password`) is refused when it is the user name, as a new account's already was in 3.7.0, and the message now says so ("the password may not be the user name") instead of calling it too common.
+- The check that published text writes `@names` in code now reads `docs/spec/` and `CLAUDE.md` too.
+- The manual's link to the releases page (English and Traditional Chinese) led to a missing page on github.com; a test now checks the relative links of the READMEs and docs.
+- The READMEs said 31 monitor types; since 3.7.0 there are 35.
+- A monitors.conf written for 3.6 loads again: an empty `nodes=` or `region=`, or a `$SCOPE` that names no node, is a warning (every node checks it, as before 3.7) instead of an error that kept the whole file from loading.
+- A monitors.conf that is refused, at startup or when it is reloaded, is written to the log with its errors; one that loads with warnings logs them. Before, only the console banner said so.
+- The default public status page and its line in Announcements carry the logo and the organisation name (the registered ones, or Unagikuma) instead of the machine's host name.
+- The setup problems card at the top of the Problems page is no longer cut to a thin bar with half a button when the list below it is long.
+- The monitor editor was titled "Change {n} monitors" with the placeholder showing; it now says Edit and the monitor's name.
+
+**Changed**
+
+- The audit log is under Settings › Advanced; old `#/settings/audit` links still open it.
+- Problems, events and the overview's Needs attention list show more at once: a problem's age, notifications and report link share one line, rows are tighter, the overview puts the list above the path map and scrolls it inside its card. At 1366×768 the Problems page shows 9 problems (was 6) and Overview 3 (was 0); at 1920×1080, 15 (was 10), 8 (was 1) and 27 events (was 22).
+- Classic layout: the logo is larger (64px) and on a line of its own, with the name and edition under it; a registered logo of another shape keeps its proportions within the sidebar, and the collapsed sidebar still shows it at 36px.
+- New default colours, quiet when everything is healthy and loud when it is not: grey surfaces and borders, one ink blue (`#24466f`) for the brand, primary buttons, the selected menu item, links and focus; OK is a small green dot, a warning amber, CRITICAL a red pill with the red bar on its row, paused and pending grey; healthy slots of the 24-hour bar are grey and only bad ones coloured. Industrial, the dark scheme, follows the same rules; the other schemes keep their colours with the same status meanings.
+- Classic layout: the logo, the name and the edition line are centred in the sidebar header.
+- Overview: Getting started is a short checklist, one line per step left with its action at the end (the full hint is the tooltip), instead of a row of tall boxes; Hide still dismisses it.
+- The menu icons are one line-drawn set (same size, stroke and rounded ends) instead of a mix of text symbols; every style and colour scheme recolours them.
+- One finish across the console: a single type scale (page title, section title, body, meta, table header) with tabular figures for times, latencies and percentages; cards, tiles and dialogs share one radius and one soft shadow; buttons, inputs, selects, checkboxes, tabs and the search box show the same hover, pressed, keyboard-focus ring and disabled states; one filled primary button per view (a list's per-row Acknowledge is now a secondary button); table rows highlight on hover without losing a red row's tint; empty states have a mark and room, the loading spinner is centred, banners use softer borders.
+- Settings › Advanced › Buy me a coffee (the former Style & Branding tab, now the last Advanced item; old `#/settings/branding` links still open it) offers sixteen colour themes, each with a light and a dark variant (follow the device, light or dark). Every text and status colour meets WCAG AA; the current palette stays the default; a pick is kept at once as the installation's default theme and is free. Each account may override it in its own settings (Your colour theme: Use installation default, or one of the sixteen, following the device, light or dark); clicking the logo steps the account through the sixteen themes and back to the default. The public status pages wear the installation's theme (`theme` in `PUT /api/v1/branding` and `GET /api/v1/brand`).
+- The sidebar's bottom block (host name, run mode, language and zoom) is folded by default behind a "Mode and language" toggle (a real button with aria-expanded and aria-controls; the account row stays visible); the open or folded state is remembered in this browser.
+- One type hierarchy for the whole console, keyed to layout roles: page title 18/600, section title 13/600, sidebar menu item and sub-menu tab 13/500, group label and table header 12/600, body and table cell 14/400, secondary text 13/400, badge 12/600, key figure 24/650, display figure 36/700; each role has one size, weight and line height (custom properties `--fs-*`, `--fw-*`, `--lh-*`, taller line heights for Chinese, Japanese, Korean, Arabic, Urdu, Hindi and Bengali) and the wall screen scales the same ratios from its own base. Card titles in the Atelier and Chain styles (22px, 20px), headings of 15, 20, 21 and 26px and the two-factor code boxes no longer set their own sizes; `web/typescale_test.go` fails on a raw size in CSS or script.
+- On the Monitors page, Quick add, Add monitor, the status chips, the view switcher and the filter selects are one height (36px) and centred on one line; the chips were 30px beside a 36px switcher.
+- Text boxes in settings forms are as wide as their content (48ch at most, 32ch for the product name, 20ch for numbers) instead of the whole card; the Buy me a coffee form lines labels and hints up in a column of their own.
+- Overview and the public status page open with one large plain-language headline in the Display type role ("All 37 monitors are OK", "3 problems · 2 paused", "Checking 4 monitors"; plural-correct in all 16 languages) and one bold SVG status mark beside it, replacing the coloured banner on the status page; the mark honours the branding logo and name already on that page.
+- One 4px step on an 8px grid for every padding, margin and gap (`--sp-1` … `--sp-12`, also in the style packs and the script's inline styles); `web/spacing_test.go` fails on a value off the scale. Rows and bars grew by up to 2px where a value was snapped (for instance the top bar, 10px to 12px).
+- Colour only means something: the brand name, the saved-time and big-number figures and the progress bar are neutral text or the one accent instead of link blue and gradients, the cards lose their drop shadow, and the sidebar footer and the Classic logo block lose their divider lines; whitespace separates them. Status colours (OK, warning, critical, paused) and the accent are all that is left.
+- Warmer, still plain empty states in all 16 languages ("Nothing needs you", "Nothing to watch yet", "All quiet. Events show up here as things change.").
+
+**Removed**
+
+- The host list import is gone: the Host list tab under Config, its two endpoints (`/api/v1/hostlist/preview` and `/api/v1/hostlist/import`, now 404), and its text in the READMEs. `#/config/hosts` opens Import. The Uptime Kuma, Nagios, Checkmate, Gatus and Unagikuma imports are unchanged. Audit entries it wrote earlier are still shown as high risk.
+- The fourteen numbered colour schemes (Lilac, Fern … Tailwind Zinc Dark) and their "Colour schemes" row in Settings › Advanced › Buy me a coffee are gone, with `web/ui/js/skins.js` and its translations. An account that had one saved wears the installation's theme instead, without an error; the preference key stays `skin` and now holds a theme word.
+
 ## v3.7.0 — 2026-12-11
 
 **Fixed**

@@ -413,6 +413,9 @@ await step('an announcement reaches the public status page', async () => {
 
 await step('the language can be switched', async () => {
   await page.goto(base + '/#/');
+  // The language select lives in the sidebar's folded "Mode and language" block.
+  const fold = page.locator('.foot-toggle');
+  if ((await fold.count()) && (await fold.getAttribute('aria-expanded')) === 'false') await fold.click();
   await page.selectOption('select:has(option[value="zh"])', 'zh');
   await page.waitForSelector('nav.nav:has-text("监控")');
   await page.selectOption('select:has(option[value="en"])', 'en');
