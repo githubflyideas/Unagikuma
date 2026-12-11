@@ -398,6 +398,9 @@ func (b *builder) scopeDirective(d Directive) *scopeDir {
 			sc.nodes = append(sc.nodes, n)
 		}
 	}
+	if len(sc.nodes) == 0 {
+		b.errf(sc.pos, "syntax", "$SCOPE names no node (write $SCOPE * to return to the global section)")
+	}
 	return sc
 }
 
@@ -885,6 +888,10 @@ func (o *monOpts) placement(scope *scopeDir) {
 				entries = append(entries, n)
 			}
 		}
+		if len(entries) == 0 {
+			// Not "every node": that is region=global, said out loud.
+			b.errf(o.pos("nodes"), "invalid_value", "%s: nodes= names no node (write region=global for every node)", m.Name)
+		}
 		m.Nodes = b.expandNodes(entries, o.pos("nodes"))
 		if len(entries) == 1 && strings.HasPrefix(entries[0], "region:") {
 			m.Region = strings.TrimPrefix(entries[0], "region:")
@@ -893,7 +900,9 @@ func (o *monOpts) placement(scope *scopeDir) {
 		// region=NAME: the nodes of that region check it; region=global:
 		// every node, whatever $SCOPE it is written under.
 		switch region = strings.TrimSpace(region); {
-		case region == "" || region == RegionGlobal:
+		case region == "":
+			b.errf(o.pos("region"), "invalid_value", "%s: region= names no region (write region=global for every node)", m.Name)
+		case region == RegionGlobal:
 			m.Region = RegionGlobal
 		case !ValidName(region):
 			b.errf(o.pos("region"), "invalid_value", "region must be a name or global")

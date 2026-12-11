@@ -200,7 +200,8 @@ settings), run a second installation in another data directory.
 
 `region=NAME` on a monitor has it checked by the nodes whose `NODE`
 record has that `region=`; `region=global` is every node, also inside a
-`$SCOPE`. `region=` and `nodes=` exclude each other.
+`$SCOPE`. `region=` and `nodes=` exclude each other. An empty `nodes=` or
+`region=` is an error, not "every node": write `region=global`.
 
 Alerts go to the installation's alert channels (`default IN POLICY
 chain=…`), unless a monitor names its own policy. Channels with

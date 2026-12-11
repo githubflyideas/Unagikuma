@@ -38,6 +38,38 @@ func (q *userReq) cleanAreas() []string {
 	return out
 }
 
+// checkRestriction refuses a restriction that cannot be kept as asked. An
+// empty list means "all", and "*" alone says so too; but a list with a
+// blank entry, a line break, or "*" beside names would be cleaned down to
+// something broader than the administrator meant (even to nothing, that is
+// to no limit at all), so it is refused instead of guessed at.
+func checkRestriction(field string, list []string, star bool) error {
+	for _, a := range list {
+		switch {
+		case strings.TrimSpace(a) == "":
+			return Errorf(http.StatusBadRequest, CodeInvalid, "%s has an empty entry: name the %s or leave the list empty for all", field, field)
+		case strings.ContainsAny(a, "\r\n\x00"):
+			return Errorf(http.StatusBadRequest, CodeInvalid, "%s: a name cannot contain a line break", field)
+		case star && strings.TrimSpace(a) == "*" && len(list) > 1:
+			return Errorf(http.StatusBadRequest, CodeInvalid, `%s: "*" (all) cannot be listed beside names`, field)
+		}
+	}
+	return nil
+}
+
+// checkRestrictions validates what an account is limited to.
+func (q *userReq) checkRestrictions() error {
+	if q.Role == store.RoleOperator {
+		if err := checkRestriction("areas", q.Areas, true); err != nil {
+			return err
+		}
+	}
+	if q.Groups != nil {
+		return checkRestriction("groups", *q.Groups, false)
+	}
+	return nil
+}
+
 func validUsername(s string) bool {
 	if s == "" || len(s) > 64 {
 		return false
@@ -76,6 +108,9 @@ func (s *Server) usersList(w http.ResponseWriter, r *http.Request) (any, error) 
 func (s *Server) userCreate(w http.ResponseWriter, r *http.Request) (any, error) {
 	var q userReq
 	if err := decodeJSON(r, s.maxBody(), &q); err != nil {
+		return nil, err
+	}
+	if err := q.checkRestrictions(); err != nil {
 		return nil, err
 	}
 	if !validUsername(q.Username) {
@@ -121,6 +156,9 @@ func (s *Server) userUpdate(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	var q userReq
 	if err := decodeJSON(r, s.maxBody(), &q); err != nil {
+		return nil, err
+	}
+	if err := q.checkRestrictions(); err != nil {
 		return nil, err
 	}
 	st := s.app.Store()
