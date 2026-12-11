@@ -13,23 +13,15 @@ let mine = ''; // the account's choice; '' follows the default
 let loaded = () => {};
 let phone = false; // a phone always shows Classic
 
-// A preview is a registered style or a logo looked at without being kept:
-// it lives in this tab only (session storage), is never sent to the server
-// and is never cached for the next visit.
-const PREVIEW_STYLE = 'unagikuma.preview.style';
+// A logo can be looked at without being kept: it lives in this tab only
+// (session storage), is never sent to the server and never cached.
 const PREVIEW_LOGO = 'unagikuma.preview.logo';
 const previewListeners = new Set();
 export const PREVIEW_LOGO_MAX = 200 * 1024;
 export function onPreviewChange(f) { previewListeners.add(f); return () => previewListeners.delete(f); }
-export function previewStyle() { return sessionGet(PREVIEW_STYLE) || ''; }
 export function previewLogo() {
   const v = sessionGet(PREVIEW_LOGO) || '';
   return /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= PREVIEW_LOGO_MAX * 2 ? v : '';
-}
-export function setPreviewStyle(id) {
-  sessionSet(PREVIEW_STYLE, id || '');
-  applyStyle(currentStyle());
-  for (const f of previewListeners) f();
 }
 export function setPreviewLogo(dataUrl) {
   sessionSet(PREVIEW_LOGO, dataUrl || '');
@@ -60,9 +52,9 @@ export function chromeOf(id) {
 
 export function applyStyle(id) {
   const root = document.documentElement;
-  const known = brand.styles.find(s => s.id === id && (s.allowed || id === previewStyle()));
+  const known = brand.styles.find(s => s.id === id && s.allowed);
   if (!known) id = 'classic';
-  if (id === previewStyle() && !brand.styles.find(s => s.id === id && s.allowed)) { /* a preview is not remembered */ } else storage(id);
+  storage(id);
   if (phone) id = 'classic';
   let link = document.getElementById('ui-style');
   if (id === 'classic') {
@@ -101,6 +93,7 @@ export async function loadBrand() {
     const b = await get('/brand');
     Object.assign(brand, b);
     setProduct(b.name);
+    setInstallTheme(b.theme);
   } catch { /* keep the defaults */ }
   applyStyle(currentStyle());
 }
@@ -119,8 +112,6 @@ export function myStyle() { return mine; }
 
 export function currentStyle() {
   const ok = (id) => id && brand.styles.some(s => s.id === id && s.allowed);
-  const pv = previewStyle();
-  if (pv && brand.styles.some(s => s.id === pv)) return pv;
   return ok(mine) ? mine : ok(brand.style) ? brand.style : 'classic';
 }
 
@@ -143,7 +134,6 @@ export function defaultChanged(id) {
 
 export function signedOut() {
   mine = '';
-  sessionSet(PREVIEW_STYLE, '');
   sessionSet(PREVIEW_LOGO, '');
   applyStyle(currentStyle());
 }
@@ -163,6 +153,8 @@ export function setPhone(on) {
 // "ocean.light" and "ocean.dark" fix it. Both are token sets laid over the
 // base palette; the status colours stay with the base palette.
 const SKIN_CACHE = 'unagikuma.skin';
+const THEME_CACHE = 'unagikuma.theme.install';
+let installTheme = ''; // the installation's colour theme word
 let skin = 0; // a number, or the theme's stored word
 let theme = null; // {id, mode} while a theme is worn
 let appliedKeys = [];
@@ -193,31 +185,47 @@ function paintTheme() {
   setTokens(root, entry[dark ? 'dark' : 'light']);
 }
 if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => { if (theme && !theme.mode) paintTheme(); });
-export function applySkin(v) {
+// What is worn: the account's own scheme (a number or a theme word) if it
+// has one, else the installation's colour theme, else the stock palette.
+function wear() {
   const root = document.documentElement;
-  const th = parseTheme(v);
-  if (th) {
-    theme = th;
-    skin = themeWord(th.id, th.mode);
-    paintTheme();
+  const entry = typeof skin === 'number' && skin ? SKINS.find(x => x.n === skin) || null : null;
+  theme = typeof skin === 'string' ? parseTheme(skin) : null;
+  if (!theme && !entry) theme = parseTheme(installTheme);
+  if (theme) paintTheme();
+  else if (entry) {
+    root.dataset.theme = entry.dark ? 'industrial' : 'calm';
+    setTokens(root, entry.tokens);
   } else {
-    theme = null;
-    const n = Number(v);
-    const entry = v !== '' && v != null && Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
-    skin = entry ? n : 0;
-    if (entry) {
-      root.dataset.theme = entry.dark ? 'industrial' : 'calm';
-      setTokens(root, entry.tokens);
-    } else {
-      setTokens(root, {});
-      restorePalette();
-    }
+    setTokens(root, {});
+    restorePalette();
   }
+}
+export function applySkin(v) {
+  const own = parseTheme(v);
+  const n = Number(v);
+  const entry = !own && v !== '' && v != null && Number.isInteger(n) ? SKINS.find(x => x.n === n) || null : null;
+  skin = own ? themeWord(own.id, own.mode) : entry ? n : 0;
+  wear();
   storageSet(SKIN_CACHE, skin ? String(skin) : '');
   for (const f of skinListeners) f(skin);
   return skin;
 }
-export function applyCachedSkin() { applySkin(storageGet(SKIN_CACHE)); }
+// The installation's colour theme (set by an administrator, free for all).
+export function installThemeOf() { return parseTheme(installTheme); }
+export function setInstallTheme(v) {
+  installTheme = parseTheme(v) ? String(v) : '';
+  storageSet(THEME_CACHE, installTheme);
+  wear();
+  for (const f of skinListeners) f(skin);
+}
+// Public pages (the status pages) wear the installation's theme too.
+export async function applyPublicTheme() {
+  installTheme = storageGet(THEME_CACHE) || '';
+  wear();
+  try { setInstallTheme((await get('/brand')).theme); } catch { /* keep the cached one */ }
+}
+export function applyCachedSkin() { installTheme = storageGet(THEME_CACHE) || ''; applySkin(storageGet(SKIN_CACHE)); }
 export async function setMySkin(n) {
   applySkin(n);
   const p = await get('/preferences').catch(() => ({}));

@@ -177,7 +177,7 @@ var finalUI = fstest.MapFS{
 	"favicon.png":                  {Data: []byte("product icon")},
 	"status.html":                  {Data: []byte("<!doctype html>\n<html lang=\"en\">\n<head><title>Status</title>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"public\">\n<div id=\"app\"><div class=\"boot\"></div></div>\n</body>\n</html>")},
 	"wall.html":                    {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
-	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter", "registered": true}`)},
+	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter"}`)},
 	"styles/datacenter/style.css":  {Data: []byte(":root[data-style=datacenter] {}")},
 }
 
@@ -240,16 +240,15 @@ var packUI = fstest.MapFS{
 	"wall.html":                    {Data: []byte("<html lang=\"en\" data-theme=\"ink\">\n<head>\n<link rel=\"stylesheet\" href=\"/app.css\">\n</head>\n<body class=\"wallpage\"></body>\n</html>")},
 	"styles/plain/theme.json":      {Data: []byte(`{"id": "plain"}`)},
 	"styles/plain/style.css":       {Data: []byte(":root[data-style=plain] {}")},
-	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter", "registered": true}`)},
+	"styles/datacenter/theme.json": {Data: []byte(`{"id": "datacenter"}`)},
 	"styles/datacenter/style.css":  {Data: []byte(":root[data-style=datacenter] {}")},
 }
 
-// The scenario styles are registered: an unregistered installation can
-// look at one (its sheet is served, the console previews it for the
-// session) but cannot keep it: not as the default, not for an account, and
-// the status pages and shells never wear it. There is no trial. A
-// registered installation keeps them. Free styles are unaffected.
-func TestRegisteredStyles(t *testing.T) {
+// Every style and every colour theme is free: an unregistered installation
+// keeps one at once, as the default, for an account and on the status pages
+// and shells. (The name, logo, icon and footer stay registered-only; see
+// TestBranding.)
+func TestStylesAndThemesAreFree(t *testing.T) {
 	e := newEnv(t, testBind, packUI)
 	e.setup()
 
@@ -257,71 +256,58 @@ func TestRegisteredStyles(t *testing.T) {
 	if c := e.do("GET", "/api/v1/brand", nil, &pub); c != 200 {
 		t.Fatalf("public: %d", c)
 	}
-	if _, ok := pub["style_trial"]; ok {
-		t.Fatalf("there is no style trial any more: %v", pub)
-	}
-	allowed := map[string]bool{}
 	for _, st := range pub["styles"].([]any) {
 		m := st.(map[string]any)
-		allowed[m["id"].(string)] = m["allowed"].(bool)
+		if m["allowed"] != true {
+			t.Fatalf("style %v is not allowed unregistered: %v", m["id"], pub["styles"])
+		}
 	}
-	if !allowed["classic"] || !allowed["plain"] || allowed["datacenter"] {
-		t.Fatalf("allowed before registering: %v", allowed)
+	if pub["theme"] != "" {
+		t.Fatalf("a theme before any was picked: %v", pub["theme"])
 	}
-	// A preview needs the sheet.
-	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 200 {
-		t.Fatalf("registered sheet for a preview: %d", c)
-	}
-	if c, _ := e.raw("GET", "/styles/plain/style.css", nil, ""); c != 200 {
-		t.Fatalf("free sheet unregistered: %d", c)
-	}
-	// Keeping one is refused, as the default and for an account.
-	var er struct{ Code string }
-	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "datacenter"}, &er); c != 402 || er.Code != CodeRegistration {
-		t.Fatalf("registered style as default, unregistered: %d %+v", c, er)
-	}
-	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"style": "datacenter"}, &er); c != 402 || er.Code != CodeRegistration {
-		t.Fatalf("registered style for an account, unregistered: %d %+v", c, er)
-	}
-	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"style": "plain"}, nil); c != 200 {
-		t.Fatalf("free style for an account: %d", c)
-	}
-	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "plain"}, nil); c != 200 {
-		t.Fatalf("free style as default, unregistered: %d", c)
-	}
-	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="plain"`) || !strings.Contains(string(b), "styles/plain/style.css") {
-		t.Fatalf("wall shell with a free default: %d %s", c, b)
-	}
-	// A registered choice stored earlier (the installation was registered
-	// once) is not worn by the status pages and shells now.
-	if err := e.app.Store().SetSetting("ui.style", "datacenter"); err != nil {
-		t.Fatal(err)
-	}
-	_ = e.do("GET", "/api/v1/brand", nil, &pub)
-	if pub["style"] != "classic" {
-		t.Fatalf("a stored registered default while unregistered: %v", pub["style"])
-	}
-	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || strings.Contains(string(b), "datacenter") {
-		t.Fatalf("wall shell with a stored registered default: %d %s", c, b)
-	}
-
-	e.register()
-	_ = e.do("GET", "/api/v1/brand", nil, &pub)
-	allowed = map[string]bool{}
-	for _, st := range pub["styles"].([]any) {
-		m := st.(map[string]any)
-		allowed[m["id"].(string)] = m["allowed"].(bool)
-	}
-	if !allowed["datacenter"] {
-		t.Fatalf("allowed after registering: %v", allowed)
-	}
-	if c, _ := e.raw("GET", "/styles/datacenter/style.css", nil, ""); c != 200 {
-		t.Fatalf("registered sheet registered: %d", c)
-	}
-	if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": "datacenter"}, nil); c != 200 {
-		t.Fatalf("registered style as default, registered: %d", c)
+	for _, id := range []string{"plain", "datacenter"} {
+		if c := e.do("PUT", "/api/v1/preferences", map[string]string{"style": id}, nil); c != 200 {
+			t.Fatalf("style %s for an account, unregistered: %d", id, c)
+		}
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"style": id}, nil); c != 200 {
+			t.Fatalf("style %s as default, unregistered: %d", id, c)
+		}
 	}
 	if c, b := e.raw("GET", "/wall", nil, ""); c != 200 || !strings.Contains(string(b), `data-style="datacenter"`) || !strings.Contains(string(b), "styles/datacenter/style.css") {
-		t.Fatalf("wall shell with a registered default: %d %s", c, b)
+		t.Fatalf("wall shell with a default style, unregistered: %d %s", c, b)
+	}
+	// The colour theme is kept at once, for everyone (the public brand
+	// carries it for the sign-in and status pages), and can be cleared.
+	for _, w := range []string{"ocean", "plum.dark", "sand.light"} {
+		var got map[string]any
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
+			t.Fatalf("theme %s unregistered: %d %v", w, c, got)
+		}
+		_ = e.do("GET", "/api/v1/brand", nil, &pub)
+		if pub["theme"] != w {
+			t.Fatalf("public theme after %s: %v", w, pub["theme"])
+		}
+	}
+	for _, bad := range []string{"Ocean", "ocean.blue", "ocean dark", "../x", "a-very-long-theme-name"} {
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": bad}, nil); c != 400 {
+			t.Fatalf("theme %q: %d", bad, c)
+		}
+	}
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": ""}, nil); c != 200 {
+		t.Fatalf("clear the theme: %d", c)
+	}
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" {
+		t.Fatalf("theme after clearing: %v", pub["theme"])
+	}
+	// The name is still a registration feature, and a refused name writes
+	// no theme either.
+	var er struct{ Code string }
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"name": "X", "theme": "ocean"}, &er); c != 402 || er.Code != CodeRegistration {
+		t.Fatalf("name unregistered: %d %+v", c, er)
+	}
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" {
+		t.Fatalf("a refused write kept a theme: %v", pub["theme"])
 	}
 }

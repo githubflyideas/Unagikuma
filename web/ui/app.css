@@ -1366,7 +1366,6 @@ input[type=file]::file-selector-button {
 .style-btn:hover { border-color: var(--accent); }
 .style-btn.on { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
 .preview-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; }
-.style-tag { font-size: var(--fs-micro); font-weight: 400; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
 .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .skin-cell { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
 .skin-cell:hover { border-color: var(--accent); }
@@ -1584,3 +1583,20 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .code-input { font-size: var(--fs-title); letter-spacing: .3em; text-align: center; max-width: 12em; }
 .auth .code-input { max-width: none; }
 .warn-mark { font-family: var(--sans); font-size: var(--fs-meta); font-weight: 700; fill: #1a1206; }
+
+/* Field widths: a text box is as wide as what goes in it, not as the card.
+   48ch at most for a line of text or a URL, shorter for a name (w-md 32ch)
+   or a short value (w-sm 20ch); a long text area keeps the full width.
+   .form.grid sets labels and hints in a column of their own, controls in
+   the next, so a form reads as a table of settings. */
+.form :is(input[type=text], input[type=url], input[type=email], input[type=password], input[type=search], select) { max-width: 48ch; }
+.form input[type=number] { max-width: 20ch; }
+.form input.w-sm { max-width: 20ch; }
+.form input.w-md { max-width: 32ch; }
+.form input.w-lg { max-width: 48ch; }
+.form.grid { gap: 18px; }
+.form.grid > .field { display: grid; grid-template-columns: minmax(150px, 230px) minmax(0, 1fr); column-gap: 28px; row-gap: 3px; align-items: start; }
+.form.grid > .field > label { grid-column: 1; grid-row: 1; padding-block-start: 8px; }
+.form.grid > .field > .hint { grid-column: 1; grid-row: 2; }
+.form.grid > .field > :not(label):not(.hint) { grid-column: 2; grid-row: 1 / span 3; min-width: 0; }
+@media (max-width: 760px) { .form.grid > .field { display: flex; flex-direction: column; } .form.grid > .field > label { padding-block-start: 0; } }

@@ -22,7 +22,6 @@ web/ui/styles/<id>/
    ```json
    {
      "id": "noc",
-     "registered": true,
      "order": 10,
      "chrome": "top",
      "names": { "en": "Modern Dashboard", "zh": "现代仪表盘" }
@@ -30,11 +29,6 @@ web/ui/styles/<id>/
    ```
 
    - `id` is the folder's name.
-   - `registered`: a style is free unless this is true. A registered style
-     is listed for everyone and can be previewed anywhere (its files are
-     served to all, and the console shows it in the current tab only), but
-     it can be kept — as the default, for an account, on the status pages —
-     only on a registered installation.
    - `order` places it in the lists (lower first, then by id).
    - `chrome` is where the menu goes: `side` (the default) or `top`.
    - `names` is its name by language code (the codes of
@@ -46,8 +40,7 @@ web/ui/styles/<id>/
    rule is scoped.
 
 "classic" is the base stylesheet itself and has no file of its own.
-The shipped styles are Classic (sidebar) and the three registered
-scenario styles: retail (Chain Store, tiles at the side), noc (Modern
+The shipped styles are Classic (sidebar) and the three scenario styles (all free): retail (Chain Store, tiles at the side), noc (Modern
 Dashboard, top menu) and atelier (Craftsman Workshop, index tabs at the
 side). All four styles use the same five palettes. A stored choice naming any other style falls back to
 "classic".

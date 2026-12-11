@@ -5336,6 +5336,9 @@
                     "style": {
                       "type": "string"
                     },
+                    "theme": {
+                      "type": "string"
+                    },
                     "styles": {
                       "items": {
                         "additionalProperties": false,
@@ -5446,6 +5449,9 @@
                       "type": "string"
                     },
                     "style": {
+                      "type": "string"
+                    },
+                    "theme": {
                       "type": "string"
                     }
                   },
@@ -5571,6 +5577,9 @@
                   },
                   "style": {
                     "type": "string"
+                  },
+                  "theme": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -5606,6 +5615,9 @@
                       "type": "string"
                     },
                     "style": {
+                      "type": "string"
+                    },
+                    "theme": {
                       "type": "string"
                     }
                   },
@@ -5904,6 +5916,9 @@
                       "type": "string"
                     },
                     "style": {
+                      "type": "string"
+                    },
+                    "theme": {
                       "type": "string"
                     }
                   },

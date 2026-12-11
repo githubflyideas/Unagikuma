@@ -169,3 +169,36 @@ func TestSidebarFootFoldedByDefault(t *testing.T) {
 		t.Error("the chevron does not turn for right-to-left")
 	}
 }
+
+// Colour themes and styles are free: a click keeps a theme at once as the
+// installation's (PUT /branding), the status pages wear it, and no text
+// offers a "preview only, register to keep" for them. Only the logo can
+// still be tried out without being kept.
+func TestThemesAreFreeAndInstallationWide(t *testing.T) {
+	b := readUI(t, "js/views/branding.js")
+	for _, want := range []string{"put('/branding', { theme: word })", "setInstallTheme(word)"} {
+		if !strings.Contains(b, want) {
+			t.Errorf("branding.js lacks %s", want)
+		}
+	}
+	for _, gone := range []string{"setPreviewStyle", "previewStyle", "ui.style.preview_tag", "ui.style.preview_note"} {
+		if strings.Contains(b, gone) || strings.Contains(readUI(t, "js/styles.js"), gone) {
+			t.Errorf("a style preview is left: %s", gone)
+		}
+	}
+	if !strings.Contains(readUI(t, "js/status.js"), "applyPublicTheme()") {
+		t.Error("the public status page does not wear the installation's theme")
+	}
+	for _, l := range i18n.Langs() {
+		raw, _ := i18n.Catalog(l.Code)
+		var m map[string]string
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatal(err)
+		}
+		for _, k := range []string{"ui.style.preview_tag", "ui.style.preview_note"} {
+			if _, ok := m[k]; ok {
+				t.Errorf("%s still has %s", l.Code, k)
+			}
+		}
+	}
+}

@@ -2,6 +2,7 @@
 import { html, render, useState, useEffect } from './lib.js';
 import { t, setLang, detectLang, loadLanguages, fmtZonedTime as fmtTime } from './i18n.js';
 import { Beats, pct, useInterval } from './ui.js';
+import { applyPublicTheme } from './styles.js';
 // uptimeLine is "24h 99.9% · 7d 99.8%"; a window with no history yet says
 // so in words ("collecting") instead of a dash, and so does a monitor
 // with none at all.
@@ -129,6 +130,7 @@ function Page({ name }) {
   const own = !rel.startsWith('status/');
   const name = own ? '-' : decodeURIComponent(rel.replace(/^status\//, '').replace(/\/$/, '')) || 'default';
   const app = document.getElementById('app');
+  applyPublicTheme(); // the installation's colour theme
   app.textContent = ''; // the server's first screen
   render(html`<${Page} name=${name} />`, app);
 })();

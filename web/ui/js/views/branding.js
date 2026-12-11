@@ -5,7 +5,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, currentTheme, themeWord } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, installThemeOf, setInstallTheme, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { SKINS } from '../skins.js';
 import { THEMES } from '../themes.js';
 
@@ -20,27 +20,16 @@ function styleName(id) {
   return v === k ? id : v;
 }
 
-// StyleButtons: one button per style. A style this installation may keep is
-// applied at once and kept; a registered one is only looked at: it is shown
-// in this tab, nothing is saved, and the line below says so.
-function StyleButtons({ label, hint, saved, follow, onKeep, note }) {
-  const [, bump] = useState(0);
-  useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
-  const pv = previewStyle();
-  const shown = pv || saved;
-  const pick = async (s) => {
-    if (s.allowed) { setPreviewStyle(''); await onKeep(s.id); } else setPreviewStyle(s.id);
-  };
+// StyleButtons: one button per style. Every style is free: a click applies
+// it and keeps it.
+function StyleButtons({ label, hint, saved, follow, onKeep }) {
   return html`<${Field} label=${label} hint=${hint}>
     <div class="style-btns" role="group" aria-label=${label}>
-      ${follow !== undefined && html`<button type="button" class=${'style-btn' + (shown === '' ? ' on' : '')} aria-pressed=${String(shown === '')}
-        onClick=${() => { setPreviewStyle(''); onKeep(''); }}>${t('ui.style.follow', { name: styleName(brand.style) })}</button>`}
-      ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (shown === s.id ? ' on' : '') + (s.allowed ? '' : ' locked')} aria-pressed=${String(shown === s.id)}
-        onClick=${() => pick(s)}>${styleName(s.id)}${!s.allowed && html` <span class="style-tag">${t('ui.style.preview_tag')}</span>`}</button>`)}
+      ${follow !== undefined && html`<button type="button" class=${'style-btn' + (saved === '' ? ' on' : '')} aria-pressed=${String(saved === '')}
+        onClick=${() => onKeep('')}>${t('ui.style.follow', { name: styleName(brand.style) })}</button>`}
+      ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (saved === s.id ? ' on' : '')} aria-pressed=${String(saved === s.id)}
+        onClick=${() => onKeep(s.id)}>${styleName(s.id)}</button>`)}
     </div>
-    ${pv && note && html`<p class="small muted preview-note">${t('ui.style.preview_note')}
-      <a href="#/settings/registration">${t('ui.set.tab.registration')}</a>
-      <button type="button" class="btn sm ghost" onClick=${() => setPreviewStyle('')}>${t('ui.style.preview_stop')}</button></p>`}
   <//>`;
 }
 
@@ -123,23 +112,29 @@ function SkinPicker() {
 
 // ThemePicker: sixteen colour themes, each with a light and a dark variant.
 // A cell shows both (light on the upper left, dark on the lower right, with
-// each one's accent); the buttons below choose whether the theme follows
-// the device, or stays light or dark. The choice follows the account, like
-// the numbered schemes. Status colours do not change with the theme.
+// each one's accent); the buttons above choose whether the theme follows
+// the device, or stays light or dark. Every theme is free, and a click
+// keeps it at once as the installation's colour theme: everyone without a
+// colour scheme of their own wears it, and so do the public status pages.
+// Status colours do not change with the theme.
 function ThemePicker() {
-  const [cur, setCur] = useState(currentTheme());
+  const [cur, setCur] = useState(installThemeOf());
   const [mode, setMode] = useState(cur ? cur.mode : '');
-  const [sk, setSk] = useState(currentSkin());
-  useEffect(() => onSkinChange((v) => { const c = currentTheme(); setCur(c); setSk(v); if (c) setMode(c.mode); }), []);
-  const keep = (word) => setMySkin(word).catch((err) => toastError(err));
-  const pick = (id) => keep(themeWord(id, mode));
+  useEffect(() => onSkinChange(() => { const c = installThemeOf(); setCur(c); if (c) setMode(c.mode); }), []);
+  const keep = async (word) => {
+    try {
+      await put('/branding', { theme: word });
+      setInstallTheme(word);
+      if (currentSkin()) await setMySkin(0); // your own scheme would hide the pick
+    } catch (err) { toastError(err); }
+  };
   const choose = (m) => { setMode(m); if (cur) keep(themeWord(cur.id, m)); };
-  return html`<${Field} label=${t('ui.theme')} hint=${t('ui.theme.hint')}>
+  return html`<${Field} label=${t('ui.theme.mode')} hint=${t('ui.theme.hint')}>
     <div class="theme-mode"><${Seg} label=${t('ui.theme.mode')} value=${mode} onChange=${choose}
       options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} /></div>
     <div class="skin-grid theme-grid">
-      <button type="button" class=${'skin-cell skin-none' + (sk === 0 ? ' on' : '')} aria-pressed=${String(sk === 0)} onClick=${() => keep(0)}>${t('ui.tun.default')}</button>
-      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (cur && cur.id === x.id ? ' on' : '')} aria-pressed=${String(!!cur && cur.id === x.id)} onClick=${() => pick(x.id)}>
+      <button type="button" class=${'skin-cell skin-none' + (!cur ? ' on' : '')} aria-pressed=${String(!cur)} onClick=${() => keep('')}>${t('ui.tun.default')}</button>
+      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (cur && cur.id === x.id ? ' on' : '')} aria-pressed=${String(!!cur && cur.id === x.id)} onClick=${() => keep(themeWord(x.id, mode))}>
         <span class="theme-sw" style=${{ background: `linear-gradient(135deg, ${x.light['--bg']} 0 50%, ${x.dark['--bg']} 50% 100%)` }}>
           <i style=${{ background: x.light['--accent'] }}></i><i style=${{ background: x.dark['--accent'] }}></i></span>
         <span class="skin-n">${x.name}</span></button>`)}
@@ -183,15 +178,15 @@ export function Branding() {
       <div class="form"><${ThemePicker} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
-      <form class="form" onSubmit=${save}>
+      <form class="form grid" onSubmit=${save}>
         ${!b.allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
-          <div class="row nowrap"><input type="text" maxlength="40" class="spacer" value=${name === null ? b.name : name} placeholder=${b.product}
+          <div class="row nowrap"><input type="text" maxlength="40" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
             onInput=${(e) => setName(e.target.value)} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
         ${f.data && html`<${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
-          <input type="text" maxlength="120" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
+          <input type="text" maxlength="120" class="w-lg" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
             placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} /><//>`}
         <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${name === null && foot === null}>${t('ui.save')}</button></div>
       </form>
