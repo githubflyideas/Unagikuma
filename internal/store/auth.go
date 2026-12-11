@@ -919,6 +919,8 @@ func (s *Store) instanceKey() (string, error) {
 // InstanceKey is the installation secret used to sign device cookies.
 func (s *Store) InstanceKey() (string, error) { return s.instanceKey() }
 
+var errPasswordName = errors.New("the password may not be the user name")
+
 var errPasswordCommon = errors.New("that password is too common or too simple: choose a longer one that is not a known word or a run of one character")
 
 // commonPassword lists passwords every guessing list starts with, and the
@@ -954,7 +956,10 @@ func ValidatePassword(username, password string) error {
 	if len(password) < 8 {
 		return errors.New("password must be at least 8 characters")
 	}
-	if strings.EqualFold(password, username) || commonPassword[strings.ToLower(password)] || allSame(password) {
+	if strings.EqualFold(password, username) {
+		return errPasswordName
+	}
+	if commonPassword[strings.ToLower(password)] || allSame(password) {
 		return errPasswordCommon
 	}
 	return nil

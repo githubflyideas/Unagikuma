@@ -1,6 +1,9 @@
 package store
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPasswordPolicy(t *testing.T) {
 	for _, pw := range []string{"password", "12345678", "aaaaaaaa", "Password", "PASSWORD1", "qwertyui", "11111111", "abcdefgh", "admin123", "unagikuma", "1234567890", "short"} {
@@ -10,6 +13,8 @@ func TestPasswordPolicy(t *testing.T) {
 	}
 	if err := ValidatePassword("alice-ops", "alice-ops"); err == nil {
 		t.Error("a password equal to the user name accepted")
+	} else if !strings.Contains(err.Error(), "user name") {
+		t.Errorf("the refusal does not say why: %v", err)
 	}
 	for _, pw := range []string{"secret123", "correct horse battery", "Eval-pass-1234!", "x7Gq-2mZp"} {
 		if err := ValidatePassword("admin", pw); err != nil {
