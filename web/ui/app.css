@@ -1366,3 +1366,6 @@ input[type=file]::file-selector-button {
 .ov-o2 .inc .acts .btn.sm { padding: 2px 8px; font-size: 12px; }
 .tbl.ev-rows td, .page.list .tbl.ev-rows tbody td { padding-block: 3px; }
 .tbl.ev-rows .tag { padding-block: 0; }
+
+/* The editor names the monitor it changes beside "Edit", in its own case. */
+.card > .hd h2 .hd-name { margin-inline-start: 6px; font: 600 13px var(--mono); text-transform: none; letter-spacing: 0; color: var(--text); }

@@ -12,6 +12,7 @@
 - A monitors.conf that is refused, at startup or when it is reloaded, is written to the log with its errors; one that loads with warnings logs them. Before, only the console banner said so.
 - The default public status page and its line in Announcements carry the logo and the organisation name (the registered ones, or Unagikuma) instead of the machine's host name.
 - The setup problems card at the top of the Problems page is no longer cut to a thin bar with half a button when the list below it is long.
+- The monitor editor was titled "Change {n} monitors" with the placeholder showing; it now says Edit and the monitor's name.
 
 **Changed**
 
