@@ -19,7 +19,7 @@
 
 ## 快速開始
 
-從 [releases](../../releases) 下載你的平台的壓縮檔，解壓縮後執行：
+從 [releases](https://github.com/githubflyideas/Unagikuma/releases) 下載你的平台的壓縮檔，解壓縮後執行：
 
 ```sh
 ./unagikuma            # listens on :8077, keeps its data in ./data
