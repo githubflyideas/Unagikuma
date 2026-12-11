@@ -27,7 +27,7 @@
 - **عدّة أماكن، رؤية واحدة.** أضف أجهزة فتصبح عنقودًا: إعداد مشترك واحد، وكل موقع يفحص بنفسه ويعرض ما تراه المواقع الأخرى.
 - **تغييرات مع شبكة أمان.** كل تغيير في الإعداد هو نسخة. قارنها بالحالية واستعد أي نسخة سابقة؛ والاستعادة نفسها نسخة جديدة.
 - **كل تغيير مسجَّل.** يعرض سجل التدقيق من غيّر ماذا، قبل التغيير وبعده، وتكشف سلسلة التجزئة إن عُدِّل أي إدخال. قراءته تتطلب تسجيلًا.
-- **31 نوع مراقبة.** HTTP وTCP وUDP وping وDNS وNTP وSNMP وsyslog وpush وفحوص بالسكربت وDocker وgRPC وRedis وPostgreSQL وMySQL وتاريخ انتهاء النطاقات، وفحوص خدمة لـ SMTP وWebSocket وMQTT وAMQP وMongoDB وSSH وKafka وMSSQL وOracle وSIP وRADIUS. ويمكن للمراقبة أن تراقب خدمة نظام، أو تحمل حالة توضع باليد، أو تجمع مراقبات أخرى.
+- **35 نوع مراقبة.** HTTP وTCP وUDP وping وDNS وNTP وSNMP وsyslog وpush وفحوص بالسكربت وDocker وgRPC وRedis وPostgreSQL وMySQL وتاريخ انتهاء النطاقات، وفحوص خدمة لـ SMTP وWebSocket وMQTT وAMQP وMongoDB وSSH وKafka وMSSQL وOracle وSIP وRADIUS. ويمكن للمراقبة أن تراقب خدمة نظام، أو تحمل حالة توضع باليد، أو تجمع مراقبات أخرى.
 - **132 طريقة لإرسال تنبيه.** البريد الإلكتروني وSMS والمكالمات الصوتية؛ Feishu وDingTalk وWeCom وTelegram وSlack وDiscord وTeams وLINE وMattermost وGoogle Chat؛ PagerDuty وOpsgenie وJira Service Management وKeep وDatadog؛ ntfy وGotify وBark وPushover وPushbullet وServerChan وPushPlus وApprise؛ وأي webhook. ويمكن لكل قناة أن يكون لها قالب رسالة خاص.
 - **يرى TLS الذي تم التفاوض عليه.** كل فحص HTTPS أو TLS يعرض الإصدار ومجموعة التشفير وتبادل المفاتيح وتوقيع الشهادة المتفق عليها، ويضع علامة على الإعدادات الضعيفة، وينوّه بتبادل مفاتيح ما بعد الكم عند التفاوض عليه. لا شيء لتفعيله.
 - **صفحات حالة** تُبقي مستخدميك على اطلاع.

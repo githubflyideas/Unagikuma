@@ -21,7 +21,7 @@
 - **多个地点,一个视图。** 加入其他机器就成了集群:共用一份配置,每个站点各自检查,并能看到其他站点的结果。
 - **改错了能退回。** 每次配置修改都是一个版本,可以和当前版本对比差异,也可以回退到任何旧版本;回退本身也是一个新版本。
 - **每次修改都有记录。** 审计日志记下谁改了什么、改之前和改之后的内容,哈希链能发现记录被改动。查看审计日志需要注册。
-- **31 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
+- **35 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
 - **132 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。

@@ -21,7 +21,7 @@
 - **複数の拠点を 1 つの画面で。** マシンを追加するとクラスターになります。設定は共通で、各拠点が自分で確認し、ほかの拠点の結果も表示します。
 - **変更しても戻せます。** 設定の変更はすべてバージョンとして残ります。現在との差分を見比べ、以前のバージョンに戻せます。戻す操作も新しいバージョンになります。
 - **変更はすべて記録されます。** 監査ログには、誰が何をどう変えたか(変更前と変更後)が残り、ハッシュの連鎖で記録の改ざんを検出できます。閲覧には登録が必要です。
-- **監視タイプは 31 種類。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、スクリプトチェック、Docker、gRPC、Redis、PostgreSQL、MySQL、ドメイン有効期限、さらに SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS のサービスチェック。システムサービスの監視、手動で決めるステータス、ほかの監視の組み合わせもできます。
+- **監視タイプは 35 種類。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、スクリプトチェック、Docker、gRPC、Redis、PostgreSQL、MySQL、ドメイン有効期限、さらに SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS のサービスチェック。システムサービスの監視、手動で決めるステータス、ほかの監視の組み合わせもできます。
 - **通知の送り方は 132 通り。** メール、SMS、音声通話。Feishu、DingTalk、WeCom、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat。PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog。ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise。任意の Webhook も使えます。チャンネルごとにメッセージテンプレートを持てます。
 - **交渉した TLS が見えます。** HTTPS や TLS のチェックごとに、合意したバージョン、暗号スイート、鍵交換、証明書の署名を表示し、弱い設定に印を付け、ポスト量子鍵交換が成立したときはそれも示します。設定は不要です。
 - **ステータスページ**で、利用者にいつでも状況を伝えられます。
