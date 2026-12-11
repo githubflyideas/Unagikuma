@@ -368,22 +368,25 @@ function Onboarding({ d, reload }) {
   };
   const dismiss = () => { storageSet('unagikuma.onboard', 'done'); setHidden(true); };
   // Done steps fold away: only what is left to do is shown.
-  const step = (i, title, hint, body) => steps[i] ? null : html`<div class=${'ob-step' + (steps[i] ? ' done' : '')}>
+  // Each step left is one line: what, why (cut short; the whole text is its
+  // tooltip) and the action. Only the first step, which takes a list of
+  // addresses, keeps a box of its own.
+  const step = (i, title, hint, body) => steps[i] ? null : html`<div class=${'ob-step' + (steps[i] ? ' done' : '') + (i === 0 ? ' wide' : '')}>
     <div class="ob-n" aria-label=${steps[i] ? t('ui.ob.done') : t('ui.ob.todo')} title=${steps[i] ? t('ui.ob.done') : t('ui.ob.todo')}>${steps[i] ? '✓' : '!'}</div>
-    <div class="ob-b"><b>${title}</b><p class="muted small">${hint}</p>${!steps[i] && body}</div></div>`;
+    <div class="ob-b"><b>${title}</b><p class="muted small" title=${hint}>${hint}</p>${!steps[i] && body}</div></div>`;
   const doneN = steps.filter(Boolean).length;
-  return html`<${Card} title=${doneN ? t('ui.ob.title') + ' · ' + t('ui.ob.progress', { done: doneN, n: steps.length }) : t('ui.ob.title')} actions=${html`<button class="btn sm ghost" onClick=${dismiss}>${t('ui.ob.hide')}</button>`}>
+  return html`<${Card} class="ob-card" title=${doneN ? t('ui.ob.title') + ' · ' + t('ui.ob.progress', { done: doneN, n: steps.length }) : t('ui.ob.title')} actions=${html`<button class="btn sm ghost" onClick=${dismiss}>${t('ui.ob.hide')}</button>`}>
     <div class="ob">
       ${step(0, t('ui.ob.s1'), t('ui.ob.s1_hint'), html`<div class="col">
         <textarea class="ltr mono" rows="4" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'https://www.example.com\n10.0.0.5:5432\n10.0.0.1:ntp\nping 192.168.1.1'}></textarea>
         <div class="row"><button class="btn primary" disabled=${busy || !text.trim()} onClick=${add}>${t('ui.ob.add')}</button>
           <a class="btn" href="#/config/import">${t('ui.ob.import')}</a></div></div>`)}
-      ${step(1, t('ui.ob.s2'), t('ui.ob.s2_hint'), html`<a class="btn primary" href="#/alerts/channels">${t('ui.ov.add_channel')}</a>`)}
+      ${step(1, t('ui.ob.s2'), t('ui.ob.s2_hint'), html`<a class="btn sm primary" href="#/alerts/channels">${t('ui.ov.add_channel')}</a>`)}
       ${step(2, t('ui.ob.s3'), t('ui.ob.s3_hint'), steps[1]
-        ? html`<a class="btn" href="#/alerts/channels">${t('ui.ob.policy')}</a>`
-        : html`<a class="btn" href="#/alerts/channels">${t('ui.ob.channel_first')}</a>`)}
-      ${step(3, t('ui.ob.s4'), t('ui.ob.s4_hint'), html`<a class="btn" href="#/alerts/contacts">${t('ui.ob.contacts')}</a>`)}
-      ${step(4, t('ui.ob.s5'), t('ui.ob.s5_hint'), html`<a class="btn" href="#/notices/pages">${t('ui.ob.announce')}</a>`)}
+        ? html`<a class="btn sm" href="#/alerts/channels">${t('ui.ob.policy')}</a>`
+        : html`<a class="btn sm" href="#/alerts/channels">${t('ui.ob.channel_first')}</a>`)}
+      ${step(3, t('ui.ob.s4'), t('ui.ob.s4_hint'), html`<a class="btn sm" href="#/alerts/contacts">${t('ui.ob.contacts')}</a>`)}
+      ${step(4, t('ui.ob.s5'), t('ui.ob.s5_hint'), html`<a class="btn sm" href="#/notices/pages">${t('ui.ob.announce')}</a>`)}
     </div>
   <//>`;
 }
