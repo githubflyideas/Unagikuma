@@ -2,25 +2,28 @@
    The console offers Classic plus optional layouts; colour is one
    unified system (below) shared by every layout, in light and dark
    tints cycled by clicking the logo. */
-/* One colour system for every style and palette: the brand green is
-   the identity (sidebar, active nav, primary actions, links, charts),
-   surfaces carry a light tint of it instead of dead grey, and status
-   colours keep one meaning everywhere. The five palettes are
-   temperature variants of this system (three light, two dark), not
-   five designs. Text colours hold WCAG AA (4.5:1) on bg, panel and
-   panel-2 in both modes. */
+/* One colour system for every style and palette. Quiet when healthy,
+   loud when broken: surfaces, borders and the sidebar are neutral greys;
+   one non-status accent (ink blue in Calm and Industrial) marks the brand,
+   primary actions, the selected page, links and focus; colour that means
+   something is kept for status, with one meaning everywhere (green ok,
+   amber degraded, red critical, grey paused). A healthy row is a small
+   green mark, not a filled block; only trouble is filled. The five
+   palettes are variants of this system (three light, two dark). Text
+   colours hold WCAG AA (4.5:1) on bg, panel and panel-2 in both modes;
+   the accent carries white (or, dark, near-black) text at AA. */
 :root, :root[data-theme="paper"], :root[data-theme="light"], :root[data-theme="calm"] {
-  --bg: #e9f1ea; --side: #dbe9db; --panel: #fdfefc; --panel-2: #e4efe4; --border: #cbddcc; --border-strong: #a3bfa6;
-  --text: #16211a; --muted: #42544a; --faint: #4b5f52;
-  --accent: #127544; --accent2: #b35c12; --accent-soft: #c9ecd6; --accent-text: #ffffff; --link: #0d683a;
-  --ok: #0a6d34; --ok-soft: #cdefd8; --degraded: #855604; --degraded-soft: #fae3ac;
-  --critical: #b31d12; --critical-soft: #fad5cf; --unknown: #5847b4; --unknown-soft: #ddd5fa;
-  --pending: #55616b; --pending-soft: #dde5ea; --maint: #1d5da6; --maint-soft: #cfe4fa;
+  --bg: #f4f5f7; --side: #fbfbfc; --panel: #ffffff; --panel-2: #f3f4f6; --border: #e3e6ea; --border-strong: #ccd1d8;
+  --text: #1b2028; --muted: #4e5663; --faint: #5b6370;
+  --accent: #24466f; --accent2: #b35c12; --accent-soft: #e5ebf3; --accent-text: #ffffff; --link: #24538a;
+  --ok: #117f41; --ok-soft: #e1f3e8; --degraded: #8a5a00; --degraded-soft: #fcefd2;
+  --critical: #c0261a; --critical-soft: #fde3e0; --unknown: #5847b4; --unknown-soft: #e6e1fb;
+  --pending: #6b7380; --pending-soft: #eceef1; --maint: #2457a6; --maint-soft: #e0eafa;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #d8e4d8; --stripe: rgba(18, 80, 48, .035);
-  --shadow: 0 1px 2px rgba(18, 60, 38, .07), 0 2px 6px rgba(18, 60, 38, .05);
-  --radius: 10px; --bg-image: none;
-  --side-text: #1c2b21; --side-muted: #4a6052; --side-hover: rgba(18, 117, 68, .10); --side-on: #bfe6cd; --side-on-text: #0a5a31; --side-mark: #127544;
+  --empty: #e7e9ed; --stripe: rgba(16, 24, 40, .022);
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04);
+  --radius: 8px; --bg-image: none;
+  --side-text: #1b2028; --side-muted: #5b6370; --side-hover: rgba(36, 70, 111, .07); --side-on: #e5ebf3; --side-on-text: #1f3d63; --side-mark: #24466f;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Arabic", sans-serif;
   color-scheme: light;
@@ -40,16 +43,16 @@
   --side-text: #372d16; --side-muted: #685631; --side-hover: rgba(150, 96, 10, .12); --side-on: #f0d48e; --side-on-text: #6f4706; --side-mark: #96600a;
 }
 :root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
-  --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
-  --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-  --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
-  --ok: #35c978; --ok-soft: #113d25; --degraded: #f0b13e; --degraded-soft: #3d2c0b;
-  --critical: #ff7a66; --critical-soft: #47211a; --unknown: #bdaeff; --unknown-soft: #2d2652;
-  --pending: #a3b5ad; --pending-soft: #22312a; --maint: #82b6ec; --maint-soft: #1a3450;
-  --on-status: #0c1511; --on-degraded: #1d1600;
-  --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
-  --shadow: none; --radius: 10px; --bg-image: none;
-  --side-text: #e2f0e7; --side-muted: #98b4a3; --side-hover: rgba(47, 191, 130, .12); --side-on: #1d4230; --side-on-text: #63d99e; --side-mark: #2fbf82;
+  --bg: #0f1115; --side: #13161b; --panel: #171a20; --panel-2: #1d2128; --border: #2a2f37; --border-strong: #3b414c;
+  --text: #e6e9ee; --muted: #a8afba; --faint: #98a0ac;
+  --accent: #7ea9e1; --accent2: #f0a13e; --accent-soft: #1c2940; --accent-text: #0f1115; --link: #8fb5ea;
+  --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
+  --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
+  --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
+  --on-status: #0f1115; --on-degraded: #1d1600;
+  --empty: #262b33; --stripe: rgba(255, 255, 255, .02);
+  --shadow: none; --radius: 8px; --bg-image: none;
+  --side-text: #e6e9ee; --side-muted: #a0a8b4; --side-hover: rgba(126, 169, 225, .10); --side-on: #1c2940; --side-on-text: #a3c4ef; --side-mark: #7ea9e1;
   color-scheme: dark;
 }
 :root[data-theme="passion"] {
@@ -66,14 +69,14 @@
 /* "System" follows the device: the light system by day, dark at night. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
-    --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-    --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
-    --ok: #35c978; --ok-soft: #113d25; --degraded: #f0b13e; --degraded-soft: #3d2c0b;
-    --critical: #ff7a66; --critical-soft: #47211a; --unknown: #bdaeff; --unknown-soft: #2d2652;
-    --pending: #a3b5ad; --pending-soft: #22312a; --maint: #82b6ec; --maint-soft: #1a3450;
-    --on-status: #0c1511; --on-degraded: #1d1600;
-    --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
+    --bg: #0f1115; --side: #13161b; --panel: #171a20; --panel-2: #1d2128; --border: #2a2f37; --border-strong: #3b414c;
+    --text: #e6e9ee; --muted: #a8afba; --faint: #98a0ac;
+    --accent: #7ea9e1; --accent2: #f0a13e; --accent-soft: #1c2940; --accent-text: #0f1115; --link: #8fb5ea;
+    --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
+    --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
+    --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
+    --on-status: #0f1115; --on-degraded: #1d1600;
+    --empty: #262b33; --stripe: rgba(255, 255, 255, .02);
     --shadow: none; color-scheme: dark;
   }
 }
@@ -1316,3 +1319,18 @@ input[type=file]::file-selector-button {
 .skin-sw { display: block; height: 28px; border-radius: 6px; border: 1px solid var(--border); }
 .skin-n { font-size: 12px; text-align: center; }
 .skin-none { align-items: center; justify-content: center; min-height: 58px; font-size: 12px; }
+
+/* ---- Quiet when healthy (3.7.1) ----
+   Status colour is spent on trouble. An OK state is a small green mark on
+   a neutral outline; degraded and critical stay filled; paused and pending
+   are grey. A healthy beat in the 24-hour strip is neutral grey, so the red
+   and amber slots are what the eye finds. */
+.pill.ok { background: transparent; color: color-mix(in srgb, var(--ok) 72%, var(--text)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 38%, var(--border)); }
+.pill.ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.pill.pending, .pill.paused, .pill.unreachable { background: var(--pending-soft); color: color-mix(in srgb, var(--pending) 70%, var(--text)); }
+.beats i.ok { background: color-mix(in srgb, var(--faint) 38%, var(--panel)); }
+.beats i.partial { background: linear-gradient(var(--critical) 0 50%, color-mix(in srgb, var(--faint) 38%, var(--panel)) 50% 100%); }
+.btn.primary:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
+.card > .hd h2, .card > .hd h3 { font-size: 12.5px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.tbl th { font-size: 11.5px; letter-spacing: .06em; }
+
