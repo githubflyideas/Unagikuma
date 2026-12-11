@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, currentSkin, onSkinChange, setMySkin, applyCachedSkin, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 import { SKINS } from './skins.js';
 const nextSkin = (n) => { const i = SKINS.findIndex(x => x.n === n); return SKINS[(i + 1) % SKINS.length].n; };
@@ -91,7 +91,13 @@ function localZone() {
   try { return Intl.DateTimeFormat('en').resolvedOptions().timeZone; } catch { return ''; }
 }
 
-function Logo() { return html`<img src="logo.png" alt="" />`; }
+// A logo looked at but not kept (see styles.js) replaces the installation's
+// for this tab only.
+function Logo() {
+  const [, bump] = useState(0);
+  useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
+  return html`<img src=${previewLogo() || 'logo.png'} alt="" />`;
+}
 
 function LangSelect({ onChange }) {
   return html`<select aria-label=${t('ui.language')} value=${currentLang()} onChange=${(e) => onChange(e.target.value)}>

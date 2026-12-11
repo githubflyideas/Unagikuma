@@ -4,7 +4,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX } from '../styles.js';
 import { SKINS } from '../skins.js';
 import { SupportFooter } from './notices.js';
 
@@ -19,31 +19,60 @@ function styleName(id) {
   return v === k ? id : v;
 }
 
-function styleOptions(selected) {
-  return brand.styles.map(s => html`<option value=${s.id} disabled=${!s.allowed}>${styleName(s.id)}</option>`);
+// StyleButtons: one button per style. A style this installation may keep is
+// applied at once and kept; a registered one is only looked at: it is shown
+// in this tab, nothing is saved, and the line below says so.
+function StyleButtons({ label, hint, saved, follow, onKeep }) {
+  const [, bump] = useState(0);
+  useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
+  const pv = previewStyle();
+  const shown = pv || saved;
+  const pick = async (s) => {
+    if (s.allowed) { setPreviewStyle(''); await onKeep(s.id); } else setPreviewStyle(s.id);
+  };
+  return html`<${Field} label=${label} hint=${hint}>
+    <div class="style-btns" role="group" aria-label=${label}>
+      ${follow !== undefined && html`<button type="button" class=${'style-btn' + (shown === '' ? ' on' : '')} aria-pressed=${String(shown === '')}
+        onClick=${() => { setPreviewStyle(''); onKeep(''); }}>${t('ui.style.follow', { name: styleName(brand.style) })}</button>`}
+      ${brand.styles.map(s => html`<button type="button" class=${'style-btn' + (shown === s.id ? ' on' : '') + (s.allowed ? '' : ' locked')} aria-pressed=${String(shown === s.id)}
+        onClick=${() => pick(s)}>${styleName(s.id)}${!s.allowed && html` <span class="style-tag">${t('ui.style.preview_tag')}</span>`}</button>`)}
+    </div>
+    ${pv && html`<p class="small muted" style=${{ margin: '6px 0 0' }}>${t('ui.style.preview_note')}
+      <a href="#/settings/registration">${t('ui.set.tab.registration')}</a>
+      <button type="button" class="btn sm ghost" onClick=${() => setPreviewStyle('')}>${t('ui.style.preview_stop')}</button></p>`}
+  <//>`;
 }
 
 // MyStyle lets anyone pick the style they see; it follows their account.
 export function MyStyle({ label }) {
   const [v, setV] = useState(myStyle());
-  const change = async (id) => {
+  const keep = async (id) => {
     const old = v;
     setV(id);
     try { await setMyStyle(id); } catch (err) { setV(old); toastError(err); }
   };
-  return html`<${Field} label=${label || t('ui.style')} hint=${t('ui.style.hint')}>
-    <select value=${v} onChange=${(e) => change(e.target.value)}>
-      <option value="">${t('ui.style.follow', { name: styleName(brand.style) })}</option>
-      ${styleOptions(v)}
-    </select><//>`;
+  return html`<${StyleButtons} label=${label || t('ui.style')} hint=${t('ui.style.hint')} saved=${v} follow="" onKeep=${keep} />`;
 }
 
-function ImageField({ kind, has, label, hint, onDone, round }) {
+function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
   const [busy, setBusy] = useState(false);
+  const [, bump] = useState(0);
+  useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
+  // Without a registration the logo can only be looked at: it is read in
+  // the browser, kept for this tab and never sent.
+  const preview = !allowed && kind === 'logo';
+  const pvLogo = preview ? previewLogo() : '';
+  const look = (f) => {
+    if (!/^image\/(png|jpeg|gif)$/.test(f.type) || f.size > PREVIEW_LOGO_MAX) { toastError(new Error(t('ui.brand.preview_big'))); return; }
+    const r = new FileReader();
+    r.onload = () => { if (typeof r.result === 'string') setPreviewLogo(r.result); };
+    r.readAsDataURL(f);
+  };
   const upload = async (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!f) return;
+    if (preview) { look(f); return; }
     setBusy(true);
     try {
       await api('PUT', '/branding/' + kind, f, { 'Content-Type': f.type || 'application/octet-stream' });
@@ -57,10 +86,12 @@ function ImageField({ kind, has, label, hint, onDone, round }) {
   };
   return html`<${Field} label=${label} hint=${hint}>
     <div class="row brand-img">
-      ${has ? html`<img src=${'api/v1/branding/' + kind + '/preview?r=' + round} alt="" />` : html`<span class="brand-none small muted">${t('ui.brand.none')}</span>`}
-      <label class="btn sm">${t('ui.brand.upload')}<input type="file" accept="image/png,image/jpeg,image/gif" hidden disabled=${busy} onChange=${upload} /></label>
-      ${has && html`<button type="button" class="btn sm ghost" onClick=${remove}>${t('ui.brand.remove')}</button>`}
-    </div><//>`;
+      ${pvLogo ? html`<img src=${pvLogo} alt="" />` : has ? html`<img src=${'api/v1/branding/' + kind + '/preview?r=' + round} alt="" />` : html`<span class="brand-none small muted">${t('ui.brand.none')}</span>`}
+      <label class="btn sm">${preview ? t('ui.brand.try') : t('ui.brand.upload')}<input type="file" accept="image/png,image/jpeg,image/gif" hidden disabled=${busy} onChange=${upload} /></label>
+      ${pvLogo ? html`<button type="button" class="btn sm ghost" onClick=${() => setPreviewLogo('')}>${t('ui.style.preview_stop')}</button>`
+        : has && html`<button type="button" class="btn sm ghost" onClick=${remove}>${t('ui.brand.remove')}</button>`}
+    </div>
+    ${pvLogo && html`<p class="small muted" style=${{ margin: '6px 0 0' }}>${t('ui.brand.preview_note')}</p>`}<//>`;
 }
 
 
@@ -110,12 +141,9 @@ export function Branding() {
   return html`<div class="col" style=${{ gap: '16px' }}>
     <${Card} title=${t('ui.brand.style_title')}>
       <div class="form">
-        <${Field} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')}>
-          <select value=${b.style} onChange=${(e) => setDefault(e.target.value)}>${styleOptions(b.style)}</select><//>
+        <${StyleButtons} label=${t('ui.brand.style_default')} hint=${t('ui.brand.style_hint')} saved=${b.style} onKeep=${setDefault} />
         <${MyStyle} label=${t('ui.brand.style_mine')} />
         <${SkinPicker} />
-        ${b.style_trial && b.style_trial.state === 'active' && html`<p class="small muted" style=${{ margin: 0 }}>${t('ui.style.trial', { days: b.style_trial.days_left })}</p>`}
-        ${b.style_trial && b.style_trial.state === 'ended' && html`<p class="small warn-text" style=${{ margin: 0 }}>${t('ui.style.trial_ended')} ${t('ui.reg.contact')}</p>`}
       </div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
@@ -124,8 +152,8 @@ export function Branding() {
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
           <div class="row nowrap"><input type="text" maxlength="40" class="spacer" value=${name === null ? b.name : name} placeholder=${b.product}
             onInput=${(e) => setName(e.target.value)} /><button class="btn primary">${t('ui.save')}</button></div><//>
-        <${ImageField} kind="logo" has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
-        <${ImageField} kind="icon" has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
+        <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
+        <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
       </form>
     <//>
     <${SupportFooter} />

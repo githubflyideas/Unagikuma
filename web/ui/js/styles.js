@@ -3,7 +3,7 @@
 // product name to show.
 import { get, put } from './api.js';
 import { setProduct } from './ui.js';
-import { storageGet, storageSet } from './storage.js';
+import { storageGet, storageSet, sessionGet, sessionSet } from './storage.js';
 import { SKINS } from './skins.js';
 
 const CACHE = 'unagikuma.style';
@@ -11,6 +11,29 @@ export const brand = { name: 'Unagikuma', style: 'classic', styles: [{ id: 'clas
 let mine = ''; // the account's choice; '' follows the default
 let loaded = () => {};
 let phone = false; // a phone always shows Classic
+
+// A preview is a registered style or a logo looked at without being kept:
+// it lives in this tab only (session storage), is never sent to the server
+// and is never cached for the next visit.
+const PREVIEW_STYLE = 'unagikuma.preview.style';
+const PREVIEW_LOGO = 'unagikuma.preview.logo';
+const previewListeners = new Set();
+export const PREVIEW_LOGO_MAX = 200 * 1024;
+export function onPreviewChange(f) { previewListeners.add(f); return () => previewListeners.delete(f); }
+export function previewStyle() { return sessionGet(PREVIEW_STYLE) || ''; }
+export function previewLogo() {
+  const v = sessionGet(PREVIEW_LOGO) || '';
+  return /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= PREVIEW_LOGO_MAX * 2 ? v : '';
+}
+export function setPreviewStyle(id) {
+  sessionSet(PREVIEW_STYLE, id || '');
+  applyStyle(currentStyle());
+  for (const f of previewListeners) f();
+}
+export function setPreviewLogo(dataUrl) {
+  sessionSet(PREVIEW_LOGO, dataUrl || '');
+  for (const f of previewListeners) f();
+}
 
 function storage(v) {
   if (v === undefined) return storageGet(CACHE) || '';
@@ -36,9 +59,9 @@ export function chromeOf(id) {
 
 export function applyStyle(id) {
   const root = document.documentElement;
-  const known = brand.styles.find(s => s.id === id && s.allowed);
+  const known = brand.styles.find(s => s.id === id && (s.allowed || id === previewStyle()));
   if (!known) id = 'classic';
-  storage(id);
+  if (id === previewStyle() && !brand.styles.find(s => s.id === id && s.allowed)) { /* a preview is not remembered */ } else storage(id);
   if (phone) id = 'classic';
   let link = document.getElementById('ui-style');
   if (id === 'classic') {
@@ -95,6 +118,8 @@ export function myStyle() { return mine; }
 
 export function currentStyle() {
   const ok = (id) => id && brand.styles.some(s => s.id === id && s.allowed);
+  const pv = previewStyle();
+  if (pv && brand.styles.some(s => s.id === pv)) return pv;
   return ok(mine) ? mine : ok(brand.style) ? brand.style : 'classic';
 }
 
@@ -117,6 +142,8 @@ export function defaultChanged(id) {
 
 export function signedOut() {
   mine = '';
+  sessionSet(PREVIEW_STYLE, '');
+  sessionSet(PREVIEW_LOGO, '');
   applyStyle(currentStyle());
 }
 

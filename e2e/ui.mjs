@@ -419,6 +419,27 @@ await step('the language can be switched', async () => {
   await page.waitForSelector('nav.nav:has-text("Monitors")');
 });
 
+await step('a registered style can be looked at but is not kept', async () => {
+  await page.goto(base + '/#/settings/branding');
+  await page.waitForSelector('.style-btns');
+  const locked = page.locator('.style-btns').first().locator('.style-btn.locked').first();
+  await locked.click();
+  await page.waitForSelector('p:has-text("not saved")');
+  const shown = await page.evaluate(() => document.documentElement.dataset.style);
+  if (!shown || shown === 'classic') throw new Error('the preview did not change the style: ' + shown);
+  const kept = await api('/preferences');
+  if (kept.style) throw new Error('the preview was saved for the account: ' + JSON.stringify(kept));
+  const other = await ctx.newPage();
+  watch(other);
+  await other.goto(base + '/#/');
+  await other.waitForSelector('nav.nav, .nav');
+  const there = await other.evaluate(() => document.documentElement.dataset.style);
+  if (there && there !== 'classic') throw new Error('another tab shows the preview: ' + there);
+  await other.close();
+  await page.locator('button:has-text("Stop preview")').first().click();
+  await page.waitForFunction(() => document.documentElement.dataset.style === 'classic');
+});
+
 await step('phones get no sideways scrolling', async () => {
   const state = await ctx.storageState();
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', storageState: state, isMobile: true });

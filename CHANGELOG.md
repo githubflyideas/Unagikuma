@@ -14,6 +14,7 @@
 
 **Changed**
 
+- The seven-day trial of the three layout styles is gone. Without a registration you can look at a style (the page style settings are now buttons; a registered style shows in that browser tab only, nothing is saved) and try a logo the same way, but keeping a style as the default, for an account or on the status pages needs a registration; choosing one is refused with 402 `registration_required`. A style kept from an earlier trial falls back to Classic. The `style_trial` field of `/api/v1/brand` and `/api/v1/branding` is removed.
 - Nodes page: a machine that runs another version than the one you are looking at is marked "Other version".
 - Craftsman Workshop: from 1280px wide the pages no longer keep 190px free at the bottom, so the monitor, problem and event lists show several more rows.
 - Thirteen colour schemes are kept and the rest of the two hundred tried are gone. The scheme's number no longer shows beside the logo or in the picker; a stored choice of a removed scheme falls back to the default.
