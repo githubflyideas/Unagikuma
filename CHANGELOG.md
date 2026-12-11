@@ -31,6 +31,10 @@
 - PING takes `source=` (send from one of this machine's addresses) and `echo-timeout=` (a reply later than this counts as lost). A name with both IPv4 and IPv6 addresses is tried on the second family when the first gets no answer; the send budget counts both.
 - Two-factor sign-in (authenticator app, 6-digit codes) with 10 one-time recovery codes. Five wrong codes in a row lock the account's second step for 15 minutes. Turn it on from your name in the sidebar; an administrator can reset another account, and `unagikuma reset-2fa USER` does it on the server. API tokens are unchanged.
 
+**Security**
+
+- Built with Go 1.27.5 and `golang.org/x/net` 0.64.0, which fix four advisories in the HTTP/2 server and client, `net/http` and `encoding/json` (GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052).
+
 ## v3.6.0 — 2026-12-10
 
 **Changed**
