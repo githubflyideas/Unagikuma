@@ -5336,21 +5336,6 @@
                     "style": {
                       "type": "string"
                     },
-                    "style_trial": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "days_left": {
-                          "type": "integer"
-                        },
-                        "state": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "state"
-                      ],
-                      "type": "object"
-                    },
                     "styles": {
                       "items": {
                         "additionalProperties": false,
@@ -5389,7 +5374,6 @@
                   "required": [
                     "name",
                     "style",
-                    "style_trial",
                     "styles"
                   ],
                   "type": "object"
@@ -5463,18 +5447,6 @@
                     },
                     "style": {
                       "type": "string"
-                    },
-                    "style_trial": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "state": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "state"
-                      ],
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -5483,8 +5455,7 @@
                     "logo",
                     "name",
                     "product",
-                    "style",
-                    "style_trial"
+                    "style"
                   ],
                   "type": "object"
                 }
@@ -5636,21 +5607,6 @@
                     },
                     "style": {
                       "type": "string"
-                    },
-                    "style_trial": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "days_left": {
-                          "type": "integer"
-                        },
-                        "state": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "state"
-                      ],
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -5659,8 +5615,7 @@
                     "logo",
                     "name",
                     "product",
-                    "style",
-                    "style_trial"
+                    "style"
                   ],
                   "type": "object"
                 }
@@ -5950,18 +5905,6 @@
                     },
                     "style": {
                       "type": "string"
-                    },
-                    "style_trial": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "state": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "state"
-                      ],
-                      "type": "object"
                     }
                   },
                   "required": [
@@ -5970,8 +5913,7 @@
                     "logo",
                     "name",
                     "product",
-                    "style",
-                    "style_trial"
+                    "style"
                   ],
                   "type": "object"
                 }
@@ -23109,6 +23051,16 @@
               }
             },
             "description": "Login required (unauthorized), or setup_required before the first account exists."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "registration_required: the style is a registered one and this installation is not registered"
           },
           "403": {
             "content": {
