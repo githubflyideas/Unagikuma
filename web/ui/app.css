@@ -1030,9 +1030,14 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
 .side .foot .lang-zoom > * { grid-column: auto; }
 .side .foot .live { margin: 2px 0 8px; }
 .page-foot .icon-btn { width: 28px; height: 28px; }
-[data-style="classic"] .side .brand { flex-direction: row; align-items: center; gap: 10px; padding: 2px 6px 12px; margin-bottom: 6px; text-align: start; font-size: 16px; }
-[data-style="classic"] .side .brand img { width: 40px; height: 40px; }
-[data-style="classic"] .side .brand .edition { font-size: 12px; margin-top: 0; }
+/* The logo has a line of its own, large enough to be seen, with the name
+   and the edition under it, left-aligned with the menu. A logo of another
+   shape (a registered one) keeps its proportions within the same box. */
+[data-style="classic"] .side .brand { flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 8px 14px; margin-bottom: 6px; text-align: start; font-size: 16px; color: var(--side-text); }
+[data-style="classic"] .side .brand img { width: auto; height: 64px; max-width: 100%; object-fit: contain; }
+[data-style="classic"] .side .brand .edition { font-size: 12px; margin-top: 1px; color: var(--side-muted); font-weight: 500; }
+[data-style="classic"] .shell.mini .side .brand { align-items: center; padding-inline: 0; }
+[data-style="classic"] .shell.mini .side .brand img { height: 36px; }
 [data-style="classic"] .side .nav a { padding-block: 6px; }
 @media (max-height: 720px) { [data-style="classic"] .side .nav a { padding-block: 4px; } .side .foot { padding-block: 6px 8px; } }
 /* A long node name (a cloud host name) takes two lines in the sidebar
