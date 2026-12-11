@@ -101,7 +101,7 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
           <p class="faint">${meta} · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a></p>
         </div>
         ${open && html`<div class="acts">
-          ${!st.acked ? html`<button class="btn sm primary" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
+          ${!st.acked ? html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
             : html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
           <${SilenceMenu} inc=${inc} onDone=${reload} />
         </div>`}
@@ -138,7 +138,7 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
           ${' · '}<a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
         </td>
         ${!compact || open ? html`<td class="right nowrap">
-          ${open && !st.acked && html`<button class="btn sm primary" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}
+          ${open && !st.acked && html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}
           ${open && st.acked && html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
           ${open && ' '}
           ${open && html`<${SilenceMenu} inc=${inc} onDone=${reload} />`}

@@ -23,6 +23,7 @@
 - Classic layout: the logo, the name and the edition line are centred in the sidebar header.
 - Overview: Getting started is a short checklist, one line per step left with its action at the end (the full hint is the tooltip), instead of a row of tall boxes; Hide still dismisses it.
 - The menu icons are one line-drawn set (same size, stroke and rounded ends) instead of a mix of text symbols; every style and colour scheme recolours them.
+- One finish across the console: a single type scale (page title, section title, body, meta, table header) with tabular figures for times, latencies and percentages; cards, tiles and dialogs share one radius and one soft shadow; buttons, inputs, selects, checkboxes, tabs and the search box show the same hover, pressed, keyboard-focus ring and disabled states; one filled primary button per view (a list's per-row Acknowledge is now a secondary button); table rows highlight on hover without losing a red row's tint; empty states have a mark and room, the loading spinner is centred, banners use softer borders.
 
 ## v3.7.0 — 2026-12-11
 

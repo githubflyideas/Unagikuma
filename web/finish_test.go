@@ -55,3 +55,22 @@ func TestMenuIconsAreOneSet(t *testing.T) {
 		t.Error("menu icons lost their common stroke")
 	}
 }
+
+// One filled primary per view: the per-row Acknowledge buttons of a list
+// are secondary, and every control shows hover, focus and disabled.
+func TestControlsHaveOneHierarchyAndEveryState(t *testing.T) {
+	if strings.Contains(readUI(t, "js/views/problems.js"), `class="btn sm primary" onClick=${() => setAcking(inc)}`) {
+		t.Error("each row's Acknowledge is a primary button again")
+	}
+	css := readUI(t, "app.css")
+	for _, want := range []string{
+		".btn:hover {", ".btn:active {", ".btn.primary:hover {", ".btn.danger:hover {", ".btn.ghost:hover {",
+		".btn:disabled, .btn[aria-disabled=\"true\"]", ".btn:focus-visible, .chip:focus-visible",
+		":where(a, button, summary, [tabindex]):focus-visible", ":is(input, select, textarea):disabled",
+		".card .tbl tbody tr:hover > td", "font-variant-numeric: tabular-nums", ".empty:has(> b)::before",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("app.css lost %q", want)
+		}
+	}
+}
