@@ -399,7 +399,11 @@ func (b *builder) scopeDirective(d Directive) *scopeDir {
 		}
 	}
 	if len(sc.nodes) == 0 {
-		b.errf(sc.pos, "syntax", "$SCOPE names no node (write $SCOPE * to return to the global section)")
+		// Before 3.7 a $SCOPE of nothing let every node check what follows,
+		// and a file written then must still load: it does, as before, with
+		// a warning that names the form to write instead.
+		// Its policy= still applies, as it did.
+		b.warnf(sc.pos, "empty_placement", "$SCOPE names no node, so every node checks what follows as before 3.7 (write $SCOPE * for the global section)")
 	}
 	return sc
 }
@@ -889,8 +893,10 @@ func (o *monOpts) placement(scope *scopeDir) {
 			}
 		}
 		if len(entries) == 0 {
-			// Not "every node": that is region=global, said out loud.
-			b.errf(o.pos("nodes"), "invalid_value", "%s: nodes= names no node (write region=global for every node)", m.Name)
+			// Before 3.7 an empty nodes= meant every node, and a file
+			// written then must still load: it does, with that meaning
+			// and a warning that names the form to write instead.
+			b.warnf(o.pos("nodes"), "empty_placement", "%s: nodes= names no node, so every node checks it as before 3.7 (write region=global to say so)", m.Name)
 		}
 		m.Nodes = b.expandNodes(entries, o.pos("nodes"))
 		if len(entries) == 1 && strings.HasPrefix(entries[0], "region:") {
@@ -901,7 +907,9 @@ func (o *monOpts) placement(scope *scopeDir) {
 		// every node, whatever $SCOPE it is written under.
 		switch region = strings.TrimSpace(region); {
 		case region == "":
-			b.errf(o.pos("region"), "invalid_value", "%s: region= names no region (write region=global for every node)", m.Name)
+			// As an empty nodes=: every node, as before 3.7, with a warning.
+			b.warnf(o.pos("region"), "empty_placement", "%s: region= names no region, so every node checks it as before 3.7 (write region=global to say so)", m.Name)
+			m.Region = RegionGlobal
 		case region == RegionGlobal:
 			m.Region = RegionGlobal
 		case !ValidName(region):

@@ -188,12 +188,13 @@ func TestRecordInjection(t *testing.T) {
 	}
 }
 
-// An empty list must not mean "every node": a monitor meant for some nodes
-// that ends up checked by all of them is a wrong setting that does harm, so
-// an empty nodes= or region= (or a $SCOPE of nothing but commas) is refused
-// where it is written. "region=global" and "$SCOPE *" say "all" out loud.
-func TestEmptyPlacementIsRefused(t *testing.T) {
-	base := "@ IN SOA master. ops.example.com. ( 1 1m 15s 5s 3 )\nbj IN NODE region=north\n"
+// An empty nodes= or region=, or a $SCOPE of nothing but commas, meant
+// "every node" before 3.7. 3.7.0 refused them, so a monitors.conf that
+// 3.6 ran no longer loaded after the upgrade. Within 3.x an old file keeps
+// loading with the meaning it had, and a warning names the form to write
+// ("region=global", "$SCOPE *").
+func TestEmptyPlacementLoadsAsBefore(t *testing.T) {
+	base := "@ IN SOA master. ops.example.com. ( 1 1m 15s 5s 3 )\nbj IN NODE region=north\nops IN CHANNEL log\npol IN POLICY chain=ops\n"
 	for _, src := range []string{
 		"x IN PING 10.0.0.1 nodes=\n",
 		"x IN PING 10.0.0.1 nodes=,\n",
@@ -201,16 +202,28 @@ func TestEmptyPlacementIsRefused(t *testing.T) {
 		"x IN PING 10.0.0.1 region=\n",
 		"$SCOPE ,\nx IN PING 10.0.0.1\n",
 	} {
-		_, _, diags := Load("t", []byte(base+src), Options{})
-		found := false
+		_, cfg, diags := Load("t", []byte(base+src), Options{})
+		if HasErrors(diags) {
+			t.Errorf("%q: a file 3.6 loaded is refused: %v", src, diags)
+			continue
+		}
+		warned := false
 		for _, d := range diags {
-			if d.Code == "invalid_value" || d.Code == "syntax" {
-				found = true
+			if d.Code == "empty_placement" && d.Severity == SevWarning && d.Pos.Line > 0 {
+				warned = true
 			}
 		}
-		if !found {
-			t.Errorf("%q: accepted as no restriction: %v", src, diags)
+		if !warned {
+			t.Errorf("%q: no empty_placement warning: %v", src, diags)
 		}
+		if m := cfg.FindMonitor("x"); m == nil || m.Region != RegionGlobal || len(m.Nodes) != 0 {
+			t.Errorf("%q: not every node, as before 3.7: %+v", src, m)
+		}
+	}
+	// An empty $SCOPE keeps its policy=, as it did.
+	_, cfg, diags := Load("t", []byte(base+"$SCOPE , policy=pol\nx IN PING 10.0.0.1\n"), Options{})
+	if HasErrors(diags) || cfg.FindMonitor("x") == nil || cfg.FindMonitor("x").Policy != "pol" {
+		t.Errorf("$SCOPE , policy=pol: %v %+v", diags, cfg.FindMonitor("x"))
 	}
 	for _, src := range []string{
 		"x IN PING 10.0.0.1 region=global\n",
@@ -218,8 +231,14 @@ func TestEmptyPlacementIsRefused(t *testing.T) {
 		"$SCOPE *\nx IN PING 10.0.0.1\n",
 		"x IN PING 10.0.0.1\n",
 	} {
-		if _, _, diags := Load("t", []byte(base+src), Options{}); HasErrors(diags) {
+		_, _, diags := Load("t", []byte(base+src), Options{})
+		if HasErrors(diags) {
 			t.Errorf("%q: %v", src, diags)
+		}
+		for _, d := range diags {
+			if d.Code == "empty_placement" {
+				t.Errorf("%q: warned: %v", src, d)
+			}
 		}
 	}
 }
