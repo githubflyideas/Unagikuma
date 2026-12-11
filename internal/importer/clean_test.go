@@ -5,16 +5,12 @@ import (
 	"testing"
 )
 
-// Display text from another tool is cleaned the way host-list text is:
-// no "${" may survive into a record, where it would open a reference.
-// The shapes below are the hostlist bar — plain, nested, and split by
-// a character the cleaning itself deletes — and every change is named
-// in the report. Legitimate text with a lone $ or { is untouched.
-
-// The cleaning itself is hostlist.Text, the one mechanism for all
-// external text; these pin the importer's use of it: the hostlist
-// shapes, legitimate text untouched, whitespace alone not reported,
-// and a shared name reported once.
+// Display text from another tool is cleaned: no "${" may survive into a
+// record, where it would open a reference. The shapes below are plain,
+// nested, and split by a character the cleaning itself deletes, and every
+// change is named in the report. Legitimate text with a lone $ or { is
+// untouched, whitespace alone is not reported, and a shared name is
+// reported once.
 func TestCleanDisplayText(t *testing.T) {
 	res := &Result{}
 	for in, want := range map[string]string{
@@ -25,6 +21,13 @@ func TestCleanDisplayText(t *testing.T) {
 		"x ${env:HOME} y":   "x env:HOME} y",
 		"price $5":          "price $5",
 		"rack $A {east}":    "rack $A {east}",
+		"${${secret:x}}":    "secret:x}}",
+		`$\{secret:smtp}`:   "secret:smtp}",
+		`a $\"{secret:x} b`: "a secret:x} b",
+		"$${":               "$",
+		"$${{":              "",
+		"$ {secret:x}":      "$ {secret:x}",
+		"{x}":               "{x}",
 	} {
 		it := &Item{Status: StatusImported}
 		if got := res.clean(it, "title", in); got != want {
