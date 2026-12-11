@@ -419,6 +419,14 @@ await step('the language can be switched', async () => {
   await page.waitForSelector('nav.nav:has-text("Monitors")');
 });
 
+await step('the name and the status page footer are one card', async () => {
+  await page.goto(base + '/#/settings/branding');
+  await page.waitForSelector('.style-btns');
+  const cards = await page.locator('.card:has(input[maxlength="120"])').count();
+  const same = await page.locator('.card:has(input[maxlength="40"]):has(input[maxlength="120"])').count();
+  if (cards !== 1 || same !== 1) throw new Error('the footer is not in the branding card: ' + cards + '/' + same);
+});
+
 await step('a registered style can be looked at but is not kept', async () => {
   await page.goto(base + '/#/settings/branding');
   await page.waitForSelector('.style-btns');

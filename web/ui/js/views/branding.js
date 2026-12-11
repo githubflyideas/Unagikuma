@@ -6,7 +6,6 @@ import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
 import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX } from '../styles.js';
 import { SKINS } from '../skins.js';
-import { SupportFooter } from './notices.js';
 
 // A style is named by its theme pack (theme.json) in the console's
 // language, in English where it has no name there; Classic is named by the
@@ -122,7 +121,9 @@ function SkinPicker() {
 
 export function Branding() {
   const d = useFetch(() => get('/branding'), []);
+  const f = useFetch(() => get('/status_support'), []);
   const [name, setName] = useState(null);
+  const [foot, setFoot] = useState(null);
   const [round, setRound] = useState(0);
   if (!d.data) return d.error ? html`<${ErrorBox} error=${d.error} />` : html`<${Loading} />`;
   const b = d.data;
@@ -130,12 +131,17 @@ export function Branding() {
   const setDefault = async (id) => {
     try { await put('/branding', { style: id }); defaultChanged(id); toast(t('ui.saved')); d.reload(); } catch (err) { toastError(err); }
   };
-  const saveName = async (e) => {
+  // The name and the status page footer are one brand: one form, one Save.
+  const save = async (e) => {
     e.preventDefault();
     try {
-      const r = await put('/branding', { name: name === null ? b.name : name });
-      if (r.allowed) setProduct(r.name || r.product);
-      toast(t('ui.saved')); setName(null); d.reload();
+      if (name !== null) {
+        const r = await put('/branding', { name });
+        if (r.allowed) setProduct(r.name || r.product);
+        setName(null); d.reload();
+      }
+      if (foot !== null) { await put('/status_support', { text: foot }); setFoot(null); f.reload(); }
+      toast(t('ui.saved'));
     } catch (err) { toastError(err); }
   };
   return html`<div class="col" style=${{ gap: '16px' }}>
@@ -147,15 +153,18 @@ export function Branding() {
       </div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
-      <form class="form" onSubmit=${saveName}>
+      <form class="form" onSubmit=${save}>
         ${!b.allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
           <div class="row nowrap"><input type="text" maxlength="40" class="spacer" value=${name === null ? b.name : name} placeholder=${b.product}
-            onInput=${(e) => setName(e.target.value)} /><button class="btn primary">${t('ui.save')}</button></div><//>
+            onInput=${(e) => setName(e.target.value)} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
+        ${f.data && html`<${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
+          <input type="text" maxlength="120" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
+            placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} /><//>`}
+        <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${name === null && foot === null}>${t('ui.save')}</button></div>
       </form>
     <//>
-    <${SupportFooter} />
   </div>`;
 }
