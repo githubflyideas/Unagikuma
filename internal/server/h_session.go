@@ -227,6 +227,9 @@ func (s *Server) prefsGet(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var m map[string]any
 	_ = json.Unmarshal([]byte(se), &m)
+	if v, _ := m["skin"].(string); !s.themeAllowed(v) {
+		delete(m, "skin")
+	}
 	return m, nil
 }
 

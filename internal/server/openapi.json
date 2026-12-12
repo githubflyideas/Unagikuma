@@ -5339,6 +5339,9 @@
                     "theme": {
                       "type": "string"
                     },
+                    "themes_allowed": {
+                      "type": "boolean"
+                    },
                     "styles": {
                       "items": {
                         "additionalProperties": false,
@@ -22264,9 +22267,6 @@
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "style"
-                  ],
                   "type": "object"
                 }
               }

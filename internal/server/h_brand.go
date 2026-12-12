@@ -120,10 +120,17 @@ func (s *Server) styleAllowed(id string) bool {
 // own wears, and the public status pages.
 func (s *Server) defaultTheme() string {
 	v, _ := s.app.Store().Setting(themeDefaultKey)
-	if !themeWord.MatchString(v) {
+	if !themeWord.MatchString(v) || !s.themeAllowed(v) {
 		return ""
 	}
 	return v
+}
+
+// themeAllowed: the default green and the stock palette are free; a theme
+// of the sixteen is worn only while the installation is registered. A word
+// kept while registered stays stored and is worn again on registering.
+func (s *Server) themeAllowed(v string) bool {
+	return !themeLocked(v) || s.app.License().State().Registered
 }
 
 // defaultStyle is the style for everyone who has not chosen one, and for
@@ -150,7 +157,8 @@ func (s *Server) brandPublic(w http.ResponseWriter, r *http.Request) {
 		}
 		list = append(list, e)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "theme": s.defaultTheme(), "styles": list})
+	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "theme": s.defaultTheme(),
+		"themes_allowed": s.app.License().State().Registered, "styles": list})
 }
 
 func (s *Server) brandGet(w http.ResponseWriter, r *http.Request) (any, error) {

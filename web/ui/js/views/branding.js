@@ -99,17 +99,28 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 // "Use installation default" (the default) wears whatever the administrator
 // picked; otherwise one of the sixteen, following the device or fixed
 // light or dark.
+// MyTheme: the account's own colour theme. The default green is free; the
+// sixteen need registration, and unregistered they are tried in this tab
+// only (marked, and never sent to the server).
 export function MyTheme() {
   const [own, setOwn] = useState(parseTheme(currentSkin()));
-  useEffect(() => onSkinChange((v) => setOwn(parseTheme(v))), []);
-  const keep = (word) => setMySkin(word).catch((err) => toastError(err));
+  const [prev, setPrev] = useState(parseTheme(previewTheme()));
+  useEffect(() => onSkinChange((v) => { setOwn(parseTheme(v)); setPrev(parseTheme(previewTheme())); }), []);
+  const allowed = brand.themes_allowed === true;
+  const keep = (word) => {
+    const p = parseTheme(word);
+    if (p && p.id !== BRAND_THEME && !allowed) { setPreviewTheme(word); return; }
+    setPreviewTheme('');
+    setMySkin(word).catch((err) => toastError(err));
+  };
+  const shown = prev || own;
   return html`<${Field} label=${t('ui.theme.mine')} hint=${t('ui.theme.mine_hint')}>
     <div class="row">
-      <select aria-label=${t('ui.theme.mine')} value=${own ? own.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, own ? own.mode : '') : '')}>
+      <select aria-label=${t('ui.theme.mine')} value=${shown ? shown.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, shown ? shown.mode : '') : '')}>
         <option value="">${t('ui.theme.use_default')}</option>
-        ${THEMES.map(x => html`<option value=${x.id}>${x.name}</option>`)}
+        ${THEMES.map(x => html`<option value=${x.id}>${x.name}${allowed ? '' : ' · ' + t('ui.style.preview_tag')}</option>`)}
       </select>
-      ${own && html`<${Seg} label=${t('ui.theme.mode')} value=${own.mode} onChange=${(m) => keep(themeWord(own.id, m))}
+      ${shown && html`<${Seg} label=${t('ui.theme.mode')} value=${shown.mode} onChange=${(m) => keep(themeWord(shown.id, m))}
         options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} />`}
     </div><//>`;
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func pngOf(t *testing.T, w, h int) []byte {
@@ -401,5 +402,39 @@ func TestInstallationTheme(t *testing.T) {
 		if pub["theme"] != w {
 			t.Fatalf("public theme after %s: %v", w, pub["theme"])
 		}
+	}
+	// A theme kept while registered is not worn once the registration is
+	// gone: the installation and the account fall back to the default green,
+	// and the stored word comes back when the installation is registered again.
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": "ocean.dark"}, nil); c != 200 {
+		t.Fatalf("installation theme registered: %d", c)
+	}
+	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": "rock"}, nil); c != 200 {
+		t.Fatalf("account theme registered: %d", c)
+	}
+	if _, err := e.app.License().Remove(time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	e.app.LicenseChanged()
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" || pub["themes_allowed"] != false {
+		t.Fatalf("locked installation theme worn unregistered: %v %v", pub["theme"], pub["themes_allowed"])
+	}
+	var br map[string]any
+	_ = e.do("GET", "/api/v1/branding", nil, &br)
+	if br["theme"] != "" {
+		t.Fatalf("locked installation theme in branding unregistered: %v", br["theme"])
+	}
+	var prefs map[string]any
+	_ = e.do("GET", "/api/v1/preferences", nil, &prefs)
+	if v, ok := prefs["skin"]; ok && v != "" {
+		t.Fatalf("locked account theme worn unregistered: %v", v)
+	}
+	e.installLicense(license.File{MaxUsers: 100})
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	prefs = nil
+	_ = e.do("GET", "/api/v1/preferences", nil, &prefs)
+	if pub["theme"] != "ocean.dark" || prefs["skin"] != "rock" || pub["themes_allowed"] != true {
+		t.Fatalf("themes after registering again: %v %v", pub["theme"], prefs["skin"])
 	}
 }
