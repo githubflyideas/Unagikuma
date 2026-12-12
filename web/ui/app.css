@@ -1624,3 +1624,8 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 /* A chip is one label and one count on one line; the row wraps between chips. */
 .chip { white-space: nowrap; flex: none; line-height: 1.2; }
 .chip b { line-height: inherit; }
+
+/* Scene colour themes draw a small pattern behind the page and the menu
+   (cards and panels stay plain). Other themes set neither token. */
+.shell, body.public { background-image: var(--pattern, none); }
+.shell .side { background-image: var(--side-pattern, none); }
