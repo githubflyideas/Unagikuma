@@ -18,17 +18,17 @@
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
 }
 :root, :root[data-theme="paper"], :root[data-theme="light"], :root[data-theme="calm"] {
-  --bg: #f4f5f7; --side: #fbfbfc; --panel: #ffffff; --panel-2: #f3f4f6; --border: #e3e6ea; --border-strong: #ccd1d8;
-  --text: #1b2028; --muted: #4e5663; --faint: #5b6370;
-  --accent: #24466f; --accent2: #b35c12; --accent-soft: #e5ebf3; --accent-text: #ffffff; --link: #24538a;
-  --ok: #117f41; --ok-soft: #e1f3e8; --degraded: #8a5a00; --degraded-soft: #fcefd2;
+  --bg: #e9f1ea; --side: #dbe9db; --panel: #fdfefc; --panel-2: #e4efe4; --border: #cbddcc; --border-strong: #a3bfa6;
+  --text: #16211a; --muted: #42544a; --faint: #4b5f52;
+  --accent: #127544; --accent2: #b35c12; --accent-soft: #c9ecd6; --accent-text: #ffffff; --link: #0d683a;
+  --ok: #0a6d34; --ok-soft: #cdefd8; --degraded: #8a5a00; --degraded-soft: #fcefd2;
   --critical: #c0261a; --critical-soft: #fde3e0; --unknown: #5847b4; --unknown-soft: #e6e1fb;
-  --pending: #6b7380; --pending-soft: #eceef1; --maint: #2457a6; --maint-soft: #e0eafa;
+  --pending: #55616b; --pending-soft: #dde5ea; --maint: #2457a6; --maint-soft: #e0eafa;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #e7e9ed; --stripe: rgba(16, 24, 40, .022);
+  --empty: #d8e4d8; --stripe: rgba(18, 80, 48, .035);
   --shadow: none;
   --radius: 8px; --bg-image: none;
-  --side-text: #1b2028; --side-muted: #5b6370; --side-hover: rgba(36, 70, 111, .07); --side-on: #e5ebf3; --side-on-text: #1f3d63; --side-mark: #24466f;
+  --side-text: #1c2b21; --side-muted: #4a6052; --side-hover: rgba(18, 117, 68, .10); --side-on: #bfe6cd; --side-on-text: #0a5a31; --side-mark: #127544;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Arabic", sans-serif;
   color-scheme: light;
@@ -48,16 +48,16 @@
   --side-text: #372d16; --side-muted: #685631; --side-hover: rgba(150, 96, 10, .12); --side-on: #f0d48e; --side-on-text: #6f4706; --side-mark: #96600a;
 }
 :root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
-  --bg: #0f1115; --side: #13161b; --panel: #171a20; --panel-2: #1d2128; --border: #2a2f37; --border-strong: #3b414c;
-  --text: #e6e9ee; --muted: #a8afba; --faint: #98a0ac;
-  --accent: #7ea9e1; --accent2: #f0a13e; --accent-soft: #1c2940; --accent-text: #0f1115; --link: #8fb5ea;
+  --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
+  --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
+  --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
   --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
   --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
   --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
   --on-status: #0f1115; --on-degraded: #1d1600;
-  --empty: #262b33; --stripe: rgba(255, 255, 255, .02);
+  --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
   --shadow: none; --radius: 8px; --bg-image: none;
-  --side-text: #e6e9ee; --side-muted: #a0a8b4; --side-hover: rgba(126, 169, 225, .10); --side-on: #1c2940; --side-on-text: #a3c4ef; --side-mark: #7ea9e1;
+  --side-text: #e2f0e7; --side-muted: #98b4a3; --side-hover: rgba(47, 191, 130, .12); --side-on: #1d4230; --side-on-text: #63d99e; --side-mark: #2fbf82;
   color-scheme: dark;
 }
 :root[data-theme="passion"] {
@@ -74,14 +74,14 @@
 /* "System" follows the device: the light system by day, dark at night. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #0f1115; --side: #13161b; --panel: #171a20; --panel-2: #1d2128; --border: #2a2f37; --border-strong: #3b414c;
-    --text: #e6e9ee; --muted: #a8afba; --faint: #98a0ac;
-    --accent: #7ea9e1; --accent2: #f0a13e; --accent-soft: #1c2940; --accent-text: #0f1115; --link: #8fb5ea;
+    --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
+    --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
+    --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
     --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
     --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
     --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
     --on-status: #0f1115; --on-degraded: #1d1600;
-    --empty: #262b33; --stripe: rgba(255, 255, 255, .02);
+    --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
     --shadow: none; color-scheme: dark;
   }
 }
@@ -1183,16 +1183,18 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
    every style: never beside the brand, the page title or the menu,
    never centred in one style and at the start in another. It aligns
    with the start of the content column (inline-start, so RTL follows
-   the column), at one width and height everywhere. The end margin
-   takes the rest of the row, which is what puts it on its own row in
-   the flex headers; the modern dashboard's grid header places it in
-   its third row, at the start. On a phone it is the full width of
-   the column, still below the header. */
+   the column), at one height everywhere, and as wide as the column:
+   its two edges are the content column's two edges. Being the full
+   width of the row is also what puts it on its own row in the flex
+   headers; the modern dashboard's grid header places it in its third
+   row, at the start. On a phone it is the full width of the column,
+   still below the header. */
 .top { flex-wrap: wrap; row-gap: var(--sp-3); }
-.top .search { order: 10; margin: 0; margin-inline-end: calc(100% - min(560px, 100%)); }
+.top .search { order: 10; margin: 0; width: 100%; max-width: 100%; }
 @media (min-width: 861px) {
-  /* The classic bar's content column lines up with the page column. */
-  .top { padding-inline: max(22px, calc((100% - 1280px) / 2 + 22px)); }
+  /* The classic bar's content column lines up with the page column: the
+     page is at most 1280px wide, centred, with --sp-6 either side. */
+  .top { padding-inline: max(var(--sp-6), calc((100% - 1280px) / 2 + var(--sp-6))); }
 }
 @media (max-width: 860px) {
   .top .search { width: 100%; margin-inline-end: 0; }
