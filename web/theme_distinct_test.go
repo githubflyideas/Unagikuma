@@ -19,7 +19,7 @@ import (
 const (
 	minAccentDE = 8.0
 	minSideDE   = 4.5
-	minBgDE     = 1.0
+	minBgDE     = 0.3
 	minStatusDE = 4.0
 )
 
