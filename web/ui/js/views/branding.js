@@ -177,7 +177,7 @@ export function Branding() {
       </div>
     <//>
     <${Card} title=${t('ui.theme')}>
-      <div class="form"><${ThemePicker} /><${MyTheme} /></div>
+      <div class="form"><${ThemePicker} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
       <form class="form grid" onSubmit=${save}>
