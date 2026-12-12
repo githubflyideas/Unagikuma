@@ -5,7 +5,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
@@ -121,26 +121,39 @@ export function MyTheme() {
 // keeps it at once as the installation's colour theme: everyone without a
 // theme of their own wears it, and so do the public status pages.
 // Status colours do not change with the theme.
-function ThemePicker() {
+function ThemePicker({ allowed }) {
   const [cur, setCur] = useState(installThemeOf());
   const [mode, setMode] = useState(cur ? cur.mode : '');
-  useEffect(() => onSkinChange(() => { const c = installThemeOf(); setCur(c); if (c) setMode(c.mode); }), []);
+  const [prev, setPrev] = useState(parseTheme(previewTheme()));
+  useEffect(() => onSkinChange(() => {
+    const c = installThemeOf(); setCur(c); if (c) setMode(c.mode);
+    setPrev(parseTheme(previewTheme()));
+  }), []);
+  // The default green is free. A colour of the sixteen is kept only where
+  // the installation is registered; unregistered, it is tried in this tab.
   const keep = async (word) => {
+    const id = parseTheme(word) ? parseTheme(word).id : '';
+    if (id && id !== BRAND_THEME && !allowed) { setPreviewTheme(word); return; }
+    setPreviewTheme('');
     try {
       await put('/branding', { theme: word });
       setInstallTheme(word);
     } catch (err) { toastError(err); }
   };
-  const choose = (m) => { setMode(m); if (cur) keep(themeWord(cur.id, m)); };
+  const shown = prev || cur;
+  const choose = (m) => {
+    setMode(m);
+    if (shown) keep(themeWord(shown.id, m));
+  };
   return html`<${Field} label=${t('ui.theme.mode')} hint=${t('ui.theme.hint')}>
     <div class="theme-mode"><${Seg} label=${t('ui.theme.mode')} value=${mode} onChange=${choose}
       options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} /></div>
     <div class="skin-grid theme-grid">
-      <button type="button" class=${'skin-cell skin-none' + (!cur ? ' on' : '')} aria-pressed=${String(!cur)} onClick=${() => keep('')}>${t('ui.tun.default')}</button>
-      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (cur && cur.id === x.id ? ' on' : '')} aria-pressed=${String(!!cur && cur.id === x.id)} onClick=${() => keep(themeWord(x.id, mode))}>
+      <button type="button" class=${'skin-cell skin-none' + (shown && shown.id === BRAND_THEME ? ' on' : '')} aria-pressed=${String(!!shown && shown.id === BRAND_THEME)} onClick=${() => keep(themeWord(BRAND_THEME, mode))}>${t('ui.tun.default')}</button>
+      ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (shown && shown.id === x.id ? ' on' : '') + (allowed ? '' : ' locked')} aria-pressed=${String(!!shown && shown.id === x.id)} onClick=${() => keep(themeWord(x.id, mode))}>
         <span class="theme-sw" style=${{ background: `linear-gradient(135deg, ${x.light['--bg']} 0 50%, ${x.dark['--bg']} 50% 100%)` }}>
           <i style=${{ background: x.light['--accent'] }}></i><i style=${{ background: x.dark['--accent'] }}></i></span>
-        <span class="skin-n">${x.name}</span></button>`)}
+        <span class="skin-n">${x.name}</span>${!allowed && html` <span class="style-tag">${t('ui.style.preview_tag')}</span>`}</button>`)}
     </div><//>`;
 }
 
@@ -177,7 +190,7 @@ export function Branding() {
       </div>
     <//>
     <${Card} title=${t('ui.theme')}>
-      <div class="form"><${ThemePicker} /></div>
+      <div class="form"><${ThemePicker} allowed=${b.allowed} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
       <form class="form grid" onSubmit=${save}>

@@ -24,8 +24,9 @@ import (
 // account and on the status pages, only where the installation is
 // registered. A stored choice of one on an installation that is not, or
 // naming a style that is not there (an older style), falls back to
-// "classic" everywhere it is applied. The colour themes are free: one is
-// kept at once, as the installation's default.
+// "classic" everywhere it is applied. The default green ("brand", with
+// its light and dark modes) is free; each of the sixteen colour themes is
+// a registration feature, kept only where the installation is registered.
 
 const (
 	styleClassic    = "classic"
@@ -39,6 +40,18 @@ const (
 // optionally fixed to light or dark. The console ignores a name it does
 // not have.
 var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
+
+// brandTheme is the default green, the palette the console opens with;
+// its word may carry a light or dark mode. Every other colour theme is
+// locked to registered installations.
+const brandTheme = "brand"
+
+// themeLocked reports whether a colour theme word names one of the
+// sixteen themes (anything but the default green and an empty choice).
+func themeLocked(v string) bool {
+	id, _, _ := strings.Cut(v, ".")
+	return id != "" && id != brandTheme
+}
 
 // styleInfo is a theme pack's theme.json.
 type styleInfo struct {
@@ -179,6 +192,9 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 		v := *req.Theme
 		if !themeWord.MatchString(v) {
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no colour theme %q", v)
+		}
+		if themeLocked(v) && !s.app.License().State().Registered {
+			return nil, registrationError(s)
 		}
 		if err := s.app.Store().SetSetting(themeDefaultKey, v); err != nil {
 			return nil, err

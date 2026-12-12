@@ -22257,6 +22257,9 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "skin": {
+                      "type": "string"
+                    },
                     "style": {
                       "type": "string"
                     }
@@ -22376,6 +22379,9 @@
                   "additionalProperties": false,
                   "properties": {
                     "lang": {
+                      "type": "string"
+                    },
+                    "skin": {
                       "type": "string"
                     },
                     "style": {
