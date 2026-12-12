@@ -441,7 +441,7 @@ export function Overview() {
   const cluster = d.layout === 'cluster';
   // What needs attention comes first; the path map, which explains it, follows.
   return html`<div class="page">
-    <${Headline} counts=${d.counts} />
+    <${Headline} counts=${d.counts} own=${{ unhandled: d.unhandled, confirming: d.confirming }} />
     <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
     <div class="grid g-side ov-grid">
       <div class="col" style=${{ gap: 'var(--sp-4)' }}>

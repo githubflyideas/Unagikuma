@@ -1,4 +1,12 @@
 # Changelog
+## v3.8.1 — 2026-12-12
+
+**Fixed**
+
+- The Overview's headline counts the same problems as the sidebar badge and the Needs attention list (the unhandled incidents). A monitor that cannot be checked (UNKNOWN, such as a gateway monitor held because no probe could judge it) is not a problem to handle and has no incident; it is now named apart ("3 problems · 1 cannot be checked · 2 paused") instead of making the headline say 4 next to a badge of 3. Failures that are still being confirmed, or already handled, are named apart in the same way. The public status page headline no longer counts UNKNOWN monitors as problems either.
+- The header search box is as wide as the content column, and its two edges line up with the column's; it stays on its own row below the header.
+- The default theme is the brand green of 3.7.0 again (`#127544` in light, `#2fbf82` in dark, with the green-tinted surfaces), instead of the ink blue and grey of 3.8.0. The sixteen themes are unchanged.
+
 ## v3.8.0 — 2026-12-11
 
 **Fixed**
