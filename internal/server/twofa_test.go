@@ -158,15 +158,24 @@ func TestTwoFAWrongCodesOverHTTP(t *testing.T) {
 	e := newEnv(t, twofaBind, nil)
 	e.setup()
 	secret, _ := enrol(t, e)
+	// The per-source sign-in rate is tested on its own; lifted here, the
+	// refusal below is the account's own count of wrong codes, not the
+	// source limit, which otherwise answers 429 first depending on timing.
+	e.srv.login.SetRate(1e6, 1e6)
 	b := fresh(e)
 	r := password(b)
-	last := 0
-	for i := 0; i < 2*store.TwoFAMaxFailures && last != 429; i++ {
+	last, n := 0, 0
+	for n < 2*store.TwoFAMaxFailures && last != 429 {
 		last = b.do("POST", "/api/v1/session/2fa", map[string]string{"ticket": r.Ticket, "code": "000000"}, nil)
+		n++
 	}
 	if last != 429 {
 		t.Fatalf("no refusal after %d wrong codes", 2*store.TwoFAMaxFailures)
 	}
+	if n < store.TwoFAMaxFailures {
+		t.Fatalf("refused after %d wrong codes, before the account's limit of %d", n, store.TwoFAMaxFailures)
+	}
+	t.Logf("refused after %d wrong codes", n)
 	code, _ := totp.Code(secret, time.Now().Unix()/totp.Period+1)
 	if c := b.do("POST", "/api/v1/session/2fa", map[string]string{"ticket": r.Ticket, "code": code}, nil); c != 429 {
 		t.Fatalf("a right code after the refusal: %d", c)
