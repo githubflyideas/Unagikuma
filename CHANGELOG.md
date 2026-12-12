@@ -1,4 +1,23 @@
 # Changelog
+## v3.9.0 — 2026-12-12
+
+**Added**
+
+- Sixteen colour themes, each with a light and a dark variant, chosen under Branding. Each theme has one hue, its own button colour and sidebar tint, and a second colour from the same family or a neighbouring one. They are: Grey, Brown, Mecha, Orange, Lime, Moss, Yoga, Lagoon, Milan, Sky, Slate, Volt, Indigo, Violet, Orchid and Rock. Status colours stay the same in every theme.
+- The logo click cycles follow-the-system, light and dark. The default brand green is a free choice in every mode.
+- The sixteen colour themes need registration, like the styles. Without a licence an installation or an account can try one in its own tab, and cannot keep it. The default green stays free. The name, logo, footer and styles were already registration features.
+
+**Changed**
+
+- Atelier: the account block (run mode, language, account) folds into a small tile at the bottom right, so the monitor, event and problem lists fill the height. The buttons beside the filter chips are the same height as the chips.
+- Modern dashboard: the list fills the window, and the account bar at the foot is no longer cut off.
+
+**Fixed**
+
+- The headline counts a degraded monitor as neither a problem nor handled: it opens no incident, and it is named apart ("degraded, not alerting").
+- A system incident with no failing monitor no longer shows the OK tick beside a problem count.
+- A theme that is kept only while registered is not worn after the licence goes: the installation and the account fall back to the default green, and the stored choice comes back on registering again.
+
 ## v3.8.1 — 2026-12-12
 
 **Fixed**

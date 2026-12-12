@@ -153,3 +153,10 @@
 :root[data-style="noc"][data-chrome="top"] .top .search { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-inline-end: 0; }
 /* Tighter spacing on a narrow bar; overflow still goes into More. */
 @media (max-width: 1440px) { :root[data-style="noc"][data-chrome="top"] .top-nav a, :root[data-style="noc"][data-chrome="top"] .top-nav-more-btn { padding: var(--sp-2) var(--sp-2); letter-spacing: .04em; gap: var(--sp-1); } }
+
+/* The list page fills the window, and the account bar at the foot keeps
+   its own height: the list gives up the room, the bar is not cut off. */
+@media (min-width: 861px) {
+  :root[data-style="noc"] .main:has(> .page.list) { display: flex; flex-direction: column; }
+  :root[data-style="noc"] .main > .page-foot { flex: none; }
+}

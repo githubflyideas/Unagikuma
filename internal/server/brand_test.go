@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"image"
 	"image/color"
 	"image/png"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func pngOf(t *testing.T, w, h int) []byte {
@@ -343,15 +345,30 @@ func TestInstallationTheme(t *testing.T) {
 	}
 	// The colour theme is kept at once, for everyone (the public brand
 	// carries it for the sign-in and status pages), and can be cleared.
-	for _, w := range []string{"ocean", "plum.dark", "sand.light"} {
+	// Unregistered, the default green and its light and dark modes are
+	// free; each of the sixteen colour themes is a registration feature.
+	for _, w := range []string{"brand", "brand.dark", "brand.light", ""} {
 		var got map[string]any
 		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
-			t.Fatalf("theme %s unregistered: %d %v", w, c, got)
+			t.Fatalf("theme %q unregistered: %d %v", w, c, got)
 		}
-		_ = e.do("GET", "/api/v1/brand", nil, &pub)
-		if pub["theme"] != w {
-			t.Fatalf("public theme after %s: %v", w, pub["theme"])
+	}
+	for _, w := range []string{"ocean", "plum.dark", "sand.light"} {
+		var er struct{ Code string }
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &er); c != 402 || er.Code != CodeRegistration {
+			t.Fatalf("theme %s unregistered: %d %v", w, c, er)
 		}
+		if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": w}, &er); c != 402 || er.Code != CodeRegistration {
+			t.Fatalf("account theme %s unregistered: %d %v", w, c, er)
+		}
+	}
+	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": "brand.dark"}, nil); c != 200 {
+		t.Fatalf("account default green dark: %d", c)
+	}
+	_ = e.do("PUT", "/api/v1/branding", map[string]string{"theme": "brand"}, nil)
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "brand" {
+		t.Fatalf("public theme for the default green: %v", pub["theme"])
 	}
 	for _, bad := range []string{"Ocean", "ocean.blue", "ocean dark", "../x", "a-very-long-theme-name"} {
 		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": bad}, nil); c != 400 {
@@ -374,5 +391,50 @@ func TestInstallationTheme(t *testing.T) {
 	_ = e.do("GET", "/api/v1/brand", nil, &pub)
 	if pub["theme"] != "" {
 		t.Fatalf("a refused write kept a theme: %v", pub["theme"])
+	}
+	e.installLicense(license.File{MaxUsers: 100})
+	for _, w := range []string{"ocean", "plum.dark", "sand.light"} {
+		var got map[string]any
+		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
+			t.Fatalf("theme %s registered: %d %v", w, c, got)
+		}
+		_ = e.do("GET", "/api/v1/brand", nil, &pub)
+		if pub["theme"] != w {
+			t.Fatalf("public theme after %s: %v", w, pub["theme"])
+		}
+	}
+	// A theme kept while registered is not worn once the registration is
+	// gone: the installation and the account fall back to the default green,
+	// and the stored word comes back when the installation is registered again.
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": "ocean.dark"}, nil); c != 200 {
+		t.Fatalf("installation theme registered: %d", c)
+	}
+	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": "rock"}, nil); c != 200 {
+		t.Fatalf("account theme registered: %d", c)
+	}
+	if _, err := e.app.License().Remove(time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	e.app.LicenseChanged()
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	if pub["theme"] != "" || pub["themes_allowed"] != false {
+		t.Fatalf("locked installation theme worn unregistered: %v %v", pub["theme"], pub["themes_allowed"])
+	}
+	var br map[string]any
+	_ = e.do("GET", "/api/v1/branding", nil, &br)
+	if br["theme"] != "" {
+		t.Fatalf("locked installation theme in branding unregistered: %v", br["theme"])
+	}
+	var prefs map[string]any
+	_ = e.do("GET", "/api/v1/preferences", nil, &prefs)
+	if v, ok := prefs["skin"]; ok && v != "" {
+		t.Fatalf("locked account theme worn unregistered: %v", v)
+	}
+	e.installLicense(license.File{MaxUsers: 100})
+	_ = e.do("GET", "/api/v1/brand", nil, &pub)
+	prefs = nil
+	_ = e.do("GET", "/api/v1/preferences", nil, &prefs)
+	if pub["theme"] != "ocean.dark" || prefs["skin"] != "rock" || pub["themes_allowed"] != true {
+		t.Fatalf("themes after registering again: %v %v", pub["theme"], prefs["skin"])
 	}
 }

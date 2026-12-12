@@ -227,6 +227,9 @@ func (s *Server) prefsGet(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	var m map[string]any
 	_ = json.Unmarshal([]byte(se), &m)
+	if v, _ := m["skin"].(string); !s.themeAllowed(v) {
+		delete(m, "skin")
+	}
 	return m, nil
 }
 
@@ -266,6 +269,11 @@ func (s *Server) prefsPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	if v, ok := m["lang"].(string); ok {
 		m["lang"] = i18n.Normalize(v)
+	}
+	// A colour theme of the sixteen is kept for the account only where the
+	// installation is registered; the default green and its modes are free.
+	if v, _ := m["skin"].(string); themeLocked(v) && !s.app.License().State().Registered {
+		return nil, registrationError(s)
 	}
 	// A registered style is looked at in the console for the session; keeping
 	// it for the account needs a registered installation.
