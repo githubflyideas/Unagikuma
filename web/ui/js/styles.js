@@ -171,6 +171,18 @@ let skin = ''; // the account's own theme word; '' wears the installation's
 let theme = null; // {id, mode} while a theme is worn
 let appliedKeys = [];
 let restorePalette = () => {};
+// BRAND_THEME is the default green, the palette the console opens with; its
+// word may carry a light or dark mode. Every other colour theme is a
+// registration feature: unregistered, it is previewed in this tab only.
+export const BRAND_THEME = 'brand';
+const PREVIEW_THEME = 'unagikuma.preview.theme';
+export function previewTheme() { return sessionGet(PREVIEW_THEME) || ''; }
+// setPreviewTheme wears a colour theme in this tab without keeping it.
+export function setPreviewTheme(word) {
+  sessionSet(PREVIEW_THEME, word || '');
+  wear();
+  for (const f of skinListeners) f(skin);
+}
 const skinListeners = new Set();
 const systemDark = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 export function currentSkin() { return skin; }
@@ -180,7 +192,7 @@ export function onSkinChange(f) { skinListeners.add(f); return () => skinListene
 export function onPaletteRestore(f) { restorePalette = f; }
 export function parseTheme(v) {
   const m = /^([a-z]+)(?:\.(light|dark))?$/.exec(String(v == null ? '' : v));
-  if (!m || !THEMES.some(x => x.id === m[1])) return null;
+  if (!m || (m[1] !== BRAND_THEME && !THEMES.some(x => x.id === m[1]))) return null;
   return { id: m[1], mode: m[2] || '' };
 }
 export const themeWord = (id, mode) => id + (mode ? '.' + mode : '');
@@ -191,9 +203,10 @@ function setTokens(root, tokens) {
 }
 function paintTheme() {
   const root = document.documentElement;
-  const entry = THEMES.find(x => x.id === theme.id);
   const dark = theme.mode ? theme.mode === 'dark' : !!(systemDark && systemDark.matches);
   root.dataset.theme = dark ? 'industrial' : 'calm';
+  if (theme.id === BRAND_THEME) { setTokens(root, {}); return; }
+  const entry = THEMES.find(x => x.id === theme.id);
   setTokens(root, entry[dark ? 'dark' : 'light']);
 }
 if (systemDark && systemDark.addEventListener) systemDark.addEventListener('change', () => { if (theme && !theme.mode) paintTheme(); });
@@ -201,7 +214,7 @@ if (systemDark && systemDark.addEventListener) systemDark.addEventListener('chan
 // installation's, else the stock palette.
 function wear() {
   const root = document.documentElement;
-  theme = parseTheme(skin) || parseTheme(installTheme);
+  theme = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme);
   if (theme) paintTheme();
   else {
     setTokens(root, {});
@@ -239,11 +252,10 @@ export async function setMySkin(word) {
   if (skin) next.skin = skin; else delete next.skin;
   await put('/preferences', next);
 }
-// nextTheme is the theme after the current one for the logo click: the
-// installation's default, then the sixteen in turn, then the default again.
+// nextTheme is the word for the logo click: the same colour in the next
+// mode (the device's, light, dark). With no colour chosen, the default green.
+const MODES = ['', 'light', 'dark'];
 export function nextTheme() {
-  const own = parseTheme(skin);
-  if (!own) return themeWord(THEMES[0].id, '');
-  const i = THEMES.findIndex(x => x.id === own.id);
-  return i + 1 < THEMES.length ? themeWord(THEMES[i + 1].id, own.mode) : '';
+  const cur = parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
+  return themeWord(cur.id, MODES[(MODES.indexOf(cur.mode) + 1) % MODES.length]);
 }

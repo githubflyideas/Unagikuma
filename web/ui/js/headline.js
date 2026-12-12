@@ -3,15 +3,9 @@
 // Display type role. Colour is only ever the status's own.
 import { html } from './lib.js';
 import { t, tn } from './i18n.js';
-import { tallyOf } from './tally.js';
+import { tallyOf, statusOf } from './tally.js';
 
-// statusOf is the state the mark shows: the worst thing that is going on.
-export function statusOf(tl) {
-  if (tl.total === 0 || (tl.ok === 0 && tl.attention === 0)) return 'paused';
-  if (tl.critical) return 'critical';
-  if (tl.attention > 0) return 'degraded';
-  return tl.pending > 0 ? 'pending' : 'ok';
-}
+export { statusOf };
 
 // "All 37 monitors are OK", "3 problems · 1 cannot be checked · 2 paused",
 // "Checking 4 monitors". The first number is the sidebar badge's.
@@ -21,6 +15,7 @@ export function headlineText(tl) {
   if (tl.problems > 0) parts.push(tn('ui.head.problems', tl.problems));
   if (tl.handled > 0) parts.push(t('ui.top.handled', { n: tl.handled }));
   if (tl.confirming > 0) parts.push(t('ui.top.confirming', { n: tl.confirming }));
+  if (tl.degraded > 0) parts.push(t('ui.top.warn'));
   if (tl.unknown > 0) parts.push(t('ui.top.unknown', { n: tl.unknown }));
   if (!parts.length) {
     if (tl.ok > 0 && tl.pending === 0) parts.push(tn('ui.head.ok', tl.ok));

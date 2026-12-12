@@ -137,10 +137,22 @@
    dock's height. */
 :root[data-style="atelier"] .page { padding-bottom: var(--sp-6); }
 @media (max-width: 1279px) {
-  :root[data-style="atelier"] .page { padding-bottom: 192px; }
+  /* The account block is folded to a tile on the rail by default, so the
+     list keeps the page's whole height; only an opened block needs room. */
+  :root[data-style="atelier"] .page { padding-bottom: 72px; }
+  :root[data-style="atelier"] .shell:has(.foot:not(.folded)) .page { padding-bottom: 192px; }
   :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
 }
 @media (min-width: 1600px) and (max-width: 1899px) {
   :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
 }
+
+/* The run mode, language and account block is out of sight until asked
+   for: folded, the rail shows only a small tile at its foot. The tile is
+   icon-sized; its name is its tooltip. */
+:root[data-style="atelier"] .side .foot.folded .account-dock { display: none; }
+:root[data-style="atelier"] .side .foot-toggle { width: 44px; height: 40px; min-height: 0; margin: 0; padding: 0; justify-content: center; }
+:root[data-style="atelier"] .side .foot.folded .foot-toggle .ellipsis { display: none; }
+/* The monitor toolbar's buttons and filter chips share one height. */
+:root[data-style="atelier"] .mon-head .btn, :root[data-style="atelier"] .chips .chip { height: 36px; min-height: 36px; box-sizing: border-box; }
