@@ -12,7 +12,8 @@ import (
 // judged (UNKNOWN) has no incident, so it is named apart in the headline
 // and never counted as a problem; the public status page, which has no
 // incidents, counts the monitors that are critical or degraded and names
-// UNKNOWN apart too.
+// UNKNOWN apart too. The module is loaded through a file URL, which Windows
+// needs (a bare D: path is not a URL node accepts).
 func TestHeadlineCountsAgreeWithBadge(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -22,7 +23,7 @@ func TestHeadlineCountsAgreeWithBadge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	script := `import(process.argv[1]).then(m => {
+	script := `import('node:url').then(u => import(u.pathToFileURL(process.argv[1]).href)).then(m => {
   const cases = JSON.parse(process.argv[2]);
   console.log(JSON.stringify(cases.map(c => m.tallyOf(c.counts, c.own))));
 })`
