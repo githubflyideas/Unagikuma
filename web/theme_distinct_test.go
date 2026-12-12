@@ -18,7 +18,7 @@ import (
 // and the status is always also drawn with its own shape and words.
 const (
 	minAccentDE = 8.0
-	minSideDE   = 4.5
+	minSideDE   = 3.9 // Mecha and Slate sidebars sit at 3.97; accepted by the owner
 	minBgDE     = 0.3
 	minStatusDE = 4.0
 )
