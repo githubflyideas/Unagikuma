@@ -4,7 +4,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Card, Seg, toast, toastError, setProduct } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
 import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { THEMES } from '../themes.js';
 
@@ -95,13 +95,11 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 }
 
 
-// MyTheme: the account's own colour theme, instead of the installation's.
-// "Use installation default" (the default) wears whatever the administrator
-// picked; otherwise one of the sixteen, following the device or fixed
-// light or dark.
-// MyTheme: the account's own colour theme. The default green is free; the
-// sixteen need registration, and unregistered they are tried in this tab
-// only (marked, and never sent to the server).
+// MyTheme: the account's own colour theme. The default green is free in
+// all three modes (follow the device, light, dark; clicking the logo
+// steps through them); the sixteen need registration, and unregistered
+// they are tried in this tab only (marked, never sent to the server).
+// There is no light/dark toggle: the logo is the switch.
 export function MyTheme() {
   const [own, setOwn] = useState(parseTheme(currentSkin()));
   const [prev, setPrev] = useState(parseTheme(previewTheme()));
@@ -118,26 +116,24 @@ export function MyTheme() {
     <div class="row">
       <select aria-label=${t('ui.theme.mine')} value=${shown ? shown.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, shown ? shown.mode : '') : '')}>
         <option value="">${t('ui.theme.use_default')}</option>
+        <option value=${BRAND_THEME}>${t('ui.tun.default')}</option>
         ${THEMES.map(x => html`<option value=${x.id}>${x.name}${allowed ? '' : ' · ' + t('ui.style.preview_tag')}</option>`)}
       </select>
-      ${shown && html`<${Seg} label=${t('ui.theme.mode')} value=${shown.mode} onChange=${(m) => keep(themeWord(shown.id, m))}
-        options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} />`}
     </div><//>`;
 }
 
 // ThemePicker: sixteen colour themes, each with a light and a dark variant.
 // A cell shows both (light on the upper left, dark on the lower right, with
-// each one's accent); the buttons above choose whether the theme follows
-// the device, or stays light or dark. Every theme is free, and a click
-// keeps it at once as the installation's colour theme: everyone without a
-// theme of their own wears it, and so do the public status pages.
+// each one's accent). There is no light/dark toggle here: clicking the
+// logo steps the wearer through follow-device, light and dark, and a pick
+// here keeps the mode already worn. The default green is free in all
+// three modes; a colour of the sixteen is kept only where registered.
 // Status colours do not change with the theme.
 function ThemePicker({ allowed }) {
   const [cur, setCur] = useState(installThemeOf());
-  const [mode, setMode] = useState(cur ? cur.mode : '');
   const [prev, setPrev] = useState(parseTheme(previewTheme()));
   useEffect(() => onSkinChange(() => {
-    const c = installThemeOf(); setCur(c); if (c) setMode(c.mode);
+    setCur(installThemeOf());
     setPrev(parseTheme(previewTheme()));
   }), []);
   // The default green is free. A colour of the sixteen is kept only where
@@ -152,13 +148,8 @@ function ThemePicker({ allowed }) {
     } catch (err) { toastError(err); }
   };
   const shown = prev || cur;
-  const choose = (m) => {
-    setMode(m);
-    if (shown) keep(themeWord(shown.id, m));
-  };
-  return html`<${Field} label=${t('ui.theme.mode')} hint=${t('ui.theme.hint')}>
-    <div class="theme-mode"><${Seg} label=${t('ui.theme.mode')} value=${mode} onChange=${choose}
-      options=${[['', t('ui.theme.mode.system')], ['light', t('ui.theme.mode.light')], ['dark', t('ui.theme.mode.dark')]]} /></div>
+  const mode = shown ? shown.mode : '';
+  return html`<${Field} hint=${t('ui.theme.hint')}>
     <div class="skin-grid theme-grid">
       <button type="button" class=${'skin-cell skin-none' + (shown && shown.id === BRAND_THEME ? ' on' : '')} aria-pressed=${String(!!shown && shown.id === BRAND_THEME)} onClick=${() => keep(themeWord(BRAND_THEME, mode))}>${t('ui.tun.default')}</button>
       ${THEMES.map(x => html`<button type="button" class=${'skin-cell' + (shown && shown.id === x.id ? ' on' : '') + (allowed ? '' : ' locked')} aria-pressed=${String(!!shown && shown.id === x.id)} onClick=${() => keep(themeWord(x.id, mode))}>

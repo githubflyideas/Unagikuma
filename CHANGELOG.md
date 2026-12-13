@@ -1,4 +1,10 @@
 # Changelog
+## v3.9.2 — 2026-12-13
+
+**Changed**
+
+- The "Light or dark" switch is gone from the theme picker. The free default green is given in three modes — follow device, light and dark — and clicking the logo steps through them; a colour theme previewed without registration cycles its mode in that tab only. The sixteen colour themes still preview freely and need registration to keep.
+
 ## v3.9.1 — 2026-12-13
 
 **Changed**

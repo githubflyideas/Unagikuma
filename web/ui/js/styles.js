@@ -253,9 +253,19 @@ export async function setMySkin(word) {
   await put('/preferences', next);
 }
 // nextTheme is the word for the logo click: the same colour in the next
-// mode (the device's, light, dark). With no colour chosen, the default green.
+// of the three modes (follow the device, light, dark). With no colour
+// chosen, the free default green, which is given in all three modes.
+// A colour previewed in this tab (unregistered) cycles its mode in the
+// tab only; nothing is kept. There is no light/dark toggle anywhere:
+// the logo is the switch.
 const MODES = ['', 'light', 'dark'];
 export function nextTheme() {
-  const cur = parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
+  const cur = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
   return themeWord(cur.id, MODES[(MODES.indexOf(cur.mode) + 1) % MODES.length]);
+}
+// cycleThemeMode is the logo click itself.
+export function cycleThemeMode() {
+  const word = nextTheme();
+  if (parseTheme(previewTheme())) { setPreviewTheme(word); return Promise.resolve(); }
+  return setMySkin(word);
 }

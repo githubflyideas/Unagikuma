@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, setMySkin, nextTheme, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, cycleThemeMode, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
@@ -279,10 +279,10 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  // Clicking the logo steps this account to the next colour theme (the
+  // Clicking the logo steps through follow-device, light and dark (the
   // installation's default, then the sixteen in turn, then the default
   // again). Picking one directly lives in the account's settings.
-  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); setMySkin(nextTheme()).catch(() => {}); };
+  const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); cycleThemeMode().catch(() => {}); };
   const skinTip = t('ui.theme.cycle');
   const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');

@@ -1532,7 +1532,6 @@ input[type=file]::file-selector-button:hover { background: color-mix(in srgb, va
 
 /* Colour themes: a cell shows the light variant on the upper left and the
    dark one on the lower right, each with its accent. */
-.theme-mode { margin-bottom: var(--sp-3); }
 .theme-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 .theme-sw { position: relative; display: block; height: 44px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; }
 .theme-sw i { position: absolute; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }

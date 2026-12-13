@@ -138,11 +138,32 @@ func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 		if m["ui.set.tab.branding"] != "Buy me a coffee" {
 			t.Errorf("%s: ui.set.tab.branding = %q", l.Code, m["ui.set.tab.branding"])
 		}
-		for _, k := range []string{"ui.theme.hint", "ui.theme.mode", "ui.theme.mode.system", "ui.theme.mode.light", "ui.theme.mode.dark"} {
+		for _, k := range []string{"ui.theme.hint", "ui.theme.mine_hint", "ui.theme.cycle"} {
 			if m[k] == "" {
 				t.Errorf("%s: %s missing", l.Code, k)
 			}
 		}
+	}
+}
+
+// There is no light/dark toggle: the free default green is given in
+// three modes (follow device, light, dark) and clicking the logo steps
+// through them. A previewed colour cycles in its tab only.
+func TestNoLightDarkToggleLogoCyclesModes(t *testing.T) {
+	b := readUI(t, "js/views/branding.js")
+	for _, gone := range []string{"ui.theme.mode", "theme-mode"} {
+		if strings.Contains(b, gone) || strings.Contains(readUI(t, "app.css"), gone) {
+			t.Errorf("%s is still in the theme picker", gone)
+		}
+	}
+	st := readUI(t, "js/styles.js")
+	for _, want := range []string{"const MODES = ['', 'light', 'dark']", "export function cycleThemeMode", "parseTheme(previewTheme())"} {
+		if !strings.Contains(st, want) {
+			t.Errorf("styles.js lacks %s", want)
+		}
+	}
+	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
+		t.Error("the logo click does not cycle the three modes")
 	}
 }
 
@@ -211,13 +232,13 @@ func TestAccountThemeOverride(t *testing.T) {
 	if _, err := fs.ReadFile(mustFS(t), "js/skins.js"); err == nil {
 		t.Error("js/skins.js (the numbered colour schemes) is still shipped")
 	}
-	for _, want := range []string{"export function nextTheme", "export async function setMySkin", "parseTheme(skin) || parseTheme(installTheme)"} {
+	for _, want := range []string{"export function nextTheme", "export async function setMySkin", "parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme)"} {
 		if !strings.Contains(st, want) {
 			t.Errorf("styles.js lacks %s", want)
 		}
 	}
-	if !strings.Contains(readUI(t, "js/app.js"), "setMySkin(nextTheme())") {
-		t.Error("the logo click does not cycle the themes")
+	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
+		t.Error("the logo click does not cycle the three modes")
 	}
 	if !strings.Contains(readUI(t, "js/views/settings.js"), "<${MyTheme} />") || !strings.Contains(readUI(t, "js/views/branding.js"), "export function MyTheme") {
 		t.Error("an account cannot pick its own theme")
