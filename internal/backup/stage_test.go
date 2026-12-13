@@ -2,6 +2,7 @@ package backup
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -206,4 +207,31 @@ func TestStageCheckRefuses(t *testing.T) {
 // Stage is StageChecked without the extra check.
 func Stage(r io.Reader, dataDir, passphrase string, now time.Time) (Staged, error) {
 	return StageChecked(r, dataDir, passphrase, now, nil)
+}
+
+// TestApplyRollbackFailureIsReported: when putting an original back fails
+// too, the error says so and where the original is, instead of reporting
+// only the first failure as if everything were back.
+func TestApplyRollbackFailureIsReported(t *testing.T) {
+	src, db := setup(t)
+	archive := write(t, src, db, Options{Passphrase: "long enough pass"})
+	dst := installation(t, "OLD")
+	if err := os.WriteFile(filepath.Join(dst, "site-identity"), []byte("in the way"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Stage(bytes.NewReader(archive), dst, "long enough pass", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	real := rename
+	t.Cleanup(func() { rename = real })
+	rename = func(from, to string) error {
+		if strings.Contains(from, beforePrefix) && filepath.Base(to) == "core.db" {
+			return errors.New("disk said no")
+		}
+		return real(from, to)
+	}
+	_, _, _, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now())
+	if err == nil || !strings.Contains(err.Error(), "disk said no") || !strings.Contains(err.Error(), beforePrefix) {
+		t.Fatalf("rollback failure not reported with where the file is: %v", err)
+	}
 }

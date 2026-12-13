@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -841,14 +842,44 @@ func (a *Agent) FetchState(ctx context.Context, w io.Writer) (key string, term u
 		return "", 0, fmt.Errorf("master answered %s: %s", resp.Status, strings.TrimSpace(string(b)))
 	}
 	key = resp.Header.Get(StateKeyHeader)
-	fmt.Sscan(resp.Header.Get(StateTermHeader), &term)
 	if key == "" {
 		return "", 0, errors.New("state without a key")
 	}
-	if _, err := io.Copy(w, resp.Body); err != nil {
+	if term, err = parseStateTerm(resp.Header.Get(StateTermHeader)); err != nil {
+		return "", 0, err
+	}
+	if err := copyState(w, resp.Body, MaxStateBytes); err != nil {
 		return "", 0, err
 	}
 	return key, term, nil
+}
+
+// MaxStateBytes caps the state archive a standby downloads, so a master
+// that is wrong or not who it claims cannot fill the standby's disk.
+var MaxStateBytes int64 = 4 << 30
+
+// parseStateTerm reads the master's term header; a missing or malformed
+// one is an error, not term 0.
+func parseStateTerm(h string) (uint64, error) {
+	n, err := strconv.ParseUint(strings.TrimSpace(h), 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("state with a bad term %q", h)
+	}
+	return n, nil
+}
+
+// copyState copies at most max bytes and fails if r holds more.
+func copyState(w io.Writer, r io.Reader, max int64) error {
+	n, err := io.Copy(w, io.LimitReader(r, max))
+	if err != nil {
+		return err
+	}
+	if n == max {
+		if k, _ := io.CopyN(io.Discard, r, 1); k > 0 {
+			return fmt.Errorf("the state archive is larger than %d bytes", max)
+		}
+	}
+	return nil
 }
 
 // caps are the capabilities announced in the hello.

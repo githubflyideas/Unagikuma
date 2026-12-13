@@ -111,6 +111,9 @@ func Cancel(dataDir string) error {
 
 type move struct{ from, to string }
 
+// rename is os.Rename; tests make a step fail.
+var rename = os.Rename
+
 // ApplyPending puts a staged restore in place. Call it before the data
 // directory is opened. What it replaces is moved to restore-before-<time>
 // in the data directory, so nothing is lost; if any step fails, everything
@@ -130,14 +133,22 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 		if err == nil {
 			return
 		}
+		// A step of the way back that fails too is reported, with where
+		// the file now is, so nobody takes the installation for restored.
 		for i := len(placed) - 1; i >= 0; i-- { // what was put in place goes back to the staging folder
-			os.Rename(placed[i].to, placed[i].from)
+			if e := rename(placed[i].to, placed[i].from); e != nil {
+				err = errors.Join(err, fmt.Errorf("taking the restored %s back out failed: %w", placed[i].to, e))
+			}
 		}
 		for i := len(aside) - 1; i >= 0; i-- { // and the originals come back
-			os.Rename(aside[i].to, aside[i].from)
+			if e := rename(aside[i].to, aside[i].from); e != nil {
+				err = errors.Join(err, fmt.Errorf("putting the original %s back failed; it is kept at %s: %w", aside[i].from, aside[i].to, e))
+			}
 		}
-		os.Remove(before)
-		os.Rename(src, filepath.Join(dataDir, failedPrefix+stamp))
+		os.Remove(before) // only goes when empty: a kept original stays
+		if e := rename(src, filepath.Join(dataDir, failedPrefix+stamp)); e != nil {
+			err = errors.Join(err, fmt.Errorf("setting the failed restore aside failed: %w", e))
+		}
 		applied = false
 	}()
 	var files []string
@@ -180,7 +191,7 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 			if err = os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 				return false, st, "", err
 			}
-			if err = os.Rename(o, to); err != nil {
+			if err = rename(o, to); err != nil {
 				return false, st, "", fmt.Errorf("moving %s aside: %w", o, err)
 			}
 			aside = append(aside, move{o, to})
@@ -191,7 +202,7 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 		if err = os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 			return false, st, "", err
 		}
-		if err = os.Rename(from, to); err != nil {
+		if err = rename(from, to); err != nil {
 			return false, st, "", fmt.Errorf("putting %s in place: %w", to, err)
 		}
 		placed = append(placed, move{from, to})
