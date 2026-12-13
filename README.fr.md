@@ -10,9 +10,11 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 **▶ [Démo en ligne (lecture seule, données d'exemple)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs](docs/images/tour-v352.gif)
+![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs](docs/images/tour-v391.gif)
 
 ![La liste des sondes d'un cluster à cinq sites : ce que voit chacun](docs/images/screen-monitors.png)
+
+![La vue d'ensemble : d'abord les problèmes, puis tous les moniteurs et ce qui demande attention](docs/images/screen-overview.png)
 
 ## Pourquoi Unagikuma
 
@@ -28,7 +30,8 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 - **Facile de changer.** Récupérez vos moniteurs depuis Uptime Kuma, Nagios, Checkmate ou Gatus, dans l'interface web ou en ligne de commande.
 - **Surveille aussi les nombres.** Le trafic des ports de switch et les températures en SNMP (v3 inclus), toute valeur dans une réponse JSON, les nombres d’applications connues (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO et plus), un champ Redis INFO ou un nombre renvoyé par une requête SQL, avec des limites et des alertes de changement soudain.
 - **Facile à sauvegarder.** Téléchargez la configuration seule ou tout dans une archive chiffrée, et restaurez depuis la même page.
-- **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 2 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme les styles d’interface supplémentaires après leur essai et votre propre nom, logo et pied de page de statut.
+- **Gratuit pour commencer.** La surveillance et les alertes fonctionnent sans enregistrement, dans ces limites : 5 comptes (tous les rôles comptent), 300 moniteurs pour une installation seule (en cluster 300 partagés plus 30 propres à chaque site) et 2 nœuds en cluster, maître inclus. Le journal d’audit est enregistré dans tous les cas ; sa lecture nécessite un enregistrement, comme votre propre nom, logo et pied de page de statut.
+- **Thèmes et styles.** Le vert de marque par défaut (clair et sombre) et le style d’interface classique sont gratuits. Les seize thèmes de couleur (de Crimson à Sakura, chacun en clair et en sombre) et les trois autres styles ne peuvent être essayés que dans cet onglet du navigateur (rien n’est enregistré) et sont conservés une fois l’enregistrement fait ; l’administrateur choisit les réglages par défaut de l’installation et chaque compte peut utiliser les siens. Les couleurs de statut ont le même sens dans chacun.
 - **Parle votre langue.** L’interface existe en 16 langues.
 
 ## Démarrage rapide

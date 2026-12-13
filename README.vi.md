@@ -10,9 +10,11 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 **▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát](docs/images/tour-v352.gif)
+![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát](docs/images/tour-v391.gif)
 
 ![Danh sách giám sát của cụm năm site: mỗi site thấy gì](docs/images/screen-monitors.png)
+
+![Tổng quan: vấn đề trước, rồi mọi mục giám sát và việc cần chú ý](docs/images/screen-overview.png)
 
 ## Vì sao chọn Unagikuma
 
@@ -28,7 +30,8 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 - **Dễ chuyển sang.** Mang các mục giám sát từ Uptime Kuma, Nagios, Checkmate hoặc Gatus sang, trên trang web hoặc bằng dòng lệnh.
 - **Cũng theo dõi các con số.** Lưu lượng cổng switch và nhiệt độ qua SNMP (kèm v3), bất kỳ giá trị nào trong phản hồi JSON, số liệu của các ứng dụng quen thuộc (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO và hơn nữa), một trường Redis INFO hoặc một số do truy vấn SQL trả về, với giới hạn và cảnh báo thay đổi đột ngột.
 - **Dễ sao lưu.** Tải chỉ cấu hình hoặc tất cả trong một tệp lưu trữ đã mã hóa, và khôi phục từ cùng một trang.
-- **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 2 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như các kiểu giao diện thêm sau thời gian dùng thử và tên, logo, chân trang trạng thái của riêng bạn.
+- **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 2 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như tên, logo, chân trang trạng thái của riêng bạn.
+- **Chủ đề và kiểu giao diện.** Màu xanh thương hiệu mặc định (sáng và tối) và kiểu giao diện cổ điển là miễn phí. Mười sáu chủ đề màu (từ Crimson đến Sakura, mỗi chủ đề có bản sáng và tối) và ba kiểu còn lại chỉ có thể dùng thử trong tab trình duyệt này (không lưu gì) và được giữ lại sau khi đăng ký; quản trị viên chọn mặc định của bản cài đặt và mỗi tài khoản có thể dùng lựa chọn riêng. Màu trạng thái có cùng ý nghĩa trong mỗi chủ đề.
 - **Nói ngôn ngữ của bạn.** Giao diện có sẵn 16 ngôn ngữ.
 
 ## Bắt đầu nhanh

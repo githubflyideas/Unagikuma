@@ -14,9 +14,11 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 <br>
 
-![Running Unagikuma, opening the browser and the monitor list](docs/images/tour-v352.gif)
+![Running Unagikuma, opening the browser and the monitor list](docs/images/tour-v391.gif)
 
 ![The monitor list of a five-site cluster: what Los Angeles, Munich, Tokyo, Paris and Singapore each see](docs/images/screen-monitors.png)
+
+![The overview: the problems first, then every monitor and what needs attention](docs/images/screen-overview.png)
 
 ## Why Unagikuma
 
@@ -33,7 +35,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
 - **Easy to back up.** Download the configuration alone or everything in one encrypted archive, and restore it from the same page.
 - **Free to start.** Monitoring and alerting work unregistered, within these limits: 5 accounts (every role counts), 300 monitors on a single installation (in a cluster 300 shared plus 30 in each site's own configuration) and 2 nodes in a cluster, the master included. The audit log is recorded either way; reading it needs a registration, as do your own name, logo and status page footer. A licence lifts the limits it states and never gives fewer.
-- **Themes and styles.** The sixteen colour themes (each light and dark) are free: the administrator picks the installation's default and each account may use its own; so is the classic interface style; the three other styles can be tried out in the console for the session (nothing is saved) and are kept once registered; status colours mean the same in each.
+- **Themes and styles.** The default brand green (light and dark) and the classic interface style are free. The sixteen colour themes (Crimson to Sakura, each light and dark) and the three other styles can be tried in this browser tab only (nothing is saved) and are kept once registered; the administrator picks the installation's defaults and each account may use its own. Status colours mean the same in each.
 - **Speaks your language.** The interface comes in 16 languages.
 
 ## Quick start

@@ -10,9 +10,11 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 
 **▶ [Live-Demo (nur lesen, Beispieldaten)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Unagikuma starten, den Browser öffnen, die Monitorliste ansehen](docs/images/tour-v352.gif)
+![Unagikuma starten, den Browser öffnen, die Monitorliste ansehen](docs/images/tour-v391.gif)
 
 ![Die Monitorliste eines Clusters mit fünf Standorten: was Los Angeles, München, Tokio, Paris und Singapur jeweils sehen](docs/images/screen-monitors.png)
+
+![Die Übersicht: zuerst die Probleme, dann alle Monitore und was Aufmerksamkeit braucht](docs/images/screen-overview.png)
 
 ## Warum Unagikuma
 
@@ -28,7 +30,8 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 - **Einfacher Umstieg.** Monitore aus Uptime Kuma, Nagios, Checkmate oder Gatus übernehmen, in der Weboberfläche oder auf der Kommandozeile.
 - **Beobachtet auch Zahlen.** Switch-Port-Verkehr und Temperaturen per SNMP (v3 inklusive), jeden Wert in einer JSON-Antwort, die Zahlen bekannter Anwendungen (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO und mehr), ein Redis-INFO-Feld oder eine Zahl aus einer SQL-Abfrage, mit Grenzen und Alarm bei plötzlicher Änderung.
 - **Einfach zu sichern.** Nur die Konfiguration herunterladen oder alles in einem verschlüsselten Archiv, und von derselben Seite wiederherstellen.
-- **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 2 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für die zusätzlichen Oberflächen-Stile nach ihrer Testzeit und für eigenen Namen, Logo und Statusseiten-Fußzeile.
+- **Kostenlos anfangen.** Überwachung und Alarme laufen ohne Registrierung, innerhalb dieser Grenzen: 5 Konten (jede Rolle zählt), 300 Monitore einzeln (im Cluster 300 gemeinsame plus 30 eigene je Standort) und 2 Knoten im Cluster, Master inklusive. Das Audit-Log wird so oder so aufgezeichnet; zum Lesen ist eine Registrierung nötig, ebenso für eigenen Namen, Logo und Statusseiten-Fußzeile.
+- **Themes und Stile.** Das voreingestellte Markengrün (hell und dunkel) und der klassische Oberflächen-Stil sind kostenlos. Die sechzehn Farbthemen (Crimson bis Sakura, jedes hell und dunkel) und die drei anderen Stile können nur in diesem Browser-Tab ausprobiert werden (nichts wird gespeichert) und werden nach der Registrierung behalten; der Administrator wählt die Vorgaben der Installation, und jedes Konto kann seine eigenen verwenden. Statusfarben bedeuten in jedem dasselbe.
 - **Spricht Ihre Sprache.** Die Oberfläche gibt es in 16 Sprachen.
 
 ## Schnellstart

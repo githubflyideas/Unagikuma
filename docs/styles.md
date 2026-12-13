@@ -1,7 +1,12 @@
 # Adding a page style (a theme pack)
 
 A style changes how the console is laid out (cards, tables, spacing,
-type, and whether the navigation is a sidebar or a top bar). Colour comes from five shared palettes (Calm, Perfume, Country, Industrial, Passion); click the logo to cycle them.
+type, and whether the navigation is a sidebar or a top bar). Colour
+comes from the default brand green or one of sixteen colour themes
+(Crimson to Sakura, each light and dark); clicking the logo steps the
+colour being worn through follow-the-device, light and dark. A style
+must work in every theme, so it uses the theme's colour variables
+rather than fixed colours.
 
 A style is a **theme pack**: one folder, `web/ui/styles/<id>/`, that holds
 everything the style is. Nothing else in the program names it: adding or
@@ -40,7 +45,8 @@ web/ui/styles/<id>/
    - `names` is its name by language code (the codes of
      `internal/i18n/locales`). English is required; a language without a
      name shows the English one. The locale files are not touched.
-3. Check it: every palette, a phone width, right-to-left (Arabic, Urdu),
+3. Check it: the default green and every colour theme, light and dark,
+   a phone width, right-to-left (Arabic, Urdu),
    and colour contrast (WCAG AA) on the console and the public status
    page. `go test ./web` checks the pack's files, the names and that every
    rule is scoped.
@@ -49,5 +55,8 @@ web/ui/styles/<id>/
 The shipped styles are Classic (sidebar) and the three registered
 scenario styles: retail (Chain Store, tiles at the side), noc (Modern
 Dashboard, top menu) and atelier (Craftsman Workshop, index tabs in a row
-at the top, right of the logo). All four styles use the same five palettes. A stored choice naming any other style falls back to
-"classic".
+at the top, right of the logo). All four styles wear the same colour
+themes: the default brand green is free, and the sixteen colour themes
+are kept only on a registered installation (previewed in the tab
+otherwise), like the three registered styles. A stored choice naming
+any other style falls back to "classic".

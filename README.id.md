@@ -10,9 +10,11 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 **▶ [Demo daring (hanya baca, data contoh)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Menjalankan Unagikuma, membuka browser, melihat daftar monitor](docs/images/tour-v352.gif)
+![Menjalankan Unagikuma, membuka browser, melihat daftar monitor](docs/images/tour-v391.gif)
 
 ![Daftar monitor klaster lima situs: apa yang dilihat tiap situs](docs/images/screen-monitors.png)
+
+![Ringkasan: masalah dulu, lalu semua monitor dan yang perlu perhatian](docs/images/screen-overview.png)
 
 ## Mengapa Unagikuma
 
@@ -28,7 +30,8 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 - **Mudah pindah.** Bawa monitor Anda dari Uptime Kuma, Nagios, Checkmate, atau Gatus, lewat halaman web atau baris perintah.
 - **Mengawasi angka juga.** Lalu lintas port switch dan suhu lewat SNMP (termasuk v3), nilai apa pun dalam balasan JSON, angka aplikasi terkenal (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO, dan lainnya), field Redis INFO, atau angka hasil kueri SQL, dengan batas dan peringatan perubahan mendadak.
 - **Mudah dicadangkan.** Unduh konfigurasi saja atau semuanya dalam satu arsip terenkripsi, dan pulihkan dari halaman yang sama.
-- **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 2 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga gaya antarmuka tambahan setelah masa coba dan nama, logo, serta footer halaman status Anda sendiri.
+- **Gratis untuk mulai.** Pemantauan dan peringatan berjalan tanpa registrasi, dalam batas ini: 5 akun (semua peran dihitung), 300 monitor pada instalasi tunggal (pada klaster 300 bersama ditambah 30 milik tiap situs) dan 2 node pada klaster, termasuk master. Log audit tetap dicatat; membacanya perlu registrasi, begitu juga nama, logo, serta footer halaman status Anda sendiri.
+- **Tema dan gaya.** Hijau merek bawaan (terang dan gelap) dan gaya antarmuka klasik gratis. Enam belas tema warna (Crimson sampai Sakura, masing-masing terang dan gelap) dan tiga gaya lainnya hanya dapat dicoba di tab browser ini (tidak ada yang disimpan) dan dipertahankan setelah terdaftar; administrator memilih bawaan instalasi dan setiap akun dapat menggunakan pilihannya sendiri. Warna status berarti sama di masing-masing.
 - **Berbicara dalam bahasa Anda.** Antarmuka tersedia dalam 16 bahasa.
 
 ## Mulai cepat

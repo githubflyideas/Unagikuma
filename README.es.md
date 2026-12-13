@@ -10,9 +10,11 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 
 **▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores](docs/images/tour-v352.gif)
+![Ejecutar Unagikuma, abrir el navegador, ver la lista de monitores](docs/images/tour-v391.gif)
 
 ![La lista de monitores de un clúster de cinco sitios: lo que ve cada uno](docs/images/screen-monitors.png)
+
+![La vista general: primero los problemas, luego todos los monitores y lo que necesita atención](docs/images/screen-overview.png)
 
 ## ¿Por qué Unagikuma?
 
@@ -28,7 +30,8 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 - **Fácil de cambiar.** Trae tus monitores desde Uptime Kuma, Nagios, Checkmate o Gatus, en la página web o en la línea de comandos.
 - **También vigila números.** Tráfico de puertos de switch y temperaturas por SNMP (v3 incluido), cualquier valor en una respuesta JSON, los números de aplicaciones conocidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO y más), un campo de Redis INFO o un número que devuelva una consulta SQL, con límites y alertas por cambio brusco.
 - **Fácil de respaldar.** Descarga solo la configuración o todo en un archivo cifrado, y restáuralo desde la misma página.
-- **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 2 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que los estilos extra de interfaz tras su prueba y tu propio nombre, logo y pie de página de estado.
+- **Gratis para empezar.** La vigilancia y las alertas funcionan sin registro, dentro de estos límites: 5 cuentas (cuentan todos los roles), 300 monitores en una instalación única (en un clúster 300 compartidos más 30 propios por sitio) y 2 nodos en un clúster, el maestro incluido. El registro de auditoría se graba igual; leerlo requiere registro, igual que tu propio nombre, logo y pie de página de estado.
+- **Temas y estilos.** El verde de marca predeterminado (claro y oscuro) y el estilo de interfaz clásico son gratuitos. Los dieciséis temas de color (de Crimson a Sakura, cada uno claro y oscuro) y los tres estilos restantes solo se pueden probar en esta pestaña del navegador (no se guarda nada) y se conservan una vez registrado; el administrador elige los valores predeterminados de la instalación y cada cuenta puede usar los suyos. Los colores de estado significan lo mismo en cada uno.
 - **Habla tu idioma.** La interfaz está disponible en 16 idiomas.
 
 ## Primeros pasos

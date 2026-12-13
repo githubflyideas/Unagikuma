@@ -10,9 +10,11 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 
 **▶ [Demonstração online (só leitura, dados de exemplo)](https://githubflyideas.github.io/Unagikuma/)**
 
-![Rodar o Unagikuma, abrir o navegador, ver a lista de monitores](docs/images/tour-v352.gif)
+![Rodar o Unagikuma, abrir o navegador, ver a lista de monitores](docs/images/tour-v391.gif)
 
 ![A lista de monitores de um cluster com cinco sites: o que cada um vê](docs/images/screen-monitors.png)
+
+![A visão geral: primeiro os problemas, depois todos os monitores e o que precisa de atenção](docs/images/screen-overview.png)
 
 ## Por que o Unagikuma
 
@@ -28,7 +30,8 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 - **Fácil de migrar.** Traga seus monitores do Uptime Kuma, Nagios, Checkmate ou Gatus, pela página web ou pela linha de comando.
 - **Também vigia números.** Tráfego de portas de switch e temperaturas por SNMP (v3 incluído), qualquer valor numa resposta JSON, os números de aplicações conhecidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO e mais), um campo do Redis INFO ou um número que uma consulta SQL devolve, com limites e alertas de mudança brusca.
 - **Fácil de fazer backup.** Baixe só a configuração ou tudo num arquivo cifrado, e restaure da mesma página.
-- **Grátis para começar.** A vigilância e os alertas funcionam sem registro, dentro destes limites: 5 contas (todos os papéis contam), 300 monitores numa instalação única (num cluster 300 partilhados mais 30 próprios por site) e 2 nós num cluster, o mestre incluído. O registro de auditoria é gravado de qualquer forma; lê-lo exige registro, assim como os estilos extra de interface após o teste e seu próprio nome, logo e rodapé da página de status.
+- **Grátis para começar.** A vigilância e os alertas funcionam sem registro, dentro destes limites: 5 contas (todos os papéis contam), 300 monitores numa instalação única (num cluster 300 partilhados mais 30 próprios por site) e 2 nós num cluster, o mestre incluído. O registro de auditoria é gravado de qualquer forma; lê-lo exige registro, assim como seu próprio nome, logo e rodapé da página de status.
+- **Temas e estilos.** O verde da marca predefinido (claro e escuro) e o estilo de interface clássico são gratuitos. Os dezasseis temas de cor (de Crimson a Sakura, cada um claro e escuro) e os três outros estilos só podem ser experimentados neste separador do navegador (nada é guardado) e são mantidos depois do registo; o administrador escolhe as predefinições da instalação e cada conta pode usar as suas. As cores de estado significam o mesmo em cada um.
 - **Fala a sua língua.** A interface está disponível em 16 idiomas.
 
 ## Primeiros passos

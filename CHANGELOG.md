@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## v3.9.1 — 2026-12-13
 
 **Changed**
 
@@ -11,6 +11,7 @@
 **Fixed**
 
 - The password fields state the whole rule up front (at least 8 characters; not the user name, not a common password such as unagikuma, not one character repeated), and a refused password is explained in the interface language instead of English.
+
 ## v3.9.0 — 2026-12-12
 
 **Added**
