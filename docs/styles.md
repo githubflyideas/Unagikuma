@@ -48,6 +48,6 @@ web/ui/styles/<id>/
 "classic" is the base stylesheet itself and has no file of its own.
 The shipped styles are Classic (sidebar) and the three registered
 scenario styles: retail (Chain Store, tiles at the side), noc (Modern
-Dashboard, top menu) and atelier (Craftsman Workshop, index tabs at the
-side). All four styles use the same five palettes. A stored choice naming any other style falls back to
+Dashboard, top menu) and atelier (Craftsman Workshop, index tabs in a row
+at the top, right of the logo). All four styles use the same five palettes. A stored choice naming any other style falls back to
 "classic".

@@ -138,11 +138,11 @@ export function errText(e) {
     const k = 'ui.err.' + e.code;
     const tr = t(k);
     if (tr !== k && !e.message) return tr;
-    if (e.code === 'invalid' || e.code === 'conflict' || e.code === 'not_found') return e.message;
+    if (e.code === 'invalid' || e.code === 'conflict' || e.code === 'not_found') return detailText(e.message);
     if (tr !== k) return tr;
   }
   if (e.status === 0) return t('ui.err.network');
-  return e.message || String(e);
+  return detailText(e.message) || String(e);
 }
 
 // ---- small components ----

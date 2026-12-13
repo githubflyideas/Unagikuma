@@ -565,7 +565,7 @@ export function Account({ user, embedded }) {
     <${MyTheme} />
     <hr style=${{ margin: 'var(--sp-1) 0' }} />
     <${Field} label=${t('ui.acc.old')}><input type="password" value=${f.old} onInput=${(e) => setF({ ...f, old: e.target.value })} required autocomplete="current-password" /><//>
-    <${Field} label=${t('ui.acc.new')}><input type="password" value=${f.new} onInput=${(e) => setF({ ...f, new: e.target.value })} required autocomplete="new-password" /><//>
+    <${Field} label=${t('ui.acc.new')} hint=${t('ui.password.rules')}><input type="password" value=${f.new} onInput=${(e) => setF({ ...f, new: e.target.value })} required autocomplete="new-password" /><//>
     <${Field} label=${t('ui.setup.confirm')}><input type="password" value=${f.confirm} onInput=${(e) => setF({ ...f, confirm: e.target.value })} required autocomplete="new-password" /><//>
     ${err && html`<div class="banner error">${err}</div>`}
     <div class="row"><div class="spacer"></div><button class="btn primary">${t('ui.acc.change')}</button></div>

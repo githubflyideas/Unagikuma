@@ -134,7 +134,7 @@ function Setup({ local, onDone, onLang }) {
         <p class="muted small">${t('ui.setup.intro')}</p>
         ${!local && html`<${Field} label=${t('ui.setup.token')} hint=${t('ui.setup.token_hint')}><input type="text" class="ltr" value=${f.token} onInput=${set('token')} required autocomplete="off" /><//>`}
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${set('username')} required autocomplete="username" /><//>
-        <${Field} label=${t('ui.password')} hint=${t('ui.setup.short')}><input type="password" value=${f.password} onInput=${set('password')} required autocomplete="new-password" /><//>
+        <${Field} label=${t('ui.password')} hint=${t('ui.password.rules')}><input type="password" value=${f.password} onInput=${set('password')} required autocomplete="new-password" /><//>
         <${Field} label=${t('ui.setup.confirm')}><input type="password" value=${f.confirm} onInput=${set('confirm')} required autocomplete="new-password" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
         <button class="btn primary" disabled=${busy}>${t('ui.setup.create')}</button>
@@ -269,10 +269,6 @@ function Shell({ user, onLogout, onLang }) {
   useEffect(() => onStyleLoaded(() => setStyleRev(n => n + 1)), []);
   const [mini, setMini] = useState(storage('unagikuma.side') === 'mini');
   const [acct, setAcct] = useState(false);
-  // The sidebar's bottom block (host name, run mode, language and zoom) is
-  // folded until asked for; the account row stays. The choice is kept.
-  const [footOpen, setFootOpen] = useState(storage('unagikuma.sidefoot') === 'open');
-  const toggleFoot = () => { storage('unagikuma.sidefoot', footOpen ? 'closed' : 'open'); setFootOpen(!footOpen); };
   const ov = useFetch(() => get('/overview'), []);
   useLive(['incident', 'state', 'serial', 'banner', 'directory'], ov.reload, 1500);
   useEffect(() => onConnection(setLive), []);
@@ -361,10 +357,7 @@ function Shell({ user, onLogout, onLang }) {
     <aside class=${'side' + (open ? ' open' : '')}>
       ${brandBlock('brand')}
       <nav class="nav">${navLinks}</nav>
-      <div class=${'foot' + (chrome === 'side' && !footOpen ? ' folded' : '')}>
-        ${chrome === 'side' && html`<button type="button" class="foot-toggle" aria-expanded=${String(footOpen)} aria-controls="side-more side-lang" title=${t('ui.side.more')} onClick=${toggleFoot}>
-          <i class=${'dot' + (live ? ' on' : '')} aria-hidden="true"></i><span class="ellipsis">${t('ui.side.more')}</span>
-          <svg class="chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5 7.5 6 4 9.5"/></svg></button>`}
+      <div class="foot">
         <div class="foot-more" id="side-more">${nodeName}${runMode}</div>
         ${chrome === 'side' && accountDock}
       </div>

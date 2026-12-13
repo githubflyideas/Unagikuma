@@ -66,7 +66,7 @@ export function LoginForm({ initial, onClose, onSaved, onDeleted, channels }) {
           <${Field} label=${t('ui.dir.phones')}><input type="text" class="ltr" value=${form.phones} onInput=${(e) => setForm({ ...form, phones: e.target.value })} placeholder="+8613800000000" /><//>
         </div>
         <p class="small muted" style=${{ margin: 'calc(var(--sp-2) * -1) 0 0' }}>${t('ui.user.contact_optional')}</p>`}
-      <${Field} label=${t('ui.user.password')} hint=${form.id ? t('ui.user.password_keep') : t('ui.setup.short')}>
+      <${Field} label=${t('ui.user.password')} hint=${form.id ? t('ui.user.password_keep') + ' ' + t('ui.password.rules') : t('ui.password.rules')}>
         <input type="password" autocomplete="new-password" minlength="8" required=${!form.id} value=${form.password} onInput=${(e) => setForm({ ...form, password: e.target.value })} /><//>
       <${Field} label=${t('ui.user.role')} hint=${t('ui.user.role.' + form.role + '_hint')}>
         <select value=${form.role} onChange=${(e) => setForm({ ...form, role: e.target.value })}>

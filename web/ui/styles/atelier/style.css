@@ -61,7 +61,7 @@
 :root[data-style="atelier"] .tbl tbody tr td.act, :root[data-style="atelier"] .tbl tbody tr:nth-child(even) td.act { background: var(--panel); }
 [data-style="atelier"] .page.list { gap: var(--sp-4); }
 [data-style="atelier"] .page.list .card.scroll { padding-inline-start: var(--sp-8); }
-[data-style="atelier"] .page.list .tbl th, [data-style="atelier"] .page.list .tbl td { padding: var(--sp-2); }
+[data-style="atelier"] .page.list .tbl th { padding: var(--sp-1) var(--sp-2); } [data-style="atelier"] .page.list .tbl td { padding: calc(var(--sp-1) / 2) var(--sp-2); }
 [data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 3px 8px 8px 3px; }
 @media (max-width: 1360px) { :root[data-style="atelier"] .main { padding-inline: var(--sp-12) 80px; } :root[data-style="atelier"] .brand { inset-inline-start: 56px; } }
 
@@ -81,7 +81,7 @@
 :root[data-style="atelier"] .top { padding: var(--sp-3) var(--sp-3) 0; min-height: 64px; }
 :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; }
 :root[data-style="atelier"] .page { padding-top: var(--sp-2); }
-[data-style="atelier"] .page.list { gap: var(--sp-3); }
+[data-style="atelier"] .page.list { gap: var(--sp-2); }
 :root[data-style="atelier"] .nav { inset-block-start: 76px; }
 /* plain paper: no ruled lines, no binder holes, no margin rule */
 :root[data-style="atelier"] body { background-image: none; }
@@ -140,7 +140,6 @@
   /* The account block is folded to a tile on the rail by default, so the
      list keeps the page's whole height; only an opened block needs room. */
   :root[data-style="atelier"] .page { padding-bottom: 72px; }
-  :root[data-style="atelier"] .shell:has(.foot:not(.folded)) .page { padding-bottom: 192px; }
   :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
   :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
 }
@@ -148,11 +147,43 @@
   :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
 }
 
-/* The run mode, language and account block is out of sight until asked
-   for: folded, the rail shows only a small tile at its foot. The tile is
-   icon-sized; its name is its tooltip. */
-:root[data-style="atelier"] .side .foot.folded .account-dock { display: none; }
-:root[data-style="atelier"] .side .foot-toggle { width: 44px; height: 40px; min-height: 0; margin: 0; padding: 0; justify-content: center; }
-:root[data-style="atelier"] .side .foot.folded .foot-toggle .ellipsis { display: none; }
 /* The monitor toolbar's buttons and filter chips share one height. */
-:root[data-style="atelier"] .mon-head .btn, :root[data-style="atelier"] .chips .chip { height: 36px; min-height: 36px; box-sizing: border-box; }
+:root[data-style="atelier"] .mon-head .btn { height: 32px; min-height: 32px; box-sizing: border-box; } :root[data-style="atelier"] .chips .chip { height: 28px; min-height: 28px; box-sizing: border-box; }
+
+/* ---- Index tabs on top: the rail leaves the right edge and lies in one
+   horizontal row at the top, right of the brand stamp with a gap, so the
+   page keeps its whole width. Tabs carry icon and name; a long set of
+   names scrolls sideways instead of wrapping. ---- */
+:root[data-style="atelier"] .nav { position: fixed; z-index: 60; inset-block-start: 12px; inset-inline-start: 292px; inset-inline-end: var(--sp-4); flex-direction: row; align-items: center; gap: var(--sp-1); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: calc(var(--sp-1) / 2); }
+:root[data-style="atelier"] .nav::-webkit-scrollbar { display: none; }
+:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: auto; height: 40px; flex: none; padding: 0 var(--sp-3); border-radius: 12px; box-shadow: 2px 3px 8px rgba(70, 40, 10, .22); }
+:root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: nowrap; }
+:root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: auto; }
+:root[data-style="atelier"] .side .nav a.on { box-shadow: 2px 3px 8px rgba(70, 40, 10, .25), inset 0 -4px 0 var(--tab, var(--accent)); }
+:root[data-style="atelier"] .nav .count { margin-inline: var(--sp-1) 0; }
+:root[data-style="atelier"] .nav .rdot { margin: 0 0 0 var(--sp-1) !important; }
+:root[data-style="atelier"] .main { padding-inline: var(--sp-6); }
+:root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); inset-block-start: 10px; }
+:root[data-style="atelier"] .top { padding-top: 80px; }
+:root[data-style="atelier"] .page { padding-bottom: 80px; }
+/* The account block: one compact strip at the bottom left, always shown. */
+:root[data-style="atelier"] .side .foot { inset-block-end: 10px; inset-inline-start: var(--sp-4); inset-inline-end: auto; width: auto; max-width: calc(100vw - 32px); flex-direction: row; align-items: center; gap: var(--sp-2); text-align: start; }
+:root[data-style="atelier"] .side .foot .foot-more { display: contents; }
+:root[data-style="atelier"] .side .foot .live { margin: 0; white-space: nowrap; }
+:root[data-style="atelier"] .side .foot .account-dock { display: flex; align-items: center; gap: var(--sp-2); }
+:root[data-style="atelier"] .side .foot .lang-zoom { flex-direction: row; flex-wrap: nowrap; }
+:root[data-style="atelier"] .side .foot select { width: auto; }
+:root[data-style="atelier"] .side .foot .acct-row { display: flex; gap: var(--sp-1); }
+@media (max-width: 1279px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-4); }
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-4); }
+  :root[data-style="atelier"] .nav { inset-inline-start: 268px; }
+  :root[data-style="atelier"] .page { padding-bottom: 80px; }
+}
+@media (max-width: 640px) {
+  /* Phone: brand row, then the tab row under it, both full width. */
+  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-3); inset-inline-end: var(--sp-3); }
+  :root[data-style="atelier"] .top { padding-top: 128px; }
+  :root[data-style="atelier"] .side .foot { inset-inline-start: var(--sp-2); }
+  :root[data-style="atelier"] .side .foot .live { display: none; }
+}

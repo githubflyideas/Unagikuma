@@ -79,7 +79,7 @@
 :root[data-style="retail"] .tbl td { padding-block: var(--sp-4); border-bottom: 2px dotted var(--border); } :root[data-style="retail"] .tbl tr.click:hover td { background: var(--accent-soft); } :root[data-style="retail"] .tbl tbody tr.critical td { background: var(--critical-soft); } :root[data-style="retail"] .tbl tbody tr.critical td:first-child { box-shadow: inset 5px 0 0 var(--critical); }
 :root[data-style="retail"] .pill { font-weight: 800; }
 :root[data-style="retail"] .card.scroll .tbl th { position: sticky; top: 0; }
-[data-style="retail"] .page.list .tbl th, [data-style="retail"] .page.list .tbl td { padding-block: var(--sp-2); padding-inline: var(--sp-2); }
+[data-style="retail"] .page.list .tbl th { padding-block: var(--sp-1); padding-inline: var(--sp-2); } [data-style="retail"] .page.list .tbl td { padding-block: calc(var(--sp-1) / 2); padding-inline: var(--sp-2); }
 [data-style="retail"] .page.list .tbl th .th-sort { color: inherit; }
 [data-style="retail"] .mon-bulk { border: 2px dashed var(--line); background: var(--panel); }
 

@@ -46,5 +46,8 @@
   {"key": "value_limit", "re": "^(?<v>.+), limit (?<op>[<>]=?)(?<x>[^;]+)$"},
   {"key": "redis_not_info", "re": "^this is not Redis INFO.*$"},
   {"key": "addr_impossible", "re": "^\"(?<host>[^\"]+)\" is not a valid IP address or host name$"},
-  {"key": "addr_ambiguous", "re": "^\"(?<host>[^\"]+)\" can be read more than one way; write (?<suggest>\\S+) if that is the address you mean$"}
+  {"key": "addr_ambiguous", "re": "^\"(?<host>[^\"]+)\" can be read more than one way; write (?<suggest>\\S+) if that is the address you mean$"},
+  {"key": "password_common", "re": "^that password is too common or too simple: choose a longer one that is not a known word or a run of one character$"},
+  {"key": "password_name", "re": "^the password may not be the user name$"},
+  {"key": "password_short", "re": "^password must be at least 8 characters$"}
 ]

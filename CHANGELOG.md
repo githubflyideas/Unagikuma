@@ -1,4 +1,16 @@
 # Changelog
+## Unreleased
+
+**Changed**
+
+- The monitor, problem and event lists are compact: a monitor is one line (name, type and target beside it), the rows and the chrome above them take less height, and a screen holds about twice as many rows.
+- Craftsman Workshop: the index tabs leave the right edge and lie in one horizontal row at the top, right of the logo. The account block is a compact strip at the bottom left.
+- The sixteen colour themes are a new, livelier batch — Crimson, Coral, Tangerine, Amber, Citron, Chartreuse, Emerald, Jade, Teal, Azure, Cobalt, Iris, Grape, Fuchsia, Peony and Sakura — each light and dark, with saturated sidebars and accents. Status colours mean the same in every theme.
+- The sidebar's "Mode and language" fold row is gone; the host, run mode, language, zoom and account are simply shown.
+
+**Fixed**
+
+- The password fields state the whole rule up front (at least 8 characters; not the user name, not a common password such as unagikuma, not one character repeated), and a refused password is explained in the interface language instead of English.
 ## v3.9.0 — 2026-12-12
 
 **Added**
