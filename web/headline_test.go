@@ -67,6 +67,12 @@ func TestHeadlineCountsAgreeWithBadge(t *testing.T) {
 		{"all OK",
 			map[string]int{"total": 5, "ok": 5},
 			map[string]int{"unhandled": 0}, tally{Total: 5, Mark: "ok"}},
+		{"all pending",
+			map[string]int{"total": 5, "pending": 5},
+			map[string]int{"unhandled": 0}, tally{Pending: 5, Total: 5, Mark: "pending"}},
+		{"all paused",
+			map[string]int{"total": 5, "paused": 5},
+			map[string]int{"unhandled": 0}, tally{Paused: 5, Total: 5, Mark: "paused"}},
 	} {
 		in, _ := json.Marshal([]any{map[string]any{"counts": c.counts, "own": c.own}})
 		out, err := exec.Command(node, "--input-type=module", "-e", script, file, string(in)).CombinedOutput()

@@ -42,7 +42,7 @@ export function tallyOf(counts, own) {
 // a channel that fails) still is one: the mark is never the OK tick while
 // the sentence counts a problem.
 export function statusOf(tl) {
-  if (tl.total === 0 || (tl.ok === 0 && tl.attention === 0 && tl.problems === 0)) return 'paused';
+  if (tl.total === 0 || (tl.ok === 0 && tl.attention === 0 && tl.problems === 0 && tl.pending === 0)) return 'paused';
   if (tl.critical) return 'critical';
   if (tl.attention > 0 || tl.problems > 0) return 'degraded';
   return tl.pending > 0 ? 'pending' : 'ok';

@@ -1,4 +1,13 @@
 # Changelog
+
+## Unreleased
+
+**Fixed**
+
+- An HTTPS check that redirects to another host now sends that host's name in the TLS handshake (and checks its certificate against it), instead of the first host's.
+- Audit entries queued while the database was locked can no longer be dropped or miscounted when the queue is full and new entries arrive during the retry.
+- When every monitor is still being checked for the first time, the overview headline says so instead of showing the paused mark.
+
 ## v3.9.2 — 2026-12-13
 
 **Changed**

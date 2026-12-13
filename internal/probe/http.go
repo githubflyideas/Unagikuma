@@ -123,7 +123,7 @@ func runHTTP(ctx context.Context, s Spec) Result {
 		ResponseHeaderTimeout: timeout,
 		TLSClientConfig: &tls.Config{
 			InsecureSkipVerify: o.on("insecure"), //nolint:gosec // opt-in per monitor
-			ServerName:         serverName(o.str("host", ""), u.Hostname()),
+			ServerName:         serverName(o.str("host", "")),
 		},
 		DialContext: func(dctx context.Context, network, addr string) (net.Conn, error) {
 			host, port, err := net.SplitHostPort(addr)
@@ -269,14 +269,14 @@ func httpAssertions(r Result, o opts, status int, data []byte) Result {
 	return r
 }
 
-func serverName(hostOpt, urlHost string) string {
+func serverName(hostOpt string) string {
 	if hostOpt != "" {
 		if h, _, err := net.SplitHostPort(hostOpt); err == nil {
 			return h
 		}
 		return hostOpt
 	}
-	return urlHost
+	return ""
 }
 
 func ms(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }

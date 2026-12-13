@@ -2,7 +2,9 @@ package store
 
 import (
 	"database/sql"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -67,5 +69,46 @@ func TestEngineWritesDoNotStallOnLockedDatabase(t *testing.T) {
 	}
 	if err := s.core.QueryRow(`SELECT COUNT(*) FROM audit WHERE action='system.restarted'`).Scan(&n); err != nil || n < 1 {
 		t.Fatalf("the audit entry was lost: %d %v", n, err)
+	}
+}
+
+func TestRetryPendingConcurrentAuditEvictionAndIntents(t *testing.T) {
+	s, c, _ := open(t)
+	// Fill the audit queue to capacity so another goroutine appending one more
+	// evicts the head while retryPending is writing it.
+	for i := range maxPending {
+		s.pending.audit(AuditEntry{
+			At:     c.now(),
+			Actor:  "system",
+			Action: fmt.Sprintf("test.evict.%d", i),
+		})
+	}
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		for i := range 20 {
+			s.pending.audit(AuditEntry{
+				At:     c.now(),
+				Actor:  "system",
+				Action: fmt.Sprintf("test.concurrent.%d", i),
+			})
+			s.pending.intent(&engine.Intent{
+				ID:        fmt.Sprintf("concurrent-%d", i),
+				State:     "pending",
+				CreatedAt: c.now(),
+			})
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		s.retryPending()
+	}()
+	wg.Wait()
+	s.retryPending()
+
+	var n int
+	if err := s.core.QueryRow(`SELECT COUNT(*) FROM audit WHERE action LIKE 'test.concurrent.%'`).Scan(&n); err != nil || n != 20 {
+		t.Fatalf("expected all 20 concurrent audit entries to be persisted, got %d (%v)", n, err)
 	}
 }

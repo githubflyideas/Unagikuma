@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -53,11 +54,17 @@ func (s *Store) lockWithin(d time.Duration) bool {
 
 // pendingWrites holds writes the database refused as busy, until it lets
 // them in (tried at every flush). Bounded; the oldest go first.
+type pendingAudit struct {
+	seq   uint64
+	entry AuditEntry
+}
+
 type pendingWrites struct {
 	mu      sync.Mutex
 	intents map[string]engine.Intent
 	order   []string
-	audits  []AuditEntry
+	audits  []pendingAudit
+	nextSeq uint64
 }
 
 const maxPending = 1000
@@ -65,10 +72,11 @@ const maxPending = 1000
 func (p *pendingWrites) audit(e AuditEntry) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.nextSeq++
 	if len(p.audits) >= maxPending {
 		p.audits = p.audits[1:]
 	}
-	p.audits = append(p.audits, e)
+	p.audits = append(p.audits, pendingAudit{seq: p.nextSeq, entry: e})
 }
 
 func (p *pendingWrites) intent(in *engine.Intent) {
@@ -92,7 +100,7 @@ func (p *pendingWrites) intent(in *engine.Intent) {
 func (s *Store) retryPending() {
 	p := &s.pending
 	p.mu.Lock()
-	order, audits := p.order, p.audits
+	order := slices.Clone(p.order)
 	p.mu.Unlock()
 	for _, id := range order {
 		p.mu.Lock()
@@ -114,13 +122,21 @@ func (s *Store) retryPending() {
 		}
 		p.mu.Unlock()
 	}
-	for len(audits) > 0 {
-		if err := s.auditWithin(audits[0], engineWait); IsBusy(err) {
+	for {
+		p.mu.Lock()
+		if len(p.audits) == 0 {
+			p.mu.Unlock()
 			return
 		}
-		audits = audits[1:]
+		a := p.audits[0]
+		p.mu.Unlock()
+		if err := s.auditWithin(a.entry, engineWait); IsBusy(err) {
+			return
+		}
 		p.mu.Lock()
-		p.audits = p.audits[1:]
+		if len(p.audits) > 0 && p.audits[0].seq == a.seq {
+			p.audits = p.audits[1:]
+		}
 		p.mu.Unlock()
 	}
 }
