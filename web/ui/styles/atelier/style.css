@@ -165,7 +165,7 @@
 :root[data-style="atelier"] .main { padding-inline: var(--sp-6); }
 :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); inset-block-start: 10px; }
 :root[data-style="atelier"] .top { padding-top: 80px; }
-:root[data-style="atelier"] .page { padding-bottom: 52px; }
+:root[data-style="atelier"] .page { padding-bottom: var(--sp-12); }
 /* The account block: one compact strip at the bottom left, always shown. */
 :root[data-style="atelier"] .side .foot { inset-block-end: 10px; inset-inline-start: var(--sp-4); inset-inline-end: auto; width: auto; max-width: calc(100vw - 32px); flex-direction: row; align-items: center; gap: var(--sp-2); text-align: start; }
 :root[data-style="atelier"] .side .foot .foot-more { display: contents; }
@@ -178,7 +178,7 @@
   :root[data-style="atelier"] .main { padding-inline: var(--sp-4); }
   :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-4); }
   :root[data-style="atelier"] .nav { inset-inline-start: 268px; }
-  :root[data-style="atelier"] .page { padding-bottom: 52px; }
+  :root[data-style="atelier"] .page { padding-bottom: var(--sp-12); }
 }
 @media (max-width: 640px) {
   /* Phone: brand row, then the tab row under it, both full width. */
@@ -191,7 +191,13 @@
 /* Narrower windows: compact tabs so every name fits the row at 1280px in
    every language instead of scrolling off the end. */
 @media (max-width: 1600px) {
-  :root[data-style="atelier"] .nav { inset-inline-start: 248px; gap: 3px; }
-  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; padding: 0 7px; gap: 4px; font-size: 11.5px; letter-spacing: 0; border-radius: 10px; }
-  :root[data-style="atelier"] .nav .ico { width: 15px; font-size: 14px; }
+  :root[data-style="atelier"] .nav { inset-inline-start: 248px; gap: var(--sp-1); }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; padding: 0 var(--sp-2); gap: var(--sp-1); font-size: var(--fs-micro); letter-spacing: 0; border-radius: 10px; }
+  :root[data-style="atelier"] .nav .ico { width: 15px; font-size: var(--fs-body); }
+}
+/* Below 1280 the brand and ten named tabs cannot share one row in every
+   language: the tab row drops under the brand, full width. */
+@media (max-width: 1279px) {
+  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-4); inset-inline-end: var(--sp-4); }
+  :root[data-style="atelier"] .top { padding-top: 128px; }
 }
