@@ -198,6 +198,8 @@
 /* Below 1280 the brand and ten named tabs cannot share one row in every
    language: the tab row drops under the brand, full width. */
 @media (max-width: 1279px) {
-  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-4); inset-inline-end: var(--sp-4); }
+  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-2); inset-inline-end: var(--sp-2); }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { padding: 0 var(--sp-1); }
+  :root[data-style="atelier"] .nav .ico { width: 12px; }
   :root[data-style="atelier"] .top { padding-top: 128px; }
 }
