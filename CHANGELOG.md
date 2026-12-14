@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## v3.9.3 — 2026-12-14
 
 **Fixed**
 
 - An HTTPS check that redirects to another host now sends that host's name in the TLS handshake (and checks its certificate against it), instead of the first host's.
 - Audit entries queued while the database was locked can no longer be dropped or miscounted when the queue is full and new entries arrive during the retry.
 - When every monitor is still being checked for the first time, the overview headline says so instead of showing the paused mark.
+- Restoring a backup: if a step of the rollback fails too, it is now reported with the first error, naming where the original file is kept, instead of being passed over as if everything were back.
+- A standby fetching state from its master now rejects a missing or malformed term header instead of silently treating it as term 0, and caps the archive size, so a wrong or impersonated master cannot fill the standby's disk.
 
 ## v3.9.2 — 2026-12-13
 
