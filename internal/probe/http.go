@@ -25,7 +25,7 @@ const httpBodyCap = 1 << 20
 
 var httpOpts = map[string]bool{
 	"method": true, "body": true, "expect": true, "keyword": true, "keyword-regex": true, "absent": true,
-	"json-path": true, "json-expect": true, "json-expect-num": true, "no-follow": true, "insecure": true,
+	"json-path": true, "json-expect": true, "json-expect-num": true, "assert-match": true, "no-follow": true, "insecure": true,
 	"host": true, "basic": true, "bearer": true, "proxy": true, "cert-days": true, "cert-critical-days": true,
 	"user-agent": true,
 	// An application's status page (see app.go).
@@ -35,7 +35,7 @@ var httpOpts = map[string]bool{
 }
 
 func validateHTTP(target string, o opts) error {
-	if err := rejectUnknown(o, httpOpts, "header."); err != nil {
+	if err := rejectUnknown(o, httpOpts, "header.", assertPrefix); err != nil {
 		return err
 	}
 	u, err := url.Parse(target)
@@ -71,6 +71,9 @@ func validateHTTP(target string, o opts) error {
 			return err
 		}
 	}
+	if _, _, err := parseAssertions(assertHTTP, o); err != nil {
+		return err
+	}
 	if err := validateApp(o); err != nil {
 		return err
 	}
@@ -81,7 +84,7 @@ func validateHTTP(target string, o opts) error {
 		return err
 	}
 	for _, k := range []string{"warn", "crit", "change"} {
-		if o.has(k) && !o.has("json-path") && !o.has("app") {
+		if o.has(k) && primaryJSONPath(o) == "" && !o.has("app") {
 			return fmt.Errorf("%s= judges a number: the one at json-path=, or a field of an application's page (app=), and neither is set", k)
 		}
 	}
@@ -238,25 +241,61 @@ func httpRequest(ctx context.Context, target string, o opts) (*http.Request, err
 // httpAssertions checks the status and the body against expect=,
 // keyword=, absent=, keyword-regex= and json-path=.
 func httpAssertions(r Result, o opts, status int, data []byte) Result {
-	sm, _ := parseStatus(o.str("expect", ""))
+	sm, serr := parseStatus(o.str("expect", ""))
+	if serr != nil {
+		return failKeep(r, ReasonConfig, "%v", serr)
+	}
 	if !sm.match(status) {
 		return failKeep(r, ReasonHTTPStatus, "HTTP %d, expected %s", status, sm.expr)
 	}
-	if kw := o.str("keyword", ""); kw != "" && !strings.Contains(string(data), kw) {
-		return failKeep(r, ReasonAssertFailed, "keyword %q not found in the response", kw)
+	var checks []func() (string, bool)
+	if kw := o.str("keyword", ""); kw != "" {
+		checks = append(checks, func() (string, bool) {
+			if !strings.Contains(string(data), kw) {
+				return fmt.Sprintf("keyword %q not found in the response", kw), false
+			}
+			return "", true
+		})
 	}
-	if kw := o.str("absent", ""); kw != "" && strings.Contains(string(data), kw) {
-		return failKeep(r, ReasonAssertFailed, "unwanted text %q found in the response", kw)
+	if kw := o.str("absent", ""); kw != "" {
+		checks = append(checks, func() (string, bool) {
+			if strings.Contains(string(data), kw) {
+				return fmt.Sprintf("unwanted text %q found in the response", kw), false
+			}
+			return "", true
+		})
 	}
-	if re, _ := regexpOpt(o, "keyword-regex"); re != nil && !re.Match(data) {
-		return failKeep(r, ReasonAssertFailed, "response does not match %s", re)
+	if re, rerr := regexpOpt(o, "keyword-regex"); rerr != nil {
+		return failKeep(r, ReasonConfig, "%v", rerr)
+	} else if re != nil {
+		checks = append(checks, func() (string, bool) {
+			if !re.Match(data) {
+				return fmt.Sprintf("response does not match %s", re), false
+			}
+			return "", true
+		})
 	}
-	if p := o.str("json-path", ""); p != "" {
-		if msg, good := checkJSON(data, p, o); !good {
-			return failKeep(r, ReasonAssertFailed, "%s", msg)
-		}
+	if jp := o.str("json-path", ""); jp != "" {
+		checks = append(checks, func() (string, bool) {
+			return checkJSON(data, jp, o)
+		})
+	}
+	extra, anyMatch, perr := parseAssertions(assertHTTP, o)
+	if perr != nil {
+		return failKeep(r, ReasonConfig, "%v", perr)
+	}
+	for _, a := range extra {
+		a := a
+		checks = append(checks, func() (string, bool) {
+			return evalHTTPAssertion(a, data)
+		})
+	}
+	if msg, good := combineChecks(anyMatch, checks); !good {
+		return failKeep(r, ReasonAssertFailed, "%s", msg)
+	}
+	if jp := primaryJSONPath(o); jp != "" {
 		// A number there is the value the monitor's rules judge.
-		if f, ok := jsonNumber(data, p); ok {
+		if f, ok := jsonNumber(data, jp); ok {
 			if r.Metrics == nil {
 				r.Metrics = map[string]float64{}
 			}

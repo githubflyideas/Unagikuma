@@ -14,7 +14,7 @@ import (
 )
 
 var tcpOpts = map[string]bool{
-	"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true,
+	"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true, "assert-match": true,
 	"tls": true, "servername": true, "insecure": true, "cert-days": true, "cert-critical-days": true,
 }
 
@@ -26,7 +26,7 @@ func validateTCP(target string, o opts) error {
 	for k := range protoOpts {
 		allowed[k] = true
 	}
-	if err := rejectUnknown(o, allowed); err != nil {
+	if err := rejectUnknown(o, allowed, assertPrefix); err != nil {
 		return err
 	}
 	if err := validateProto(o); err != nil {
@@ -50,6 +50,14 @@ func validateTCP(target string, o opts) error {
 	}
 	if _, err := regexpOpt(o, "expect-regex"); err != nil {
 		return err
+	}
+	if o.has("proto") && hasAssertOpts(o) {
+		return errors.New("assert options apply only to raw TCP checks")
+	}
+	if !o.has("proto") {
+		if _, _, err := parseAssertions(assertRaw, o); err != nil {
+			return err
+		}
 	}
 	for _, k := range []string{"tls", "insecure"} {
 		if _, err := o.boolOpt(k, false); err != nil {
@@ -154,13 +162,18 @@ func runTCP(ctx context.Context, s Spec) Result {
 
 	var send []byte
 	if v := o.str("send-hex", ""); v != "" {
-		send, _ = decodeHex(v)
+		var herr error
+		if send, herr = decodeHex(v); herr != nil {
+			return failKeep(r, ReasonConfig, "send-hex: %v", herr)
+		}
 	} else if v := o.str("send", ""); v != "" {
 		send = unescape(v)
 	}
-	expect, expectHex := o.str("expect", ""), o.str("expect-hex", "")
-	re, _ := regexpOpt(o, "expect-regex")
-	if len(send) == 0 && expect == "" && expectHex == "" && re == nil {
+	checks, anyMatch, cerr := buildRawChecks(o)
+	if cerr != nil {
+		return failKeep(r, ReasonConfig, "%v", cerr)
+	}
+	if len(send) == 0 && len(checks) == 0 {
 		return r
 	}
 	if len(send) > 0 {
@@ -170,22 +183,19 @@ func runTCP(ctx context.Context, s Spec) Result {
 			return res
 		}
 	}
-	var want []byte
-	if expectHex != "" {
-		want, _ = decodeHex(expectHex)
-	} else if expect != "" {
-		want = unescape(expect)
-	}
-	buf := make([]byte, 0, 4096)
+	const tcpReplyCap = 4096
+	buf := make([]byte, 0, tcpReplyCap)
 	chunk := make([]byte, 1024)
-	matched := func() bool {
-		if want != nil && !bytes.Contains(buf, want) {
-			return false
+	// Send-only (no assertion): nothing to read, do not wait for a reply.
+	for len(checks) > 0 && len(buf) < tcpReplyCap {
+		if len(buf) > 0 && (rawNegFailed(buf, checks, anyMatch) || rawSettled(buf, checks, anyMatch)) {
+			break
 		}
-		return re == nil || re.Match(buf)
-	}
-	for !matched() && len(buf) < cap(buf) {
-		n, err := conn.Read(chunk)
+		rem := tcpReplyCap - len(buf)
+		if rem > len(chunk) {
+			rem = len(chunk)
+		}
+		n, err := conn.Read(chunk[:rem])
 		buf = append(buf, chunk[:n]...)
 		if err != nil {
 			break
@@ -195,12 +205,18 @@ func runTCP(ctx context.Context, s Spec) Result {
 	r.Evidence = newEvidence(addr, send, buf)
 	r.Evidence.Decoded = append(r.Evidence.Decoded, decoded...)
 	r.Latency = time.Since(start)
-	if (want != nil || re != nil) && !matched() {
-		if len(buf) == 0 {
-			return failKeep(r, ReasonTimeout, "connected, but no reply arrived")
+	if len(checks) > 0 {
+		if msg, ok := evalRawChecks(buf, checks, anyMatch); !ok {
+			if len(buf) == 0 {
+				return failKeep(r, ReasonTimeout, "connected, but no reply arrived")
+			}
+			return failKeep(r, ReasonAssertFailed, "%s", msg)
 		}
-		return failKeep(r, ReasonAssertFailed, "reply does not contain the expected text")
 	}
-	r.Detail = "reply matched"
+	if len(checks) == 0 {
+		r.Detail = "sent"
+	} else {
+		r.Detail = "reply matched"
+	}
 	return r
 }

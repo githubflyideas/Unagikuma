@@ -29,7 +29,7 @@ func (e *Engine) compositeResult(m *MonitorSpec) probe.Result {
 			continue
 		}
 		switch {
-		case rt.State.Avail == StatusCritical || rt.Unreachable:
+		case (rt.State.Avail == StatusCritical && rt.State.Hard) || rt.Unreachable:
 			down = append(down, name)
 		case rt.State.Avail == StatusOK:
 			up = append(up, name)

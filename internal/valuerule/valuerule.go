@@ -29,18 +29,57 @@ const (
 	Crit
 )
 
-// Bound is a limit: the value must stay below it, or above it with Below.
+// BoundOp selects how a sample is compared against Bound.X.
+type BoundOp uint8
+
+const (
+	OpGT BoundOp = iota // > (default for bare limits)
+	OpGE                // >=
+	OpLT                // <
+	OpLE                // <=
+	OpEQ                // = / ==
+	OpNE                // !=
+)
+
+// Bound is a single numeric breach limit (for example >10, <=5, =0, !=200).
 type Bound struct {
 	X     float64
-	Below bool // "<10": a value under 10 breaches
-	Incl  bool // "<=10" / ">=10": the limit itself breaches too
+	Below bool // "<10" / "<=10"
+	Incl  bool // "<=10" / ">=10"
+	Op    BoundOp
+}
+
+func (b Bound) op() BoundOp {
+	if b.Op != OpGT {
+		return b.Op
+	}
+	switch {
+	case b.Below && b.Incl:
+		return OpLE
+	case b.Below:
+		return OpLT
+	case b.Incl:
+		return OpGE
+	default:
+		return OpGT
+	}
 }
 
 func (b Bound) breached(v float64) bool {
-	if b.Below {
-		return v < b.X || (b.Incl && v == b.X)
+	switch b.op() {
+	case OpGE:
+		return v >= b.X
+	case OpLT:
+		return v < b.X
+	case OpLE:
+		return v <= b.X
+	case OpEQ:
+		return v == b.X
+	case OpNE:
+		return v != b.X
+	default:
+		return v > b.X
 	}
-	return v > b.X || (b.Incl && v == b.X)
 }
 
 // A Field is a named number a check reads (a field of an application's
@@ -115,12 +154,12 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 	for _, k := range []string{"warn", "crit"} {
 		v := get(k)
 		if !isCondition(v) {
-			if i := strings.IndexAny(v, "<>"); i > 0 && strings.Trim(v[:i], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_ ") == "" && strings.TrimSpace(v[:i]) != "" {
+			if i := strings.IndexAny(v, "<>=!"); i > 0 && strings.Trim(v[:i], "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_ ") == "" && strings.TrimSpace(v[:i]) != "" {
 				return nil, fmt.Errorf("%s: %q compares one field: name it with field= and write the limit alone, or join two comparisons with and / or", k, v)
 			}
 			continue
 		}
-		c, err := parseCond(v, fields)
+		c, err := parseCond(v, r.Unit, fields)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", k, err)
 		}
@@ -140,7 +179,7 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 			return nil, fmt.Errorf("crit: %w", err)
 		}
 	}
-	if err := checkBounds(r.Warn, r.Crit, get("warn"), get("crit")); err != nil {
+	if err := checkWarnCrit(r.Warn, r.WarnCond, r.Crit, r.CritCond, get("warn"), get("crit")); err != nil {
 		return nil, err
 	}
 	if v := get("change"); v != "" {
@@ -201,17 +240,203 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 // checkBounds refuses limits that cannot work together. On the same side
 // the severe one must lie further out, or the other can never show. On
 // opposite sides there must be a value between them that is fine.
+func isOrderingOp(op BoundOp) bool {
+	return op == OpGT || op == OpGE || op == OpLT || op == OpLE
+}
+
+// samplePoints returns one representative number from every open interval
+// and boundary induced by xs, making real-line checks over <, <=, >, >=,
+// = and != exact.
+func samplePoints(xs []float64) []float64 {
+	cp := append([]float64(nil), xs...)
+	sort.Float64s(cp)
+	uniq := cp[:0]
+	for _, x := range cp {
+		if len(uniq) == 0 || x != uniq[len(uniq)-1] {
+			uniq = append(uniq, x)
+		}
+	}
+	if len(uniq) == 0 {
+		return []float64{0}
+	}
+	step := func(x float64) float64 {
+		d := math.Abs(x) * 0.5
+		if d < 1 {
+			d = 1
+		}
+		return d
+	}
+	pts := make([]float64, 0, len(uniq)*2+1)
+	pts = append(pts, uniq[0]-step(uniq[0]))
+	for i, x := range uniq {
+		pts = append(pts, x)
+		if i+1 < len(uniq) {
+			pts = append(pts, x+(uniq[i+1]-x)/2)
+		}
+	}
+	pts = append(pts, uniq[len(uniq)-1]+step(uniq[len(uniq)-1]))
+	return pts
+}
+
+func evalBounds(bs []Bound, orJoin bool, v float64) bool {
+	if orJoin {
+		for _, b := range bs {
+			if b.breached(v) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, b := range bs {
+		if !b.breached(v) {
+			return false
+		}
+	}
+	return len(bs) > 0
+}
+
+func checkSameFieldBounds(label string, bs []Bound, orJoin bool) error {
+	if len(bs) < 2 {
+		return nil
+	}
+	type key struct {
+		op BoundOp
+		x  float64
+	}
+	seen := map[key]bool{}
+	uppers, lowers := 0, 0
+	xs := make([]float64, 0, len(bs))
+	for _, b := range bs {
+		op := b.op()
+		k := key{op, b.X}
+		if seen[k] {
+			return fmt.Errorf("%s: duplicate comparison %s%g", label, side(&b), b.X)
+		}
+		seen[k] = true
+		switch op {
+		case OpGT, OpGE:
+			uppers++
+			if uppers > 1 {
+				return fmt.Errorf("%s: write at most one upper bound (> or >=)", label)
+			}
+		case OpLT, OpLE:
+			lowers++
+			if lowers > 1 {
+				return fmt.Errorf("%s: write at most one lower bound (< or <=)", label)
+			}
+		}
+		xs = append(xs, b.X)
+	}
+	pts := samplePoints(xs)
+	matched := 0
+	for _, v := range pts {
+		if evalBounds(bs, orJoin, v) {
+			matched++
+		}
+	}
+	if matched == 0 {
+		return fmt.Errorf("%s: comparisons can never match together", label)
+	}
+	if matched == len(pts) {
+		return fmt.Errorf("%s: comparisons always match every value", label)
+	}
+	return nil
+}
+
+func checkWarnCrit(w *Bound, wc *Cond, c *Bound, cc *Cond, ws, cs string) error {
+	if (w == nil && wc == nil) || (c == nil && cc == nil) {
+		return nil
+	}
+	if w != nil && c != nil {
+		return checkBounds(w, c, ws, cs)
+	}
+	// When both sides target the monitor's single primary value, make sure
+	// warn can still show before crit and some value remains healthy.
+	wPrimary := w != nil || (wc != nil && condNeedsPrimary(wc))
+	cPrimary := c != nil || (cc != nil && condNeedsPrimary(cc))
+	if !wPrimary || !cPrimary {
+		return nil
+	}
+	var xs []float64
+	addBound := func(b *Bound) { xs = append(xs, b.X) }
+	addCond := func(cd *Cond) {
+		for _, tm := range cd.Terms {
+			xs = append(xs, tm.Bound.X)
+		}
+	}
+	match := func(b *Bound, cd *Cond, v float64) bool {
+		if b != nil {
+			return b.breached(v)
+		}
+		bs := make([]Bound, len(cd.Terms))
+		for i, tm := range cd.Terms {
+			bs[i] = tm.Bound
+		}
+		return evalBounds(bs, cd.Or, v)
+	}
+	if w != nil {
+		addBound(w)
+	} else {
+		addCond(wc)
+	}
+	if c != nil {
+		addBound(c)
+	} else {
+		addCond(cc)
+	}
+	anyOK, warnOnly := false, false
+	for _, v := range samplePoints(xs) {
+		wb, cb := match(w, wc, v), match(c, cc, v)
+		if !wb && !cb {
+			anyOK = true
+		}
+		if wb && !cb {
+			warnOnly = true
+		}
+	}
+	if !warnOnly {
+		return fmt.Errorf("warn can never show: crit already matches every warn value (warn %s, crit %s)", ws, cs)
+	}
+	if !anyOK {
+		return fmt.Errorf("no value would be fine: warn %s and crit %s cover every value", ws, cs)
+	}
+	return nil
+}
+
 func checkBounds(w, c *Bound, ws, cs string) error {
 	if w == nil || c == nil {
 		return nil
 	}
+	wo, co := w.op(), c.op()
+	if !isOrderingOp(wo) || !isOrderingOp(co) {
+		if wo == co && w.X == c.X {
+			return fmt.Errorf("warn can never show: crit is reached at the same value (warn %s, crit %s)", ws, cs)
+		}
+		anyOK, warnOnly := false, false
+		for _, v := range samplePoints([]float64{w.X, c.X}) {
+			wb, cb := w.breached(v), c.breached(v)
+			if !wb && !cb {
+				anyOK = true
+			}
+			if wb && !cb {
+				warnOnly = true
+			}
+		}
+		if !warnOnly {
+			return fmt.Errorf("warn can never show: crit is reached at the same value (warn %s, crit %s)", ws, cs)
+		}
+		if !anyOK {
+			return fmt.Errorf("no value would be fine: warn %s and crit %s leave nothing between them", ws, cs)
+		}
+		return nil
+	}
 	if w.Below == c.Below {
-		side := "above"
+		s := "above"
 		if w.Below {
-			side = "below"
+			s = "below"
 		}
 		if (!w.Below && c.X < w.X) || (w.Below && c.X > w.X) {
-			return fmt.Errorf("crit must be further %s than warn (warn %s, crit %s)", side, ws, cs)
+			return fmt.Errorf("crit must be further %s than warn (warn %s, crit %s)", s, ws, cs)
 		}
 		// The same number: warn only shows when it includes the number and
 		// crit does not.
@@ -228,6 +453,22 @@ func checkBounds(w, c *Bound, ws, cs string) error {
 		return fmt.Errorf("no value would be fine: warn %s and crit %s leave nothing between them", ws, cs)
 	}
 	return nil
+}
+
+// HasNamedCond reports whether v is a multi-term condition whose terms
+// explicitly name fields (such as "connected_clients>100 and used_memory>1GB").
+func HasNamedCond(v string) bool {
+	parts := splitJoiner(v)
+	if parts == nil {
+		return false
+	}
+	for i := 0; i < len(parts); i += 2 {
+		p := strings.TrimSpace(parts[i])
+		if strings.IndexAny(p, "<>=!") <= 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // isCondition reports whether a limit is written as a condition (it holds
@@ -261,18 +502,25 @@ func splitJoiner(v string) []string {
 	return parts
 }
 
-// parseCond reads "busy>50 and queue>=100": two to MaxTerms comparisons,
-// one joiner throughout, each naming a field of the check, compared with
-// <, <=, > or >= to a limit in that field's unit.
-func parseCond(v string, fields Fields) (*Cond, error) {
-	if fields == nil {
-		return nil, errors.New("a condition names fields of an application page, and this check has none")
+func hasCompPrefix(s string) bool {
+	for _, op := range []string{"<=", ">=", "!=", "==", "=", "<", ">"} {
+		if strings.HasPrefix(s, op) {
+			return true
+		}
 	}
+	return false
+}
+
+// parseCond reads either named-field conditions ("busy>50 and queue>=100")
+// or single-value conditions ("<18 or >28"): two to MaxTerms comparisons,
+// one joiner throughout, using <, <=, >, >=, =/== or !=.
+func parseCond(v, defaultUnit string, fields Fields) (*Cond, error) {
 	parts := splitJoiner(v)
 	if parts == nil {
 		return nil, fmt.Errorf("want a condition such as busy>50 and queue>100, got %q", v)
 	}
 	c := &Cond{Text: strings.Join(strings.Fields(v), " ")}
+	hasNamed, hasUnnamed := false, false
 	for i, p := range parts {
 		if i%2 == 1 {
 			or := p == "or"
@@ -283,37 +531,72 @@ func parseCond(v string, fields Fields) (*Cond, error) {
 			}
 			continue
 		}
-		t, err := parseTerm(p, fields)
+		t, err := parseTerm(p, defaultUnit, fields)
 		if err != nil {
 			return nil, err
 		}
+		if t.Name == "" {
+			hasUnnamed = true
+		} else {
+			hasNamed = true
+		}
 		c.Terms = append(c.Terms, t)
+	}
+	if hasNamed && hasUnnamed {
+		return nil, errors.New("either name a field on every comparison or omit the field on all of them")
 	}
 	if len(c.Terms) > MaxTerms {
 		return nil, fmt.Errorf("a condition holds at most %d comparisons", MaxTerms)
 	}
-	seen := map[string]bool{}
+	byField := map[string][]Bound{}
+	var order []string
 	for _, t := range c.Terms {
-		if seen[t.Name] {
-			return nil, fmt.Errorf("%s is compared twice: write one limit per field", t.Name)
+		if _, ok := byField[t.Name]; !ok {
+			order = append(order, t.Name)
 		}
-		seen[t.Name] = true
+		byField[t.Name] = append(byField[t.Name], t.Bound)
+	}
+	for _, name := range order {
+		label := name
+		if label == "" {
+			label = "value"
+		}
+		if err := checkSameFieldBounds(label, byField[name], c.Or); err != nil {
+			return nil, err
+		}
 	}
 	return c, nil
 }
 
-func parseTerm(p string, fields Fields) (Term, error) {
+func parseTerm(p, defaultUnit string, fields Fields) (Term, error) {
+	p = strings.TrimSpace(p)
 	i := strings.IndexAny(p, "<>=!")
-	if i <= 0 {
-		return Term{}, fmt.Errorf("want field<limit or field>limit, got %q", p)
+	if i < 0 {
+		return Term{}, fmt.Errorf("want a comparison such as >10 or field>10, got %q", p)
+	}
+	if i == 0 {
+		if !hasCompPrefix(p) {
+			return Term{}, fmt.Errorf("%q: compare with <, <=, >, >=, = or !=", p)
+		}
+		b, err := parseBound(p, defaultUnit)
+		if err != nil {
+			return Term{}, err
+		}
+		if b == nil {
+			return Term{}, fmt.Errorf("%q has no limit", p)
+		}
+		return Term{Field: Field{Unit: defaultUnit}, Bound: *b}, nil
+	}
+	if fields == nil {
+		return Term{}, errors.New("a condition names fields of an application page, and this check has none")
 	}
 	name, rest := strings.TrimSpace(p[:i]), strings.TrimSpace(p[i:])
 	f, ok := fields(name)
 	if !ok {
 		return Term{}, fmt.Errorf("%q is not a field of this check", name)
 	}
-	if !strings.HasPrefix(rest, "<") && !strings.HasPrefix(rest, ">") {
-		return Term{}, fmt.Errorf("%q: compare with <, <=, > or >=", p)
+	if !hasCompPrefix(rest) {
+		return Term{}, fmt.Errorf("%q: compare with <, <=, >, >=, = or !=", p)
 	}
 	b, err := parseBound(rest, f.Unit)
 	if err != nil {
@@ -326,20 +609,28 @@ func parseTerm(p string, fields Fields) (Term, error) {
 }
 
 func parseBound(v, unit string) (*Bound, error) {
+	v = strings.TrimSpace(v)
 	if v == "" {
 		return nil, nil
 	}
 	b := &Bound{}
 	switch {
 	case strings.HasPrefix(v, "<="):
-		b.Below, b.Incl, v = true, true, v[2:]
+		b.Op, b.Below, b.Incl, v = OpLE, true, true, v[2:]
 	case strings.HasPrefix(v, ">="):
-		b.Incl, v = true, v[2:]
+		b.Op, b.Incl, v = OpGE, true, v[2:]
+	case strings.HasPrefix(v, "!="):
+		b.Op, v = OpNE, v[2:]
+	case strings.HasPrefix(v, "=="):
+		b.Op, v = OpEQ, v[2:]
+	case strings.HasPrefix(v, "="):
+		b.Op, v = OpEQ, v[1:]
 	case strings.HasPrefix(v, "<"):
-		b.Below, v = true, v[1:]
+		b.Op, b.Below, v = OpLT, true, v[1:]
 	default:
-		v = strings.TrimPrefix(v, ">")
+		b.Op, v = OpGT, strings.TrimPrefix(v, ">")
 	}
+	v = strings.TrimSpace(v)
 	f, err := ParseQuantity(v, unit)
 	if err != nil {
 		return nil, err
@@ -348,7 +639,7 @@ func parseBound(v, unit string) (*Bound, error) {
 	if unit == "%" && f > 100 {
 		return nil, fmt.Errorf("%q can never be reached: a percentage does not exceed 100", v)
 	}
-	if b.Below && f == 0 && !b.Incl && NeverNegative(unit) {
+	if b.Op == OpLT && f == 0 && NeverNegative(unit) {
 		return nil, fmt.Errorf("%q can never be reached: this value is never below zero", "<"+v)
 	}
 	return b, nil
@@ -551,10 +842,16 @@ type Tracker struct {
 	Window  time.Duration // the reference is the median over this window
 	samples []Sample
 	// counters: the last raw reading of each counter, for rates.
-	counters map[string]Sample
-	since    time.Time          // the current breach started
-	speed    float64            // the port speed last seen
-	termVals map[string]float64 // this round's number of each field a condition names
+	counters      map[string]Sample
+	since         time.Time          // the current breach started
+	speed         float64            // the port speed last seen
+	termVals      map[string]float64 // this round's number of each field a condition names
+	primaryVal    float64
+	hasPrimary    bool
+	hasNamedTerms bool
+	termFound     int
+	termPending   int
+	termMissing   map[string]bool // named fields with no reading at all this round
 }
 
 // Load gives the tracker samples kept from before (a restart).
@@ -578,21 +875,89 @@ type Outcome struct {
 	Sampled bool
 }
 
+func condNeedsPrimary(c *Cond) bool {
+	if c == nil {
+		return false
+	}
+	for _, tm := range c.Terms {
+		if tm.Name == "" {
+			return true
+		}
+	}
+	return false
+}
+
+func (t *Tracker) rulesNeedPrimary() bool {
+	r := t.Rules
+	return r.Warn != nil || r.Crit != nil || r.Change > 0 || condNeedsPrimary(r.WarnCond) || condNeedsPrimary(r.CritCond)
+}
+
 // Observe takes one round's numbers (the check's metrics) and judges them.
+// namedIncomplete reports whether a named condition cannot be fully
+// judged this round: some field reported nothing (missing), or only
+// counter first readings are pending.
+func (t *Tracker) namedIncomplete() (missing, pending bool) {
+	for _, c := range []*Cond{t.Rules.WarnCond, t.Rules.CritCond} {
+		if c == nil {
+			continue
+		}
+		for _, tm := range c.Terms {
+			if tm.Name == "" {
+				continue
+			}
+			if _, ok := t.termVals[tm.Name]; ok {
+				continue
+			}
+			if t.termMissing[tm.Name] {
+				missing = true
+			} else {
+				pending = true
+			}
+		}
+	}
+	return missing, pending
+}
+
 func (t *Tracker) Observe(now time.Time, m map[string]float64) Outcome {
 	t.readTerms(now, m) // before anything can return: a counter's rate needs every reading
 	v, ok, note := t.value(now, m)
-	if !ok {
-		if note == noValue {
+	t.primaryVal, t.hasPrimary = v, ok
+	// A named warn/crit that already holds is never masked by a missing
+	// primary value or by another field still missing.
+	namedBreach := t.condWhy(t.Rules.CritCond) != "" || t.condWhy(t.Rules.WarnCond) != ""
+	if !ok && !namedBreach {
+		needP := t.rulesNeedPrimary()
+		missing, pending := t.namedIncomplete()
+		if needP {
+			if note == noValue {
+				return Outcome{Level: Missing, Detail: "the check reported no value for these rules"}
+			}
+			return Outcome{Level: Skip, Detail: note}
+		}
+		if missing {
 			return Outcome{Level: Missing, Detail: "the check reported no value for these rules"}
 		}
-		return Outcome{Level: Skip, Detail: note}
+		if pending && len(t.termVals) == 0 {
+			return Outcome{Level: Skip}
+		}
 	}
-	out := t.judge(now, v)
-	out.Value, out.Sampled = v, true
-	t.samples = append(t.samples, Sample{now, v})
-	t.prune(now)
-	if note != "" && out.Level < Warn {
+	out := t.judge(now, v, ok)
+	// Partial named data must not read as OK: if nothing decisive fired
+	// and a named field is absent, the rules are not watching it.
+	if out.Level == OK || out.Level == Learning {
+		if missing, pending := t.namedIncomplete(); missing && !namedBreach {
+			out.Level, out.Detail = Missing, "the check reported no value for these rules"
+			out.LearningLeft = 0
+		} else if pending && !namedBreach && out.Level == OK {
+			out.Level, out.Detail = Skip, ""
+		}
+	}
+	if ok {
+		out.Value, out.Sampled = v, true
+		t.samples = append(t.samples, Sample{now, v})
+		t.prune(now)
+	}
+	if ok && note != "" && out.Level < Warn {
 		out.Level, out.Detail = Warn, note
 	}
 	return out
@@ -666,7 +1031,7 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 // noValue marks a round whose metrics hold nothing the rules can judge.
 const noValue = "\x00no value"
 
-func (t *Tracker) judge(now time.Time, v float64) Outcome {
+func (t *Tracker) judge(now time.Time, v float64, hasVal bool) Outcome {
 	r := t.Rules
 	out := Outcome{Level: OK}
 	level, why := OK, ""
@@ -675,14 +1040,14 @@ func (t *Tracker) judge(now time.Time, v float64) Outcome {
 	} else if why = t.condWhy(r.WarnCond); why != "" {
 		level = Warn
 	}
-	if level == Crit {
-		// a condition already decided the worst
+	if level == Crit || !hasVal {
+		// a condition already decided the worst, or only named terms are available
 	} else if r.Crit != nil && r.Crit.breached(v) {
 		level, why = Crit, fmt.Sprintf("%s, limit %s%s", Format(v, r.Unit), side(r.Crit), Format(r.Crit.X, r.Unit))
 	} else if r.Warn != nil && r.Warn.breached(v) {
 		level, why = Warn, fmt.Sprintf("%s, limit %s%s", Format(v, r.Unit), side(r.Warn), Format(r.Warn.X, r.Unit))
 	}
-	if r.Change > 0 {
+	if hasVal && r.Change > 0 {
 		ref, ok, left := t.reference(now)
 		out.Ref, out.HasRef = ref, ok
 		switch {
@@ -716,7 +1081,9 @@ func (t *Tracker) judge(now time.Time, v float64) Outcome {
 	}
 	if level == OK {
 		t.since = time.Time{}
-		out.Detail = Format(v, r.Unit)
+		if hasVal {
+			out.Detail = Format(v, r.Unit)
+		}
 		return out
 	}
 	if t.since.IsZero() {
@@ -735,25 +1102,35 @@ func (t *Tracker) judge(now time.Time, v float64) Outcome {
 // on its first reading, has none.
 func (t *Tracker) readTerms(now time.Time, m map[string]float64) {
 	t.termVals = map[string]float64{}
+	t.termMissing = map[string]bool{}
+	t.hasNamedTerms, t.termFound, t.termPending = false, 0, 0
 	if t.Rules == nil {
 		return
 	}
 	if t.counters == nil {
 		t.counters = map[string]Sample{}
 	}
+	visited := map[string]bool{}
 	for _, c := range []*Cond{t.Rules.WarnCond, t.Rules.CritCond} {
 		if c == nil {
 			continue
 		}
 		for _, tm := range c.Terms {
-			if _, done := t.termVals[tm.Name]; done {
+			if tm.Name == "" {
 				continue
 			}
+			t.hasNamedTerms = true
+			if visited[tm.Name] {
+				continue
+			}
+			visited[tm.Name] = true
 			key := "app." + tm.Name
 			raw, ok := m[key]
 			if !ok {
+				t.termMissing[tm.Name] = true
 				continue
 			}
+			t.termFound++
 			if !tm.Field.Counter {
 				t.termVals[tm.Name] = raw
 				continue
@@ -762,6 +1139,8 @@ func (t *Tracker) readTerms(now time.Time, m map[string]float64) {
 			t.counters["cond:"+tm.Name] = Sample{now, raw}
 			if dt := now.Sub(prev.At).Seconds(); had && dt > 0 && raw >= prev.V {
 				t.termVals[tm.Name] = (raw - prev.V) / dt
+			} else {
+				t.termPending++
 			}
 		}
 	}
@@ -776,13 +1155,25 @@ func (t *Tracker) condWhy(c *Cond) string {
 	}
 	var held []string
 	for _, tm := range c.Terms {
-		v, ok := t.termVals[tm.Name]
+		var v float64
+		var ok bool
+		if tm.Name == "" {
+			v, ok = t.primaryVal, t.hasPrimary
+		} else {
+			v, ok = t.termVals[tm.Name]
+		}
 		if ok && tm.Bound.breached(v) {
 			unit := tm.Field.Unit
-			if tm.Field.Counter && (unit == "" || unit == "1") {
+			if tm.Name == "" {
+				unit = t.Rules.Unit
+			} else if tm.Field.Counter && (unit == "" || unit == "1") {
 				unit = "/s"
 			}
-			held = append(held, fmt.Sprintf("%s %s %s%s", tm.Name, Format(v, unit), side(&tm.Bound), Format(tm.Bound.X, unit)))
+			if tm.Name == "" {
+				held = append(held, fmt.Sprintf("%s %s%s", Format(v, unit), side(&tm.Bound), Format(tm.Bound.X, unit)))
+			} else {
+				held = append(held, fmt.Sprintf("%s %s %s%s", tm.Name, Format(v, unit), side(&tm.Bound), Format(tm.Bound.X, unit)))
+			}
 		}
 	}
 	if (c.Or && len(held) > 0) || (!c.Or && len(held) == len(c.Terms)) {
@@ -796,14 +1187,20 @@ func (t *Tracker) condWhy(c *Cond) string {
 }
 
 func side(b *Bound) string {
-	s := ">"
-	if b.Below {
-		s = "<"
+	switch b.op() {
+	case OpGE:
+		return ">="
+	case OpLT:
+		return "<"
+	case OpLE:
+		return "<="
+	case OpEQ:
+		return "="
+	case OpNE:
+		return "!="
+	default:
+		return ">"
 	}
-	if b.Incl {
-		s += "="
-	}
-	return s
 }
 
 func (t *Tracker) refName() string {

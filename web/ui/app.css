@@ -1638,3 +1638,18 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .page.list .tbl td:has(> .sub) > .row { display: inline-flex; align-items: baseline; vertical-align: baseline; }
 .page.list .tbl td:has(> .sub) > .sub { display: inline; margin-inline-start: var(--sp-2); }
 @media (max-width: 640px) { .page.list .tbl td:has(> .sub) > .sub { display: block; margin-inline-start: 0; } }
+
+/* ---- Rule builders (thresholds and content assertions in MonitorEditor) ---- */
+.rule-box { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel-2); }
+.rule-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); justify-content: space-between; }
+.rule-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); font-size: var(--fs-meta); font-weight: var(--fw-section); color: var(--text); }
+.rule-title .muted { font-weight: var(--fw-meta); }
+.rule-group { display: flex; flex-direction: column; gap: var(--sp-1); }
+.rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.rule-row > * { min-width: 0; }
+.rule-row .rule-src { flex: 0 0 auto; width: auto; }
+.rule-row .rule-field { flex: 1 1 140px; }
+.rule-row .rule-path { flex: 1 1 140px; }
+.rule-row .rule-op { flex: 0 1 auto; width: auto; }
+.rule-row .rule-val { flex: 1 1 140px; }
+.rule-join { width: auto; min-width: 0; font-size: var(--fs-meta); }

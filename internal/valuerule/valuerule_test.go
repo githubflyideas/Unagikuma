@@ -322,9 +322,16 @@ func TestConditionParse(t *testing.T) {
 		{"busy>50 and queue>100 and free<1GB and reqs>5", true},
 		{"busy>50 and queue>100 or free<1GB", false}, // mixed: no brackets, no meaning
 		{"busy>50 and queue>100 and free<1GB and reqs>5 and busy>1", false},
-		{"busy>50 and busy<10", false},   // one field twice
-		{"busy>50 and nope>1", false},    // not a field
-		{"busy>50 and queue==1", false},  // no equality on numbers
+		{"busy>50 and busy<10", false}, // one field twice
+		{"busy>50 and nope>1", false},  // not a field
+		{"busy>50 and queue==1", true}, // equality is supported
+		{"busy=0 or queue!=1", true},
+		{"busy>=10 and busy<=50", true},
+		{"busy<10 or busy>50", true},
+		{"busy>10 or busy<50", false},    // tautology: matches every value
+		{"busy>50 and busy>60", false},   // two upper bounds on one field
+		{"busy>50 and busy>50", false},   // duplicate comparison
+		{"busy>50 and <10", false},       // cannot mix named and unnamed terms
 		{"busy>50 and queue>80%", false}, // the unit must fit
 		{"busy>50 and free>abc", false},  // not a number
 		{"busy>50 and", false},           // a comparison is missing
@@ -370,7 +377,7 @@ func TestConditionJudge(t *testing.T) {
 	// A counter is compared by its rate: 600 requests in a minute is 10/s.
 	r, _ = condRules(t, map[string]string{"crit": "reqs>5 and busy>1"})
 	tr = &Tracker{Rules: r}
-	if out := obs(tr, now, 3, 0, 1000); out.Level != OK {
+	if out := obs(tr, now, 3, 0, 1000); out.Level != Skip {
 		t.Errorf("first reading: %+v", out)
 	}
 	if out := obs(tr, now.Add(time.Minute), 3, 0, 1600); out.Level != Crit {
@@ -379,10 +386,10 @@ func TestConditionJudge(t *testing.T) {
 	if out := obs(tr, now.Add(2*time.Minute), 3, 0, 1660); out.Level != OK {
 		t.Errorf("1/s with busy 3: %+v", out)
 	}
-	// A field with no number leaves an "and" unconfirmed.
+	// A field with no number leaves an "and" unconfirmed: Missing, not OK.
 	r, _ = condRules(t, map[string]string{"crit": "busy>50 and queue>100"})
 	tr = &Tracker{Rules: r}
-	if out := tr.Observe(now, map[string]float64{"value": 60, "app.busy": 60}); out.Level != OK {
+	if out := tr.Observe(now, map[string]float64{"value": 60, "app.busy": 60}); out.Level != Missing {
 		t.Errorf("queue missing: %+v", out)
 	}
 }
@@ -390,4 +397,156 @@ func TestConditionJudge(t *testing.T) {
 // Parse is ParseWith for a check whose numbers have no names.
 func Parse(get func(string) string, unit string) (*Rules, error) {
 	return ParseWith(get, unit, nil)
+}
+
+func TestEqualityAndSingleValueRanges(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	tr := rules(t, map[string]string{"warn": "=1", "crit": "==2"}, "")
+	for _, c := range []struct {
+		v    float64
+		want Level
+	}{{0, OK}, {1, Warn}, {2, Crit}, {3, OK}} {
+		if o := tr.Observe(now, map[string]float64{"value": c.v}); o.Level != c.want {
+			t.Errorf("v=%v: got %v, want %v", c.v, o.Level, c.want)
+		}
+	}
+	ne := rules(t, map[string]string{"crit": "!=200"}, "")
+	if o := ne.Observe(now, map[string]float64{"value": 200}); o.Level != OK {
+		t.Errorf("200 !=200: %v", o.Level)
+	}
+	if o := ne.Observe(now, map[string]float64{"value": 500}); o.Level != Crit || !strings.Contains(o.Detail, "!=200") {
+		t.Errorf("500 !=200: %+v", o)
+	}
+	// Single-value out-of-range warn/crit bands without named fields.
+	band := rules(t, map[string]string{"warn": "<18 or >28", "crit": "<10 or >35"}, "°C")
+	for _, c := range []struct {
+		v    float64
+		want Level
+	}{{5, Crit}, {15, Warn}, {22, OK}, {30, Warn}, {40, Crit}} {
+		if o := band.Observe(now, map[string]float64{"value": c.v}); o.Level != c.want {
+			t.Errorf("temp %v: got %v (%q), want %v", c.v, o.Level, o.Detail, c.want)
+		}
+	}
+	// Reversed bands, redundant equality, and no-OK pairs are refused.
+	for _, bad := range [][2]string{
+		{"<10 or >35", "<18 or >28"},
+		{"=1", "=1"},
+		{"=5", ">1"},
+		{"!=1", "!=2"},
+		{"<18 and >28", ""},
+		{">10 or <50", ""},
+	} {
+		if _, err := Parse(func(k string) string {
+			if k == "warn" {
+				return bad[0]
+			}
+			if k == "crit" {
+				return bad[1]
+			}
+			return ""
+		}, ""); err == nil {
+			t.Errorf("expected error for warn=%q crit=%q", bad[0], bad[1])
+		}
+	}
+}
+
+func TestNamedCondWithoutPrimaryValue(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	r, err := condRules(t, map[string]string{"crit": "busy>50 and queue>100"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := &Tracker{Rules: r}
+	// No primary "value" at all (e.g. REDIS multi-field without field=).
+	if out := tr.Observe(now, map[string]float64{"app.busy": 60, "app.queue": 150}); out.Level != Crit {
+		t.Fatalf("missing primary value blocked named cond: %+v", out)
+	}
+	// Primary value is a counter on its first reading: gauge cond still evaluates.
+	if out := tr.Observe(now.Add(time.Minute), map[string]float64{"value": 100, "value.counter": 1, "app.busy": 60, "app.queue": 150}); out.Level != Crit {
+		t.Fatalf("primary counter first sample blocked gauge cond: %+v", out)
+	}
+	// None of the named fields reported -> Missing instead of silent OK.
+	if out := tr.Observe(now.Add(2*time.Minute), map[string]float64{"other": 1}); out.Level != Missing {
+		t.Fatalf("all named fields absent: got %+v, want Missing", out)
+	}
+	// Counter compared twice in one range updates its baseline only once per round.
+	rr, err := condRules(t, map[string]string{"crit": "reqs>=5 and reqs<=15"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctr := &Tracker{Rules: rr}
+	if out := ctr.Observe(now, map[string]float64{"app.reqs": 100}); out.Level != Skip {
+		t.Fatalf("counter range first sample: got %+v, want Skip", out)
+	}
+	if out := ctr.Observe(now.Add(10*time.Second), map[string]float64{"app.reqs": 200}); out.Level != Crit {
+		t.Fatalf("counter range 10/s in [5,15]: got %+v, want Crit", out)
+	}
+	if !HasNamedCond("busy>50 and queue>100") || HasNamedCond("<10 or >50") || HasNamedCond(">50") {
+		t.Error("HasNamedCond mismatch")
+	}
+}
+
+func TestCounterSharedAcrossBoundsAndSeverity(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	r, err := condRules(t, map[string]string{
+		"warn": "reqs>=5 and reqs<=20",
+		"crit": "reqs>=8 and reqs<=12",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := &Tracker{Rules: r}
+	// Sample 1 initializes baseline only once even though reqs appears 4 times across warn & crit.
+	if out := tr.Observe(now, map[string]float64{"app.reqs": 100}); out.Level != Skip {
+		t.Fatalf("sample 1: got %+v, want Skip", out)
+	}
+	// Sample 2: +100 over 10s = 10/s -> matches both warn and crit, reports Crit.
+	if out := tr.Observe(now.Add(10*time.Second), map[string]float64{"app.reqs": 200}); out.Level != Crit {
+		t.Fatalf("sample 2 (10/s): got %+v, want Crit", out)
+	}
+	// Sample 3: +180 over 10s = 18/s -> inside warn [5,20], outside crit [8,12].
+	if out := tr.Observe(now.Add(20*time.Second), map[string]float64{"app.reqs": 380}); out.Level != Warn {
+		t.Fatalf("sample 3 (18/s): got %+v, want Warn", out)
+	}
+	// Sample 4: +20 over 10s = 2/s -> back to OK.
+	if out := tr.Observe(now.Add(30*time.Second), map[string]float64{"app.reqs": 400}); out.Level != OK {
+		t.Fatalf("sample 4 (2/s): got %+v, want OK", out)
+	}
+
+	// Impossible equality AND and tautological equality OR are rejected.
+	for _, expr := range []string{"busy=5 and busy=6", "busy!=5 or busy=5", "busy>10 and busy=5"} {
+		if _, err := condRules(t, map[string]string{"crit": expr}); err == nil {
+			t.Errorf("expected invalid equality condition %q to be rejected", expr)
+		}
+	}
+}
+
+func TestNamedCondPartialDataAndWarnNotMasked(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	// Partial data: one field present and fine, the other absent -> Missing, not OK.
+	r, err := condRules(t, map[string]string{"warn": "busy>50 and queue>100"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := &Tracker{Rules: r}
+	if out := tr.Observe(now, map[string]float64{"app.busy": 10}); out.Level != Missing {
+		t.Fatalf("partial named data: got %+v, want Missing", out)
+	}
+	// Or-condition with one fine field and one absent cannot read OK either.
+	r2, err := condRules(t, map[string]string{"crit": "busy>50 or queue>100"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out := (&Tracker{Rules: r2}).Observe(now, map[string]float64{"app.busy": 10}); out.Level != Missing {
+		t.Fatalf("partial or-cond: got %+v, want Missing", out)
+	}
+	// Named warn breach is not masked by a missing primary value that a
+	// primary crit bound also needs.
+	r3, err := condRules(t, map[string]string{"warn": "busy>50 and queue>100", "crit": "90"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out := (&Tracker{Rules: r3}).Observe(now, map[string]float64{"app.busy": 60, "app.queue": 150}); out.Level != Warn {
+		t.Fatalf("named warn masked by missing primary: got %+v, want Warn", out)
+	}
 }

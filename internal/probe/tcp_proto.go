@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/githubflyideas/unagikuma/internal/valuerule"
 	"io"
 	"net"
 	"regexp"
@@ -228,7 +229,7 @@ func redisCheck(conn net.Conn, o opts, r Result) Result {
 	}
 	r.Detail = "Redis PONG"
 	info := ""
-	if o.has("field") {
+	if redisNeedsInfo(o) {
 		// Before ROLE: INFO's reply is read whole, so nothing is left in
 		// the reader for the next command.
 		if r = redisInfo(conn, br, o, r); r.Vote != VoteOK {
@@ -284,7 +285,8 @@ func validateRedisInfo(o opts, proto string) error {
 	if o.has("field") && proto != "redis" {
 		return errors.New("field applies to proto=redis")
 	}
-	judged := (proto == "redis" && o.has("field")) || (sql && o.has("query"))
+	redisNamed := proto == "redis" && redisHasNamedRules(o)
+	judged := (proto == "redis" && (o.has("field") || redisNamed)) || (sql && o.has("query"))
 	for _, k := range rules {
 		if !o.has(k) {
 			continue
@@ -307,23 +309,37 @@ func validateRedisInfo(o opts, proto string) error {
 		}
 		return validateValueRules(o, "")
 	}
-	if proto != "redis" || !o.has("field") {
+	if proto != "redis" || (!o.has("field") && !redisNamed) {
 		return nil
 	}
-	f, ok := redisField(o)
-	if !ok {
-		var keys []string
-		for _, f := range redisProfile().Fields {
-			keys = append(keys, f.Key)
+	unit := ""
+	if o.has("field") {
+		f, ok := redisField(o)
+		if !ok {
+			var keys []string
+			for _, f := range redisProfile().Fields {
+				keys = append(keys, f.Key)
+			}
+			return fmt.Errorf("redis has no field %q (%s)", o.str("field", ""), strings.Join(keys, ", "))
 		}
-		return fmt.Errorf("redis has no field %q (%s)", o.str("field", ""), strings.Join(keys, ", "))
+		unit = f.LimitUnit()
+	} else if o.has("change") || (o.has("warn") && !valuerule.HasNamedCond(o.str("warn", ""))) || (o.has("crit") && !valuerule.HasNamedCond(o.str("crit", ""))) {
+		return errors.New("warn=, crit= (without field names) and change= on Redis INFO need field=")
 	}
-	return validateValueRules(o, f.LimitUnit())
+	return validateValueRules(o, unit)
 }
 
 func redisProfile() *appprofile.Profile {
 	p, _ := appprofile.Get("redis")
 	return p
+}
+
+func redisHasNamedRules(o opts) bool {
+	return valuerule.HasNamedCond(o.str("warn", "")) || valuerule.HasNamedCond(o.str("crit", ""))
+}
+
+func redisNeedsInfo(o opts) bool {
+	return o.has("field") || redisHasNamedRules(o)
 }
 
 func redisField(o opts) (*appprofile.Field, bool) {
@@ -361,20 +377,24 @@ func redisInfo(conn net.Conn, br *bufio.Reader, o opts, r Result) Result {
 	if err != nil {
 		return failKeep(r, ReasonProtoError, "%s", strings.Replace(err.Error(), "this is not the Redis status page", "this is not Redis INFO", 1))
 	}
-	f, _ := redisField(o)
 	if r.Metrics == nil {
 		r.Metrics = map[string]float64{}
 	}
 	for k, x := range vals {
 		r.Metrics["app."+k] = x
 	}
-	v, ok := vals[f.Key]
-	if !ok {
-		return failKeep(r, ReasonAssertFailed, "Redis INFO has no %q (a replica-only field on a master?)", f.Label)
-	}
-	r.Metrics["value"] = v
-	if f.Type == "counter" {
-		r.Metrics["value.counter"] = 1
+	if o.has("field") {
+		f, ok := redisField(o)
+		if ok {
+			v, exists := vals[f.Key]
+			if !exists {
+				return failKeep(r, ReasonAssertFailed, "Redis INFO has no %q (a replica-only field on a master?)", f.Label)
+			}
+			r.Metrics["value"] = v
+			if f.Type == "counter" {
+				r.Metrics["value.counter"] = 1
+			}
+		}
 	}
 	r.Detail = p.Describe(vals)
 	return r

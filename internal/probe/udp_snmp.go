@@ -239,6 +239,12 @@ func validateSNMP(o opts) error {
 			return err
 		}
 	}
+	if (o.has("port") || o.has("sensor")) && hasAssertOpts(o) {
+		return errors.New("assert options apply to OID checks, not port= or sensor=")
+	}
+	if _, _, err := parseAssertions(assertSNMP, o); err != nil {
+		return err
+	}
 	return nil
 }
 

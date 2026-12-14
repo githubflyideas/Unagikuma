@@ -162,6 +162,22 @@ stock         IN HTTP https://shop.example.com/s json-path=$.n crit=<10
 - 只送出 GET（以及 GETNEXT，用來依名稱尋找連接埠或感測器）；不變更裝置上的任何東西，也不大量 walk。
 - `change=` 背後的值保留 `values.retain`（24h），重新啟動後仍保留。
 
+### 內容斷言
+
+HTTP、原始 TCP/UDP 與 SNMP 檢查可以對回覆本身做斷言：在編輯器的斷言建立器中設定，或在檔案中寫 `assert.1` … `assert.6`，配合 `assert-match=all`（預設：每條斷言都必須成立）或 `assert-match=any`（一條成立即可）。舊的單一選項——`keyword=`、`absent=`、`keyword-regex=`、`json-path=` 加 `json-expect=` / `json-expect-num=`、`expect=`、`expect-hex=`、`expect-regex=`、`expect-num=`——照常運作，並加入同一個 all/any 判斷：使用 `assert-match=any` 時，舊選項成立就足夠，和 `assert.N` 列完全一樣。
+
+```text
+api   30s IN HTTP https://api.example.com/health assert.1="json $.status eq ok" assert.2="json $.queue num <100" assert.3="not-contains maintenance"
+cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert.2="not-contains ERR"
+```
+
+- HTTP 列是對本文的 `contains`、`not-contains` 或 `regex`，或 `json <path> <op> [value]`，op 為 `exists`、`eq`、`ne`、`contains`、`not-contains`、`regex` 或 `num`（如 `>=10` 的比較）。未設定 `json-path=` 時，第一個 JSON 路徑也供 `warn=` / `crit=` 判斷。
+- 原始 TCP/UDP 列是對回覆位元組的 `contains`、`not-contains`、`hex` 或 `regex`。`expect-hex=` 在回覆的**任何位置**比對其位元組（以前表示回覆必須以它們開頭）；`expect=` 與 `expect-hex=` 同時設定時兩者都檢查，互不遮蔽。只送出不判斷的 TCP 檢查（`send=` 而無斷言）不會等待回覆。
+- SNMP 列是對讀到的值的 `eq`、`ne`、`contains`、`not-contains`、`regex` 或 `num`。
+- DNS `expect-all=` 是回應的**確切集合**：多一筆或少一筆都失敗，不只是少一筆。
+- 格式錯誤的斷言——壞掉的 hex、壞掉的 pattern、未知運算子——在載入設定時就被拒絕，即使漏過也會讓檢查失敗；永遠不會被悄悄丟棄。
+- `warn=` / `crit=` 限制接受 `>`、`>=`、`<`、`<=`、`=` 與 `!=`，可單獨使用，或以一個 `and` 或一個 `or` 連結二到四個（`warn="<18 or >28"`、`crit="busy>50 and queue>100"`）。具名欄位沒有回報任何值時，判斷為 *missing*（降級並明說），永遠不是悄悄的 OK；已成立的具名 warn 即使主值缺席也會顯示。
+
 ### 指令碼檢查
 
 > 實驗性功能。

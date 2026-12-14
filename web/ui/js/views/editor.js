@@ -54,15 +54,401 @@ function limitExamples(field) {
   return ['10', '50'];
 }
 
-// ValueLimits edits warn= and crit= right under the metric being judged.
-function ValueLimits({ optVal, setOwn, field }) {
+const LIMIT_OPS = ['>', '>=', '<', '<=', '=', '!='];
+const MAX_LIMIT_ROWS = 4;
+const MAX_ASSERT_ROWS = 6;
+
+function splitLimitExpr(raw) {
+  const parts = [];
+  let rest = raw.trim();
+  const re = /\s+(and|or)\s+/i;
+  while (true) {
+    const m = re.exec(rest);
+    if (!m) { parts.push(rest.trim()); break; }
+    parts.push(rest.slice(0, m.index).trim(), m[1].toLowerCase());
+    rest = rest.slice(m.index + m[0].length);
+  }
+  return parts;
+}
+
+function parseLimitTerm(term, allowFields, fallbackField) {
+  const s = term.trim();
+  const m = /^(?:([A-Za-z_][A-Za-z0-9_]*)\s*)?(<=|>=|!=|==|=|<|>)?\s*(.+)$/.exec(s);
+  if (!m) return null;
+  const field = m[1] || '';
+  if (field && !allowFields) return null;
+  if (field && !m[2]) return null;
+  const op = m[2] === '==' ? '=' : (m[2] || '>');
+  const val = (m[3] || '').trim();
+  if (!val || /\s+(and|or)\s+/i.test(val)) return null;
+  return { field: field || fallbackField || '', op, val };
+}
+
+function parseLimitExpr(raw, fields, defaultField) {
+  const s = (raw || '').trim();
+  const fallback = defaultField || (fields && fields[0] ? fields[0].key : '');
+  if (!s) return { join: 'and', rows: [{ field: fallback, op: '>', val: '' }], raw: false };
+  const parts = splitLimitExpr(s);
+  if (parts.length === 1) {
+    const term = parseLimitTerm(parts[0], false, fallback);
+    if (!term) return { raw: true };
+    return { join: 'and', rows: [term], raw: false };
+  }
+  let join = 'and';
+  const rows = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) {
+      if (i === 1) join = parts[i];
+      else if (parts[i] !== join) return { raw: true };
+      continue;
+    }
+    const term = parseLimitTerm(parts[i], !!fields, fallback);
+    if (!term) return { raw: true };
+    if (fields && !fields.some(f => f.key === term.field)) return { raw: true };
+    rows.push(term);
+  }
+  if (!rows.length || rows.length > MAX_LIMIT_ROWS) return { raw: true };
+  return { join, rows, raw: false };
+}
+
+function serializeLimitExpr(join, rows, fields) {
+  const active = rows.filter(r => (r.val || '').trim() !== '');
+  if (!active.length) return { text: '', singleField: '' };
+  if (active.length === 1) {
+    const r = active[0];
+    const v = r.val.trim();
+    return { text: r.op === '>' ? v : r.op + v, singleField: fields ? (r.field || '') : '' };
+  }
+  const hasFields = !!fields && active.every(r => r.field);
+  const text = active.map(r => (hasFields ? r.field : '') + r.op + r.val.trim()).join(' ' + join + ' ');
+  return { text, singleField: '' };
+}
+
+function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fields, defaultField }) {
+  const fallback = defaultField || (fields && fields[0] ? fields[0].key : '');
+  const syncKey = (value || '') + '\0' + (value ? '' : fallback);
+  const [st, setSt] = useState(() => ({ ...parseLimitExpr(value, fields, fallback), synced: syncKey }));
+  if (st.synced !== syncKey) {
+    setSt({ ...parseLimitExpr(value, fields, fallback), synced: syncKey });
+  }
+  if (st.raw) {
+    return html`<div class="rule-group">
+      <div class="rule-head">
+        <label class="small">${label}</label>
+      </div>
+      <input type="text" class="ltr" value=${value} onInput=${(e) => onCommit(optKey, e.target.value, '')} placeholder=${placeholder} />
+      ${hint && html`<div class="small muted">${hint}</div>`}
+    </div>`;
+  }
+  const update = (join, rows) => {
+    const { text, singleField } = serializeLimitExpr(join, rows, fields);
+    setSt({ join, rows, raw: false, synced: (text || '') + '\0' + (text ? '' : fallback) });
+    onCommit(optKey, text, singleField);
+  };
+  const showField = !!fields && fields.length > 0 && (st.rows.length > 1 || !defaultField);
+  return html`<div class="rule-group">
+    <div class="rule-head">
+      <div class="row nowrap" style=${{ gap: 'var(--sp-2)' }}>
+        <span class="small"><b>${label}</b></span>
+        ${st.rows.length > 1 && html`<select class="rule-join" value=${st.join} aria-label=${label} onChange=${(e) => update(e.target.value, st.rows)}>
+          <option value="and">${t('ui.val.match_all')}</option>
+          <option value="or">${t('ui.val.match_any')}</option>
+        </select>`}
+      </div>
+      ${st.rows.length < MAX_LIMIT_ROWS && html`<button type="button" class="btn sm ghost" onClick=${() => update(st.join, [...st.rows, { field: fallback, op: '>', val: '' }])}>+ ${t('ui.val.add')}</button>`}
+    </div>
+    ${st.rows.map((r, i) => {
+      const rowField = fields && fields.find(x => x.key === r.field);
+      const ex = rowField ? limitExamples(rowField)[optKey === 'crit' ? 1 : 0] : placeholder;
+      return html`<div class="rule-row">
+        ${showField && html`<select class="rule-field" value=${r.field} onChange=${(e) => {
+          const rows = st.rows.slice(); rows[i] = { ...r, field: e.target.value }; update(st.join, rows);
+        }}>
+          ${fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
+        </select>`}
+        <select class="rule-op ltr" value=${r.op} onChange=${(e) => {
+          const rows = st.rows.slice(); rows[i] = { ...r, op: e.target.value }; update(st.join, rows);
+        }}>
+          ${LIMIT_OPS.map(op => html`<option value=${op}>${op}</option>`)}
+        </select>
+        <input type="text" class="rule-val ltr" value=${r.val} placeholder=${rowField ? t('ui.mon.opt_example', { v: ex }) : placeholder}
+          onInput=${(e) => { const rows = st.rows.slice(); rows[i] = { ...r, val: e.target.value }; update(st.join, rows); }} />
+        ${(st.rows.length > 1 || r.val) && html`<button type="button" class="btn sm ghost" aria-label=${t('ui.remove')} onClick=${() => {
+          if (st.rows.length === 1) update('and', [{ field: fallback, op: '>', val: '' }]);
+          else update(st.join, st.rows.filter((_, j) => j !== i));
+        }}>✕</button>`}
+      </div>`;
+    })}
+    ${hint && html`<div class="small muted">${hint}</div>`}
+  </div>`;
+}
+
+// ValueLimits edits warn= and crit= as compact rows right under the metric being judged.
+function ValueLimits({ optVal, setOwn, setMany, field, fields, defaultField }) {
   const [exWarn, exCrit] = limitExamples(field);
   const isRate = field && field.type === 'counter';
-  return html`<div class="two">
-    <${Field} label=${t('ui.val.warn')} hint=${isRate ? t('ui.val.warn_rate_hint') : t('ui.val.warn_hint')}>
-      <input type="text" class="ltr" value=${optVal('warn')} onInput=${setOwn('warn')} placeholder=${t('ui.mon.opt_example', { v: exWarn })} /><//>
-    <${Field} label=${t('ui.val.crit')} hint=${t('ui.val.crit_hint')}>
-      <input type="text" class="ltr" value=${optVal('crit')} onInput=${setOwn('crit')} placeholder=${t('ui.mon.opt_example', { v: exCrit })} /><//>
+  const commit = (k, text, singleField) => {
+    if (setMany && fields && singleField && !defaultField && text) {
+      setMany([['field', singleField], [k, text]]);
+      return;
+    }
+    setOwn(k)({ target: { value: text } });
+  };
+  return html`<div class="rule-box">
+    <div class="rule-title"><span>${t('ui.val.section')}</span><span class="small muted">${t('ui.val.section_hint')}</span></div>
+    <${LimitRowGroup} label=${t('ui.val.warn')} hint=${isRate ? t('ui.val.warn_rate_hint') : t('ui.val.warn_hint')}
+      optKey="warn" value=${optVal('warn')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exWarn })}
+      fields=${fields} defaultField=${defaultField} />
+    <${LimitRowGroup} label=${t('ui.val.crit')} hint=${t('ui.val.crit_hint')}
+      optKey="crit" value=${optVal('crit')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exCrit })}
+      fields=${fields} defaultField=${defaultField} />
+  </div>`;
+}
+
+const NUM_ASSERT_OPS = [
+  ['num_gt', '>', 'ui.assert.op.num_gt'],
+  ['num_ge', '>=', 'ui.assert.op.num_ge'],
+  ['num_lt', '<', 'ui.assert.op.num_lt'],
+  ['num_le', '<=', 'ui.assert.op.num_le'],
+  ['num_eq', '=', 'ui.assert.op.num_eq'],
+  ['num_ne', '!=', 'ui.assert.op.num_ne'],
+];
+const BODY_ASSERT_OPS = [
+  ['contains', 'ui.assert.op.contains'],
+  ['not-contains', 'ui.assert.op.not_contains'],
+  ['regex', 'ui.assert.op.regex'],
+];
+const JSON_ASSERT_OPS = [
+  ['exists', 'ui.assert.op.exists'],
+  ['eq', 'ui.assert.op.eq'],
+  ['ne', 'ui.assert.op.ne'],
+  ['contains', 'ui.assert.op.contains'],
+  ['not-contains', 'ui.assert.op.not_contains'],
+  ['regex', 'ui.assert.op.regex'],
+  ...NUM_ASSERT_OPS.map(([k, , lbl]) => [k, lbl]),
+];
+const RAW_ASSERT_OPS = [
+  ['contains', 'ui.assert.op.contains'],
+  ['not-contains', 'ui.assert.op.not_contains'],
+  ['hex', 'ui.assert.op.hex'],
+  ['regex', 'ui.assert.op.regex'],
+];
+const SNMP_ASSERT_OPS = [
+  ['contains', 'ui.assert.op.contains'],
+  ['not-contains', 'ui.assert.op.not_contains'],
+  ['eq', 'ui.assert.op.eq'],
+  ['ne', 'ui.assert.op.ne'],
+  ['regex', 'ui.assert.op.regex'],
+  ...NUM_ASSERT_OPS.map(([k, , lbl]) => [k, lbl]),
+];
+
+function parseNumOp(expr) {
+  const s = (expr || '').trim();
+  for (const [key, sym] of [['num_ge', '>='], ['num_le', '<='], ['num_ne', '!='], ['num_eq', '=='], ['num_gt', '>'], ['num_lt', '<'], ['num_eq', '=']]) {
+    if (s.startsWith(sym)) return { op: key, val: s.slice(sym.length).trim() };
+  }
+  return { op: 'num_eq', val: s };
+}
+
+function numOpPrefix(op) {
+  const hit = NUM_ASSERT_OPS.find(([k]) => k === op);
+  return hit ? hit[1] : '';
+}
+
+function splitJSONPathToken(s) {
+  const t0 = s.replace(/^[ \t]+/, '');
+  let depth = 0, q = '';
+  for (let i = 0; i < t0.length; i++) {
+    const c = t0[i];
+    if (q) { if (c === q) q = ''; continue; }
+    if ((c === '"' || c === "'") && depth > 0) q = c;
+    else if (c === '[') depth++;
+    else if (c === ']' && depth > 0) depth--;
+    else if (c === ' ' || c === '\t') {
+      if (depth === 0) return [t0.slice(0, i), t0.slice(i + 1).replace(/^[ \t]+/, '')];
+    }
+  }
+  return [t0, ''];
+}
+
+function cutWord(s) {
+  const t0 = s.replace(/^[ \t]+/, '');
+  const i = t0.search(/[ \t]/);
+  return i < 0 ? [t0.toLowerCase(), ''] : [t0.slice(0, i).toLowerCase(), t0.slice(i + 1)];
+}
+
+function assertManagedKeys(mode, optsList, isUDP) {
+  const base = mode === 'http'
+    ? ['keyword', 'absent', 'keyword-regex', 'json-path', 'json-expect', 'json-expect-num', 'assert-match']
+    : mode === 'snmp'
+      ? ['expect', 'expect-num', 'assert-match']
+      : ['expect-hex', 'expect-regex', 'assert-match'];
+  const set = new Set(base);
+  for (const o of optsList) {
+    // Only assert.1..assert.6 are builder rows; anything else (assert.foo,
+    // assert.7) stays an advanced option and is never dropped by a commit.
+    if (/^assert\.[1-6]$/.test(o.k)) set.add(o.k);
+    if (mode === 'raw' && o.k === 'expect' && !(isUDP && (o.v === 'any' || o.v === 'none'))) set.add('expect');
+  }
+  return set;
+}
+
+function assertSig(mode, optsList, isUDP) {
+  const keys = assertManagedKeys(mode, optsList, isUDP);
+  return optsList.filter(o => keys.has(o.k)).map(o => o.k + '=' + o.v).sort().join('\n');
+}
+
+function parseAssertRows(mode, optsList, isUDP) {
+  const map = Object.fromEntries(optsList.map(o => [o.k, o.v]));
+  const match = (map['assert-match'] || '').toLowerCase() === 'any' ? 'any' : 'all';
+  const rows = [];
+  if (mode === 'http') {
+    if (map.keyword) rows.push({ src: 'body', path: '', op: 'contains', val: map.keyword });
+    if (map.absent) rows.push({ src: 'body', path: '', op: 'not-contains', val: map.absent });
+    if (map['keyword-regex']) rows.push({ src: 'body', path: '', op: 'regex', val: map['keyword-regex'] });
+    if (map['json-path']) {
+      if ('json-expect-num' in map) {
+        const n = parseNumOp(map['json-expect-num']);
+        rows.push({ src: 'json', path: map['json-path'], op: n.op, val: n.val });
+      } else if ('json-expect' in map) {
+        rows.push({ src: 'json', path: map['json-path'], op: 'eq', val: map['json-expect'] });
+      } else {
+        rows.push({ src: 'json', path: map['json-path'], op: 'exists', val: '' });
+      }
+    }
+  } else if (mode === 'raw') {
+    if (map.expect && !(isUDP && (map.expect === 'any' || map.expect === 'none'))) rows.push({ src: 'raw', path: '', op: 'contains', val: map.expect });
+    if (map['expect-hex']) rows.push({ src: 'raw', path: '', op: 'hex', val: map['expect-hex'] });
+    if (map['expect-regex']) rows.push({ src: 'raw', path: '', op: 'regex', val: map['expect-regex'] });
+  } else if (mode === 'snmp') {
+    if (map.expect) rows.push({ src: 'snmp', path: '', op: /^-?\d+(?:\.\d+)?$/.test(map.expect.trim()) ? 'num_eq' : 'contains', val: map.expect });
+    if (map['expect-num']) {
+      const n = parseNumOp(map['expect-num']);
+      rows.push({ src: 'snmp', path: '', op: n.op, val: n.val });
+    }
+  }
+  const indexed = optsList
+    .filter(o => /^assert\.[1-9]\d*$/.test(o.k))
+    .sort((a, b) => Number(a.k.slice(7)) - Number(b.k.slice(7)));
+  for (const o of indexed) {
+    const [op, arg] = cutWord(o.v || '');
+    if (mode === 'http' && op === 'json') {
+      const [path, tail] = splitJSONPathToken(arg);
+      const [jop, jarg] = cutWord(tail);
+      if (jop === 'num') {
+        const n = parseNumOp(jarg);
+        rows.push({ src: 'json', path, op: n.op, val: n.val });
+      } else {
+        rows.push({ src: 'json', path, op: jop || 'exists', val: jarg });
+      }
+    } else if (mode === 'snmp' && op === 'num') {
+      const n = parseNumOp(arg);
+      rows.push({ src: 'snmp', path: '', op: n.op, val: n.val });
+    } else {
+      rows.push({ src: mode === 'http' ? 'body' : mode, path: '', op: op || 'contains', val: arg });
+    }
+  }
+  return { match, rows };
+}
+
+function formatAssertExpr(mode, r) {
+  const np = numOpPrefix(r.op);
+  if (mode === 'http' && r.src === 'json') {
+    const path = (r.path || '').trim();
+    if (r.op === 'exists') return 'json ' + path + ' exists';
+    if (np) return 'json ' + path + ' num ' + np + (r.val || '').trim();
+    return 'json ' + path + ' ' + r.op + ' ' + (r.val || '');
+  }
+  if (np) return 'num ' + np + (r.val || '').trim();
+  return r.op + ' ' + (r.val || '');
+}
+
+function serializeAssertPairs(mode, isUDP, match, rows) {
+  const active = rows.filter(r => {
+    if (mode === 'http' && r.src === 'json') {
+      if (!(r.path || '').trim()) return false;
+      return r.op === 'exists' || (r.val || '') !== '';
+    }
+    return (r.val || '') !== '';
+  });
+  const pairs = [];
+  if (!active.length) return pairs;
+  if (active.length === 1) {
+    const r = active[0];
+    const np = numOpPrefix(r.op);
+    if (mode === 'http') {
+      if (r.src === 'body' && r.op === 'contains') return [['keyword', r.val]];
+      if (r.src === 'body' && r.op === 'not-contains') return [['absent', r.val]];
+      if (r.src === 'body' && r.op === 'regex') return [['keyword-regex', r.val]];
+      if (r.src === 'json' && r.op === 'exists') return [['json-path', r.path.trim()]];
+      if (r.src === 'json' && r.op === 'eq') return [['json-path', r.path.trim()], ['json-expect', r.val]];
+      if (r.src === 'json' && np) return [['json-path', r.path.trim()], ['json-expect-num', np + r.val.trim()]];
+      return [['assert.1', formatAssertExpr(mode, r)]];
+    }
+    if (mode === 'raw') {
+      if (r.op === 'contains' && !(isUDP && (r.val === 'any' || r.val === 'none'))) return [['expect', r.val]];
+      if (r.op === 'hex') return [['expect-hex', r.val]];
+      if (r.op === 'regex') return [['expect-regex', r.val]];
+      return [['assert.1', formatAssertExpr(mode, r)]];
+    }
+    if (mode === 'snmp') {
+      if (np) return [['expect-num', np + r.val.trim()]];
+      if (r.op === 'contains' && !/^-?\d+(?:\.\d+)?$/.test(r.val.trim())) return [['expect', r.val]];
+      return [['assert.1', formatAssertExpr(mode, r)]];
+    }
+  }
+  if (match === 'any') pairs.push(['assert-match', 'any']);
+  active.forEach((r, i) => pairs.push(['assert.' + (i + 1), formatAssertExpr(mode, r)]));
+  return pairs;
+}
+
+// AssertionBuilder provides flat AND/OR content assertions with progressive disclosure.
+function AssertionBuilder({ mode, isUDP, opts, onReplace }) {
+  const sig = assertSig(mode, opts, isUDP);
+  const [st, setSt] = useState(() => ({ ...parseAssertRows(mode, opts, isUDP), synced: sig }));
+  if (st.synced !== sig) {
+    setSt({ ...parseAssertRows(mode, opts, isUDP), synced: sig });
+  }
+  const commit = (match, rows) => {
+    const pairs = serializeAssertPairs(mode, isUDP, match, rows);
+    const nextSig = pairs.map(([k, v]) => k + '=' + v).sort().join('\n');
+    setSt({ match, rows, synced: nextSig });
+    onReplace(assertManagedKeys(mode, opts, isUDP), pairs);
+  };
+  const blankRow = () => ({ src: mode === 'http' ? 'body' : mode, path: '', op: 'contains', val: '' });
+  const opsFor = (r) => mode === 'http' ? (r.src === 'json' ? JSON_ASSERT_OPS : BODY_ASSERT_OPS) : (mode === 'snmp' ? SNMP_ASSERT_OPS : RAW_ASSERT_OPS);
+  return html`<div class="rule-box">
+    <div class="rule-head">
+      <div class="rule-title">
+        <span>${t('ui.assert.section')}</span>
+        <span class="small muted">${t('ui.assert.section_hint')}</span>
+        ${st.rows.length > 1 && html`<select class="rule-join" value=${st.match} aria-label=${t('ui.assert.section')} onChange=${(e) => commit(e.target.value, st.rows)}>
+          <option value="all">${t('ui.val.match_all')}</option>
+          <option value="any">${t('ui.val.match_any')}</option>
+        </select>`}
+      </div>
+      ${st.rows.length < MAX_ASSERT_ROWS && html`<button type="button" class="btn sm" onClick=${() => commit(st.match, [...st.rows, blankRow()])}>+ ${t('ui.assert.add')}</button>`}
+    </div>
+    ${st.rows.map((r, i) => {
+      const ops = opsFor(r);
+      const setRow = (patch) => { const rows = st.rows.slice(); rows[i] = { ...r, ...patch }; commit(st.match, rows); };
+      return html`<div class="rule-row">
+        ${mode === 'http' && html`<select class="rule-src" value=${r.src} onChange=${(e) => {
+          const src = e.target.value;
+          const nextOp = src === 'json' ? (JSON_ASSERT_OPS.some(([k]) => k === r.op) ? r.op : 'eq') : (BODY_ASSERT_OPS.some(([k]) => k === r.op) ? r.op : 'contains');
+          setRow({ src, op: nextOp });
+        }}>
+          <option value="body">${t('ui.assert.src_body')}</option>
+          <option value="json">${t('ui.assert.src_json')}</option>
+        </select>`}
+        ${mode === 'http' && r.src === 'json' && html`<input type="text" class="rule-path ltr" value=${r.path} placeholder="$.status" onInput=${(e) => setRow({ path: e.target.value })} />`}
+        <select class="rule-op" value=${r.op} onChange=${(e) => setRow({ op: e.target.value })}>
+          ${ops.map(([k, lbl]) => html`<option value=${k}>${t(lbl)}</option>`)}
+        </select>
+        ${r.op !== 'exists' && html`<input type="text" class="rule-val ltr" value=${r.val} placeholder=${r.op === 'hex' ? '0d 0a' : t('ui.assert.value_ph')} onInput=${(e) => setRow({ val: e.target.value })} />`}
+        <button type="button" class="btn sm ghost" aria-label=${t('ui.remove')} onClick=${() => commit(st.match, st.rows.filter((_, j) => j !== i))}>✕</button>
+      </div>`;
+    })}
   </div>`;
 }
 
@@ -103,7 +489,7 @@ function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
           ${p && p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
         </select><//>`}
     </div>
-    ${(p || (isAuto && field.trim())) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${selected} />`}
+    ${(p || (isAuto && field.trim())) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p ? p.fields : null} defaultField=${p ? field : ''} />`}
     ${liveMetric !== undefined && html`<div class="small muted">${t('ui.mon.app_live_val', { v: String(liveMetric) })}${isAutoCounter || (selected && selected.type === 'counter') ? ' (' + t('ui.mon.app_rate') + ')' : ''}${isAuto && multiMap[field] ? ' · ' + t('ui.mon.metrics_multi', { n: multiMap[field] }) : ''}${isAuto && untypedSet.has(field) ? ' · ' + t('ui.mon.metrics_untyped') : ''}${isAuto && histogramSet.has(field) ? ' · ' + t('ui.mon.metrics_histogram') : ''}</div>`}
     ${isMetricsReader && html`<div class="two">
       <${Field} label=${t('ui.mon.select_label')} hint=${t('ui.opt.select').split(' — ').slice(1).join(' — ')}>
@@ -121,17 +507,21 @@ function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
 // RedisField chooses the number of Redis INFO that the limits judge; with
 // none chosen the monitor only checks that Redis answers.
 function RedisField({ profiles, optVal, setMany, setOwn }) {
+  const [openMulti, setOpenMulti] = useState(false);
   const p = profiles.find(x => x.id === 'redis');
   if (!p) return null;
   const field = optVal('field');
   const selected = field && p.fields.find(x => x.key === field);
+  const show = !!field || !!optVal('warn') || !!optVal('crit') || openMulti;
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <${Field} label=${t('ui.mon.redis_field')} hint=${t('ui.mon.redis_field_hint')}>
       <select value=${field} onChange=${(e) => setMany([['field', e.target.value]])}>
         <option value="">—</option>
         ${p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
       </select><//>
-    ${field && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${selected} />`}
+    ${show
+      ? html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p.fields} defaultField=${field} />`
+      : html`<div><button type="button" class="btn sm ghost" onClick=${() => setOpenMulti(true)}>+ ${t('ui.mon.redis_multi_btn')}</button></div>`}
   </div>`;
 }
 
@@ -300,10 +690,30 @@ export function MonitorEditor({ name }) {
   // Options with their own fields live in the same list as the others.
   const optVal = (k) => (f.opts.find(o => o.k === k) || {}).v || '';
   const isMetricsReader = f.type === 'APP' && (optVal('app') === 'metrics' || (((apps.data || []).find(x => x.id === optVal('app')) || {}).reader === 'metrics'));
+  const hasHTTPJson = f.type === 'HTTP' && (!!optVal('json-path').trim() || f.opts.some(o => o.k.startsWith('assert.') && /^json\s+/i.test(o.v || '')));
+  const isSNMPInlineOID = f.type === 'SNMP' && optVal('version') !== '3-discovery' && !optVal('port') && !optVal('sensor');
+  const showSNMPLimits = f.type === 'SNMP' && optVal('version') !== '3-discovery' && (!optVal('port') || !!optVal('value'));
+  const assertMode = f.type === 'HTTP' ? 'http'
+    : f.type === 'TCP' ? 'raw'
+    : (f.type === 'UDP' && (optVal('template') === 'raw' || (!optVal('template') && !/:[a-zA-Z]/.test(f.target.trim())))) ? 'raw'
+    : isSNMPInlineOID ? 'snmp'
+    : null;
   const showLimits = (f.type === 'APP' && !!optVal('app') && (optVal('app') !== 'metrics' || !!optVal('field').trim()))
-    || (f.type === 'REDIS' && !!optVal('field'))
-    || ((f.type === 'POSTGRES' || f.type === 'MYSQL') && !!optVal('query').trim());
-  const own = [...(OWN_FIELDS[f.type] || []), ...(showLimits ? ['warn', 'crit'] : []), ...(isMetricsReader ? ['select', 'for'] : [])];
+    || (f.type === 'REDIS' && (!!optVal('field') || !!optVal('warn') || !!optVal('crit')))
+    || ((f.type === 'POSTGRES' || f.type === 'MYSQL') && !!optVal('query').trim())
+    || (hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit'))))
+    || (showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')));
+  const ownSet = new Set([
+    ...(OWN_FIELDS[f.type] || []),
+    ...(isSNMPInlineOID ? ['oid'] : []),
+    ...(showLimits ? ['warn', 'crit'] : []),
+    ...(isMetricsReader ? ['select', 'for'] : []),
+    ...(assertMode ? assertManagedKeys(assertMode, f.opts, f.type === 'UDP') : []),
+  ]);
+  const replaceOpts = (dropSet, pairs) => {
+    const kept = f.opts.filter(o => !dropSet.has(o.k));
+    setF({ ...f, opts: [...kept, ...pairs.map(([k, v]) => ({ k, v }))] });
+  };
   // Several options at once (choosing an application clears the number judged).
   const setOwnMany = (pairs) => {
     let opts = f.opts.filter(o => !pairs.some(([k]) => k === o.k));
@@ -389,6 +799,11 @@ export function MonitorEditor({ name }) {
           `;
         })()}
         ${same && same.same.length === 0 && same.host > 0 && html`<div class="small muted">${t('ui.mon.same_host', { n: same.host })}</div>`}
+        ${isSNMPInlineOID && html`<${Field} label=${t('ui.mon.snmp_oid')} hint=${t('ui.mon.snmp_oid_hint')}>
+          <input type="text" class="ltr" value=${optVal('oid')} onInput=${setOwn('oid')} placeholder="1.3.6.1.2.1.1.3.0" /><//>`}
+        ${assertMode && html`<${AssertionBuilder} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
+        ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} />`}
+        ${showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${optVal('sensor') ? { unit: '°C' } : null} />`}
         ${(f.type === 'POSTGRES' || f.type === 'MYSQL') && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
           <${Field} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
             <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
@@ -430,12 +845,12 @@ export function MonitorEditor({ name }) {
             </select><//>`}
         </div>
         <${Field} label=${t('ui.description')}><textarea rows="2" value=${f.description} onInput=${set('description')}></textarea><//>
-        <details class="adv-opts" open=${f.opts.some(o => !own.includes(o.k))}>
+        <details class="adv-opts" open=${f.opts.some(o => !ownSet.has(o.k))}>
           <summary>${t('ui.mon.options')} <span class="small muted">${t('ui.mon.options_summary')}</span></summary>
           <p class="small muted" style=${{ margin: 'var(--sp-2) 0 var(--sp-2)' }}>${t('ui.mon.options_hint2')}</p>
           <div class="col">
             ${f.opts.map((o, i) => {
-              if (own.includes(o.k)) return null;
+              if (ownSet.has(o.k)) return null;
               const known = suggestions.includes(o.k);
               const custom = o.custom || (o.k && !known);
               return html`<div class="opt-row">

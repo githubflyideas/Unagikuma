@@ -836,6 +836,9 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 	if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
 		return nil, addrAPIError(err)
 	}
+	if err := checkCompositeMembers(r, spec); err != nil {
+		return nil, err
+	}
 	if strings.EqualFold(spec.Type, "EXEC") {
 		// Scripts are copied to each node by hand: a new script check
 		// starts paused and is enabled once they are in place.
@@ -870,7 +873,10 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	spec := req.spec()
 	if cur := s.app.EffectiveConfig().FindMonitor(name); cur != nil {
-		keepHidden(&spec, cur.Opts, cur.Target)
+		restored := keepHidden(&spec, cur.Opts, cur.Target)
+		if restored && readOnly(r) && (!sameTargetEndpoint(cur.Target, spec.Target) || specOpt(spec, "proxy") != cur.Opts["proxy"]) {
+			return nil, errSecretAdmin
+		}
 		// A changed target is new input and is judged like one; an
 		// unchanged legacy address does not block editing the rest.
 		if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
@@ -888,6 +894,9 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, errOutsideAreas
 	}
 	if err := groupOfNewRecord(authOf(r), &spec); err != nil {
+		return nil, err
+	}
+	if err := checkCompositeMembers(r, spec); err != nil {
 		return nil, err
 	}
 	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
@@ -1202,8 +1211,16 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	cur := s.app.Config()
 	text := strings.TrimRight(cur.Text, "\n") + "\n" + spec.Render() + "\n"
 	if old := cur.Config.FindMonitor(spec.Name); old != nil {
-		f, _ := config.Parse("monitors.conf", []byte(cur.Text))
-		_ = f.UpsertRecord(spec)
+		if !admin && !seesMonitor(r, old.Name) {
+			return nil, Errorf(http.StatusForbidden, CodeForbidden, "monitor is outside your allowed groups")
+		}
+		f, diags := config.Parse("monitors.conf", []byte(cur.Text))
+		if config.HasErrors(diags) {
+			return nil, s.configError(&app.InvalidError{Diags: diags})
+		}
+		if err := f.UpsertRecord(spec); err != nil {
+			return nil, s.configError(err)
+		}
 		text = string(f.Bytes())
 	}
 	cfg, diags := s.app.ValidateConfig([]byte(text))
@@ -1219,6 +1236,9 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	// Judged on the effective record, so an option a $DEFAULT gives it
 	// counts the same as one written on it.
+	if !admin && (len(m.Refs) > 0 || usesSecret(m.Target) || monitorUsesSecretOpt(m.Opts)) {
+		return nil, errSecretAdmin
+	}
 	if !admin && config.LocalGuarded(m) {
 		return nil, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may test this machine's own address or lift the cloud-metadata guard")
 	}
@@ -1410,11 +1430,34 @@ func durSeconds(v string) string {
 	return op + strconv.Itoa(n*mult)
 }
 
+func checkCompositeMembers(r *http.Request, spec config.RecordSpec) error {
+	if !strings.EqualFold(spec.Type, "COMPOSITE") || !readOnly(r) {
+		return nil
+	}
+	for _, member := range strings.Split(specOpt(spec, "members"), ",") {
+		member = strings.TrimSpace(member)
+		if member != "" && !seesMonitor(r, member) {
+			return Errorf(http.StatusForbidden, CodeForbidden, "composite member %q is outside your allowed groups", member)
+		}
+	}
+	return nil
+}
+
+func monitorUsesSecretOpt(opts map[string]string) bool {
+	for _, v := range opts {
+		if usesSecret(v) {
+			return true
+		}
+	}
+	return false
+}
+
 func redactProbeResult(res *probe.Result, admin bool, opts map[string]string) {
 	if admin {
 		return
 	}
 	res.Evidence = nil
+	res.Detail = notify.ScrubText(res.Detail)
 	if opts["app"] == "metrics" && res.Metrics != nil {
 		wantField := opts["field"]
 		for k := range res.Metrics {

@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.9.8 — 2026-12-15
+
+**Added**
+
+- Content assertions with a builder in the monitor editor: HTTP (body and JSON paths), raw TCP/UDP (text, hex, pattern) and SNMP checks take up to six `assert.1` … `assert.6` rows joined by `assert-match=all` (default) or `assert-match=any`. The older single options (`keyword=`, `absent=`, `json-path=`, `expect=`, `expect-hex=`, `expect-regex=`, `expect-num=`) keep working and join the same all/any evaluation — under `assert-match=any` a legacy option holding is enough on its own.
+- Value limits take `=`, `!=` and ranges joined with one `and` or one `or` (`warn="<18 or >28"`), in the editor as rows; Redis limits may name INFO fields directly (`crit="connected_clients>100 and used_memory>1GB"`) without `field=`.
+- Composite monitors follow their members' hard state: a member still in its SOFT attempts no longer fails the composite at once.
+
+**Changed**
+
+- `expect-hex=` matches its bytes anywhere in the reply; it used to mean the reply must start with them. `expect=` and `expect-hex=` set together are both checked.
+- DNS `expect-all=` is the exact set of answers: an added record fails too, not only a missing one.
+- A named value field that reports nothing now judges *missing* (degraded) instead of a silent OK, and a named warn that holds is no longer masked by a missing primary value.
+- A TCP check that only sends no longer waits for a reply; an `any` assertion set with a `not-contains` row finishes as soon as a positive row matches.
+
+**Fixed**
+
+- Malformed assertions (bad hex, broken pattern, unknown operator) fail closed instead of being silently dropped.
+- Non-administrators can no longer keep hidden credentials while redirecting a monitor to another host or adding a proxy, probe monitors outside their groups or ones inheriting secrets, or build composites over members they cannot see; hidden-secret handling is consistent across option names.
+- Editor: UDP `expect=any` / `expect=none` stays visible, non-numbered `assert.*` options are preserved, and the Redis field picker no longer breaks while profiles load.
+
 ## v3.9.7 — 2026-12-15
 
 **Added**

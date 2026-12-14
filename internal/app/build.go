@@ -584,12 +584,38 @@ func ValidateMonitor(m *config.Monitor) error {
 	// needs to know one is set (an SNMPv3 auth= without auth-pass=
 	// is an error, with ${secret:…} it is not).
 	for k, v := range s.Opts {
-		if strings.Contains(v, "${") && !strings.HasSuffix(k, "-pass") {
+		if !strings.Contains(v, "${") {
+			continue
+		}
+		switch {
+		case k == "basic":
+			s.Opts[k] = "user:placeholder"
+		case k == "proxy":
+			s.Opts[k] = "http://placeholder.invalid:3128"
+		case strings.HasSuffix(k, "-pass"), k == "user", k == "password", k == "secret", k == "key", k == "community", k == "bearer", k == "fingerprint":
+			// Keep the reference in place so required-credential checks still pass.
+		default:
 			delete(s.Opts, k)
 		}
 	}
 	if strings.Contains(s.Target, "${") {
-		return nil
+		t := placeholderPortRe.ReplaceAllString(s.Target, ":80")
+		t = placeholderVarRe.ReplaceAllString(t, "placeholder")
+		switch strings.ToUpper(s.Type) {
+		case "HTTP":
+			if !strings.Contains(t, "://") {
+				t = "http://placeholder.invalid/"
+			}
+		case "TCP":
+			if !strings.Contains(t, ":") {
+				t = "placeholder.invalid:80"
+			}
+		case "UDP":
+			if !strings.Contains(t, ":") {
+				t = "placeholder.invalid:9999"
+			}
+		}
+		s.Target = t
 	}
 	if h := m.Opts["handler"]; h != "" {
 		if err := probe.ValidateHandler(h); err != nil {
@@ -601,3 +627,8 @@ func ValidateMonitor(m *config.Monitor) error {
 	}
 	return probe.CheckRate(s, m.Attempts, m.Interval)
 }
+
+var (
+	placeholderPortRe = regexp.MustCompile(`:\$\{[^}]+\}`)
+	placeholderVarRe  = regexp.MustCompile(`\$\{[^}]+\}`)
+)

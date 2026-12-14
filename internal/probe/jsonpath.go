@@ -130,7 +130,10 @@ func checkJSONValue(v any, path string, o opts) (string, bool) {
 		return fmt.Sprintf("%s is %q, expected %q", path, got, want), false
 	}
 	if expr, ok := o["json-expect-num"]; ok {
-		ne, _ := parseNumExpect(expr)
+		ne, nerr := parseNumExpect(expr)
+		if nerr != nil {
+			return fmt.Sprintf("json-expect-num: %v", nerr), false
+		}
 		f, err := strconv.ParseFloat(got, 64)
 		if err != nil || !finite(f) {
 			return fmt.Sprintf("%s is %q, not a number", path, got), false

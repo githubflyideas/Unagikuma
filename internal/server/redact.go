@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
@@ -17,13 +18,15 @@ func readOnly(r *http.Request) bool {
 }
 
 // keepHidden puts back the stored passwords and tokens of a record the caller
-// saved with the hidden ones (***) still in it.
-func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string) {
+// saved with the hidden ones (***) still in it, reporting whether any stored
+// secret was restored.
+func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string) (restored bool) {
 	var opts []config.Opt
 	for _, o := range spec.Opts {
 		if o.Value == "***" && hiddenOpt(o.Key) {
 			if v := cur[o.Key]; v != "" {
 				o.Value = v
+				restored = true
 			} else {
 				continue
 			}
@@ -31,9 +34,42 @@ func keepHidden(spec *config.RecordSpec, cur map[string]string, curTarget string
 		opts = append(opts, o)
 	}
 	spec.Opts = opts
-	if strings.Contains(spec.Target, "://***@") && curTarget != "" {
-		spec.Target = curTarget
+	if curTarget != "" {
+		if spec.Target != curTarget && spec.Target == notify.ScrubText(curTarget) {
+			spec.Target = curTarget
+			restored = true
+		} else if strings.Contains(spec.Target, "://***@") {
+			nu, err1 := url.Parse(spec.Target)
+			ou, err2 := url.Parse(curTarget)
+			if err1 == nil && err2 == nil && ou.User != nil && strings.EqualFold(nu.Scheme, ou.Scheme) && strings.EqualFold(nu.Host, ou.Host) {
+				nu.User = ou.User
+				spec.Target = nu.String()
+				restored = true
+			}
+		}
 	}
+	return restored
+}
+
+func sameTargetEndpoint(a, b string) bool {
+	if strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b)) {
+		return true
+	}
+	ua, err1 := url.Parse(a)
+	ub, err2 := url.Parse(b)
+	if err1 == nil && err2 == nil && ua.Host != "" && ub.Host != "" {
+		return strings.EqualFold(ua.Scheme, ub.Scheme) && strings.EqualFold(ua.Host, ub.Host)
+	}
+	return false
+}
+
+func specOpt(spec config.RecordSpec, key string) string {
+	for _, o := range spec.Opts {
+		if strings.EqualFold(o.Key, key) {
+			return o.Value
+		}
+	}
+	return ""
 }
 
 // redactConfig hides the passwords and tokens written in a configuration text.
@@ -71,6 +107,5 @@ func hiddenOpt(k string) bool {
 }
 
 func secretOpt(k string) bool {
-	k = strings.ToLower(k)
-	return isSecretKey(k) || k == "bearer" || k == "basic"
+	return isSecretKey(k)
 }

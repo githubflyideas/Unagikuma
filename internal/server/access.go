@@ -108,7 +108,7 @@ func execDefs(cfg *config.Config) map[string]string {
 	out := map[string]string{}
 	for _, m := range cfg.Monitors {
 		if config.RunsPrograms(m.Type) {
-			out[m.Name] = strings.Join([]string{m.Target, m.Opts["args"], m.Opts["address"], strings.Join(m.Nodes, ",")}, "\x00")
+			out[m.Name] = strings.Join([]string{m.Type, m.Target, m.Opts["args"], m.Opts["address"], m.Opts["manager"], m.Opts["count"], m.Region, strings.Join(m.Nodes, ",")}, "\x00")
 		}
 		// An event handler runs a script on this server as well.
 		if h := m.Opts["handler"]; h != "" {

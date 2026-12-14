@@ -89,7 +89,7 @@ func TestCompositeResultCounting(t *testing.T) {
 	e := &Engine{monitors: map[string]*MonitorSpec{}, states: map[string]*monRuntime{}}
 	add := func(name, avail string, paused bool) {
 		e.monitors[name] = &MonitorSpec{Name: name, Paused: paused}
-		e.states[name] = &monRuntime{State: MonState{Avail: avail}}
+		e.states[name] = &monRuntime{State: MonState{Avail: avail, Hard: true}}
 	}
 	add("up1", StatusOK, false)
 	add("up2", StatusOK, false)
@@ -115,5 +115,34 @@ func TestCompositeResultCounting(t *testing.T) {
 		if got := e.compositeResult(&MonitorSpec{Members: c.members, Need: c.need}).Vote; got != c.want {
 			t.Errorf("%v need %d: %v, want %v", c.members, c.need, got, c.want)
 		}
+	}
+}
+
+func TestCompositeIgnoresSoftCritical(t *testing.T) {
+	e := &Engine{monitors: map[string]*MonitorSpec{
+		"a": {Name: "a"},
+		"b": {Name: "b"},
+	}, states: map[string]*monRuntime{
+		"a": {State: MonState{Avail: StatusOK, Hard: true}},
+		"b": {State: MonState{Avail: StatusCritical, Hard: false, Attempt: 1}},
+	}}
+	if got := e.compositeResult(&MonitorSpec{Members: []string{"a", "b"}, Need: 2}).Vote; got == probe.VoteFail {
+		t.Fatalf("SOFT critical member caused immediate composite failure")
+	}
+}
+
+func TestCompositeAllSoftCritical(t *testing.T) {
+	// Every member SOFT-critical (attempts not exhausted): the composite
+	// neither fails nor reads OK; it abstains until members go HARD.
+	e := &Engine{monitors: map[string]*MonitorSpec{
+		"a": {Name: "a"},
+		"b": {Name: "b"},
+	}, states: map[string]*monRuntime{
+		"a": {State: MonState{Avail: StatusCritical, Hard: false, Attempt: 1}},
+		"b": {State: MonState{Avail: StatusCritical, Hard: false, Attempt: 2}},
+	}}
+	got := e.compositeResult(&MonitorSpec{Members: []string{"a", "b"}, Need: 1})
+	if got.Vote != probe.VoteAbstain {
+		t.Fatalf("all-SOFT composite: got %+v, want abstain", got)
 	}
 }

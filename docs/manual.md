@@ -163,6 +163,22 @@ stock         IN HTTP https://shop.example.com/s json-path=$.n crit=<10
 - Only GET (and GETNEXT, to find a port or sensor by name) is sent; nothing on the device is changed or walked in bulk.
 - The values behind `change=` are kept for `values.retain` (24h) and survive a restart.
 
+### Content assertions
+
+HTTP, raw TCP/UDP and SNMP checks can assert on the reply itself, in the editor's assertion builder or in the file as `assert.1` … `assert.6` with `assert-match=all` (the default: every assertion must hold) or `assert-match=any` (one holding is enough). The older single options — `keyword=`, `absent=`, `keyword-regex=`, `json-path=` with `json-expect=` / `json-expect-num=`, `expect=`, `expect-hex=`, `expect-regex=`, `expect-num=` — keep working and join the same all/any evaluation: with `assert-match=any`, a legacy option holding is enough on its own, exactly like an `assert.N` row.
+
+```text
+api   30s IN HTTP https://api.example.com/health assert.1="json $.status eq ok" assert.2="json $.queue num <100" assert.3="not-contains maintenance"
+cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert.2="not-contains ERR"
+```
+
+- HTTP rows are `contains`, `not-contains` or `regex` on the body, or `json <path> <op> [value]` with `exists`, `eq`, `ne`, `contains`, `not-contains`, `regex` or `num` (a comparison such as `>=10`). The first JSON path also feeds `warn=` / `crit=` when `json-path=` is not set.
+- Raw TCP/UDP rows are `contains`, `not-contains`, `hex` or `regex` on the reply bytes. `expect-hex=` matches its bytes **anywhere** in the reply (it used to mean the reply must start with them); `expect=` and `expect-hex=` are both checked when both are set, neither shadows the other. A TCP check that only sends (`send=` with no assertion) does not wait for a reply.
+- SNMP rows are `eq`, `ne`, `contains`, `not-contains`, `regex` or `num` on the value read.
+- DNS `expect-all=` is the **exact set** of answers: an added or a missing record fails, not only a missing one.
+- A malformed assertion — bad hex, a broken pattern, an unknown operator — is refused when the configuration loads and fails the check if it ever gets through; it is never silently dropped.
+- `warn=` / `crit=` limits take `>`, `>=`, `<`, `<=`, `=` and `!=`, alone or joined two to four at a time with one `and` or one `or` (`warn="<18 or >28"`, `crit="busy>50 and queue>100"`). A named field that reports nothing makes the judgement *missing* (degraded, named as such), never a silent OK; a named warn that already holds shows even when the primary value is absent.
+
 ### Script checks
 
 > Experimental.

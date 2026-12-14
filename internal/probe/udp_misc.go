@@ -1,7 +1,6 @@
 package probe
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/hex"
@@ -202,6 +201,12 @@ func validateRaw(o opts) error {
 	if _, err := regexpOpt(o, "expect-regex"); err != nil {
 		return err
 	}
+	if o.str("expect", "") == "none" && hasAssertRules(o) {
+		return errors.New("expect=none expects no reply: remove it to use content assertions")
+	}
+	if _, _, err := parseAssertions(assertRaw, o); err != nil {
+		return err
+	}
 	if _, err := o.intOpt("expect-len", 0, 1, 65535); err != nil {
 		return err
 	}
@@ -316,21 +321,16 @@ func rawPayload(o opts) []byte {
 // rawCheck returns the test a raw UDP reply must pass: what is wrong with
 // it, and whether it passed.
 func rawCheck(o opts) func([]byte) (string, bool) {
-	var want []byte
-	if v := o.str("expect-hex", ""); v != "" {
-		want, _ = decodeHex(v)
-	} else if v := o.str("expect", ""); v != "" && v != "any" && v != "none" {
-		want = unescape(v)
-	}
-	re, _ := regexpOpt(o, "expect-regex")
+	checks, anyMatch, cerr := buildRawChecks(o)
 	wantLen, _ := o.intOpt("expect-len", 0, 1, 65535)
 	return func(b []byte) (string, bool) {
-		switch {
-		case want != nil && !bytes.Contains(b, want):
-			return "reply does not contain the expected bytes", false
-		case re != nil && !re.Match(b):
-			return "reply does not match " + re.String(), false
-		case wantLen > 0 && len(b) != wantLen:
+		if cerr != nil {
+			return cerr.Error(), false
+		}
+		if msg, ok := evalRawChecks(b, checks, anyMatch); !ok {
+			return msg, false
+		}
+		if wantLen > 0 && len(b) != wantLen {
 			return fmt.Sprintf("reply is %d bytes, expected %d", len(b), wantLen), false
 		}
 		return "", true

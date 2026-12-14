@@ -67,7 +67,7 @@ func validateApp(o opts) error {
 		return nil
 	}
 	if isAutoMetrics(o) {
-		if o.has("json-path") || o.has("keyword") || o.has("keyword-regex") || o.has("absent") {
+		if o.has("json-path") || o.has("keyword") || o.has("keyword-regex") || o.has("absent") || hasAssertOpts(o) {
 			return errors.New("app= reads the page itself: it cannot be combined with json-path=, keyword=, keyword-regex= or absent=")
 		}
 		if o.has("select") {
@@ -94,7 +94,7 @@ func validateApp(o opts) error {
 	if !ok {
 		return fmt.Errorf("unknown app %q (metrics, %s)", o.str("app", ""), strings.Join(appprofile.IDs(), ", "))
 	}
-	if o.has("json-path") || o.has("keyword") || o.has("keyword-regex") || o.has("absent") {
+	if o.has("json-path") || o.has("keyword") || o.has("keyword-regex") || o.has("absent") || hasAssertOpts(o) {
 		return errors.New("app= reads the page itself: it cannot be combined with json-path=, keyword=, keyword-regex= or absent=")
 	}
 	if o.has("field") {

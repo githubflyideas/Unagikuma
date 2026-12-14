@@ -35,6 +35,7 @@ func (s *Server) channelKinds(w http.ResponseWriter, r *http.Request) (any, erro
 }
 
 func isSecretKey(k string) bool {
+	k = strings.ToLower(k)
 	// A request header that carries a credential (Authorization, a token
 	// or key header) is stored as a secret like the credential fields.
 	if h, ok := strings.CutPrefix(k, "header."); ok {
@@ -42,8 +43,9 @@ func isSecretKey(k string) bool {
 			strings.Contains(h, "token") || strings.Contains(h, "key") || strings.Contains(h, "secret") || strings.Contains(h, "auth")
 	}
 	switch k {
-	case "token", "secret", "password", "sendkey", "device-key", "user-key", "routing-key", "api-key", "community",
-		"access-key-secret", "secret-key", "auth-token", "client-secret", "refresh-token", "proxy":
+	case "token", "secret", "password", "auth-pass", "priv-pass", "key", "apikey", "sendkey", "device-key", "user-key",
+		"routing-key", "api-key", "community", "access-key-secret", "secret-key", "auth-token", "client-secret",
+		"refresh-token", "proxy", "bearer", "basic":
 		return true
 	}
 	return false

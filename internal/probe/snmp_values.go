@@ -176,24 +176,55 @@ func snmpJudge(res *Result, oid string, e berElem, o opts) {
 	fail := func(format string, args ...any) {
 		res.Vote, res.Reason, res.Detail = VoteFail, ReasonAssertFailed, fmt.Sprintf(format, args...)
 	}
-	exp, expNum := o.str("expect", ""), o.str("expect-num", "")
-	switch {
-	case missing:
+	if missing {
 		res.Vote, res.Reason = VoteFail, ReasonAssertFailed
-	case exp != "" && isNum:
-		if want, err := strconv.ParseFloat(strings.TrimSpace(exp), 64); err != nil {
-			fail("%s = %s is a number: expect= must be that number (use expect-num= to compare), got %q", oid, text, exp)
-		} else if want != num {
-			fail("%s = %s, expected %s", oid, text, exp)
-		}
-	case exp != "" && !strings.Contains(text, exp):
-		fail("%s = %q does not contain %q", oid, text, exp)
+		return
 	}
-	if res.Vote == VoteOK && expNum != "" {
-		ne, _ := parseNumExpect(expNum)
-		if !isNum || !ne.match(num) {
-			fail("%s = %s, expected %s", oid, text, ne)
+	var checks []func() (string, bool)
+	if exp := o.str("expect", ""); exp != "" {
+		checks = append(checks, func() (string, bool) {
+			if isNum {
+				want, err := strconv.ParseFloat(strings.TrimSpace(exp), 64)
+				if err != nil {
+					return fmt.Sprintf("%s = %s is a number: expect= must be that number (use expect-num= to compare), got %q", oid, text, exp), false
+				}
+				if want != num {
+					return fmt.Sprintf("%s = %s, expected %s", oid, text, exp), false
+				}
+				return "", true
+			}
+			if !strings.Contains(text, exp) {
+				return fmt.Sprintf("%s = %q does not contain %q", oid, text, exp), false
+			}
+			return "", true
+		})
+	}
+	if expNum := o.str("expect-num", ""); expNum != "" {
+		ne, nerr := parseNumExpect(expNum)
+		if nerr != nil {
+			fail("expect-num: %v", nerr)
+			return
 		}
+		checks = append(checks, func() (string, bool) {
+			if !isNum || !ne.match(num) {
+				return fmt.Sprintf("%s = %s, expected %s", oid, text, ne), false
+			}
+			return "", true
+		})
+	}
+	extra, anyMatch, perr := parseAssertions(assertSNMP, o)
+	if perr != nil {
+		fail("%v", perr)
+		return
+	}
+	for _, a := range extra {
+		a := a
+		checks = append(checks, func() (string, bool) {
+			return evalSNMPAssertion(a, oid, text, num, isNum)
+		})
+	}
+	if msg, ok := combineChecks(anyMatch, checks); !ok {
+		fail("%s", msg)
 	}
 }
 

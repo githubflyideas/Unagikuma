@@ -33,7 +33,7 @@ var templateOpts = map[string]map[string]bool{
 	"echo": {"size": true},
 	"dns":  {"query": true, "qtype": true, "rcode": true, "expect": true, "expect-all": true, "aa": true, "min-answers": true, "recurse": true},
 	"ntp":  {"max-offset": true, "max-stratum": true},
-	"snmp": {"version": true, "community": true, "oid": true, "expect": true, "expect-num": true,
+	"snmp": {"version": true, "community": true, "oid": true, "expect": true, "expect-num": true, "assert-match": true,
 		"user": true, "auth": true, "auth-pass": true, "priv": true, "priv-pass": true, "port": true, "sensor": true, "profile": true,
 		"value": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true},
 	"snmptrap": {"community": true, "host-check": true},
@@ -45,7 +45,7 @@ var templateOpts = map[string]map[string]bool{
 	"sip":      {},
 	"a2s":      {},
 	"radius":   {"secret": true},
-	"raw": {"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true, "expect-len": true,
+	"raw": {"send": true, "send-hex": true, "expect": true, "expect-hex": true, "expect-regex": true, "expect-len": true, "assert-match": true,
 		"accept-from": true, "src-port": true, "host-check": true},
 }
 
@@ -94,7 +94,7 @@ func templateDepth(t string) keywords.Depth {
 }
 
 func rawDepth(o opts) keywords.Depth {
-	if e := o.str("expect", ""); e == "none" || (e == "" && !o.has("expect-hex") && !o.has("expect-regex") && !o.has("expect-len")) {
+	if e := o.str("expect", ""); e == "none" || (e == "" && !o.has("expect-hex") && !o.has("expect-regex") && !o.has("expect-len") && !hasAssertRules(o)) {
 		return keywords.L1
 	}
 	return keywords.L2
@@ -116,7 +116,11 @@ func validateUDP(s Spec, o opts) error {
 			allowed[k] = true
 		}
 	}
-	if err := rejectUnknown(o, allowed); err != nil {
+	var prefixes []string
+	if p.template == "snmp" || p.template == "raw" {
+		prefixes = append(prefixes, assertPrefix)
+	}
+	if err := rejectUnknown(o, allowed, prefixes...); err != nil {
 		return err
 	}
 	if t := s.Opts["template"]; t != "" {
