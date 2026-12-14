@@ -2,9 +2,10 @@
 
 A style changes how the console is laid out (cards, tables, spacing,
 type, and whether the navigation is a sidebar or a top bar). Colour
-comes from the default brand green or one of sixteen colour themes
-(Crimson to Sakura, each light and dark); clicking the logo steps the
-colour being worn through follow-the-device, light and dark. A style
+comes from the default brand green, the Country palette or one of
+sixteen colour themes (Crimson to Sakura, each light and dark);
+clicking the logo cycles light green, Country and dark green (a
+colour theme toggles light/dark). A style
 must work in every theme, so it uses the theme's colour variables
 rather than fixed colours.
 
@@ -54,9 +55,9 @@ web/ui/styles/<id>/
 "classic" is the base stylesheet itself and has no file of its own.
 The shipped styles are Classic (sidebar) and the three registered
 scenario styles: retail (Chain Store, tiles at the side), noc (Modern
-Dashboard, top menu) and atelier (Craftsman Workshop, index tabs in a row
-at the top, right of the logo). All four styles wear the same colour
-themes: the default brand green is free, and the sixteen colour themes
+Dashboard, top menu) and atelier (Craftsman Workshop, index tabs down
+the right edge). All four styles wear the same colour
+themes: the base palettes are free, and the sixteen colour themes
 are kept only on a registered installation (previewed in the tab
 otherwise), like the three registered styles. A stored choice naming
 any other style falls back to "classic".

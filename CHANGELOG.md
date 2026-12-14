@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.9.5 — 2026-12-14
+
+**Changed**
+
+- Clicking the logo now cycles the free light green, Country and dark green; a colour theme toggles between its light and dark variants. The base palettes (the default green, Country, Perfume and Passion) are free to keep, unregistered included.
+- Craftsman Workshop puts its index tabs back down the right edge, with a compact brand and title/search row at the top so lists use the remaining height. Monitor toolbar buttons share the standard control height.
+
 ## v3.9.4 — 2026-12-14
 
 **Fixed**

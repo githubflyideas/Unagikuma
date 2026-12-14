@@ -146,9 +146,9 @@ func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 	}
 }
 
-// There is no light/dark toggle: the free default green is given in
-// three modes (follow device, light, dark) and clicking the logo steps
-// through them. A previewed colour cycles in its tab only.
+// There is no light/dark toggle: clicking the logo cycles the free
+// brand.light, country and brand.dark; a colour theme toggles
+// light/dark, and a previewed colour cycles in its tab only.
 func TestNoLightDarkToggleLogoCyclesModes(t *testing.T) {
 	b := readUI(t, "js/views/branding.js")
 	for _, gone := range []string{"ui.theme.mode", "theme-mode"} {
@@ -157,13 +157,13 @@ func TestNoLightDarkToggleLogoCyclesModes(t *testing.T) {
 		}
 	}
 	st := readUI(t, "js/styles.js")
-	for _, want := range []string{"const MODES = ['', 'light', 'dark']", "export function cycleThemeMode", "parseTheme(previewTheme())"} {
+	for _, want := range []string{"const DEFAULT_CYCLE = ['brand.light', 'country', 'brand.dark']", "BASE_PALETTES", "export function cycleThemeMode", "parseTheme(previewTheme())"} {
 		if !strings.Contains(st, want) {
 			t.Errorf("styles.js lacks %s", want)
 		}
 	}
 	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
-		t.Error("the logo click does not cycle the three modes")
+		t.Error("the logo click does not cycle the free three")
 	}
 }
 
@@ -238,7 +238,7 @@ func TestAccountThemeOverride(t *testing.T) {
 		}
 	}
 	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
-		t.Error("the logo click does not cycle the three modes")
+		t.Error("the logo click does not cycle the free three")
 	}
 	if !strings.Contains(readUI(t, "js/views/settings.js"), "<${MyTheme} />") || !strings.Contains(readUI(t, "js/views/branding.js"), "export function MyTheme") {
 		t.Error("an account cannot pick its own theme")

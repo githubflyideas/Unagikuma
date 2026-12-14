@@ -279,9 +279,9 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  // Clicking the logo steps through follow-device, light and dark (the
-  // installation's default, then the sixteen in turn, then the default
-  // again). Picking one directly lives in the account's settings.
+  // Clicking the logo cycles brand.light, country and brand.dark (a
+  // colour theme toggles light/dark). Picking one directly lives in
+  // the account's settings.
   const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); cycleThemeMode().catch(() => {}); };
   const skinTip = t('ui.theme.cycle');
   const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;

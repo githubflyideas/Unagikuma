@@ -5,7 +5,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, BASE_PALETTES, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
@@ -95,11 +95,11 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 }
 
 
-// MyTheme: the account's own colour theme. The default green is free in
-// all three modes (follow the device, light, dark; clicking the logo
-// steps through them); the sixteen need registration, and unregistered
-// they are tried in this tab only (marked, never sent to the server).
-// There is no light/dark toggle: the logo is the switch.
+// MyTheme: the account's own colour theme. The base palettes are free
+// (clicking the logo cycles brand.light, country and brand.dark); the
+// sixteen need registration, and unregistered they are tried in this
+// tab only (marked, never sent to the server). There is no light/dark
+// toggle: the logo is the switch.
 export function MyTheme() {
   const [own, setOwn] = useState(parseTheme(currentSkin()));
   const [prev, setPrev] = useState(parseTheme(previewTheme()));
@@ -107,7 +107,7 @@ export function MyTheme() {
   const allowed = brand.themes_allowed === true;
   const keep = (word) => {
     const p = parseTheme(word);
-    if (p && p.id !== BRAND_THEME && !allowed) { setPreviewTheme(word); return; }
+    if (p && !BASE_PALETTES.has(p.id) && !allowed) { setPreviewTheme(word); return; }
     setPreviewTheme('');
     setMySkin(word).catch((err) => toastError(err));
   };
@@ -117,6 +117,7 @@ export function MyTheme() {
       <select aria-label=${t('ui.theme.mine')} value=${shown ? shown.id : ''} onChange=${(e) => keep(e.target.value ? themeWord(e.target.value, shown ? shown.mode : '') : '')}>
         <option value="">${t('ui.theme.use_default')}</option>
         <option value=${BRAND_THEME}>${t('ui.tun.default')}</option>
+        <option value="country">${t('ui.theme.country')}</option>
         ${THEMES.map(x => html`<option value=${x.id}>${x.name}${allowed ? '' : ' · ' + t('ui.style.preview_tag')}</option>`)}
       </select>
     </div><//>`;
@@ -125,9 +126,10 @@ export function MyTheme() {
 // ThemePicker: sixteen colour themes, each with a light and a dark variant.
 // A cell shows both (light on the upper left, dark on the lower right, with
 // each one's accent). There is no light/dark toggle here: clicking the
-// logo steps the wearer through follow-device, light and dark, and a pick
-// here keeps the mode already worn. The default green is free in all
-// three modes; a colour of the sixteen is kept only where registered.
+// logo cycles brand.light, country and brand.dark (a colour theme
+// toggles light/dark), and a pick here keeps the mode already worn.
+// The base palettes are free; a colour of the sixteen is kept only
+// where registered.
 // Status colours do not change with the theme.
 function ThemePicker({ allowed }) {
   const [cur, setCur] = useState(installThemeOf());
@@ -140,7 +142,7 @@ function ThemePicker({ allowed }) {
   // the installation is registered; unregistered, it is tried in this tab.
   const keep = async (word) => {
     const id = parseTheme(word) ? parseTheme(word).id : '';
-    if (id && id !== BRAND_THEME && !allowed) { setPreviewTheme(word); return; }
+    if (id && !BASE_PALETTES.has(id) && !allowed) { setPreviewTheme(word); return; }
     setPreviewTheme('');
     try {
       await put('/branding', { theme: word });

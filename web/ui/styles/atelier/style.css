@@ -148,58 +148,27 @@
 }
 
 /* The monitor toolbar's buttons and filter chips share one height. */
-:root[data-style="atelier"] .mon-head .btn { height: 32px; min-height: 32px; box-sizing: border-box; } :root[data-style="atelier"] .chips .chip { height: 28px; min-height: 28px; box-sizing: border-box; }
+:root[data-style="atelier"] .mon-head .btn { height: var(--ctl-h); min-height: var(--ctl-h); box-sizing: border-box; } :root[data-style="atelier"] .chips .chip { height: 28px; min-height: 28px; box-sizing: border-box; }
 
-/* ---- Index tabs on top: the rail leaves the right edge and lies in one
-   horizontal row at the top, right of the brand stamp with a gap, so the
-   page keeps its whole width. Tabs carry icon and name; a long set of
-   names scrolls sideways instead of wrapping. ---- */
-:root[data-style="atelier"] .nav { position: fixed; z-index: 60; inset-block-start: 12px; inset-inline-start: 292px; inset-inline-end: var(--sp-4); flex-direction: row; align-items: center; gap: var(--sp-1); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: calc(var(--sp-1) / 2); }
-:root[data-style="atelier"] .nav::-webkit-scrollbar { display: none; }
-:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: auto; height: 40px; flex: none; padding: 0 var(--sp-3); border-radius: 12px; box-shadow: 2px 3px 8px rgba(70, 40, 10, .22); }
-:root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: nowrap; }
-:root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: auto; }
-:root[data-style="atelier"] .side .nav a.on { box-shadow: 2px 3px 8px rgba(70, 40, 10, .25), inset 0 -4px 0 var(--tab, var(--accent)); }
-:root[data-style="atelier"] .nav .count { margin-inline: var(--sp-1) 0; }
-:root[data-style="atelier"] .nav .rdot { margin: 0 0 0 var(--sp-1) !important; }
-:root[data-style="atelier"] .main { padding-inline: var(--sp-6); }
+
+/* ---- Space efficiency with right-edge tabs: keep brand + title/search
+   compact on one top row and let lists fill the remaining viewport. ---- */
+:root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
 :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); inset-block-start: 10px; }
-:root[data-style="atelier"] .top { padding-top: 80px; }
-:root[data-style="atelier"] .page { padding-bottom: var(--sp-12); }
-/* The account block: one compact strip at the bottom left, always shown. */
-:root[data-style="atelier"] .side .foot { inset-block-end: 10px; inset-inline-start: var(--sp-4); inset-inline-end: auto; width: auto; max-width: calc(100vw - 32px); flex-direction: row; align-items: center; gap: var(--sp-2); text-align: start; }
-:root[data-style="atelier"] .side .foot .foot-more { display: contents; }
-:root[data-style="atelier"] .side .foot .live { margin: 0; white-space: nowrap; }
-:root[data-style="atelier"] .side .foot .account-dock { display: flex; align-items: center; gap: var(--sp-2); }
-:root[data-style="atelier"] .side .foot .lang-zoom { flex-direction: row; flex-wrap: nowrap; }
-:root[data-style="atelier"] .side .foot select { width: auto; }
-:root[data-style="atelier"] .side .foot .acct-row { display: flex; gap: var(--sp-1); }
-@media (max-width: 1279px) {
-  :root[data-style="atelier"] .main { padding-inline: var(--sp-4); }
-  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-4); }
-  :root[data-style="atelier"] .nav { inset-inline-start: 268px; }
-  :root[data-style="atelier"] .page { padding-bottom: var(--sp-12); }
+:root[data-style="atelier"] .top { max-width: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); min-height: 56px; }
+:root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; padding-inline-start: 216px; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-style="atelier"] .top .search { flex: 0 1 380px; width: min(380px, 100%); margin: 0; }
+:root[data-style="atelier"] .page { max-width: none; padding: var(--sp-2) var(--sp-3) var(--sp-4); gap: var(--sp-4); }
+:root[data-style="atelier"] .page.list { padding-top: var(--sp-1); padding-bottom: var(--sp-2); gap: var(--sp-2); }
+@media (max-width: 1120px) {
+  :root[data-style="atelier"] .top { padding-top: 64px; }
+  :root[data-style="atelier"] .top .crumbs { padding-inline-start: 0; }
 }
-@media (max-width: 640px) {
-  /* Phone: brand row, then the tab row under it, both full width. */
-  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-3); inset-inline-end: var(--sp-3); }
-  :root[data-style="atelier"] .top { padding-top: 128px; }
-  :root[data-style="atelier"] .side .foot { inset-inline-start: var(--sp-2); }
-  :root[data-style="atelier"] .side .foot .live { display: none; }
+@media (min-width: 1500px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
 }
-
-/* Narrower windows: compact tabs so every name fits the row at 1280px in
-   every language instead of scrolling off the end. */
-@media (max-width: 1600px) {
-  :root[data-style="atelier"] .nav { inset-inline-start: 248px; gap: var(--sp-1); }
-  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; padding: 0 var(--sp-2); gap: var(--sp-1); font-size: var(--fs-micro); letter-spacing: 0; border-radius: 10px; }
-  :root[data-style="atelier"] .nav .ico { width: 15px; font-size: var(--fs-body); }
-}
-/* Below 1280 the brand and ten named tabs cannot share one row in every
-   language: the tab row drops under the brand, full width. */
-@media (max-width: 1279px) {
-  :root[data-style="atelier"] .nav { inset-block-start: 64px; inset-inline-start: var(--sp-2); inset-inline-end: var(--sp-2); }
-  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { padding: 0 var(--sp-1); }
-  :root[data-style="atelier"] .nav .ico { width: 12px; }
-  :root[data-style="atelier"] .top { padding-top: 128px; }
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
 }

@@ -347,7 +347,7 @@ func TestInstallationTheme(t *testing.T) {
 	// carries it for the sign-in and status pages), and can be cleared.
 	// Unregistered, the default green and its light and dark modes are
 	// free; each of the sixteen colour themes is a registration feature.
-	for _, w := range []string{"brand", "brand.dark", "brand.light", ""} {
+	for _, w := range []string{"brand", "brand.dark", "brand.light", "country", "perfume", "passion", ""} {
 		var got map[string]any
 		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
 			t.Fatalf("theme %q unregistered: %d %v", w, c, got)
@@ -361,6 +361,9 @@ func TestInstallationTheme(t *testing.T) {
 		if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": w}, &er); c != 402 || er.Code != CodeRegistration {
 			t.Fatalf("account theme %s unregistered: %d %v", w, c, er)
 		}
+	}
+	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": "country"}, nil); c != 200 {
+		t.Fatalf("account country palette unregistered: %d", c)
 	}
 	if c := e.do("PUT", "/api/v1/preferences", map[string]string{"skin": "brand.dark"}, nil); c != 200 {
 		t.Fatalf("account default green dark: %d", c)

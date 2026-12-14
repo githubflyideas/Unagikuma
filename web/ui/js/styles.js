@@ -190,9 +190,10 @@ export function currentTheme() { return theme; }
 export function onSkinChange(f) { skinListeners.add(f); return () => skinListeners.delete(f); }
 // The base palette the page opened with comes back when no scheme is worn.
 export function onPaletteRestore(f) { restorePalette = f; }
+export const BASE_PALETTES = new Set([BRAND_THEME, 'country', 'perfume', 'passion']);
 export function parseTheme(v) {
   const m = /^([a-z]+)(?:\.(light|dark))?$/.exec(String(v == null ? '' : v));
-  if (!m || (m[1] !== BRAND_THEME && !THEMES.some(x => x.id === m[1]))) return null;
+  if (!m || (!BASE_PALETTES.has(m[1]) && !THEMES.some(x => x.id === m[1]))) return null;
   return { id: m[1], mode: m[2] || '' };
 }
 export const themeWord = (id, mode) => id + (mode ? '.' + mode : '');
@@ -204,8 +205,17 @@ function setTokens(root, tokens) {
 function paintTheme() {
   const root = document.documentElement;
   const dark = theme.mode ? theme.mode === 'dark' : !!(systemDark && systemDark.matches);
+  if (theme.id === BRAND_THEME) {
+    root.dataset.theme = dark ? 'industrial' : 'calm';
+    setTokens(root, {});
+    return;
+  }
+  if (BASE_PALETTES.has(theme.id)) {
+    root.dataset.theme = theme.mode === 'dark' ? 'industrial' : theme.id;
+    setTokens(root, {});
+    return;
+  }
   root.dataset.theme = dark ? 'industrial' : 'calm';
-  if (theme.id === BRAND_THEME) { setTokens(root, {}); return; }
   const entry = THEMES.find(x => x.id === theme.id);
   setTokens(root, entry[dark ? 'dark' : 'light']);
 }
@@ -252,16 +262,20 @@ export async function setMySkin(word) {
   if (skin) next.skin = skin; else delete next.skin;
   await put('/preferences', next);
 }
-// nextTheme is the word for the logo click: the same colour in the next
-// of the three modes (follow the device, light, dark). With no colour
-// chosen, the free default green, which is given in all three modes.
-// A colour previewed in this tab (unregistered) cycles its mode in the
-// tab only; nothing is kept. There is no light/dark toggle anywhere:
-// the logo is the switch.
-const MODES = ['', 'light', 'dark'];
+// nextTheme is the word for the logo click. The free default cycles
+// brand.light -> country -> brand.dark. A colour theme (kept or
+// previewed in this tab) toggles light/dark. There is no light/dark
+// toggle anywhere: the logo is the switch.
+const DEFAULT_CYCLE = ['brand.light', 'country', 'brand.dark'];
 export function nextTheme() {
   const cur = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
-  return themeWord(cur.id, MODES[(MODES.indexOf(cur.mode) + 1) % MODES.length]);
+  if (cur.id === BRAND_THEME || cur.id === 'country') {
+    const dark = cur.mode ? cur.mode === 'dark' : !!(systemDark && systemDark.matches);
+    const word = cur.id === 'country' ? 'country' : (dark ? 'brand.dark' : 'brand.light');
+    return DEFAULT_CYCLE[(DEFAULT_CYCLE.indexOf(word) + 1) % DEFAULT_CYCLE.length];
+  }
+  const dark = cur.mode ? cur.mode === 'dark' : !!(systemDark && systemDark.matches);
+  return themeWord(cur.id, dark ? 'light' : 'dark');
 }
 // cycleThemeMode is the logo click itself.
 export function cycleThemeMode() {

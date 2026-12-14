@@ -42,15 +42,18 @@ const (
 var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
 
 // brandTheme is the default green, the palette the console opens with;
-// its word may carry a light or dark mode. Every other colour theme is
-// locked to registered installations.
+// its word may carry a light or dark mode. The base palettes (the
+// default green and Country, Perfume and Passion) are free; each of
+// the sixteen colour themes is locked to registered installations.
 const brandTheme = "brand"
 
+var basePalettes = map[string]bool{brandTheme: true, "country": true, "perfume": true, "passion": true}
+
 // themeLocked reports whether a colour theme word names one of the
-// sixteen themes (anything but the default green and an empty choice).
+// sixteen themes (anything but a base palette and an empty choice).
 func themeLocked(v string) bool {
 	id, _, _ := strings.Cut(v, ".")
-	return id != "" && id != brandTheme
+	return id != "" && !basePalettes[id]
 }
 
 // styleInfo is a theme pack's theme.json.
@@ -126,7 +129,7 @@ func (s *Server) defaultTheme() string {
 	return v
 }
 
-// themeAllowed: the default green and the stock palette are free; a theme
+// themeAllowed: the base palettes and the stock palette are free; a theme
 // of the sixteen is worn only while the installation is registered. A word
 // kept while registered stays stored and is worn again on registering.
 func (s *Server) themeAllowed(v string) bool {
