@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.7 — 2026-12-15
+
+**Added**
+
+- HTTPS for the console without a reverse proxy (Settings › HTTPS, same port, hot switch): self-signed certificate (one year, auto-renewed) and uploaded PEM are free; automatic Let's Encrypt (ACME) certificates need registration and public port 80 or 443 forwarded to the console port. Plain HTTP can redirect to HTTPS (default on for uploaded and automatic certificates, with HSTS). Applying settings is transactional — a failure restores the previous certificate and configuration. `--tls-cert` / `--tls-key` still lock the page.
+
 ## v3.9.6 — 2026-12-14
 
 **Added**

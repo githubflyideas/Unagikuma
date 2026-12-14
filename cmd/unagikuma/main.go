@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -35,6 +34,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/server"
 	"github.com/githubflyideas/unagikuma/internal/store"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
+	"github.com/githubflyideas/unagikuma/internal/uicert"
 	"github.com/githubflyideas/unagikuma/internal/valuerule"
 	"github.com/githubflyideas/unagikuma/web"
 )
@@ -332,21 +332,22 @@ func runServer(args []string) error {
 	defer stop()
 	// One port serves the UI over plain HTTP or TLS and agents over TLS.
 	// With a certificate of its own, plain requests are sent to https.
-	var uiCert *tls.Certificate
-	handler := srv.Handler()
+	sslMgr, err := uicert.New(*data)
+	if err != nil {
+		return err
+	}
 	if *certFile != "" {
-		c, err := tls.LoadX509KeyPair(*certFile, *keyFile)
-		if err != nil {
+		if err := sslMgr.SetCLICert(*certFile, *keyFile); err != nil {
 			return err
 		}
-		uiCert = &c
-		handler = redirectPlain(handler)
 	}
+	srv.SetSSL(sslMgr)
+	handler := sslMgr.HTTPHandler(srv.Handler())
 	hs := &http.Server{
 		Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
-	ln := cluster.SniffListener(raw, a.PKI().TLSConfig(uiCert), 10*time.Second)
+	ln := cluster.SniffListener(raw, a.PKI().TLSConfigDynamic(sslMgr.GetCertificate), 10*time.Second)
 	if _, port, _ := net.SplitHostPort(raw.Addr().String()); port != "" {
 		fmt.Fprintf(os.Stderr, "\n  Unagikuma is running: open http://localhost:%s/  (data: %s)\n\n", port, *data)
 		if onServerReady != nil {
@@ -388,17 +389,6 @@ func runServer(args []string) error {
 		return reexec()
 	}
 	return err
-}
-
-// redirectPlain sends plain HTTP requests to the same URL over https.
-func redirectPlain(h http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.TLS == nil {
-			http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusPermanentRedirect)
-			return
-		}
-		h.ServeHTTP(w, r)
-	})
 }
 
 func runAgent(args []string) error {

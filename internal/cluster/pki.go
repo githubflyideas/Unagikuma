@@ -98,19 +98,32 @@ func normalizeFingerprint(s string) (string, error) {
 // TLSConfig serves the agent certificate to agents and ui (when set) to
 // everyone else; without ui the agent certificate is used for browsers too.
 func (p *PKI) TLSConfig(ui *tls.Certificate) *tls.Config {
+	return p.TLSConfigDynamic(func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+		return ui, nil
+	})
+}
+
+// TLSConfigDynamic serves the agent/peer certificate to cluster traffic and
+// delegates UI/ACME handshakes to getUI (falling back to the agent leaf when nil).
+func (p *PKI) TLSConfigDynamic(getUI func(*tls.ClientHelloInfo) (*tls.Certificate, error)) *tls.Config {
 	leaf := p.Leaf
 	return &tls.Config{
 		MinVersion: tls.VersionTLS12,
 		ClientAuth: tls.RequestClientCert,
-		NextProtos: []string{"h2", "http/1.1"},
+		NextProtos: []string{"h2", "http/1.1", "acme-tls/1"},
 		GetCertificate: func(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
 			if h.ServerName == PeerServerName && p.Peer != nil {
 				return &p.Peer.Leaf, nil
 			}
-			if ui == nil || h.ServerName == AgentServerName {
+			if h.ServerName == AgentServerName {
 				return &leaf, nil
 			}
-			return ui, nil
+			if getUI != nil {
+				if c, err := getUI(h); c != nil || err != nil {
+					return c, err
+				}
+			}
+			return &leaf, nil
 		},
 	}
 }

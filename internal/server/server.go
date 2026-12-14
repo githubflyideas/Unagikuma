@@ -21,6 +21,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/ratelimit"
 	"github.com/githubflyideas/unagikuma/internal/store"
+	"github.com/githubflyideas/unagikuma/internal/uicert"
 )
 
 // Options configure the server.
@@ -49,6 +50,8 @@ type Server struct {
 	opts        Options
 	log         *slog.Logger
 	hub         *Hub
+	ssl         *uicert.Manager
+	sslMu       sync.Mutex
 	mux         *http.ServeMux
 	now         func() time.Time
 	api         *ratelimit.Keyed
@@ -581,3 +584,6 @@ func sharedConfigRoute(path string) bool {
 	}
 	return false
 }
+
+// SetSSL attaches the UI SSL/HTTPS certificate manager.
+func (s *Server) SetSSL(m *uicert.Manager) { s.ssl = m }

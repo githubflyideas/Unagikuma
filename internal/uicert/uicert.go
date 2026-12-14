@@ -1,0 +1,675 @@
+// Package uicert manages the web UI's optional HTTPS certificate:
+// disabled (plain HTTP), 1-year auto-renewing self-signed, uploaded PEM,
+// or Traefik-style automatic Let's Encrypt (ACME) certificates.
+package uicert
+
+import (
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/crypto/acme/autocert"
+)
+
+const (
+	ModeOff    = "off"
+	ModeSelf   = "self"
+	ModeUpload = "upload"
+	ModeACME   = "acme"
+
+	SelfLife  = 365 * 24 * time.Hour
+	SelfRenew = 30 * 24 * time.Hour
+
+	sslDirName = "ssl"
+	configFile = "config.json"
+	certFile   = "tls.crt"
+	keyFile    = "tls.key"
+	acmeDir    = "acme"
+)
+
+// Config is persisted under <dataDir>/ssl/config.json.
+type Config struct {
+	Mode     string   `json:"mode"`
+	Redirect bool     `json:"redirect,omitempty"`
+	SANs     []string `json:"sans,omitempty"`
+	Domains  []string `json:"domains,omitempty"`
+	Email    string   `json:"email,omitempty"`
+}
+
+// ApplyRequest updates the SSL configuration.
+type ApplyRequest struct {
+	Mode     string   `json:"mode"`
+	Redirect bool     `json:"redirect"`
+	SANs     []string `json:"sans,omitempty"`
+	Domains  []string `json:"domains,omitempty"`
+	Email    string   `json:"email,omitempty"`
+	CertPEM  string   `json:"cert_pem,omitempty"`
+	KeyPEM   string   `json:"key_pem,omitempty"`
+}
+
+// Status describes the current UI HTTPS state.
+type Status struct {
+	Mode        string    `json:"mode"`
+	Redirect    bool      `json:"redirect"`
+	SANs        []string  `json:"sans,omitempty"`
+	Domains     []string  `json:"domains,omitempty"`
+	Email       string    `json:"email,omitempty"`
+	CLILocked   bool      `json:"cli_locked,omitempty"`
+	Active      bool      `json:"active"`
+	SelfSigned  bool      `json:"self_signed,omitempty"`
+	Names       []string  `json:"names,omitempty"`
+	NotAfter    time.Time `json:"not_after,omitzero"`
+	Fingerprint string    `json:"fingerprint,omitempty"`
+	Error       string    `json:"error,omitempty"`
+	Warnings    []string  `json:"warnings,omitempty"`
+}
+
+// Manager holds the active UI certificate and serves live updates without restart.
+type Manager struct {
+	dir       string
+	mu        sync.RWMutex
+	cfg       Config
+	cert      *tls.Certificate
+	leaf      *x509.Certificate
+	acmeMgr   *autocert.Manager
+	cliLocked bool
+	lastErr   string
+	warnings  []string
+}
+
+// New initializes a Manager from dataDir/ssl. Defaults to ModeOff (plain HTTP).
+func New(dataDir string) (*Manager, error) {
+	m := &Manager{
+		dir: filepath.Join(dataDir, sslDirName),
+		cfg: Config{Mode: ModeOff},
+	}
+	b, err := os.ReadFile(filepath.Join(m.dir, configFile))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return m, nil
+		}
+		return nil, err
+	}
+	var cfg Config
+	if err := json.Unmarshal(b, &cfg); err != nil {
+		m.lastErr = err.Error()
+		return m, nil
+	}
+	if cfg.Mode == "" {
+		cfg.Mode = ModeOff
+	}
+	m.cfg = cfg
+	switch cfg.Mode {
+	case ModeSelf:
+		if err := m.ensureSelfSignedLocked(false); err != nil {
+			m.lastErr = err.Error()
+		}
+	case ModeUpload:
+		if err := m.loadPairLocked(); err != nil {
+			m.lastErr = err.Error()
+		}
+	case ModeACME:
+		if err := m.initACMELocked(); err != nil {
+			m.lastErr = err.Error()
+		}
+	}
+	return m, nil
+}
+
+// SetCLICert locks the manager to a certificate supplied via --tls-cert / --tls-key.
+func (m *Manager) SetCLICert(certPath, keyPath string) error {
+	c, err := tls.LoadX509KeyPair(certPath, keyPath)
+	if err != nil {
+		return err
+	}
+	var leaf *x509.Certificate
+	if len(c.Certificate) > 0 {
+		leaf, _ = x509.ParseCertificate(c.Certificate[0])
+		c.Leaf = leaf
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.cliLocked = true
+	m.cert = &c
+	m.leaf = leaf
+	m.cfg.Mode = ModeUpload
+	m.cfg.Redirect = true
+	m.lastErr = ""
+	return nil
+}
+
+// Status returns a snapshot of the SSL state.
+func (m *Manager) Status() Status {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	st := Status{
+		Mode:      m.cfg.Mode,
+		Redirect:  m.cfg.Redirect,
+		SANs:      slices.Clone(m.cfg.SANs),
+		Domains:   slices.Clone(m.cfg.Domains),
+		Email:     m.cfg.Email,
+		CLILocked: m.cliLocked,
+		Error:     m.lastErr,
+		Warnings:  slices.Clone(m.warnings),
+	}
+	if m.cliLocked || m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
+		st.Active = m.cert != nil
+		st.SelfSigned = m.cfg.Mode == ModeSelf && !m.cliLocked
+		if m.leaf != nil {
+			st.Names = certNames(m.leaf)
+			st.NotAfter = m.leaf.NotAfter
+			st.Fingerprint = certFingerprint(m.leaf)
+		}
+	} else if m.cfg.Mode == ModeACME {
+		st.Active = m.acmeMgr != nil
+		st.Names = slices.Clone(m.cfg.Domains)
+	}
+	return st
+}
+
+// Apply validates and persists new SSL settings and hot-reloads the certificate.
+// It is transactional: on any failure the previous in-memory state and the
+// previous files on disk are restored, so a half-written key/cert/config set
+// can never be left behind.
+func (m *Manager) Apply(req ApplyRequest) (Status, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	snap := m.snapshotLocked()
+	st, err := m.applyLocked(req)
+	if err != nil {
+		m.restoreLocked(snap)
+		return Status{}, err
+	}
+	return st, nil
+}
+
+type snapshot struct {
+	cfg      Config
+	cert     *tls.Certificate
+	leaf     *x509.Certificate
+	acmeMgr  *autocert.Manager
+	lastErr  string
+	warnings []string
+	files    map[string][]byte
+}
+
+func (m *Manager) snapshotLocked() snapshot {
+	snap := snapshot{cfg: m.cfg, cert: m.cert, leaf: m.leaf, acmeMgr: m.acmeMgr,
+		lastErr: m.lastErr, warnings: slices.Clone(m.warnings), files: map[string][]byte{}}
+	snap.cfg.SANs = slices.Clone(m.cfg.SANs)
+	snap.cfg.Domains = slices.Clone(m.cfg.Domains)
+	for _, name := range []string{configFile, certFile, keyFile} {
+		b, err := os.ReadFile(filepath.Join(m.dir, name))
+		if err == nil {
+			snap.files[name] = b
+		} else {
+			snap.files[name] = nil
+		}
+	}
+	return snap
+}
+
+func (m *Manager) restoreLocked(snap snapshot) {
+	m.cfg, m.cert, m.leaf, m.acmeMgr = snap.cfg, snap.cert, snap.leaf, snap.acmeMgr
+	m.lastErr, m.warnings = snap.lastErr, snap.warnings
+	for name, b := range snap.files {
+		path := filepath.Join(m.dir, name)
+		if b == nil {
+			_ = os.Remove(path)
+			continue
+		}
+		perm := os.FileMode(0o644)
+		if name != certFile {
+			perm = 0o600
+		}
+		_ = writeAtomic(path, b, perm)
+	}
+}
+
+func (m *Manager) applyLocked(req ApplyRequest) (Status, error) {
+	if m.cliLocked {
+		return Status{}, errors.New("TLS certificate is locked by command-line --tls-cert flags")
+	}
+	mode := strings.TrimSpace(req.Mode)
+	if mode == "" {
+		mode = ModeOff
+	}
+	switch mode {
+	case ModeOff:
+		m.cfg = Config{Mode: ModeOff}
+		m.cert = nil
+		m.leaf = nil
+		m.acmeMgr = nil
+		m.lastErr = ""
+		if err := m.saveConfigLocked(); err != nil {
+			return Status{}, err
+		}
+	case ModeSelf:
+		sans := cleanList(req.SANs)
+		for _, san := range sans {
+			if !validSAN(san) {
+				return Status{}, fmt.Errorf("invalid name or address %q: use a host name like monitor.lan or an IP address like 192.168.1.10", san)
+			}
+		}
+		m.warnings = nil
+		needRegen := !slices.Equal(sans, m.cfg.SANs) || m.cfg.Mode != ModeSelf || m.cert == nil
+		m.cfg = Config{Mode: ModeSelf, Redirect: req.Redirect, SANs: sans}
+		m.acmeMgr = nil
+		if err := m.ensureSelfSignedLocked(needRegen); err != nil {
+			return Status{}, err
+		}
+		m.lastErr = ""
+		if err := m.saveConfigLocked(); err != nil {
+			return Status{}, err
+		}
+	case ModeUpload:
+		certPEM := strings.TrimSpace(req.CertPEM)
+		keyPEM := strings.TrimSpace(req.KeyPEM)
+		if certPEM == "" && keyPEM == "" && m.cfg.Mode == ModeUpload && m.cert != nil {
+			// Toggling redirect on an already-uploaded certificate.
+			m.cfg.Redirect = req.Redirect
+			if err := m.saveConfigLocked(); err != nil {
+				return Status{}, err
+			}
+			break
+		}
+		if certPEM == "" || keyPEM == "" {
+			return Status{}, errors.New("both certificate PEM and private key PEM are required")
+		}
+		pair, err := tls.X509KeyPair([]byte(certPEM), []byte(keyPEM))
+		if err != nil {
+			return Status{}, fmt.Errorf("invalid certificate or key pair: %w", err)
+		}
+		leaf, err := x509.ParseCertificate(pair.Certificate[0])
+		if err != nil {
+			return Status{}, fmt.Errorf("parse certificate: %w", err)
+		}
+		if time.Now().After(leaf.NotAfter) {
+			return Status{}, fmt.Errorf("certificate expired on %s", leaf.NotAfter.Format(time.DateOnly))
+		}
+		if time.Now().Before(leaf.NotBefore) {
+			return Status{}, fmt.Errorf("certificate is not valid before %s", leaf.NotBefore.Format(time.DateOnly))
+		}
+		if rsaKey, ok := leaf.PublicKey.(*rsa.PublicKey); ok && rsaKey.N.BitLen() < 2048 {
+			return Status{}, fmt.Errorf("RSA key is only %d bits; use at least 2048 bits", rsaKey.N.BitLen())
+		}
+		m.warnings = nil
+		if len(certNames(leaf)) == 0 {
+			m.warnings = append(m.warnings, "certificate has no subject alternative names; browsers will reject it for every host name")
+		}
+		pair.Leaf = leaf
+		if err := os.MkdirAll(m.dir, 0o700); err != nil {
+			return Status{}, err
+		}
+		if err := writeAtomic(filepath.Join(m.dir, keyFile), []byte(keyPEM+"\n"), 0o600); err != nil {
+			return Status{}, err
+		}
+		if err := writeAtomic(filepath.Join(m.dir, certFile), []byte(certPEM+"\n"), 0o644); err != nil {
+			return Status{}, err
+		}
+		m.cfg = Config{Mode: ModeUpload, Redirect: req.Redirect}
+		m.cert = &pair
+		m.leaf = leaf
+		m.acmeMgr = nil
+		m.lastErr = ""
+		if err := m.saveConfigLocked(); err != nil {
+			return Status{}, err
+		}
+	case ModeACME:
+		domains := cleanList(req.Domains)
+		if len(domains) == 0 {
+			return Status{}, errors.New("at least one domain name is required for automatic ACME certificates")
+		}
+		for _, d := range domains {
+			if err := validACMEDomain(d); err != nil {
+				return Status{}, err
+			}
+		}
+		if email := strings.TrimSpace(req.Email); email != "" && !emailRe.MatchString(email) {
+			return Status{}, fmt.Errorf("invalid email address %q", email)
+		}
+		m.warnings = nil
+		m.cfg = Config{Mode: ModeACME, Redirect: req.Redirect, Domains: domains, Email: strings.TrimSpace(req.Email)}
+		m.cert = nil
+		m.leaf = nil
+		if err := m.initACMELocked(); err != nil {
+			return Status{}, err
+		}
+		m.lastErr = ""
+		if err := m.saveConfigLocked(); err != nil {
+			return Status{}, err
+		}
+	default:
+		return Status{}, fmt.Errorf("unknown SSL mode %q", mode)
+	}
+	return m.statusUnlocked(), nil
+}
+
+func (m *Manager) statusUnlocked() Status {
+	st := Status{
+		Mode:      m.cfg.Mode,
+		Redirect:  m.cfg.Redirect,
+		SANs:      slices.Clone(m.cfg.SANs),
+		Domains:   slices.Clone(m.cfg.Domains),
+		Email:     m.cfg.Email,
+		CLILocked: m.cliLocked,
+		Error:     m.lastErr,
+		Warnings:  slices.Clone(m.warnings),
+	}
+	if m.cliLocked || m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
+		st.Active = m.cert != nil
+		st.SelfSigned = m.cfg.Mode == ModeSelf && !m.cliLocked
+		if m.leaf != nil {
+			st.Names = certNames(m.leaf)
+			st.NotAfter = m.leaf.NotAfter
+			st.Fingerprint = certFingerprint(m.leaf)
+		}
+	} else if m.cfg.Mode == ModeACME {
+		st.Active = m.acmeMgr != nil
+		st.Names = slices.Clone(m.cfg.Domains)
+	}
+	return st
+}
+
+// GetCertificate serves the active UI certificate to TLS handshakes.
+// Returns (nil, nil) when UI HTTPS is disabled so the cluster PKI falls back to its own cert.
+func (m *Manager) GetCertificate(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
+	m.mu.RLock()
+	cli := m.cliLocked
+	mode := m.cfg.Mode
+	cert := m.cert
+	leaf := m.leaf
+	acmeMgr := m.acmeMgr
+	m.mu.RUnlock()
+
+	if cli {
+		return cert, nil
+	}
+	switch mode {
+	case ModeOff:
+		return nil, nil
+	case ModeSelf:
+		if cert == nil || leaf == nil || time.Until(leaf.NotAfter) < SelfRenew {
+			m.mu.Lock()
+			if err := m.ensureSelfSignedLocked(false); err != nil {
+				m.lastErr = "self-signed renewal failed: " + err.Error()
+			}
+			cert = m.cert
+			m.mu.Unlock()
+		}
+		return cert, nil
+	case ModeUpload:
+		return cert, nil
+	case ModeACME:
+		if acmeMgr != nil {
+			return acmeMgr.GetCertificate(h)
+		}
+		return nil, nil
+	default:
+		return nil, nil
+	}
+}
+
+// HTTPHandler handles ACME HTTP-01 challenges and optional HTTP -> HTTPS redirects.
+func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		m.mu.RLock()
+		mode := m.cfg.Mode
+		redirect := m.cfg.Redirect
+		active := m.cliLocked || (mode == ModeACME && m.acmeMgr != nil) || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil)
+		acmeMgr := m.acmeMgr
+		m.mu.RUnlock()
+
+		if mode == ModeACME && acmeMgr != nil && strings.HasPrefix(r.URL.Path, "/.well-known/acme-challenge/") {
+			acmeMgr.HTTPHandler(next).ServeHTTP(w, r)
+			return
+		}
+		// X-Forwarded-Proto is never trusted: any client can send it.
+		if active && redirect && r.TLS == nil {
+			target := "https://" + r.Host + r.URL.RequestURI()
+			http.Redirect(w, r, target, http.StatusPermanentRedirect)
+			return
+		}
+		if r.TLS != nil && active && redirect && (mode == ModeUpload || mode == ModeACME) {
+			w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// CertPEM returns the active certificate PEM (self, upload, or CLI-locked),
+// encoded from the certificate actually being served.
+func (m *Manager) CertPEM() ([]byte, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.leaf == nil {
+		return nil, errors.New("no downloadable certificate in current mode")
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: m.leaf.Raw}), nil
+}
+
+func (m *Manager) saveConfigLocked() error {
+	if err := os.MkdirAll(m.dir, 0o700); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(m.cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeAtomic(filepath.Join(m.dir, configFile), append(b, '\n'), 0o600)
+}
+
+func (m *Manager) loadPairLocked() error {
+	pair, err := tls.LoadX509KeyPair(filepath.Join(m.dir, certFile), filepath.Join(m.dir, keyFile))
+	if err != nil {
+		return err
+	}
+	if len(pair.Certificate) > 0 {
+		leaf, err := x509.ParseCertificate(pair.Certificate[0])
+		if err != nil {
+			return err
+		}
+		pair.Leaf = leaf
+		m.leaf = leaf
+	}
+	m.cert = &pair
+	return nil
+}
+
+func (m *Manager) ensureSelfSignedLocked(force bool) error {
+	if !force {
+		if err := m.loadPairLocked(); err == nil && m.leaf != nil && time.Until(m.leaf.NotAfter) >= SelfRenew {
+			return nil
+		}
+	}
+	if err := os.MkdirAll(m.dir, 0o700); err != nil {
+		return err
+	}
+	pk, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return err
+	}
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 127))
+	if err != nil {
+		return err
+	}
+	now := time.Now()
+	dnsNames := []string{"localhost"}
+	ips := []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")}
+	if host, err := os.Hostname(); err == nil && host != "" && !slices.Contains(dnsNames, host) {
+		dnsNames = append(dnsNames, host)
+	}
+	for _, s := range m.cfg.SANs {
+		if ip := net.ParseIP(s); ip != nil {
+			ips = append(ips, ip)
+		} else if !slices.Contains(dnsNames, s) {
+			dnsNames = append(dnsNames, s)
+		}
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          serial,
+		Subject:               pkix.Name{CommonName: "Unagikuma", Organization: []string{"Unagikuma self-signed"}},
+		NotBefore:             now.Add(-time.Hour),
+		NotAfter:              now.Add(SelfLife),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+		DNSNames:              dnsNames,
+		IPAddresses:           ips,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &pk.PublicKey, pk)
+	if err != nil {
+		return err
+	}
+	kb, err := x509.MarshalECPrivateKey(pk)
+	if err != nil {
+		return err
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kb})
+	if err := writeAtomic(filepath.Join(m.dir, keyFile), keyPEM, 0o600); err != nil {
+		return err
+	}
+	if err := writeAtomic(filepath.Join(m.dir, certFile), certPEM, 0o644); err != nil {
+		return err
+	}
+	return m.loadPairLocked()
+}
+
+func (m *Manager) initACMELocked() error {
+	cacheDir := filepath.Join(m.dir, acmeDir)
+	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
+		return err
+	}
+	m.acmeMgr = &autocert.Manager{
+		Prompt:     autocert.AcceptTOS,
+		Cache:      autocert.DirCache(cacheDir),
+		HostPolicy: autocert.HostWhitelist(m.cfg.Domains...),
+		Email:      m.cfg.Email,
+	}
+	return nil
+}
+
+func cleanList(in []string) []string {
+	var out []string
+	for _, raw := range in {
+		for _, part := range strings.Split(raw, ",") {
+			s := strings.TrimSpace(part)
+			if s != "" && !slices.Contains(out, s) {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
+}
+
+func certNames(c *x509.Certificate) []string {
+	var names []string
+	for _, d := range c.DNSNames {
+		if !slices.Contains(names, d) {
+			names = append(names, d)
+		}
+	}
+	for _, ip := range c.IPAddresses {
+		s := ip.String()
+		if !slices.Contains(names, s) {
+			names = append(names, s)
+		}
+	}
+	return names
+}
+
+func certFingerprint(c *x509.Certificate) string {
+	sum := sha256.Sum256(c.Raw)
+	var b strings.Builder
+	b.WriteString("sha256:")
+	b.WriteString(hex.EncodeToString(sum[:]))
+	return b.String()
+}
+
+func writeAtomic(path string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if err := f.Chmod(perm); err != nil {
+		f.Close()
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		d.Close()
+	}
+	return nil
+}
+
+var (
+	hostnameRe = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$`)
+	emailRe    = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
+)
+
+func validSAN(s string) bool {
+	if net.ParseIP(s) != nil {
+		return true
+	}
+	return len(s) <= 253 && hostnameRe.MatchString(s)
+}
+
+// validACMEDomain rejects names Let's Encrypt can never issue for, with a
+// recommendation instead of a cryptic ACME failure later.
+func validACMEDomain(d string) error {
+	if net.ParseIP(d) != nil {
+		return fmt.Errorf("%q is an IP address; automatic certificates need a public domain name like monitor.example.com (use a self-signed or uploaded certificate for an IP)", d)
+	}
+	if !strings.Contains(d, ".") || strings.HasSuffix(d, ".local") || strings.HasSuffix(d, ".lan") || d == "localhost" {
+		return fmt.Errorf("%q is not a public domain name; automatic certificates need one like monitor.example.com (use a self-signed certificate for local names)", d)
+	}
+	if len(d) > 253 || !hostnameRe.MatchString(d) {
+		return fmt.Errorf("invalid domain name %q", d)
+	}
+	return nil
+}
+
+// VerifycryptoUnused keeps crypto import used if needed.
+var _ crypto.PrivateKey

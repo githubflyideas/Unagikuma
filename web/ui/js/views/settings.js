@@ -39,7 +39,7 @@ function General({ part = 'general' }) {
   const ov = useFetch(() => get('/overview').catch(() => null), []);
   const systemDNS = (ov.data && ov.data.dns && !ov.data.dns.custom && ov.data.dns.servers) || [];
   if (!f) return s.error ? html`<${ErrorBox} error=${s.error} />` : html`<${Loading} />`;
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
   const save = async (e) => {
     e.preventDefault();
     try {
@@ -688,7 +688,7 @@ function Audit() {
   if (err && err.code === 'registration_required') return html`<div class="card"><div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
     <b>${t('ui.audit.locked')}</b><p class="small muted" style=${{ margin: 0 }}>${t('ui.audit.locked_hint')} ${t('ui.reg.contact')}</p>
     <div><a class="btn primary" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div></div></div>`;
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.audit.intro')}</p>
     ${limited > 0 && html`<div class="banner warning small">${t('ui.audit.limited', { days: limited })} <a href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
@@ -740,6 +740,119 @@ function Audit() {
 
 // Everyday settings, and the advanced ones that most installations set
 // once or never: they have their own place in the sidebar.
+function SSLSettings() {
+  const s = useFetch(() => get('/ssl'), []);
+  const [f, setF] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [switched, setSwitched] = useState(false);
+  useEffect(() => {
+    if (!s.data) return;
+    setF({
+      mode: s.data.mode || 'off',
+      redirect: !!s.data.redirect,
+      sans: (s.data.sans || []).join(', '),
+      domains: (s.data.domains || []).join(', '),
+      email: s.data.email || '',
+      cert_pem: '',
+      key_pem: '',
+    });
+  }, [s.data]);
+  if (s.error) return html`<${ErrorBox} error=${s.error} />`;
+  if (!f) return html`<${Loading} />`;
+  const st = s.data;
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
+  const readFile = (k) => (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    file.text().then((txt) => setF((cur) => ({ ...cur, [k]: txt })));
+  };
+  const downloadCert = async () => {
+    try {
+      const r = await get('/ssl/cert');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([r.pem], { type: 'application/x-pem-file' }));
+      a.download = r.filename || 'unagikuma.crt';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { toastError(e); }
+  };
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const split = (v) => v.split(',').map(x => x.trim()).filter(Boolean);
+      const res = await put('/ssl', {
+        mode: f.mode,
+        redirect: f.mode === 'off' ? false : !!f.redirect,
+        sans: split(f.sans),
+        domains: split(f.domains),
+        email: f.email.trim(),
+        cert_pem: f.cert_pem,
+        key_pem: f.key_pem,
+      });
+      toast(t('ui.saved'));
+      if (res && res.active && location.protocol === 'http:') setSwitched(true);
+      s.reload();
+    } catch (err) { toastError(err); }
+    setBusy(false);
+  };
+  const httpsURL = 'https://' + location.host + location.pathname + location.hash;
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+    <${Card} title=${t('ui.ssl.title')}
+      actions=${(st.mode === 'self' || st.mode === 'upload') && st.active && html`<button type="button" class="btn sm" onClick=${downloadCert}>${t('ui.ssl.download')}</button>`}>
+      <p class="small muted" style=${{ marginTop: 0 }}>${t('ui.ssl.intro')}</p>
+      <div class="kvs">
+        <div class="kv"><div class="k">${t('ui.status')}</div><div class="v">${st.active ? t('ui.ssl.status_active') : t('ui.ssl.status_off')}</div></div>
+        ${st.names && st.names.length > 0 && html`<div class="kv"><div class="k">${t('ui.ssl.names')}</div><div class="v ltr">${st.names.join(', ')}</div></div>`}
+        ${st.fingerprint && html`<div class="kv"><div class="k">${t('ui.ssl.fingerprint')}</div><div class="v ltr mono">${st.fingerprint}</div></div>`}
+        ${st.not_after && html`<div class="kv"><div class="k">${t('ui.ssl.expires')}</div><div class="v ltr">${fmtTime(st.not_after)}</div></div>`}
+      </div>
+      ${st.error && html`<div class="banner error small" style=${{ marginTop: 'var(--sp-2)' }}>${st.error}</div>`}
+      ${(st.warnings || []).map(w => html`<div class="banner warning small" style=${{ marginTop: 'var(--sp-2)' }}>${w}</div>`)}
+    </${Card}>
+    ${switched && html`<div class="banner ok">${t('ui.ssl.open_https')} <a class="ltr" href=${httpsURL}>${httpsURL}</a></div>`}
+    ${st.cli_locked ? html`<div class="banner warning">${t('ui.ssl.cli_locked')}</div>` : html`
+      <form class="card" onSubmit=${save}>
+        <div class="bd form">
+          <${Field} label=${t('ui.ssl.mode')}>
+            <select value=${f.mode} onChange=${set('mode')}>
+              <option value="off">${t('ui.ssl.mode.off')}</option>
+              <option value="self">${t('ui.ssl.mode.self')}</option>
+              <option value="upload">${t('ui.ssl.mode.upload')}</option>
+              <option value="acme">${t('ui.ssl.mode.acme')}</option>
+            </select>
+          </${Field}>
+          ${f.mode !== 'off' && html`<label class="switch"><input type="checkbox" checked=${f.redirect} onChange=${(e) => setF({ ...f, redirect: e.target.checked })} /> ${t('ui.ssl.redirect')}</label>`}
+          ${f.mode === 'self' && html`<${Field} label=${t('ui.ssl.sans')} hint=${t('ui.ssl.sans_hint')}>
+            <input type="text" class="ltr" value=${f.sans} onInput=${set('sans')} placeholder="192.168.1.10, monitor.lan" />
+          </${Field}>`}
+          ${f.mode === 'upload' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+            <${Field} label=${t('ui.ssl.cert_pem')}>
+              <input type="file" accept=".pem,.crt,.cer" onChange=${readFile('cert_pem')} />
+              <textarea class="ltr mono" rows="4" value=${f.cert_pem} onInput=${set('cert_pem')} placeholder="-----BEGIN CERTIFICATE-----" />
+            </${Field}>
+            <${Field} label=${t('ui.ssl.key_pem')}>
+              <input type="file" accept=".pem,.key" onChange=${readFile('key_pem')} />
+              <textarea class="ltr mono" rows="4" value=${f.key_pem} onInput=${set('key_pem')} placeholder="-----BEGIN PRIVATE KEY-----" />
+            </${Field}>
+          </div>`}
+          ${f.mode === 'acme' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+            <${Field} label=${t('ui.ssl.domains')} hint=${t('ui.ssl.domains_hint')}>
+              <input type="text" class="ltr" value=${f.domains} onInput=${set('domains')} placeholder="monitor.example.com" required />
+            </${Field}>
+            <${Field} label=${t('ui.ssl.email')}>
+              <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="admin@example.com" />
+            </${Field}>
+            <div class="banner warning small">${t('ui.ssl.acme_note')}</div>
+          </div>`}
+          <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${busy}>${t('ui.save')}</button></div>
+        </div>
+      </form>
+    `}
+  </div>`;
+}
+
+
 const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'registration'];
 // Style and branding (now "Buy me a coffee") is the last of the advanced tabs;
 // its old address, #/settings/branding, opens it there.
@@ -752,7 +865,7 @@ export function Settings({ tab, user, advanced, phone }) {
   if (me.role !== 'admin' || tab === 'account') return html`<div class="page"><${Account} user=${user} /></div>`;
   const base = advanced ? '#/advanced/' : '#/settings/';
   // A phone shows the general settings only.
-  const tabs = phone ? ['general'] : advanced ? ADVANCED_TABS : TABS;
+  const tabs = phone ? ['general'] : advanced ? ADVANCED_TABS : [...TABS, 'ssl'];
   if (!tabs.includes(tab)) tab = tabs[0];
   let body;
   switch (tab) {
@@ -760,6 +873,7 @@ export function Settings({ tab, user, advanced, phone }) {
     case 'regions': body = html`<${Regions} />`; break;
     case 'audit': body = html`<${Audit} />`; break;
     case 'registration': body = html`<${Registration} />`; break;
+    case 'ssl': body = html`<${SSLSettings} />`; break;
     case 'branding': body = html`<${Branding} />`; break;
     case 'scripts': body = html`<${CheckScripts} />`; break;
     case 'tunables': body = html`<${Tunables} />`; break;

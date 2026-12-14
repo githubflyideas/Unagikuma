@@ -24,6 +24,7 @@
 - **바꿔도 되돌릴 수 있습니다.** 설정을 바꿀 때마다 버전이 남습니다. 현재 버전과 비교하고 이전 버전으로 되돌릴 수 있으며, 되돌리기도 새 버전으로 기록됩니다.
 - **모든 변경이 기록됩니다.** 감사 로그에는 누가 무엇을 어떻게 바꿨는지(변경 전과 후)가 남고, 해시 체인으로 기록 변조를 알 수 있습니다. 보려면 등록이 필요합니다.
 - **모니터 종류 35가지.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, 스크립트 검사, Docker, gRPC, Redis, PostgreSQL, MySQL, 도메인 만료, 그리고 SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP, RADIUS 서비스 검사. 시스템 서비스를 지켜보거나, 손으로 정한 상태를 유지하거나, 다른 모니터를 묶을 수도 있습니다.
+- **리버스 프록시 없는 HTTPS.** 설정 › HTTPS에서 같은 포트로 TLS 콘솔을 제공합니다. 자체 서명 인증서(1년, 자동 갱신)와 PEM 업로드는 무료이며, 등록하면 Let's Encrypt 자동 인증서를 쓸 수 있습니다. 일반 HTTP를 HTTPS로 리다이렉트할 수 있습니다.
 - **알림을 보내는 방법 132가지.** 이메일, SMS, 음성 통화; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; 그리고 어떤 웹훅이든. 채널마다 메시지 템플릿을 따로 둘 수 있습니다.
 - **협상된 TLS가 보입니다.** 모든 HTTPS 또는 TLS 검사는 합의된 버전, 암호 스위트, 키 교환, 인증서 서명을 보여주고, 약한 설정을 표시하며, 포스트 양자 키 교환이 성립하면 그것도 알립니다. 켤 설정은 없습니다.
 - **상태 페이지**로 사용자에게 언제나 상황을 알려 줍니다.
