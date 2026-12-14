@@ -31,8 +31,12 @@ type KumaOptions struct {
 
 // convert turns the data into records according to its source.
 func (a *App) convert(data []byte, o KumaOptions) (*importer.Result, error) {
-	opts := importer.Options{Area: o.Area, File: "upload", SecretExists: a.secrets.Has, Existing: a.Config().File,
-		UserExists: func(name string) bool { _, err := a.store.UserID(name); return err == nil }}
+	own := a.journalSecrets()
+	opts := importer.Options{Area: o.Area, File: "upload", Existing: a.Config().File,
+		// The standing journal's secrets are this import's own (a
+		// re-import completing a crashed one), not collisions to rename.
+		SecretExists: func(name string) bool { return !own[name] && a.secrets.Has(name) },
+		UserExists:   func(name string) bool { _, err := a.store.UserID(name); return err == nil }}
 	// An import is held to the same limit as any other addition: in a
 	// single installation the total, in a cluster the shared
 	// configuration's, or this site's own zone's when it goes there.
@@ -94,6 +98,11 @@ func (a *App) ImportKuma(data []byte, author string, o KumaOptions) (ConfigState
 		}
 		mgrID = id
 	}
+	// Settle a crashed import first: its orphan secrets go, a committed
+	// one's missing accounts stay on record for this import to complete.
+	if err := a.reconcileImportJournal(); err != nil {
+		return ConfigState{}, nil, nil, err
+	}
 	res, err := a.convert(data, o)
 	if err != nil {
 		return ConfigState{}, nil, nil, err
@@ -111,51 +120,100 @@ func (a *App) ImportKuma(data []byte, author string, o KumaOptions) (ConfigState
 	if o.Source == "unagikuma" {
 		from = "Unagikuma"
 	}
-	var stored []string
-	undo := func() {
-		for _, n := range stored {
-			_ = a.secrets.Delete(n)
+	// The journal goes down before the first secret: from here to the
+	// last account, a crash is reconciled at the next start (see
+	// import_journal.go) instead of leaving half an import behind.
+	secretNames := make([]string, 0, len(res.Secrets))
+	for name := range res.Secrets {
+		secretNames = append(secretNames, name)
+	}
+	var userNames []string
+	for _, u := range res.Users {
+		if u.Active {
+			userNames = append(userNames, u.Username)
 		}
 	}
+	preSerial := a.Config().Serial
+	if err := a.beginImportJournal(o.Local, secretNames, userNames); err != nil {
+		return ConfigState{}, nil, nil, err
+	}
+	own := a.journalSecrets()
+	var stored []string
+	// undo removes this import's secrets and the journal, joining any
+	// failure onto the error that caused it.
+	undo := func(err error) error {
+		return errors.Join(err, a.undoImportSecrets(stored), a.store.ClearImportJournal())
+	}
 	for name, value := range res.Secrets {
-		if a.secrets.Has(name) {
-			undo()
-			return ConfigState{}, nil, nil, fmt.Errorf("secret %s already exists; was this backup imported before?", name)
+		if a.secrets.Has(name) && !own[name] {
+			return ConfigState{}, nil, nil, undo(fmt.Errorf("secret %s already exists; was this backup imported before?", name))
 		}
+		if err := importFailpoint("secret"); err != nil {
+			return ConfigState{}, nil, nil, undo(err)
+		}
+		existed := a.secrets.Has(name) // a completing re-import's own secret: undo must not delete what the configuration already references
 		if err := a.secrets.Put(name, value, nil); err != nil {
-			undo()
-			return ConfigState{}, nil, nil, err
+			return ConfigState{}, nil, nil, undo(err)
 		}
-		stored = append(stored, name)
+		if !existed {
+			stored = append(stored, name)
+		}
 	}
 	st := a.Config()
 	if len(res.Records) > 0 && o.Local {
 		if err := a.importSiteLocal(res, author); err != nil {
-			undo()
-			return st, res, nil, err
+			return st, res, nil, undo(err)
 		}
 	} else if len(res.Records) > 0 {
 		st, err = a.editConfigImport(author, fmt.Sprintf("import from %s: %d monitors, %d channels", from, res.Monitors, res.Channels),
 			func(f *config.File) error { return f.AppendBlock(res.Render(f.EndArea())) })
 		if err != nil {
-			undo()
-			return st, res, nil, err
+			return st, res, nil, undo(err)
 		}
 	}
-	// Accounts once the section exists.
+	if err := a.store.SetImportPhase("committed", nil); err != nil {
+		// The configuration is in; reconciliation recognises the commit
+		// by hash even with the phase still "started", so this is a
+		// warning, not a reason to undo a landed import.
+		a.log.Warn("import journal phase", "err", err)
+	}
+	// Accounts once the section exists. Expected refusals (exists,
+	// quota, unsupported hash) are notes; a store failure mid-way is
+	// hard: the whole import rolls back rather than half-landing.
 	var areas []string
 	if o.Area != "" && o.Role != store.RoleAdmin {
 		areas = []string{o.Area}
 	}
 	var notes []UserNote
+	var created []string
+	hardFail := func(err error) (ConfigState, *importer.Result, []UserNote, error) {
+		if rb := a.rollbackImport(preSerial, o.Local, created, stored); rb != nil {
+			err = errors.Join(err, fmt.Errorf("rolling the import back: %w", rb))
+		}
+		return a.Config(), res, notes, err
+	}
 	for _, u := range res.Users {
 		n := UserNote{Username: u.Username, Result: "created"}
-		if !u.Active {
+		switch {
+		case !u.Active:
 			n.Result = "inactive" // disabled in Uptime Kuma: not carried over
-		} else if a.AllowAdd("users") != nil {
+		case a.AllowAdd("users") != nil:
 			n.Result = "quota"
-		} else if _, err := a.store.CreateUserHash(u.Username, u.Hash, o.Role, areas); err != nil {
-			n.Result = resultOf(err)
+		case !store.ValidHash(u.Hash):
+			n.Result = "bad_hash"
+		default:
+			if err := importFailpoint("user"); err != nil {
+				return hardFail(err)
+			}
+			if _, err := a.store.CreateUserHash(u.Username, u.Hash, o.Role, areas); err != nil {
+				if r := resultOf(err); r != "bad_hash" {
+					n.Result = r
+				} else {
+					return hardFail(err)
+				}
+			} else {
+				created = append(created, u.Username)
+			}
 		}
 		notes = append(notes, n)
 	}
@@ -166,10 +224,16 @@ func (a *App) ImportKuma(data []byte, author string, o KumaOptions) (ConfigState
 		}
 	}
 	if mgrID != 0 && o.Area != "" {
+		if err := importFailpoint("grant"); err != nil {
+			return hardFail(err)
+		}
 		if err := a.grantArea(mgrID, o.Area); err != nil {
-			return st, res, notes, err
+			return hardFail(err)
 		}
 		notes = append(notes, UserNote{Username: o.Manager, Result: "manager"})
+	}
+	if err := a.store.ClearImportJournal(); err != nil {
+		a.log.Warn("import journal clear", "err", err)
 	}
 	return st, res, notes, nil
 }

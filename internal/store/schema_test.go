@@ -26,6 +26,7 @@ var wantCoreCols = map[string][]string{
 	"diverged_configs":         {"id", "at", "site", "term", "serial", "sha256", "text", "base_serial"},
 	"events":                   {"id", "at", "type", "severity", "monitor", "message", "data", "site", "source_epoch", "original_id"},
 	"evidence":                 {"id", "monitor", "node", "at", "result", "site", "source_epoch", "original_id"},
+	"import_journal":           {"id", "phase", "pre_serial", "pre_hash", "local", "secrets", "users", "created_at"},
 	"incidents":                {"id", "monitor", "kind", "system", "policy", "reason", "detail", "title", "ack_comment", "summary", "state", "opened_at", "resolved_at", "closed", "acked", "drill", "updated_at", "site", "term", "source_node", "source_epoch", "source_id"},
 	"intents":                  {"id", "incident_id", "seq", "kind", "policy", "message", "delivery", "state", "created_at", "due_at", "updated_at", "system", "force_fail", "attempts", "covers", "chain"},
 	"join_codes":               {"hash", "created_at", "expires_at", "used_at", "node", "rejoin"},

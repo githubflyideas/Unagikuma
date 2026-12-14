@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- A configuration import interrupted by a crash no longer leaves half of itself behind. The import is journaled before its first secret: a crash before the configuration was saved has its orphan secrets removed at the next start, and a crash after it keeps the monitors, names the accounts still missing, and lets re-importing the same file finish them. A failure part-way through the accounts rolls the whole import back — configuration, accounts and secrets — instead of half-landing.
+- Saving the configuration now syncs the directory after the atomic rename, so the new file itself survives a crash, and a rollback snapshot that cannot be saved is shown as a banner instead of only written to the log.
+
 ## v3.9.3 — 2026-12-14
 
 **Fixed**

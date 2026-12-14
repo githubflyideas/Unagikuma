@@ -131,7 +131,7 @@ func New(o Options) (*App, error) {
 	} else if promoted {
 		o.Log.Warn("this server took over as master with the state of the previous one")
 	}
-	for _, step := range []func() error{a.openStore, a.newMaster, a.migrateFiles, a.loadState, a.restoreEngine} {
+	for _, step := range []func() error{a.openStore, a.newMaster, a.migrateFiles, a.loadState, a.reconcileImportJournalStep, a.restoreEngine} {
 		if err := step(); err != nil {
 			if a.store != nil {
 				a.store.Close()

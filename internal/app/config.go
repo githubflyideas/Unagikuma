@@ -277,8 +277,9 @@ func (cm *configManager) apply(text []byte, f *config.File, cfg *config.Config, 
 		cm.app.renameMonitors(old.Config, cfg, renames)
 	}
 	cm.cur = ConfigState{Text: string(text), SHA: shaOf(text), Serial: cfg.Serial, File: f, Config: cfg}
-	if err := cm.snapshot(source, author, message); err != nil {
-		cm.app.log.Error("config snapshot", "err", err)
+	snapErr := cm.snapshot(source, author, message)
+	if snapErr != nil {
+		cm.app.log.Error("config snapshot", "err", snapErr)
 	}
 	cm.app.applyConfig(cfg)
 	var summary config.Summary
@@ -288,6 +289,13 @@ func (cm *configManager) apply(text []byte, f *config.File, cfg *config.Config, 
 		cm.audit(old, cm.cur, changes, source, author, message, client)
 	}
 	cm.banner = nil
+	if snapErr != nil {
+		// The configuration is applied and running; what failed is the
+		// rollback point. Say so where the operator will see it, not
+		// only in the log: rolling back to this revision will not work.
+		cm.banner = &Banner{Kind: "warning", Code: "snapshot_failed", Serial: cfg.Serial,
+			Message: "The configuration was applied, but its rollback snapshot could not be saved (" + snapErr.Error() + "); rolling back to this revision is not possible."}
+	}
 	cm.inRepair = false
 	cm.app.emit("serial", map[string]any{"serial": cfg.Serial, "source": source, "message": message,
 		"summary": map[string]int{"added": summary.Added, "removed": summary.Removed, "changed": summary.Changed}})
@@ -515,8 +523,22 @@ func writeAtomic(path string, data []byte) error {
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), path)
+	if err := renameFile(tmp.Name(), path); err != nil {
+		return err
+	}
+	// The rename itself must survive a crash, not just the file's
+	// contents: sync the directory. Windows cannot sync a directory
+	// handle; there the rename is as durable as the platform makes it.
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		d.Close()
+	}
+	return nil
 }
+
+// renameFile is os.Rename, replaceable in tests to inject a failed
+// commit (a full disk at the rename, say).
+var renameFile = os.Rename
 
 // audit records what a configuration change did, by record and section,
 // whoever made it: the web, the API, or an edit of the file.

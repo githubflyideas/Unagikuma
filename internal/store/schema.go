@@ -132,6 +132,14 @@ var coreMigrations = []string{
 	// used, so it can end after a while of disuse.
 	`ALTER TABLE tokens ADD COLUMN expires_at INTEGER;
 	ALTER TABLE sessions ADD COLUMN last_seen INTEGER;`,
+	// 1005: the import journal. One row while a configuration import is
+	// between its first secret and its last account, so a crash in
+	// between can be reconciled at the next start instead of leaving
+	// orphan secrets or half-imported accounts.
+	`CREATE TABLE import_journal (id INTEGER PRIMARY KEY CHECK (id = 1), phase TEXT NOT NULL,
+		pre_serial INTEGER NOT NULL DEFAULT 0, pre_hash TEXT NOT NULL DEFAULT '',
+		local INTEGER NOT NULL DEFAULT 0, secrets TEXT NOT NULL DEFAULT '[]',
+		users TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);`,
 }
 
 // historyMigrations is the history.db schema. The first entry is the
