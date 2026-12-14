@@ -340,19 +340,152 @@ func (p *Profile) Describe(vals map[string]float64) string {
 
 // ---- the Prometheus text format ----
 
+// MetricInfo describes one metric discovered on a Prometheus /metrics page.
+type MetricInfo struct {
+	Name string
+	// Type is "counter" (judged by rate), "quantity", or "histogram" /
+	// "summary" for the bucket and quantile series of those families:
+	// their value is a sum across buckets or quantiles, which is not a
+	// number worth judging until select= narrows it to one le= or
+	// quantile= (the _sum and _count series are counters).
+	Type    string
+	HasType bool
+	Series  int
+	Help    string
+	Value   float64
+	Labels  []string // sample "label=value" pairs seen on this metric
+}
+
+// MaxDiscoverMetrics bounds how many distinct metrics discovery reports:
+// a huge exposition page must not turn one probe into an unbounded list.
+// The caller is told when the cap cut the list (truncated).
+const MaxDiscoverMetrics = 500
+
 type series struct {
 	name   string
 	labels map[string]string
 	value  float64
 }
 
+// DiscoverMetrics reads a Prometheus /metrics page and aggregates every
+// metric (filtered by sel when non-empty), using # TYPE to distinguish
+// counters and histogram/summary families. At most MaxDiscoverMetrics
+// distinct metrics are reported; truncated says the page had more.
+func DiscoverMetrics(body []byte, sel Select) (out []MetricInfo, truncated bool, err error) {
+	all, types, helps := parseMetricsWithMeta(body)
+	if len(all) == 0 {
+		return nil, false, fmt.Errorf("this is not a Prometheus /metrics page")
+	}
+	var order []string
+	byName := map[string]*MetricInfo{}
+	seenLabel := map[string]map[string]bool{}
+	for _, s := range all {
+		if sel.Label != "" && s.labels[sel.Label] != sel.Value {
+			continue
+		}
+		m, ok := byName[s.name]
+		if !ok {
+			if len(order) >= MaxDiscoverMetrics {
+				truncated = true
+				continue
+			}
+			mt, hasType, help := metricKind(s, types, helps)
+			m = &MetricInfo{Name: s.name, Type: mt, HasType: hasType, Help: help}
+			byName[s.name] = m
+			seenLabel[s.name] = map[string]bool{}
+			order = append(order, s.name)
+		}
+		m.Series++
+		m.Value += s.value
+		keys := make([]string, 0, len(s.labels))
+		for k := range s.labels {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			pair := k + "=" + s.labels[k]
+			if !seenLabel[s.name][pair] && len(m.Labels) < 12 {
+				seenLabel[s.name][pair] = true
+				m.Labels = append(m.Labels, pair)
+			}
+		}
+	}
+	if sel.Label != "" && len(order) == 0 {
+		return nil, truncated, fmt.Errorf("nothing on the /metrics page has %s=%s", sel.Label, sel.Value)
+	}
+	out = make([]MetricInfo, 0, len(order))
+	for _, name := range order {
+		m := byName[name]
+		sort.Strings(m.Labels)
+		out = append(out, *m)
+	}
+	return out, truncated, nil
+}
+
+// metricKind classifies one discovered series name from the page's # TYPE
+// lines, following the histogram/summary naming convention: the family
+// declares TYPE on the base name, the series are base_bucket{le=...},
+// base{quantile=...}, base_sum and base_count.
+func metricKind(s series, types, helps map[string]string) (kind string, hasType bool, help string) {
+	declared := types[s.name]
+	help = helps[s.name]
+	switch declared {
+	case "counter":
+		return "counter", true, help
+	case "histogram", "summary":
+		return declared, true, help
+	}
+	for _, suffix := range []string{"_bucket", "_sum", "_count"} {
+		base, ok := strings.CutSuffix(s.name, suffix)
+		if !ok {
+			continue
+		}
+		if bt := types[base]; bt == "histogram" || bt == "summary" {
+			if suffix == "_bucket" {
+				return "histogram", true, helps[base]
+			}
+			// _sum and _count only grow: counters in all but name.
+			return "counter", true, helps[base]
+		}
+	}
+	// No TYPE line, but a _bucket series carrying le= is a histogram
+	// bucket whatever the page forgot to declare.
+	if strings.HasSuffix(s.name, "_bucket") {
+		if _, ok := s.labels["le"]; ok {
+			return "histogram", declared != "", help
+		}
+	}
+	return "quantity", declared != "", help
+}
+
 // parseMetrics reads the text exposition format: "name{a="b"} 1.5 [time]"
 // lines, with # comments. Lines it cannot read are skipped.
 func parseMetrics(body []byte) []series {
+	out, _, _ := parseMetricsWithMeta(body)
+	return out
+}
+
+func parseMetricsWithMeta(body []byte) ([]series, map[string]string, map[string]string) {
 	var out []series
+	types := map[string]string{}
+	helps := map[string]string{}
 	for _, line := range strings.Split(string(body), "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" || line[0] == '#' {
+		if line == "" {
+			continue
+		}
+		if line[0] == '#' {
+			rest := strings.TrimSpace(line[1:])
+			if after, ok := strings.CutPrefix(rest, "TYPE "); ok {
+				if fs := strings.Fields(after); len(fs) >= 2 {
+					types[fs[0]] = strings.ToLower(fs[1])
+				}
+			} else if after, ok := strings.CutPrefix(rest, "HELP "); ok {
+				after = strings.TrimSpace(after)
+				if name, desc, ok := strings.Cut(after, " "); ok {
+					helps[name] = strings.TrimSpace(desc)
+				}
+			}
 			continue
 		}
 		i := strings.IndexAny(line, "{ \t")
@@ -379,7 +512,7 @@ func parseMetrics(body []byte) []series {
 		s.value = v
 		out = append(out, s)
 	}
-	return out
+	return out, types, helps
 }
 
 // parseLabels reads {a="b",c="d"} from the start of s and returns the

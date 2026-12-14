@@ -189,6 +189,7 @@ web1  30s IN APP 10.0.0.5 app=nginx warn=800 crit=1500
 web2  30s IN APP 10.0.0.5 app=nginx field=requests warn=2000
 apa   30s IN APP 10.0.0.6 app=apache field=busy crit=45
 lb    30s IN APP 10.0.0.7:8404 app=haproxy select=proxy=www field=sessions warn=500
+node  30s IN APP 10.0.0.9:9100 app=metrics field=node_load1 warn=4 crit=8
 ```
 
 | `app=` | 頁面 | 讀取方式 | 應用程式需要 |
@@ -205,6 +206,9 @@ lb    30s IN APP 10.0.0.7:8404 app=haproxy select=proxy=www field=sessions warn=
 | `grafana` | `/metrics`（連接埠 3000） | 指標 | 無 |
 | `traefik` | `/metrics`（連接埠 8082） | 指標 | 在其自己的入口點上設定 `metrics.prometheus` |
 | `minio` | `/minio/v2/metrics/cluster`（連接埠 9000） | 指標 | `MINIO_PROMETHEUS_AUTH_TYPE=public` |
+| `metrics` | `/metrics`（不猜連接埠） | 指標，自動發現 | 任意 Prometheus exposition 頁面 |
+
+`app=metrics` 用於其他所有 Prometheus exporter：它會自己發現頁面上的指標。給完整 URL，或給 `host:port` 並自動加上 `/metrics`；只給 host 表示連接埠 80，因為沒有應用程式的連接埠可猜。`field=` 先留空，在編輯器點「立即測試」查看發現的指標，再點一個來判斷；`# TYPE counter` 指標依每秒速率判斷，`select=label=value` 可限定到一條序列，`warn=`/`crit=` 需要 `field=`（沒有會被拒絕，不會默默忽略）。直方圖桶與摘要分位數序列會被標記：其數值是各桶或分位數之和，請用 `select=le=...` 或 `select=quantile=...` 限定，或改判斷 `_sum`/`_count` 序列。
 
 REDIS 監控項目以相同方式讀取 Redis：`field=` 指定 `INFO` 中的一個數字（已連線用戶端、已用記憶體、被逐出的鍵等，列在監控項目表單中），由限值來判斷它；像已處理命令數這樣的計數器，則以其速率判斷：
 

@@ -1,4 +1,5 @@
-// Settings: general, tunables, API tokens, secrets, keywords, system.
+// Settings: general, tunables, API tokens, secrets, system. (The UDP
+// keyword catalogue lives in the command palette, not a settings tab.)
 import { html, useState, useEffect, useMemo } from '../lib.js';
 import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
 import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
@@ -360,34 +361,6 @@ function Secrets() {
   </div>`;
 }
 
-function Keywords() {
-  const [dialect, setDialect] = useState('');
-  const list = useFetch(() => listOf('/keywords' + (dialect ? '?dialect=' + dialect : '')), [dialect]);
-  const [q, setQ] = useState('');
-  const zh = currentLang() === 'zh';
-  if (!list.data) return list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`;
-  const rows = list.data.filter(k => !q || k.keyword.includes(q.toLowerCase()) || String(k.port) === q || k.service.toLowerCase().includes(q.toLowerCase()));
-  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
-    <p class="muted small" style=${{ margin: 0 }}>${t('ui.kw.intro')}</p>
-    <div class="row">
-      <input type="search" style=${{ maxWidth: '280px' }} placeholder=${t('ui.kw.search')} value=${q} onInput=${(e) => setQ(e.target.value)} />
-      <select style=${{ width: 'auto' }} value=${dialect} onChange=${(e) => setDialect(e.target.value)} aria-label=${t('ui.kw.dialect')}>
-        <option value="">${t('ui.kw.dialect')}: auto</option>${['huawei', 'cisco', 'asa', 'xr'].map(d => html`<option value=${d}>${d}</option>`)}
-      </select>
-    </div>
-    <div class="card"><div class="bd flush tbl-wrap"><table class="tbl">
-      <thead><tr><th>${t('ui.kw.keyword')}</th><th class="right">${t('ui.kw.port')}</th><th>${t('ui.kw.depth')}</th><th>${t('ui.kw.service')}</th></tr></thead>
-      <tbody>${rows.map(k => html`<tr>
-        <td class="mono ltr">${k.keyword}${k.aliases && k.aliases.length ? html`<div class="sub">${k.aliases.join(', ')}</div>` : ''}</td>
-        <td class="right mono">${k.port}</td>
-        <td><span class=${'tag' + (k.effective_depth === 'L1' ? ' weak' : '')}>${k.effective_depth}</span>
-          ${k.reflective && html` <span class="tag warn" title=${t('ui.kw.reflective_hint')}>${t('ui.kw.reflective')}</span>`}
-          ${k.privileged && html` <span class="tag">${t('ui.kw.privileged')}</span>`}</td>
-        <td>${zh && k.service_zh ? k.service_zh : k.service}${(k.suggest || k.note) && html`<div class="sub">${k.suggest || k.note}</div>`}</td>
-      </tr>`)}</tbody>
-    </table></div></div>
-  </div>`;
-}
 
 // PortCard changes the port for the next start (never while running) and
 // can restart the program, then opens the console at the new address.
@@ -770,7 +743,7 @@ function Audit() {
 const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'registration'];
 // Style and branding (now "Buy me a coffee") is the last of the advanced tabs;
 // its old address, #/settings/branding, opens it there.
-export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'keywords', 'audit', 'branding'];
+export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'audit', 'branding'];
 
 export function Settings({ tab, user, advanced, phone }) {
   useDocTitle(t(advanced ? 'ui.nav.advanced' : 'ui.nav.settings'));
@@ -792,7 +765,6 @@ export function Settings({ tab, user, advanced, phone }) {
     case 'tunables': body = html`<${Tunables} />`; break;
     case 'tokens': body = html`<${Tokens} />`; break;
     case 'secrets': body = html`<${Secrets} />`; break;
-    case 'keywords': body = html`<${Keywords} />`; break;
     case 'gateway': body = html`<${General} part="gateway" />`; break;
     case 'heartbeat': body = html`<${General} part="heartbeat" />`; break;
     // What the installation is (version, host, storage) sits under the general settings.

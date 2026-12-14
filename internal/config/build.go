@@ -1138,12 +1138,18 @@ func (b *builder) serviceTarget(m *Monitor, r Record, p Pos) {
 // appTarget turns an APP monitor into the HTTP check of the application's
 // status page. The target is the address of the application (a URL, or
 // host or host:port); the profile named by app= says which page and which
-// port when the address gives none.
+// port when the address gives none. app=metrics is not a profile: it reads
+// any Prometheus exposition page, so there is no application's port to
+// guess — a bare host means port 80 and the page defaults to /metrics;
+// give host:port or the full URL when the exporter lives elsewhere.
 func (b *builder) appTarget(m *Monitor, r Record, p Pos) {
 	id := m.Opts["app"]
 	prof, ok := appprofile.App(id)
+	if id == "metrics" {
+		prof, ok = &appprofile.Profile{ID: "metrics", Reader: "metrics", Path: "/metrics", Port: 80}, true
+	}
 	if !ok {
-		b.errf(r.TypePos, "invalid_option", "APP needs app=<application> (one of %s)", strings.Join(appprofile.IDs(), ", "))
+		b.errf(r.TypePos, "invalid_option", "APP needs app=<application> (one of metrics, %s)", strings.Join(appprofile.IDs(), ", "))
 		return
 	}
 	target := r.Target

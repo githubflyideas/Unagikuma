@@ -1,6 +1,7 @@
 package appprofile
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -160,5 +161,98 @@ func TestPartialPageAccepted(t *testing.T) {
 	// Without the identifying field it is not Redis INFO.
 	if _, err := p.Read([]byte("used_memory:1\r\n"), Select{}); err == nil {
 		t.Fatal("a page without connected_clients accepted")
+	}
+}
+
+func TestDiscoverMetrics(t *testing.T) {
+	page := haproxyPage + "# TYPE haproxy_frontend_http_requests_total counter\n# HELP haproxy_frontend_http_requests_total Total HTTP requests\n"
+	list, _, err := DiscoverMetrics([]byte(page), Select{})
+	if err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	byName := map[string]MetricInfo{}
+	for _, m := range list {
+		byName[m.Name] = m
+	}
+	if got := byName["haproxy_frontend_current_sessions"]; got.Type != "quantity" || got.Value != 42 || len(got.Labels) < 2 {
+		t.Fatalf("sessions: %+v", got)
+	}
+	if got := byName["haproxy_frontend_http_requests_total"]; got.Type != "counter" || got.Value != 1500.5 || got.Help != "Total HTTP requests" {
+		t.Fatalf("requests: %+v", got)
+	}
+	filtered, _, err := DiscoverMetrics([]byte(page), Select{Label: "proxy", Value: "www"})
+	if err != nil {
+		t.Fatalf("discover select: %v", err)
+	}
+	for _, m := range filtered {
+		if m.Name == "haproxy_frontend_http_requests_total" && m.Value != 1000 {
+			t.Fatalf("filtered requests = %v, want 1000", m.Value)
+		}
+	}
+	if _, _, err := DiscoverMetrics([]byte("<html>not metrics</html>"), Select{}); err == nil {
+		t.Fatal("accepted non-metrics page")
+	}
+	if _, _, err := DiscoverMetrics([]byte(page), Select{Label: "proxy", Value: "missing"}); err == nil {
+		t.Fatal("accepted non-matching select")
+	}
+}
+
+// Histogram and summary families declare TYPE on the base name while the
+// series carry _bucket/_sum/_count suffixes or a quantile label: discovery
+// must say so instead of presenting a cross-bucket sum as a plain number.
+func TestDiscoverHistogramSummary(t *testing.T) {
+	page := "# TYPE http_request_duration_seconds histogram\n" +
+		"http_request_duration_seconds_bucket{le=\"0.1\"} 5\n" +
+		"http_request_duration_seconds_bucket{le=\"+Inf\"} 9\n" +
+		"http_request_duration_seconds_sum 3.5\n" +
+		"http_request_duration_seconds_count 9\n" +
+		"# TYPE rpc_duration_seconds summary\n" +
+		"rpc_duration_seconds{quantile=\"0.5\"} 0.2\n" +
+		"rpc_duration_seconds{quantile=\"0.9\"} 0.8\n" +
+		"rpc_duration_seconds_sum 12\n" +
+		"plain_bucket{le=\"1\"} 2\n"
+	list, truncated, err := DiscoverMetrics([]byte(page), Select{})
+	if err != nil || truncated {
+		t.Fatalf("discover: truncated=%v err=%v", truncated, err)
+	}
+	byName := map[string]MetricInfo{}
+	for _, m := range list {
+		byName[m.Name] = m
+	}
+	want := map[string]string{
+		"http_request_duration_seconds_bucket": "histogram",
+		"http_request_duration_seconds_sum":    "counter",
+		"http_request_duration_seconds_count":  "counter",
+		"rpc_duration_seconds":                 "summary",
+		"rpc_duration_seconds_sum":             "counter",
+		"plain_bucket":                         "histogram", // le= gives it away
+	}
+	for name, kind := range want {
+		if got := byName[name]; got.Type != kind {
+			t.Errorf("%s type %q, want %q (%+v)", name, got.Type, kind, got)
+		}
+	}
+	if got := byName["http_request_duration_seconds_bucket"]; !got.HasType || got.Series != 2 {
+		t.Errorf("bucket: %+v", got)
+	}
+}
+
+// A huge page is capped at MaxDiscoverMetrics distinct metrics and says so;
+// series of an already-reported metric still count after the cap.
+func TestDiscoverMetricsCap(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < MaxDiscoverMetrics+50; i++ {
+		b.WriteString("metric_" + strings.Repeat("x", 1) + strconv.Itoa(i) + " 1\n")
+	}
+	b.WriteString("metric_x0{extra=\"1\"} 2\n")
+	list, truncated, err := DiscoverMetrics([]byte(b.String()), Select{})
+	if err != nil {
+		t.Fatalf("discover: %v", err)
+	}
+	if !truncated || len(list) != MaxDiscoverMetrics {
+		t.Fatalf("len=%d truncated=%v, want %d and true", len(list), truncated, MaxDiscoverMetrics)
+	}
+	if list[0].Name != "metric_x0" || list[0].Value != 3 || list[0].Series != 2 {
+		t.Fatalf("first metric after cap: %+v", list[0])
 	}
 }

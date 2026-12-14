@@ -1239,9 +1239,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	ctx, cancel := context.WithTimeout(r.Context(), ps.Timeout+5*time.Second)
 	defer cancel()
 	res := s.app.Engine().ProbeOnce(ctx, ps)
-	if !admin {
-		res.Evidence = nil
-	}
+	redactProbeResult(&res, admin, ps.Opts)
 	return resultJSON(res), nil
 }
 
@@ -1410,4 +1408,19 @@ func durSeconds(v string) string {
 		return "x"
 	}
 	return op + strconv.Itoa(n*mult)
+}
+
+func redactProbeResult(res *probe.Result, admin bool, opts map[string]string) {
+	if admin {
+		return
+	}
+	res.Evidence = nil
+	if opts["app"] == "metrics" && res.Metrics != nil {
+		wantField := opts["field"]
+		for k := range res.Metrics {
+			if strings.HasPrefix(k, "app.") && (wantField == "" || k != "app."+wantField) {
+				delete(res.Metrics, k)
+			}
+		}
+	}
 }

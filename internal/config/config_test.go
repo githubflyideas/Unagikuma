@@ -564,6 +564,10 @@ web2  IN APP 10.0.0.6:8080 app=nginx field=waiting warn=100
 web3  IN APP https://status.example.com/ngx app=nginx
 apa   IN APP [2001:db8::5] app=apache
 lb    IN APP http://10.0.0.7:8404 app=haproxy select=proxy=www
+met1  IN APP 10.0.0.8 app=metrics
+met2  IN APP 10.0.0.8:9100 app=metrics field=node_load1 warn=4
+met3  IN APP https://exporter.example.com/custom app=metrics
+met4  IN APP http://10.0.0.9:9090 app=metrics
 `
 	_, cfg, diags := load(t, src)
 	for _, d := range diags {
@@ -577,6 +581,12 @@ lb    IN APP http://10.0.0.7:8404 app=haproxy select=proxy=www
 		"web3": "https://status.example.com/ngx", // a path given is kept
 		"apa":  "http://[2001:db8::5]:80/server-status?auto",
 		"lb":   "http://10.0.0.7:8404/metrics",
+		// app=metrics has no profile port to guess: a bare host is port
+		// 80, host:port keeps its port, and /metrics fills an empty path.
+		"met1": "http://10.0.0.8:80/metrics",
+		"met2": "http://10.0.0.8:9100/metrics",
+		"met3": "https://exporter.example.com/custom",
+		"met4": "http://10.0.0.9:9090/metrics",
 	}
 	for name, target := range want {
 		m := cfg.FindMonitor(name)

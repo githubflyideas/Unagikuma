@@ -1,6 +1,7 @@
 package probe
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -170,5 +171,102 @@ func TestConditionOptions(t *testing.T) {
 		if (err == nil) != c.ok {
 			t.Errorf("%s %v: ok=%v, err=%v", c.typ, c.o, c.ok, err)
 		}
+	}
+}
+
+func TestAppAutoMetrics(t *testing.T) {
+	srv := appServer(t)
+	spec := func(path string, o map[string]string) Spec {
+		return Spec{Type: "HTTP", Target: srv.URL + path, Opts: o}
+	}
+	// Discovery mode without field= succeeds and lists discovered metrics.
+	r := run(t, spec("/metrics", map[string]string{"app": "metrics"}))
+	want(t, r, VoteOK, ReasonOK)
+	if r.Metrics["app.haproxy_frontend_current_sessions"] != 5 || r.Metrics["app.haproxy_frontend_http_responses_total"] != 1 {
+		t.Fatalf("discovered metrics: %v", r.Metrics)
+	}
+	// Selecting a counter metric with # TYPE counter sets value.counter=1.
+	page := []byte("# TYPE req_total counter\nreq_total{code=\"5xx\"} 3\nreq_total{code=\"2xx\"} 10\n")
+	r = appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "req_total", "select": "code=5xx"}, page)
+	if r.Vote != VoteOK || r.Metrics["value"] != 3 || r.Metrics["value.counter"] != 1 {
+		t.Fatalf("auto counter: %+v", r)
+	}
+	// Missing metric fails cleanly.
+	r = appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "nope"}, page)
+	want(t, r, VoteFail, ReasonAssertFailed)
+	// Validation accepts app=metrics with or without field=, and checks select=.
+	for _, c := range []struct {
+		o  map[string]string
+		ok bool
+	}{
+		{map[string]string{"app": "metrics"}, true},
+		{map[string]string{"app": "metrics", "field": "custom_metric", "warn": "10", "crit": "20", "for": "5m"}, true},
+		{map[string]string{"app": "metrics", "select": "code=5xx", "field": "req_total"}, true},
+		{map[string]string{"app": "metrics", "select": "bad"}, false},
+		{map[string]string{"app": "metrics", "keyword": "x"}, false},
+		// A value rule without field= would never fire: refused, not silent.
+		{map[string]string{"app": "metrics", "warn": "10"}, false},
+		{map[string]string{"app": "metrics", "crit": "10"}, false},
+		{map[string]string{"app": "metrics", "change": "10"}, false},
+		{map[string]string{"app": "metrics", "field": "not a metric"}, false},
+		{map[string]string{"app": "metrics", "field": "9lives"}, false},
+	} {
+		err := Validate(Spec{Type: "HTTP", Target: "http://127.0.0.1/metrics", Opts: c.o})
+		if (err == nil) != c.ok {
+			t.Errorf("%v: ok=%v, err=%v", c.o, c.ok, err)
+		}
+	}
+}
+
+// Label values may contain commas: the pairs handed to the editor are a
+// JSON array, so a clicked pair survives whole as select=.
+func TestAutoMetricsLabelCommas(t *testing.T) {
+	page := []byte("queue_depth{queue=\"a,b\",dc=\"eu,west\"} 7\n")
+	r := appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "queue_depth"}, page)
+	if r.Vote != VoteOK || r.Metrics["value"] != 7 {
+		t.Fatalf("comma labels: %+v", r)
+	}
+	var raw string
+	for _, f := range r.Evidence.Decoded {
+		if f.Name == "metrics.labels" {
+			raw = f.Value
+		}
+	}
+	var pairs []string
+	if err := json.Unmarshal([]byte(raw), &pairs); err != nil {
+		t.Fatalf("metrics.labels is not a JSON array: %q (%v)", raw, err)
+	}
+	joined := strings.Join(pairs, "|")
+	if !strings.Contains(joined, "queue=a,b") || !strings.Contains(joined, "dc=eu,west") {
+		t.Fatalf("label pairs broken: %q", joined)
+	}
+	// And the pair works as select= whole.
+	r = appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "queue_depth", "select": "queue=a,b"}, page)
+	if r.Vote != VoteOK || r.Metrics["value"] != 7 {
+		t.Fatalf("select with comma: %+v", r)
+	}
+}
+
+// Judging a histogram bucket series says the value sums the buckets and
+// how to judge one bucket instead; the editor gets the same marking.
+func TestAutoMetricsHistogramHonesty(t *testing.T) {
+	page := []byte("# TYPE lat histogram\nlat_bucket{le=\"0.1\"} 5\nlat_bucket{le=\"+Inf\"} 9\nlat_count 9\n")
+	r := appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "lat_bucket"}, page)
+	if r.Vote != VoteOK || !strings.Contains(r.Detail, "histogram buckets summed") || !strings.Contains(r.Detail, "select=le=") {
+		t.Fatalf("histogram detail: %+v", r)
+	}
+	marked := false
+	for _, f := range r.Evidence.Decoded {
+		if f.Name == "metrics.histogram" && strings.Contains(f.Value, "lat_bucket") {
+			marked = true
+		}
+	}
+	if !marked {
+		t.Fatalf("metrics.histogram marking missing: %+v", r.Evidence)
+	}
+	// Narrowed to one bucket, the sum is that bucket alone.
+	r = appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "lat_bucket", "select": "le=0.1"}, page)
+	if r.Vote != VoteOK || r.Metrics["value"] != 5 {
+		t.Fatalf("one bucket: %+v", r)
 	}
 }

@@ -35,24 +35,83 @@ const COMMON_PORTS = [[21, 'FTP'], [22, 'SSH'], [23, 'Telnet'], [25, 'SMTP'], [5
   [587, 'SMTP submission'], [636, 'LDAPS'], [993, 'IMAPS'], [995, 'POP3S'], [1433, 'SQL Server'], [1521, 'Oracle'], [3306, 'MySQL'], [3389, 'RDP'], [5432, 'PostgreSQL'],
   [5900, 'VNC'], [6379, 'Redis'], [8080, 'HTTP alternate'], [8443, 'HTTPS alternate'], [9200, 'Elasticsearch'], [27017, 'MongoDB']];
 
+// Label pairs arrive as a JSON array: a label value may contain commas,
+// so a comma join would break the pair a click should select whole.
+function parseLabelPairs(decoded) {
+  const raw = ((decoded.find(x => x.name === 'metrics.labels') || {}).value || '');
+  try {
+    const v = JSON.parse(raw);
+    if (Array.isArray(v)) return v.filter(x => typeof x === 'string');
+  } catch { /* fall through to the plain form */ }
+  return raw.split(',').filter(Boolean);
+}
+
+function limitExamples(field) {
+  if (field && field.unit === '%') return ['80%', '95%'];
+  if (field && field.unit === 'B') return ['100MB', '500MB'];
+  if (field && field.unit === 's') return ['30s', '60s'];
+  if (field && field.type === 'counter') return ['5', '20'];
+  return ['10', '50'];
+}
+
+// ValueLimits edits warn= and crit= right under the metric being judged.
+function ValueLimits({ optVal, setOwn, field }) {
+  const [exWarn, exCrit] = limitExamples(field);
+  const isRate = field && field.type === 'counter';
+  return html`<div class="two">
+    <${Field} label=${t('ui.val.warn')} hint=${isRate ? t('ui.val.warn_rate_hint') : t('ui.val.warn_hint')}>
+      <input type="text" class="ltr" value=${optVal('warn')} onInput=${setOwn('warn')} placeholder=${t('ui.mon.opt_example', { v: exWarn })} /><//>
+    <${Field} label=${t('ui.val.crit')} hint=${t('ui.val.crit_hint')}>
+      <input type="text" class="ltr" value=${optVal('crit')} onInput=${setOwn('crit')} placeholder=${t('ui.mon.opt_example', { v: exCrit })} /><//>
+  </div>`;
+}
+
 // AppFields chooses the application an APP monitor watches and the number
 // of its status page that is judged.
-function AppFields({ profiles, optVal, setMany }) {
-  const p = profiles.find(x => x.id === optVal('app'));
+function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
+  const app = optVal('app');
+  const isAuto = app === 'metrics';
+  const p = isAuto ? null : profiles.find(x => x.id === app);
   const primary = p ? (p.fields.find(x => x.primary) || p.fields[0]).key : '';
-  const field = optVal('field') || primary;
+  const field = isAuto ? optVal('field') : (optVal('field') || primary);
+  const decoded = (probe && probe.evidence && probe.evidence.decoded) || [];
+  const counterSet = new Set(((decoded.find(x => x.name === 'metrics.counters') || {}).value || '').split(',').filter(Boolean));
+  const untypedSet = new Set(((decoded.find(x => x.name === 'metrics.untyped') || {}).value || '').split(',').filter(Boolean));
+  const histogramSet = new Set(((decoded.find(x => x.name === 'metrics.histogram') || {}).value || '').split(',').filter(Boolean));
+  const multiMap = Object.fromEntries(((decoded.find(x => x.name === 'metrics.multi') || {}).value || '').split(',').filter(Boolean).map(s => {
+    const i = s.lastIndexOf('=');
+    return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+  }));
+  const discovered = probe && probe.metrics ? Object.entries(probe.metrics).filter(([k]) => k.startsWith('app.')).map(([k, v]) => ({ key: k.slice(4), val: v })) : [];
+  const isAutoCounter = isAuto && !!field && counterSet.has(field);
+  const selected = isAuto ? (field.trim() ? { key: field, type: isAutoCounter ? 'counter' : 'quantity', unit: '1' } : null) : (p && p.fields.find(x => x.key === field));
+  const liveMetric = probe && probe.metrics && field ? probe.metrics['app.' + field] : undefined;
+  const isMetricsReader = isAuto || (p && p.reader === 'metrics');
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="two">
       <${Field} label=${t('ui.mon.app')} hint=${t('ui.mon.app_hint')}>
-        <select value=${optVal('app')} onChange=${(e) => setMany([['app', e.target.value], ['field', '']])} required>
+        <select value=${app} onChange=${(e) => setMany([['app', e.target.value], ['field', '']])} required>
           <option value="">—</option>
+          <option value="metrics">${t('ui.mon.app_metrics')}</option>
           ${profiles.filter(x => x.transport === 'http').map(x => html`<option value=${x.id}>${x.title}</option>`)}
         </select><//>
-      <${Field} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_field_hint')}>
+      ${isAuto ? html`<${Field} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_metrics_field_hint')}>
+        <input type="text" class="ltr" list="discovered-metrics" value=${field} onInput=${setOwn('field')} placeholder=${t('ui.mon.app_metrics_field_ph')} />
+        <datalist id="discovered-metrics">${discovered.map(m => html`<option value=${m.key}>${m.val}${counterSet.has(m.key) ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}</datalist><//>`
+      : html`<${Field} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_field_hint')}>
         <select value=${field} disabled=${!p} onChange=${(e) => setMany([['app', p.id], ['field', e.target.value === primary ? '' : e.target.value]])}>
           ${p && p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
-        </select><//>
+        </select><//>`}
     </div>
+    ${(p || (isAuto && field.trim())) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${selected} />`}
+    ${liveMetric !== undefined && html`<div class="small muted">${t('ui.mon.app_live_val', { v: String(liveMetric) })}${isAutoCounter || (selected && selected.type === 'counter') ? ' (' + t('ui.mon.app_rate') + ')' : ''}${isAuto && multiMap[field] ? ' · ' + t('ui.mon.metrics_multi', { n: multiMap[field] }) : ''}${isAuto && untypedSet.has(field) ? ' · ' + t('ui.mon.metrics_untyped') : ''}${isAuto && histogramSet.has(field) ? ' · ' + t('ui.mon.metrics_histogram') : ''}</div>`}
+    ${isMetricsReader && html`<div class="two">
+      <${Field} label=${t('ui.mon.select_label')} hint=${t('ui.opt.select').split(' — ').slice(1).join(' — ')}>
+        <input type="text" class="ltr" value=${optVal('select')} onInput=${setOwn('select')} placeholder="proxy=www" /><//>
+      <${Field} label=${t('ui.mon.for_label')} hint=${t('ui.opt.for').split(' — ').slice(1).join(' — ')}>
+        <input type="text" class="ltr" value=${optVal('for')} onInput=${setOwn('for')} placeholder="5m" /><//>
+    </div>`}
+    ${isAuto && html`<div class="small muted">${t('ui.mon.app_metrics_hint')}</div>`}
     ${p && html`<div class="small muted">${t('ui.mon.app_needs')}: ${has('ui.app.needs.' + p.id) ? t('ui.app.needs.' + p.id) : p.needs}
       <a href=${p.docs} target="_blank" rel="noopener noreferrer">${t('ui.mon.app_docs')}</a>.
       ${p.verified === 'docs' ? t('ui.mon.app_verified_docs') : t('ui.mon.app_verified_live', { v: p.verified })}</div>`}
@@ -61,14 +120,19 @@ function AppFields({ profiles, optVal, setMany }) {
 
 // RedisField chooses the number of Redis INFO that the limits judge; with
 // none chosen the monitor only checks that Redis answers.
-function RedisField({ profiles, optVal, setMany }) {
+function RedisField({ profiles, optVal, setMany, setOwn }) {
   const p = profiles.find(x => x.id === 'redis');
   if (!p) return null;
-  return html`<${Field} label=${t('ui.mon.redis_field')} hint=${t('ui.mon.redis_field_hint')}>
-    <select value=${optVal('field')} onChange=${(e) => setMany([['field', e.target.value]])}>
-      <option value="">—</option>
-      ${p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
-    </select><//>`;
+  const field = optVal('field');
+  const selected = field && p.fields.find(x => x.key === field);
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+    <${Field} label=${t('ui.mon.redis_field')} hint=${t('ui.mon.redis_field_hint')}>
+      <select value=${field} onChange=${(e) => setMany([['field', e.target.value]])}>
+        <option value="">—</option>
+        ${p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
+      </select><//>
+    ${field && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${selected} />`}
+  </div>`;
 }
 
 // suggestName makes a name from the target (www.example.com/health -> example.com-health), so the Name field can be left empty.
@@ -133,16 +197,45 @@ function secondsToInterval(s) {
   return s + 's';
 }
 
-function ProbeResult({ r }) {
+function ProbeResult({ r, onPickMetric, onPickSelect }) {
   const st = r.vote === 'ok' ? (r.degraded ? 'degraded' : 'ok') : r.vote === 'fail' ? 'critical' : 'unknown';
   const ev = r.evidence || {};
+  const decoded = ev.decoded || [];
+  const counterSet = new Set(((decoded.find(x => x.name === 'metrics.counters') || {}).value || '').split(',').filter(Boolean));
+  const multiMap = Object.fromEntries(((decoded.find(x => x.name === 'metrics.multi') || {}).value || '').split(',').filter(Boolean).map(s => {
+    const i = s.lastIndexOf('=');
+    return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+  }));
+  const isTruncated = decoded.some(x => x.name === 'metrics.truncated' && x.value === '1');
+  const cappedAt = (decoded.find(x => x.name === 'metrics.capped') || {}).value;
+  const histogramSet = new Set(((decoded.find(x => x.name === 'metrics.histogram') || {}).value || '').split(',').filter(Boolean));
+  const labelPairs = parseLabelPairs(decoded);
+  const metaFields = new Set(['metrics.counters', 'metrics.labels', 'metrics.truncated', 'metrics.untyped', 'metrics.multi', 'metrics.histogram', 'metrics.capped']);
+  const plainDecoded = decoded.filter(f => !metaFields.has(f.name));
+  const metricEntries = r.metrics ? Object.entries(r.metrics) : [];
+  const appMetrics = onPickMetric ? metricEntries.filter(([k]) => k.startsWith('app.')) : [];
+  const otherMetrics = onPickMetric ? metricEntries.filter(([k]) => !k.startsWith('app.')) : metricEntries;
   return html`<div class=${'banner ' + (st === 'ok' ? 'ok' : st === 'critical' ? 'error' : 'warning')}>
     <div class="col" style=${{ gap: 'var(--sp-1)' }}>
       <div class="row"><${Pill} status=${st} /> <b>${reasonText(r.reason, r.detail)}</b> <span class="muted">${msText(r.latency_ms)} · ${r.depth}</span></div>
       <div class="small">${detailText(r.detail)}</div>
       ${ev.peer && html`<div class="small ltr">${t('ui.ev.peer')}: ${ev.peer}</div>`}
-      ${(ev.decoded || []).map(f => html`<div class="small"><span class="muted">${f.name}:</span> <span class="ltr">${f.value}</span></div>`)}
-      ${r.metrics && Object.entries(r.metrics).map(([k, v]) => html`<div class="small ltr"><span class="muted">${k}:</span> ${v}</div>`)}
+      ${plainDecoded.map(f => html`<div class="small"><span class="muted">${f.name}:</span> <span class="ltr">${f.value}</span></div>`)}
+      ${isTruncated && html`<div class="small" style=${{ color: 'var(--warn)' }}>${t('ui.mon.metrics_truncated')}</div>`}
+      ${cappedAt && html`<div class="small" style=${{ color: 'var(--warn)' }}>${t('ui.mon.metrics_capped', { n: cappedAt })}</div>`}
+      ${appMetrics.length > 0 && html`<div class="col" style=${{ gap: 'var(--sp-1)', marginTop: 'var(--sp-1)' }}>
+        <div class="small muted">${t('ui.mon.pick_metric')}</div>
+        <div class="chips">${appMetrics.map(([k, v]) => {
+          const name = k.slice(4);
+          const extra = [counterSet.has(name) ? t('ui.mon.app_rate') : '', histogramSet.has(name) ? t('ui.mon.metrics_histogram') : '', multiMap[name] ? t('ui.mon.metrics_multi', { n: multiMap[name] }) : ''].filter(Boolean).join(', ');
+          return html`<button type="button" class="chip ltr" onClick=${() => onPickMetric(name)}>${name} = ${v}${extra ? ' (' + extra + ')' : ''}</button>`;
+        })}</div>
+      </div>`}
+      ${onPickSelect && labelPairs.length > 0 && html`<div class="col" style=${{ gap: 'var(--sp-1)', marginTop: 'var(--sp-1)' }}>
+        <div class="small muted">${t('ui.mon.pick_select')}</div>
+        <div class="chips">${labelPairs.map(pair => html`<button type="button" class="chip ltr" onClick=${() => onPickSelect(pair)}>${pair}</button>`)}</div>
+      </div>`}
+      ${otherMetrics.map(([k, v]) => html`<div class="small ltr"><span class="muted">${k}:</span> ${v}</div>`)}
     </div>
   </div>`;
 }
@@ -205,8 +298,12 @@ export function MonitorEditor({ name }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setOpt = (i, k, v) => { const opts = f.opts.slice(); opts[i] = { ...opts[i], [k]: v }; setF({ ...f, opts }); };
   // Options with their own fields live in the same list as the others.
-  const own = OWN_FIELDS[f.type] || [];
   const optVal = (k) => (f.opts.find(o => o.k === k) || {}).v || '';
+  const isMetricsReader = f.type === 'APP' && (optVal('app') === 'metrics' || (((apps.data || []).find(x => x.id === optVal('app')) || {}).reader === 'metrics'));
+  const showLimits = (f.type === 'APP' && !!optVal('app') && (optVal('app') !== 'metrics' || !!optVal('field').trim()))
+    || (f.type === 'REDIS' && !!optVal('field'))
+    || ((f.type === 'POSTGRES' || f.type === 'MYSQL') && !!optVal('query').trim());
+  const own = [...(OWN_FIELDS[f.type] || []), ...(showLimits ? ['warn', 'crit'] : []), ...(isMetricsReader ? ['select', 'for'] : [])];
   // Several options at once (choosing an application clears the number judged).
   const setOwnMany = (pairs) => {
     let opts = f.opts.filter(o => !pairs.some(([k]) => k === o.k));
@@ -281,11 +378,24 @@ export function MonitorEditor({ name }) {
             <span>${t('ui.mon.share')}</span></label>
           <div class="small muted">${t('ui.mon.share_hint')}</div>
         </div></div>`}
+        ${(() => {
+          const targetHost = (f.target || '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\/(?:[^/@]+@)?/, '').split('/')[0].replace(/:\d+$/, '');
+          const isLocalTarget = !NO_TARGET.includes(f.type) && /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1|169\.254\.169\.254)$/.test(targetHost);
+          const hasPlainURLAuth = /^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+:[^/@\s]+@/i.test(f.target || '') && !(f.target || '').includes('${secret:');
+          const hasPlainOptAuth = ['basic', 'bearer', 'header.Authorization'].some(k => { const v = optVal(k); return v && !v.includes('${secret:'); });
+          return html`
+            ${isLocalTarget && html`<div class="banner warning small">${t('ui.mon.local_target_warn')}</div>`}
+            ${(hasPlainURLAuth || hasPlainOptAuth) && html`<div class="banner warning small">${t('ui.mon.plaintext_secret_warn')}</div>`}
+          `;
+        })()}
         ${same && same.same.length === 0 && same.host > 0 && html`<div class="small muted">${t('ui.mon.same_host', { n: same.host })}</div>`}
-        ${(f.type === 'POSTGRES' || f.type === 'MYSQL') && html`<${Field} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
-          <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>`}
-        ${f.type === 'REDIS' && html`<${RedisField} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} />`}
-        ${f.type === 'APP' && html`<${AppFields} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} />`}
+        ${(f.type === 'POSTGRES' || f.type === 'MYSQL') && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+          <${Field} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
+            <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
+          ${optVal('query').trim() && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} />`}
+        </div>`}
+        ${f.type === 'REDIS' && html`<${RedisField} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} />`}
+        ${f.type === 'APP' && html`<${AppFields} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} probe=${probe} />`}
         ${f.type === 'DNS' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
           <div class="two">
             <${Field} label=${t('ui.mon.dns_query')} hint=${t('ui.mon.dns_query_hint')}>
@@ -349,7 +459,7 @@ export function MonitorEditor({ name }) {
         </details>
         ${editing && html`<${Field} label=${t('ui.config.message')}><input type="text" value=${f.message} onInput=${set('message')} placeholder=${t('ui.config.message_ph')} /><//>`}
         ${err && html`<div class="banner error"><div>${errText(err)}${diags && html`<ul class="small">${diags.map(d => html`<li class="ltr">${d.pos.line}:${d.pos.col} ${d.message}</li>`)}</ul>`}</div></div>`}
-        ${probe && (probe.error ? html`<div class="banner error">${errText(probe.error)}</div>` : html`<${ProbeResult} r=${probe} />`)}
+        ${probe && (probe.error ? html`<div class="banner error">${errText(probe.error)}</div>` : html`<${ProbeResult} r=${probe} onPickMetric=${f.type === 'APP' ? (m) => setOwn('field')({ target: { value: m } }) : null} onPickSelect=${isMetricsReader ? (s) => setOwn('select')({ target: { value: s } }) : null} />`)}
         <div class="row">
           ${!NO_TARGET.includes(f.type) && html`<button type="button" class="btn" onClick=${test} disabled=${probing || !f.target}>${probing ? html`<span class="spin"></span>` : ''} ${t('ui.mon.test_now')}</button>`}
           <div class="spacer"></div>

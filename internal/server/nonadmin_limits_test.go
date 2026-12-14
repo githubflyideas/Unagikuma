@@ -3,6 +3,8 @@ package server
 import (
 	"strings"
 	"testing"
+
+	"github.com/githubflyideas/unagikuma/internal/probe"
 )
 
 // TestNonAdministratorLimits: a test run, a saved configuration and a diff
@@ -44,5 +46,32 @@ func TestNonAdministratorLimits(t *testing.T) {
 	ops.do("GET", "/api/v1/config/diff?from=1&to=current", nil, &d)
 	if strings.Contains(d.Unified, "SECRETPW") || strings.Contains(d.Unified, "NEWPW") {
 		t.Errorf("the diff shows a password: %s", d.Unified)
+	}
+}
+
+func TestNonAdminMetricsDiscoveryRedacted(t *testing.T) {
+	mk := func() probe.Result {
+		return probe.Result{
+			Evidence: &probe.Evidence{Decoded: []probe.Field{{Name: "metrics.labels", Value: "proxy=a"}}},
+			Metrics:  map[string]float64{"http.status": 200, "app.secret_queue": 7, "app.other_metric": 99, "value": 7},
+		}
+	}
+	// Operator without field=: all app.* enumeration is stripped.
+	r1 := mk()
+	redactProbeResult(&r1, false, map[string]string{"app": "metrics"})
+	if r1.Evidence != nil || r1.Metrics["app.secret_queue"] != 0 || r1.Metrics["app.other_metric"] != 0 || r1.Metrics["http.status"] != 200 {
+		t.Fatalf("operator without field: %+v", r1)
+	}
+	// Operator with field=secret_queue: only the explicitly requested metric remains.
+	r2 := mk()
+	redactProbeResult(&r2, false, map[string]string{"app": "metrics", "field": "secret_queue"})
+	if _, hasOther := r2.Metrics["app.other_metric"]; hasOther || r2.Metrics["app.secret_queue"] != 7 {
+		t.Fatalf("operator with field: %+v", r2)
+	}
+	// Administrator keeps full discovery.
+	r3 := mk()
+	redactProbeResult(&r3, true, map[string]string{"app": "metrics"})
+	if r3.Evidence == nil || r3.Metrics["app.other_metric"] != 99 {
+		t.Fatalf("admin: %+v", r3)
 	}
 }

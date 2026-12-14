@@ -190,6 +190,7 @@ web1  30s IN APP 10.0.0.5 app=nginx warn=800 crit=1500
 web2  30s IN APP 10.0.0.5 app=nginx field=requests warn=2000
 apa   30s IN APP 10.0.0.6 app=apache field=busy crit=45
 lb    30s IN APP 10.0.0.7:8404 app=haproxy select=proxy=www field=sessions warn=500
+node  30s IN APP 10.0.0.9:9100 app=metrics field=node_load1 warn=4 crit=8
 ```
 
 | `app=` | Page | Reader | Needs in the application |
@@ -206,6 +207,9 @@ lb    30s IN APP 10.0.0.7:8404 app=haproxy select=proxy=www field=sessions warn=
 | `grafana` | `/metrics` (port 3000) | metrics | nothing |
 | `traefik` | `/metrics` (port 8082) | metrics | `metrics.prometheus` on its own entry point |
 | `minio` | `/minio/v2/metrics/cluster` (port 9000) | metrics | `MINIO_PROMETHEUS_AUTH_TYPE=public` |
+| `metrics` | `/metrics` (no port guessed) | metrics, auto-discovered | any Prometheus exposition page |
+
+`app=metrics` is for every other Prometheus exporter: it discovers the page's metrics itself. Give the full URL, or `host:port` and `/metrics` is added; a bare host means port 80, because there is no application's port to guess. Leave `field=` empty and use Test now in the editor to see the discovered metrics, then click one to judge it; a `# TYPE counter` metric is judged by its rate per second, `select=label=value` narrows to one series, and `warn=`/`crit=` need a `field=` (without one they are refused, not silently ignored). Histogram bucket and summary quantile series are marked as such: their value sums the buckets or quantiles, so narrow with `select=le=...` or `select=quantile=...`, or judge the `_sum`/`_count` series instead.
 
 A REDIS monitor reads Redis the same way: `field=` names a number of `INFO` (connected clients, memory used, keys evicted, and so on, listed in the monitor form) and the limits judge it, with a counter such as commands processed judged by its rate:
 

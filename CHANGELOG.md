@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.9.6 — 2026-12-14
+
+**Added**
+
+- APP monitors can read any Prometheus `/metrics` page, not only the named applications: choose "Prometheus /metrics (Auto-discover)", leave the metric empty and press Test now to discover what the page offers, then click a metric to judge it (counters by their rate per second, `select=` to narrow to one series). Give the full URL or `host:port` and `/metrics` is added; a bare host means port 80. Histogram and summary series are marked, since their value sums the buckets or quantiles until `select=` narrows them.
+- The monitor editor warns when a target points at this host itself or a cloud metadata address, and when credentials are written in plain text instead of a `${secret:...}` reference. Warn/crit limits now sit right under the metric, field or query they judge.
+
+**Changed**
+
+- The UDP keyword catalogue no longer has its own settings tab; it stays in the command palette, where it is searched while adding a monitor.
+- Craftsman Workshop breathes a little more: wider row padding and a centred ledger width, index tabs still down the right edge.
+
 ## v3.9.5 — 2026-12-14
 
 **Changed**
