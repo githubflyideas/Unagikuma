@@ -25,7 +25,7 @@
 ./unagikuma            # listens on :8077, keeps its data in ./data
 ```
 
-開啟 `http://<host>:8077/`，建立管理員帳號。從另一台機器開啟 UI 時，Unagikuma 會要求一次性的設定權杖：它在資料目錄的 `setup-token` 檔案裡（只有擁有者可讀；日誌會說在哪裡），帳號建立後就會移除。
+開啟 `https://<host>:8077/`，建立管理員帳號。新安裝以自簽憑證用 HTTPS 提供主控台，瀏覽器會警告一次，這是正常現象。登入後在 **設定 › HTTPS** 下載憑證並在你的裝置上信任它，或在該頁核對指紋。從另一台機器開啟 UI 時，Unagikuma 會要求一次性的設定權杖：它在資料目錄的 `setup-token` 檔案裡（只有擁有者可讀；日誌會說在哪裡），帳號建立後就會移除。
 
 在 macOS 上，二進位檔還沒有公證，所以第一次啟動會被擋下：執行一次 `xattr -d com.apple.quarantine ./unagikuma`（或在 Finder 中對它按右鍵，選擇 *Open*）。
 
@@ -590,13 +590,13 @@ $SCOPE *                               ; back to every site
 
 ## HTTPS
 
-**設定 › HTTPS** 在同一連接埠用 TLS 提供主控台，不需要反向代理。預設仍是明文 HTTP，開啟後立即生效，不用重啟。
+**設定 › HTTPS** 在同一連接埠用 TLS 提供主控台，不需要反向代理。新安裝預設使用自簽憑證；已有安裝升級時保持原設定（包括明文 HTTP），不會自行切換。在此切換立即生效，不用重啟。切回明文 HTTP 前會先警告：密碼和工作階段 Cookie 將未加密傳送，網路路徑上的任何人都能讀到。
 
-- **自簽**（免費）：一年期憑證，到期前自動續期。填你開啟主控台用的主機名或 IP；`localhost` 和本機名稱永遠包含。瀏覽器會警告，因為沒有公開機構簽發；可在同一頁下載憑證核對指紋。
+- **自簽**（免費，新安裝預設）：一年期憑證，到期前自動續期。填你開啟主控台用的主機名或 IP；`localhost` 和本機名稱永遠包含。瀏覽器會警告，因為沒有公開機構簽發；可在同一頁下載憑證並在你的裝置上信任它，或在接受警告前核對指紋。
 - **上傳**（免費）：自己的 PEM 憑證與私鑰。過期、尚未生效、弱金鑰（RSA 小於 2048 位）會被拒絕並說明原因。
 - **自動（Let's Encrypt / ACME）**（註冊）：公開域名的憑證，自動簽發與續期。Let's Encrypt 必須能從公網存取本伺服器，先把公網 80 連接埠（HTTP-01）或 443 連接埠（TLS-ALPN-01）轉發到主控台連接埠；沒有轉發，簽發會失敗。IP 和本機名稱拿不到公開憑證，請用自簽。
 
-明文 HTTP 可跳轉到 HTTPS（上傳與自動憑證預設開啟，並送 HSTS）。用 `--tls-cert` / `--tls-key` 啟動會鎖定此頁：命令列憑證優先，直到移除參數。
+明文 HTTP 可跳轉到 HTTPS（上傳與自動憑證預設開啟，並送 HSTS；自簽預設關閉，讓說明瀏覽器警告的頁面仍可開啟）。用 `--tls-cert` / `--tls-key` 啟動會把此頁鎖定為你的憑證，用 `--http` 啟動則鎖定為明文 HTTP：命令列優先，直到移除參數，之後回到已儲存的選擇。
 
 ## 註冊與限額
 
@@ -730,7 +730,7 @@ applied monitors.conf: revision 2026113002
 
 `unagikuma probe` 在檢查為 up 時以 0 結束，down 時以 1 結束，警告時以 2 結束（憑證在其警告天數內、遺失率超過門檻）。它使用預設門檻，而不是伺服器的 `$SET` 行；如需其他門檻，傳入 `cert-days=` 或 `cert-critical-days=`。
 
-主要伺服器旗標：`--data DIR`（或 `UNAGIKUMA_DATA`）、`--listen ADDR`（或 `UNAGIKUMA_LISTEN`；沒有它時，連接埠會自行尋找，見下文）、`--tls-cert`/`--tls-key`、`--base-url` 用於通知中的連結、`--heartbeat-url` 用於外部 dead man's switch（例如 healthchecks.io）、`--trusted-proxy CIDR,...` 用於在反向 proxy 後執行時、`--audit-retention 730d` 用於稽核日誌至少保留多久。該連接埠同時回應純 HTTP 和 TLS；使用 `--tls-cert` 時，UI 使用你的憑證，純請求會重新導向到 https。
+主要伺服器旗標：`--data DIR`（或 `UNAGIKUMA_DATA`）、`--listen ADDR`（或 `UNAGIKUMA_LISTEN`；沒有它時，連接埠會自行尋找，見下文）、`--tls-cert`/`--tls-key`（鎖定你自己的憑證）、`--http`（鎖定明文 HTTP；新安裝否則預設自簽 HTTPS）、`--base-url` 用於通知中的連結、`--heartbeat-url` 用於外部 dead man's switch（例如 healthchecks.io）、`--trusted-proxy CIDR,...` 用於在反向 proxy 後執行時、`--audit-retention 730d` 用於稽核日誌至少保留多久。該連接埠同時回應純 HTTP 和 TLS；使用 `--tls-cert` 時，UI 使用你的憑證，純請求會重新導向到 https；使用 `--http` 時，無論設定如何，UI 都保持明文 HTTP。
 
 在以路徑前綴提供應用程式的反向 proxy 後面（例如 `https://ops.example.com/uk/` → `http://127.0.0.1:8077/`），請讓 proxy 去除前綴，並在每個請求中傳送 `X-Forwarded-Prefix: /uk`，並在 `--trusted-proxy` 中列出該 proxy。主控台、公開狀態頁和 session cookie 然後就會留在前綴內；沒有該標頭時，相同的 proxy 設定會提供一個主控台，其資產和 API 呼叫會逃逸到根目錄。通知和狀態頁 feed 中的連結來自 `--base-url`，所以也要在那裡包含前綴。在終止 TLS 的 proxy 後面，當 proxy 傳送 `X-Forwarded-Proto: https` 時，session cookie 為 `Secure`：Caddy 和 Traefik 預設會這樣做，nginx 需要 `proxy_set_header X-Forwarded-Proto $scheme;`。Unagikuma 中不需要設定任何內容。
 

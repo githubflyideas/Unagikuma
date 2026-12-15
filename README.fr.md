@@ -24,7 +24,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 - **Des modifications avec filet.** Chaque modification de configuration est une version. Comparez-la à la version actuelle et restaurez n’importe quelle version antérieure ; la restauration est elle-même une nouvelle version.
 - **Chaque modification est consignée.** Le journal d’audit indique qui a changé quoi, avant et après, et sa chaîne de hachages révèle si une entrée a été altérée. Sa lecture nécessite un enregistrement.
 - **35 types de moniteur.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, vérifications par script, Docker, gRPC, Redis, PostgreSQL, MySQL, expiration de domaine, et des vérifications de service pour SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP et RADIUS. Un moniteur peut aussi surveiller un service système, garder un statut mis à la main ou combiner d’autres moniteurs.
-- **HTTPS sans proxy inverse.** Paramètres › HTTPS sert la console en TLS sur le même port : certificat auto-signé (un an, renouvellement automatique) ou votre PEM, gratuit ; certificats automatiques Let's Encrypt après enregistrement. HTTP peut rediriger vers HTTPS.
+- **HTTPS sans proxy inverse.** Paramètres › HTTPS sert la console en TLS sur le même port : certificat auto-signé (un an, renouvellement automatique) ou votre PEM, gratuit ; certificats automatiques Let's Encrypt après enregistrement. HTTP peut rediriger vers HTTPS. Une nouvelle installation démarre avec le certificat auto-signé (téléchargez-le là pour lui faire confiance sur vos appareils) ; une installation existante garde son réglage, et `--http` verrouille le HTTP en clair.
 - **132 façons d’envoyer une alerte.** E-mail, SMS et appels vocaux ; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat ; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog ; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise ; et tout webhook. Chaque canal peut avoir son propre modèle de message.
 - **Voit le TLS négocié.** Chaque contrôle HTTPS ou TLS montre la version, la suite de chiffrement, l'échange de clés et la signature du certificat convenus, signale les réglages faibles et note un échange de clés post-quantique quand il est négocié. Rien à activer.
 - **Des pages de statut** pour tenir vos utilisateurs informés.
@@ -50,11 +50,11 @@ Sous Windows, lancez `unagikuma.exe`.
 
 Sous macOS le binaire n’est pas encore notarisé, le premier lancement est donc bloqué : exécutez une fois `xattr -d com.apple.quarantine ./unagikuma`, ou faites un clic droit dans le Finder et choisissez *Ouvrir*.
 
-**3.** Ouvrez http://localhost:8077 dans votre navigateur et créez votre compte administrateur.
+**3.** Ouvrez https://localhost:8077 dans votre navigateur et créez votre compte administrateur. Le navigateur avertit une fois au sujet du certificat auto-signé ; c'est normal.
 
 **4.** Cliquez sur **Ajouter une sonde**, saisissez l’adresse d’un site, et c’est tout.
 
-> Vous l’ouvrez depuis un autre ordinateur ? Allez sur `http://<adresse-du-serveur>:8077` et saisissez le **Jeton d’installation** du fichier `setup-token` dans le répertoire de données. Le journal dit où se trouve ce fichier.
+> Vous l’ouvrez depuis un autre ordinateur ? Allez sur `https://<adresse-du-serveur>:8077` et saisissez le **Jeton d’installation** du fichier `setup-token` dans le répertoire de données. Le journal dit où se trouve ce fichier.
 
 ## Vérifier les téléchargements
 
@@ -123,7 +123,7 @@ Tapez le nouveau mot de passe deux fois (il ne s'affiche pas). Ajoutez `--genera
 
 - E-mail/SMS réservés aux contacts actifs. Le test de canal utilise la même liste.
 - Une notification en échec est retentée quelques fois (`notify.channel-retries=0` pour désactiver). Les essais de sonde sont séparés.
-- L'UI est en HTTP clair par défaut. Préférez un reverse proxy TLS ou `--tls-cert`/`--tls-key`. Les agents utilisent déjà du TLS épinglé sur le même port.
+- Une nouvelle installation sert l'UI en HTTPS auto-signé (souvent `:8077`) ; une existante garde son réglage. `--http` verrouille le HTTP en clair, `--tls-cert`/`--tls-key` votre certificat. Les agents utilisent déjà du TLS épinglé sur le même port.
 
 ## En savoir plus
 

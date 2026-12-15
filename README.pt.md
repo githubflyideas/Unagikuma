@@ -24,7 +24,7 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 - **Alterações com rede de segurança.** Cada alteração de configuração é uma versão. Compare-a com a atual e restaure qualquer versão anterior; a restauração é, ela própria, uma nova versão.
 - **Toda alteração fica registrada.** O registro de auditoria mostra quem mudou o quê, antes e depois, e sua cadeia de hashes revela se uma entrada foi alterada. Para lê-lo é preciso registro.
 - **35 tipos de monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, verificações por script, Docker, gRPC, Redis, PostgreSQL, MySQL, vencimento de domínio e verificações de serviço para SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP e RADIUS. Um monitor também pode vigiar um serviço do sistema, manter um estado posto à mão ou combinar outros monitores.
-- **HTTPS sem proxy reverso.** Configurações › HTTPS serve o console por TLS na mesma porta: certificado autoassinado (um ano, renovação automática) ou seu PEM, grátis; certificados automáticos Let's Encrypt após o registro. HTTP pode redirecionar para HTTPS.
+- **HTTPS sem proxy reverso.** Configurações › HTTPS serve o console por TLS na mesma porta: certificado autoassinado (um ano, renovação automática) ou seu PEM, grátis; certificados automáticos Let's Encrypt após o registro. HTTP pode redirecionar para HTTPS. Uma instalação nova começa com o certificado autoassinado (descarregue-o lá para confiar nele nos seus dispositivos); uma existente mantém a definição, e `--http` bloqueia o HTTP simples.
 - **132 formas de enviar um alerta.** E-mail, SMS e chamadas de voz; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; e qualquer webhook. Cada canal pode ter seu próprio modelo de mensagem.
 - **Vê o TLS negociado.** Cada verificação HTTPS ou TLS mostra a versão, a suíte de cifra, a troca de chaves e a assinatura do certificado combinadas, marca ajustes fracos e anota uma troca de chaves pós-quântica quando negociada. Nada para ativar.
 - **Páginas de status** para manter seus usuários informados.
@@ -50,11 +50,11 @@ No Windows, execute `unagikuma.exe`.
 
 No macOS o binário ainda não é notarizado, então a primeira abertura é bloqueada: execute uma vez `xattr -d com.apple.quarantine ./unagikuma`, ou clique com o botão direito no Finder e escolha *Abrir*.
 
-**3.** Abra http://localhost:8077 no navegador e crie sua conta de administrador.
+**3.** Abra https://localhost:8077 no navegador e crie sua conta de administrador. O navegador avisa uma vez sobre o certificado autoassinado; é esperado.
 
 **4.** Clique em **Adicionar monitor**, digite o endereço de um site e pronto.
 
-> Vai abrir de outro computador? Acesse `http://<endereço-do-servidor>:8077` e informe o **Token de instalação** do arquivo `setup-token` no diretório de dados. O registro diz onde esse arquivo está.
+> Vai abrir de outro computador? Acesse `https://<endereço-do-servidor>:8077` e informe o **Token de instalação** do arquivo `setup-token` no diretório de dados. O registro diz onde esse arquivo está.
 
 ## Verificar downloads
 
@@ -123,7 +123,7 @@ Digite a nova senha duas vezes (ela não aparece). Adicione `--generate` para re
 
 - E-mail/SMS só para contactos ativos. O teste do canal usa a mesma lista.
 - Uma notificação falhada é repetida algumas vezes (`notify.channel-retries=0` desliga). As retentativas de sonda são separadas.
-- A UI usa HTTP simples por omissão. Prefira um proxy inverso TLS ou `--tls-cert`/`--tls-key`. Os agentes já usam TLS fixado na mesma porta.
+- Uma instalação nova serve a UI por HTTPS autoassinado (muitas vezes `:8077`); uma existente mantém a definição. `--http` bloqueia o HTTP simples e `--tls-cert`/`--tls-key` o seu certificado. Os agentes já usam TLS fixado na mesma porta.
 
 ## Saiba mais
 

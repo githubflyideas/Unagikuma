@@ -25,7 +25,7 @@ Download the archive for your platform from the [releases](https://github.com/gi
 ./unagikuma            # listens on :8077, keeps its data in ./data
 ```
 
-Open `http://<host>:8077/` and create the admin account. When you open the UI from another machine, Unagikuma asks for the one-time setup token: it is in the file `setup-token` in the data directory (readable by its owner only; the log says where), and is removed once the account exists.
+Open `https://<host>:8077/` and create the admin account. A fresh installation serves the console over HTTPS with a self-signed certificate, so the browser warns once; that is expected. After signing in, download the certificate under **Settings › HTTPS** to trust it on your devices, or compare its fingerprint there. When you open the UI from another machine, Unagikuma asks for the one-time setup token: it is in the file `setup-token` in the data directory (readable by its owner only; the log says where), and is removed once the account exists.
 
 On macOS the binaries are not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once (or right-click it in Finder and choose *Open*).
 
@@ -592,13 +592,13 @@ Settings › Advanced › Buy me a coffee offers sixteen colour themes (Crimson,
 
 ## HTTPS
 
-**Settings › HTTPS** serves the console over TLS on the same port, without a reverse proxy. Plain HTTP stays the default until you turn it on, and switching takes effect at once, without a restart.
+**Settings › HTTPS** serves the console over TLS on the same port, without a reverse proxy. A fresh installation starts with a self-signed certificate; an existing installation that upgrades keeps its setting — plain HTTP included — and is never switched by itself. Switching here takes effect at once, without a restart. Switching back to plain HTTP warns first: passwords and session cookies would travel unencrypted, readable by anyone on the network path.
 
-- **Self-signed** (free): a one-year certificate, renewed automatically before it expires. Add the host names or IP addresses you open the console by; `localhost` and the machine's own name are always included. Browsers warn because no public authority signed it; download the certificate from the same page to compare its fingerprint.
+- **Self-signed** (free, the fresh-install default): a one-year certificate, renewed automatically before it expires. Add the host names or IP addresses you open the console by; `localhost` and the machine's own name are always included. Browsers warn because no public authority signed it; download the certificate from the same page to trust it on your devices, or compare its fingerprint before accepting the warning.
 - **Upload** (free): your own certificate and private key in PEM form. Expired, not-yet-valid and weak (RSA under 2048 bits) certificates are refused with the reason.
 - **Automatic (Let's Encrypt / ACME)** (registered): certificates for public domain names, issued and renewed automatically. Let's Encrypt must reach this server from the public Internet, so forward public port 80 (HTTP-01) or 443 (TLS-ALPN-01) to this console's port first; without that forwarding, issuance fails. IP addresses and local names cannot get public certificates — use self-signed for those.
 
-Plain HTTP requests can redirect to HTTPS (on by default for uploaded and automatic certificates, which also send HSTS). Starting with `--tls-cert` / `--tls-key` locks this page: the command-line certificate wins until the flags are removed.
+Plain HTTP requests can redirect to HTTPS (on by default for uploaded and automatic certificates, which also send HSTS; off by default for self-signed, so the page that explains the browser warning stays reachable). Starting with `--tls-cert` / `--tls-key` locks this page to your certificate, and starting with `--http` locks it to plain HTTP: the command line wins until the flag is removed, and the saved choice then returns.
 
 ## Registration and quotas
 
@@ -750,7 +750,7 @@ Accounts, API tokens, the values of secrets and the contact directory are not in
 
 `unagikuma probe` exits 0 when the check is up, 1 when it is down and 2 for a warning (a certificate inside its warning days, loss above the threshold). It uses the default thresholds, not the server's `$SET` lines; pass `cert-days=` or `cert-critical-days=` for others.
 
-Main server flags: `--data DIR` (or `UNAGIKUMA_DATA`), `--listen ADDR` (or `UNAGIKUMA_LISTEN`; without it the port is found by itself, see below), `--tls-cert`/`--tls-key`, `--base-url` for links in notifications, `--heartbeat-url` for an external dead man's switch (for example healthchecks.io), `--trusted-proxy CIDR,...` when running behind a reverse proxy, `--audit-retention 730d` for how long the audit log is kept at least. The port answers plain HTTP and TLS; with `--tls-cert` the UI uses your certificate and plain requests are redirected to https.
+Main server flags: `--data DIR` (or `UNAGIKUMA_DATA`), `--listen ADDR` (or `UNAGIKUMA_LISTEN`; without it the port is found by itself, see below), `--tls-cert`/`--tls-key` (lock your own certificate), `--http` (lock plain HTTP; a fresh installation otherwise starts on self-signed HTTPS), `--base-url` for links in notifications, `--heartbeat-url` for an external dead man's switch (for example healthchecks.io), `--trusted-proxy CIDR,...` when running behind a reverse proxy, `--audit-retention 730d` for how long the audit log is kept at least. The port answers plain HTTP and TLS; with `--tls-cert` the UI uses your certificate and plain requests are redirected to https, and with `--http` the UI stays plain HTTP whatever Settings says.
 
 Behind a reverse proxy that serves the app under a path prefix (for example `https://ops.example.com/uk/` → `http://127.0.0.1:8077/`), have the proxy strip the prefix and send `X-Forwarded-Prefix: /uk` with each request, and list the proxy in `--trusted-proxy`. The console, the public status pages and the session cookie then stay inside the prefix; without the header the same proxy setup serves a console whose assets and API calls escape to the root. Links in notifications and status-page feeds come from `--base-url`, so include the prefix there as well. Behind a proxy that ends TLS the session cookie is `Secure` when the proxy sends `X-Forwarded-Proto: https`: Caddy and Traefik do by default, nginx needs `proxy_set_header X-Forwarded-Proto $scheme;`. Nothing is set in Unagikuma.
 

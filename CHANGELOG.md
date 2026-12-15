@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.9 — 2026-12-15
+
+**Changed**
+
+- A fresh installation now starts on HTTPS with a self-signed certificate (Settings › HTTPS, same port): the browser warns once, and the first-run page and the log say why and where to download the certificate to trust it or compare its fingerprint. Plain HTTP is not redirected onto the self-signed certificate by default. An existing installation that upgrades keeps its setting — plain HTTP included — and is never switched by itself. Switching back to plain HTTP in Settings warns that passwords and session cookies would travel unencrypted. `--http` locks plain HTTP from the command line, the mirror of `--tls-cert` / `--tls-key`; removing the flag brings the saved choice back.
+
 ## v3.9.8 — 2026-12-15
 
 **Added**

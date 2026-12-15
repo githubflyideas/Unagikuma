@@ -1,6 +1,8 @@
-// Package uicert manages the web UI's optional HTTPS certificate:
-// disabled (plain HTTP), 1-year auto-renewing self-signed, uploaded PEM,
-// or Traefik-style automatic Let's Encrypt (ACME) certificates.
+// Package uicert manages the web UI's HTTPS certificate: disabled
+// (plain HTTP), 1-year auto-renewing self-signed (the default on a
+// fresh installation), uploaded PEM, or Traefik-style automatic
+// Let's Encrypt (ACME) certificates. An existing installation that
+// upgrades keeps whatever it had; it is never switched by itself.
 package uicert
 
 import (
@@ -76,6 +78,7 @@ type Status struct {
 	Domains     []string  `json:"domains,omitempty"`
 	Email       string    `json:"email,omitempty"`
 	CLILocked   bool      `json:"cli_locked,omitempty"`
+	CLIHTTP     bool      `json:"cli_http,omitempty"`
 	Active      bool      `json:"active"`
 	SelfSigned  bool      `json:"self_signed,omitempty"`
 	Names       []string  `json:"names,omitempty"`
@@ -94,12 +97,30 @@ type Manager struct {
 	leaf      *x509.Certificate
 	acmeMgr   *autocert.Manager
 	cliLocked bool
+	cliHTTP   bool
 	lastErr   string
 	warnings  []string
 }
 
-// New initializes a Manager from dataDir/ssl. Defaults to ModeOff (plain HTTP).
+// New initializes a Manager from dataDir/ssl for an installation that
+// already exists: with no saved choice it stays on plain HTTP, so an
+// upgrade never switches the console to HTTPS by itself.
 func New(dataDir string) (*Manager, error) {
+	return newManager(dataDir, false)
+}
+
+// NewInstall is New for a start that knows whether this is a fresh
+// installation (no account has been created yet). A fresh installation
+// with no saved choice starts on a self-signed certificate, without
+// redirecting plain HTTP: the browser warning comes first, and forcing
+// every plain request onto an untrusted certificate would lock the
+// owner out of the page that explains it. A saved choice — including
+// plain HTTP chosen during the first run — always wins.
+func NewInstall(dataDir string, fresh bool) (*Manager, error) {
+	return newManager(dataDir, fresh)
+}
+
+func newManager(dataDir string, fresh bool) (*Manager, error) {
 	m := &Manager{
 		dir: filepath.Join(dataDir, sslDirName),
 		cfg: Config{Mode: ModeOff},
@@ -107,6 +128,14 @@ func New(dataDir string) (*Manager, error) {
 	b, err := os.ReadFile(filepath.Join(m.dir, configFile))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
+			if fresh {
+				m.cfg = Config{Mode: ModeSelf}
+				if err := m.ensureSelfSignedLocked(false); err != nil {
+					m.lastErr = err.Error()
+				} else if err := m.saveConfigLocked(); err != nil {
+					m.lastErr = err.Error()
+				}
+			}
 			return m, nil
 		}
 		return nil, err
@@ -151,6 +180,7 @@ func (m *Manager) SetCLICert(certPath, keyPath string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.cliLocked = true
+	m.cliHTTP = false
 	m.cert = &c
 	m.leaf = leaf
 	m.cfg.Mode = ModeUpload
@@ -159,33 +189,27 @@ func (m *Manager) SetCLICert(certPath, keyPath string) error {
 	return nil
 }
 
+// SetCLIHTTP locks the manager to plain HTTP, as asked by the --http
+// flag: the mirror of SetCLICert. The saved choice is left alone, so
+// removing the flag brings it back.
+func (m *Manager) SetCLIHTTP() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.cliLocked = true
+	m.cliHTTP = true
+	m.cert = nil
+	m.leaf = nil
+	m.acmeMgr = nil
+	m.cfg.Mode = ModeOff
+	m.cfg.Redirect = false
+	m.lastErr = ""
+}
+
 // Status returns a snapshot of the SSL state.
 func (m *Manager) Status() Status {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	st := Status{
-		Mode:      m.cfg.Mode,
-		Redirect:  m.cfg.Redirect,
-		SANs:      slices.Clone(m.cfg.SANs),
-		Domains:   slices.Clone(m.cfg.Domains),
-		Email:     m.cfg.Email,
-		CLILocked: m.cliLocked,
-		Error:     m.lastErr,
-		Warnings:  slices.Clone(m.warnings),
-	}
-	if m.cliLocked || m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
-		st.Active = m.cert != nil
-		st.SelfSigned = m.cfg.Mode == ModeSelf && !m.cliLocked
-		if m.leaf != nil {
-			st.Names = certNames(m.leaf)
-			st.NotAfter = m.leaf.NotAfter
-			st.Fingerprint = certFingerprint(m.leaf)
-		}
-	} else if m.cfg.Mode == ModeACME {
-		st.Active = m.acmeMgr != nil
-		st.Names = slices.Clone(m.cfg.Domains)
-	}
-	return st
+	return m.statusUnlocked()
 }
 
 // Apply validates and persists new SSL settings and hot-reloads the certificate.
@@ -249,6 +273,9 @@ func (m *Manager) restoreLocked(snap snapshot) {
 
 func (m *Manager) applyLocked(req ApplyRequest) (Status, error) {
 	if m.cliLocked {
+		if m.cliHTTP {
+			return Status{}, errors.New("plain HTTP is locked by the command-line --http flag")
+		}
 		return Status{}, errors.New("TLS certificate is locked by command-line --tls-cert flags")
 	}
 	mode := strings.TrimSpace(req.Mode)
@@ -374,6 +401,7 @@ func (m *Manager) statusUnlocked() Status {
 		Domains:   slices.Clone(m.cfg.Domains),
 		Email:     m.cfg.Email,
 		CLILocked: m.cliLocked,
+		CLIHTTP:   m.cliHTTP,
 		Error:     m.lastErr,
 		Warnings:  slices.Clone(m.warnings),
 	}
@@ -437,7 +465,7 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 		m.mu.RLock()
 		mode := m.cfg.Mode
 		redirect := m.cfg.Redirect
-		active := m.cliLocked || (mode == ModeACME && m.acmeMgr != nil) || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil)
+		active := (m.cliLocked && m.cert != nil) || (mode == ModeACME && m.acmeMgr != nil) || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil)
 		acmeMgr := m.acmeMgr
 		m.mu.RUnlock()
 

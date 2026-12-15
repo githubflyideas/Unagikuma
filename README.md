@@ -31,7 +31,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 - **Sees the TLS it negotiates.** Every HTTPS or TLS check shows the version, cipher suite, key exchange and certificate signature it agreed on, marks weak settings, and notes a post-quantum key exchange when one is negotiated. Nothing to turn on.
 - **Watches numbers too.** Switch port traffic and temperatures over SNMP (v3 included), any value in a JSON reply, the numbers of well-known applications (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO and more, or any Prometheus /metrics page discovered automatically), a Redis INFO field or a number a SQL query returns, with limits, conditions of two fields and sudden-change alerts against the same time yesterday.
 - **Assertions, not just up or down.** HTTP, raw TCP/UDP and SNMP replies take up to six content assertions (body, JSON paths, hex, patterns) joined all-or-any, built as rows in the editor; value limits take ranges and equality too.
-- **HTTPS without a reverse proxy.** Settings › HTTPS serves the console over TLS on the same port: a self-signed certificate (one year, auto-renewed) or your own uploaded PEM, free; automatic Let's Encrypt certificates once registered. Plain HTTP can redirect to HTTPS.
+- **HTTPS without a reverse proxy.** Settings › HTTPS serves the console over TLS on the same port: a self-signed certificate (one year, auto-renewed) or your own uploaded PEM, free; automatic Let's Encrypt certificates once registered. Plain HTTP can redirect to HTTPS. A fresh installation starts with the self-signed certificate (download it there to trust it on your devices); an existing one keeps its setting, and `--http` locks plain HTTP.
 - **132 ways to send an alert.** Email, SMS and voice calls; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; and any webhook. Each can have its own message template.
 - **Status pages** to keep your users in the loop.
 - **Easy to switch.** Bring your monitors over from Uptime Kuma, Nagios, Checkmate, Gatus or another Unagikuma, in the web page or on the command line.
@@ -52,11 +52,11 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 On Windows, double-click `unagikuma.exe`: no console window opens, it runs behind a tray icon (right-click it to open the dashboard or quit), and your browser opens on the dashboard. From a terminal the same file is the CLI as usual — `unagikuma.exe --version`, `unagikuma.exe service install`, and so on. On macOS the binary is not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once, or right-click it in Finder and choose *Open*.
 
-**3.** Open http://localhost:8077 in your browser and create your admin account.
+**3.** Open https://localhost:8077 in your browser and create your admin account. The browser warns once about the self-signed certificate; that is expected.
 
 **4.** Click **Add monitor**, enter a website address, and you're done.
 
-> Opening it from another computer? Use `http://<server-address>:8077` and enter the **Setup token** from the file `setup-token` in the data directory. The log says where that file is.
+> Opening it from another computer? Use `https://<server-address>:8077` and enter the **Setup token** from the file `setup-token` in the data directory. The log says where that file is.
 
 ## Verifying downloads
 
@@ -131,7 +131,7 @@ Type the new password twice (it is not shown). Add `--generate` to get a random 
 
 - **Contacts.** E-mail and SMS go only to active people in the directory. The channel **Test** button uses that same list by default, so a test cannot look successful when nobody would receive a real alert.
 - **Retries.** A failed notification channel is retried a couple of times before fallback (override with `notify.channel-retries=0` to keep the old no-retry behaviour). Probe retries are separate.
-- **Listen.** The UI defaults to plain HTTP on the listen address (often `:8077`). Prefer a TLS reverse proxy or `--tls-cert` / `--tls-key` for anything beyond a private network. Agents already use pinned TLS on the same port.
+- **Listen.** A fresh installation serves the UI over self-signed HTTPS on the listen address (often `:8077`); an existing one keeps its setting. `--http` locks plain HTTP, `--tls-cert` / `--tls-key` lock your own certificate. Agents already use pinned TLS on the same port.
 
 ## Learn more
 

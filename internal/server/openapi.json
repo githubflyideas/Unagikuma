@@ -2759,7 +2759,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.8"
+    "version": "3.9.9"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -31792,6 +31792,9 @@
                     "cli_locked": {
                       "type": "boolean"
                     },
+                    "cli_http": {
+                      "type": "boolean"
+                    },
                     "active": {
                       "type": "boolean"
                     },
@@ -31886,6 +31889,9 @@
                       "type": "string"
                     },
                     "cli_locked": {
+                      "type": "boolean"
+                    },
+                    "cli_http": {
                       "type": "boolean"
                     },
                     "active": {

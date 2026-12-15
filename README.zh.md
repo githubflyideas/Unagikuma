@@ -24,7 +24,7 @@
 - **改错了能退回。** 每次配置修改都是一个版本,可以和当前版本对比差异,也可以回退到任何旧版本;回退本身也是一个新版本。
 - **每次修改都有记录。** 审计日志记下谁改了什么、改之前和改之后的内容,哈希链能发现记录被改动。查看审计日志需要注册。
 - **35 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
-- **不用反向代理的 HTTPS。** 设置 › HTTPS 在同一端口用 TLS 提供控制台：自签证书（一年，自动续期）或上传自己的 PEM，免费；注册后可用 Let's Encrypt 自动证书。明文 HTTP 可跳转到 HTTPS。
+- **不用反向代理的 HTTPS。** 设置 › HTTPS 在同一端口用 TLS 提供控制台：自签证书（一年，自动续期）或上传自己的 PEM，免费；注册后可用 Let's Encrypt 自动证书。明文 HTTP 可跳转到 HTTPS。 新安装默认使用自签证书（可在该页下载并在你的设备上信任）；已有安装保持原设置，`--http` 可锁定明文 HTTP。
 - **132 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。
@@ -50,11 +50,11 @@ Windows 上运行 `unagikuma.exe`。
 
 macOS 上二进制还没有公证，第一次启动会被拦：先运行一次 `xattr -d com.apple.quarantine ./unagikuma`，或在 Finder 里右键选「打开」。
 
-**3.** 在浏览器打开 http://localhost:8077,创建管理员账号。
+**3.** 在浏览器打开 https://localhost:8077,创建管理员账号。 浏览器会对自签证书警告一次，这是正常现象。
 
 **4.** 点击 **添加监控项**,填入网址,就完成了。
 
-> 从另一台电脑打开?访问 `http://<服务器地址>:8077`,并输入数据目录里 `setup-token` 文件中的 **初始化令牌**。日志会写明这个文件在哪。
+> 从另一台电脑打开?访问 `https://<服务器地址>:8077`,并输入数据目录里 `setup-token` 文件中的 **初始化令牌**。日志会写明这个文件在哪。
 
 ## 下载校验
 
@@ -123,7 +123,7 @@ Checkmate 和 Gatus 迁移的是 HTTP、端口、Ping 和 DNS 检测，连同它
 
 - **通讯录。** 邮件和短信只发给通讯录里在职的人。通道的 **测试** 按钮默认也走同一份名单,所以真实告警没人可收时,测试不会显示成成功。
 - **重试。** 通知通道失败后会再试几次再走备援(可用 `notify.channel-retries=0` 保持以前的不重试)。探测重试是另一套配置。
-- **监听。** UI 默认在监听地址上使用明文 HTTP(常见为 `:8077`)。内网以外请用 TLS 反代或 `--tls-cert` / `--tls-key`。同端口上的 Agent 流量本来就是钉扎 TLS。
+- **监听。** 新安装在监听地址（常见为 `:8077`）上默认使用自签 HTTPS；已有安装保持原设置。`--http` 锁定明文 HTTP，`--tls-cert` / `--tls-key` 锁定你自己的证书。同端口上的 Agent 流量本来就是钉扎 TLS。
 
 ## 了解更多
 

@@ -11,18 +11,20 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
 
 func TestManagerLifecycle(t *testing.T) {
 	dir := t.TempDir()
+	// New is an existing installation: no saved choice, no switch.
 	m, err := New(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if st := m.Status(); st.Mode != ModeOff || st.Active {
-		t.Fatalf("default status = %+v, want off/inactive", st)
+		t.Fatalf("existing-install status = %+v, want off/inactive", st)
 	}
 	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c != nil {
 		t.Fatalf("off GetCertificate = %v, %v", c, err)
@@ -185,5 +187,96 @@ func TestRedirectIgnoresForwardedProtoAndHSTS(t *testing.T) {
 	}
 	if _, err := m2.Apply(ApplyRequest{Mode: ModeOff}); err == nil {
 		t.Fatal("cli-locked apply accepted")
+	}
+}
+
+// A fresh installation starts on self-signed HTTPS, without redirecting
+// plain HTTP; the choice is saved, so later starts keep it.
+func TestFreshInstallDefaultsToSelfSigned(t *testing.T) {
+	dir := t.TempDir()
+	m, err := NewInstall(dir, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := m.Status()
+	if st.Mode != ModeSelf || !st.Active || !st.SelfSigned || st.Redirect || st.Fingerprint == "" {
+		t.Fatalf("fresh status = %+v, want self/active/no redirect", st)
+	}
+	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c == nil {
+		t.Fatalf("fresh GetCertificate = %v, %v", c, err)
+	}
+	// Plain HTTP is not redirected onto the untrusted certificate.
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequest("GET", "http://localhost:8077/", nil))
+	if rr.Code != 200 {
+		t.Fatalf("fresh plain HTTP = %d, want 200 (no redirect)", rr.Code)
+	}
+	// Saved: an ordinary later start keeps the same certificate.
+	m2, err := New(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st2 := m2.Status(); st2.Mode != ModeSelf || !st2.Active || st2.Fingerprint != st.Fingerprint {
+		t.Fatalf("reloaded fresh status = %+v", st2)
+	}
+}
+
+// An existing installation that upgrades is not switched: with no saved
+// choice it stays on plain HTTP, and a saved plain-HTTP choice wins
+// even on a start that still counts as fresh.
+func TestExistingInstallIsNotAutoSwitched(t *testing.T) {
+	dir := t.TempDir()
+	m, err := NewInstall(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := m.Status(); st.Mode != ModeOff || st.Active {
+		t.Fatalf("existing status = %+v, want off/inactive", st)
+	}
+	if _, err := m.CertPEM(); err == nil {
+		t.Fatal("existing install grew a certificate by itself")
+	}
+	// Switching back to plain HTTP during the first run sticks.
+	fresh := t.TempDir()
+	mf, _ := NewInstall(fresh, true)
+	if _, err := mf.Apply(ApplyRequest{Mode: ModeOff}); err != nil {
+		t.Fatal(err)
+	}
+	mf2, _ := NewInstall(fresh, true)
+	if st := mf2.Status(); st.Mode != ModeOff || st.Active {
+		t.Fatalf("saved off after fresh = %+v, want off/inactive", st)
+	}
+}
+
+// --http locks plain HTTP the way --tls-cert locks a certificate: the
+// page cannot change it, and the status says which lock it is.
+func TestCLIHTTPLock(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewInstall(dir, true)
+	m.SetCLIHTTP()
+	st := m.Status()
+	if st.Mode != ModeOff || st.Active || !st.CLILocked || !st.CLIHTTP || st.Redirect {
+		t.Fatalf("cli http status = %+v, want off/locked/cli_http", st)
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf}); err == nil {
+		t.Fatal("cli-http-locked apply accepted")
+	} else if got := err.Error(); !strings.Contains(got, "--http") {
+		t.Fatalf("cli http apply error = %q, want it to name --http", got)
+	}
+	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c != nil {
+		t.Fatalf("cli http GetCertificate = %v, %v, want nil", c, err)
+	}
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequest("GET", "http://localhost:8077/", nil))
+	if rr.Code != 200 {
+		t.Fatalf("cli http plain request = %d, want 200", rr.Code)
+	}
+	// The saved self-signed choice is untouched: without the flag the
+	// next start is back on HTTPS.
+	m2, _ := New(dir)
+	if st2 := m2.Status(); st2.Mode != ModeSelf || !st2.Active || st2.CLILocked {
+		t.Fatalf("after --http removed = %+v, want saved self/active", st2)
 	}
 }
