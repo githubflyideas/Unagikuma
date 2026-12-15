@@ -645,6 +645,8 @@ unagikuma import nagios /etc/nagios4/nagios.cfg
 
 資料夾或單一 `.cfg` 檔案也可以。範本會被解析；主機會變成 ping 檢查，其服務依賴這些檢查（`parent=`）；如果檔案中有服務，但沒有定義這些服務的主機（有些安裝在部署時才產生主機定義），就會為每個這樣的主機以主機名稱編造一個 ping 檢查，報告也會標示它是編造的，這樣服務仍能匯入；`check_http`、`check_tcp`、`check_ssh`、`check_dns`、`check_dig`、`check_ntp`、`check_snmp`（uptime）、`check_mysql`、`check_pgsql` 和類似的外掛會變成內建檢查；其他外掛會變成指令碼檢查，一開始是暫停狀態，直到你把外掛複製到檢查指令碼目錄。`resource.cfg` 中的 `$USERn$` 值會變成密鑰，只接受被動結果的服務會變成 push 監控項目，有電子郵件地址的聯絡人會變成電子郵件通道（透過這台機器的 sendmail 命令寄送，就像 Nagios 寄送時一樣；如果機器上沒有 sendmail，就寄到 localhost 的 SMTP 連接埠，報告會指出這一點），聯絡人群組會變成群組通道，時間段會變成 `PERIOD` 記錄。
 
+在 Web UI（**設定與匯入 › 匯入**，Nagios）可以分批加入物件檔案、拖放到頁面，並在預覽前移除任何一個；變更選擇會作廢預覽。檔案會一起讀取，所以範本、命令與群組可以放在不同檔案，每條診斷都會指名檔案與行號。同一個檔案加入兩次只算一次。兩個檔案定義相同的主機、服務、命令、群組、聯絡人、時間段或範本時會被拒絕，並指名兩個位置；`use` 指名不在檔案中的範本時，預覽會顯示警告；選擇沒有產生任何記錄時不能套用。伺服器不會跟隨上傳內容中的 `cfg_file=`/`cfg_dir=`：請把設定需要的每個檔案都包含進來。
+
 **來自 Checkmate**（bluewave-labs/Checkmate：**設定 › 匯出監控項目**，即 `monitors.json` 檔案）**或 Gatus**（它的 YAML 設定檔）：
 
 ```sh

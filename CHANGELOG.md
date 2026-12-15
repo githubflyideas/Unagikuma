@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.15 — 2026-12-15
+
+**Changed**
+
+- Nagios import in the web UI takes the object files together: add them in batches or by dropping them, remove any before previewing, and every diagnostic names its file and line. Adding the same file twice counts once; two files defining the same host, service, command, group, contact, time period or template are refused with both locations named; a missing template is a preview warning; a selection that yields nothing cannot be applied. A host naming a hostgroup that has no block of its own still expands to that group.
+
 ## v3.9.14 — 2026-12-15
 
 **Fixed**
