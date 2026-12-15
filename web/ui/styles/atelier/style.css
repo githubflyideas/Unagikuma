@@ -203,7 +203,7 @@
     inset-block-end: auto;
     inset-inline: 0;
     width: auto;
-    height: 48px;
+    height: 56px;
     box-sizing: border-box;
     margin: 0;
     padding: 0 216px 0 calc(var(--sp-8) + 212px);
@@ -215,7 +215,6 @@
     background: color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter: blur(10px);
     border: 0;
-    border-bottom: 1px dashed var(--border-strong);
     border-radius: 0;
     text-align: start;
   }
@@ -262,20 +261,20 @@
     width: var(--ctl-h);
   }
   :root[data-style="atelier"] .nav {
-    inset-block-start: 60px;
+    inset-block-start: 68px;
   }
   :root[data-style="atelier"] .main {
-    padding-top: 48px;
+    padding-top: 56px;
     box-sizing: border-box;
   }
   :root[data-style="atelier"] .top {
     position: sticky;
-    top: 48px;
+    top: 56px;
     z-index: 50;
     max-width: 1320px;
     margin: 0 auto;
-    padding: var(--sp-2) var(--sp-4);
-    min-height: 46px;
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
+    min-height: 56px;
     background: color-mix(in srgb, var(--bg) 94%, transparent);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
@@ -301,7 +300,7 @@
 @media (min-width: 861px) and (max-width: 1279px) {
   :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
   :root[data-style="atelier"] .side .foot { padding: 0 212px 0 calc(var(--sp-6) + 204px); gap: var(--sp-2); }
-  :root[data-style="atelier"] .top { padding: var(--sp-3) var(--sp-4); }
+  :root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
 }
 @media (min-width: 861px) and (max-width: 1120px) {
   :root[data-style="atelier"] .side .foot { padding: 0 64px 0 calc(var(--sp-6) + 196px); }
