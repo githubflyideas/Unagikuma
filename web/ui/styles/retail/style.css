@@ -60,7 +60,7 @@
 :root[data-style="retail"] .side .foot { position: static; margin-top: auto; padding: var(--sp-2) var(--sp-1) var(--sp-1); gap: var(--sp-2); color: var(--side-text); border-top: 2px dashed color-mix(in srgb, var(--side-text) 25%, transparent); }
 :root[data-style="retail"] .side .foot .host { display: none; }
 :root[data-style="retail"] .side .foot button.linkish { color: var(--side-text); font-weight: 700; } :root[data-style="retail"] .side .foot .btn { background: var(--accent); color: var(--accent-text); }
-:root[data-style="retail"] .top { position: static; margin: 0 auto; width: 100%; max-width: 1440px; padding: var(--sp-4) var(--sp-6) var(--sp-1); background: transparent; border: 0; backdrop-filter: none; box-shadow: none; }
+:root[data-style="retail"] .top { position: sticky; top: 0; z-index: 20; margin: 0 auto; width: 100%; max-width: 1440px; padding: var(--sp-3) var(--sp-6) var(--sp-2); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); backdrop-filter: blur(10px); box-shadow: none; }
 :root[data-style="retail"] .top > .btn.sm:first-child { display: none; }
 :root[data-style="retail"] .top .crumbs { background: var(--accent); color: var(--accent-text); padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-6); font-weight: 800; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%); flex: none; }
 :root[data-style="retail"] .main { margin-inline-start: 208px; }
@@ -105,3 +105,9 @@
    on its own row below it, at the start of the content column — the
    same place as in every other style. */
 :root[data-style="retail"] .top { align-items: flex-start; }
+
+/* Keep list pages viewport-locked with inner card scrolling in retail style. */
+@media (min-width: 861px) {
+  :root[data-style="retail"] .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; }
+  :root[data-style="retail"] .page.list { padding-top: var(--sp-3); padding-bottom: var(--sp-4); gap: var(--sp-3); }
+}

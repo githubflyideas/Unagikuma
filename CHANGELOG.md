@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.9.11 — 2026-12-15
+
+**Fixed**
+
+- Certificate validity (Monitors › Certificate validity) scrolls inside its card like the other list pages; with more rows than fit the window, the ones below the fold were cut off with no way to reach them.
+- List pages stay locked to the window at page sizes above 100% and on short screens: the shell and main column now divide by the page zoom the same way the list height already did, so the page itself no longer scrolls behind the list. The NOC and Retail styles lock their lists the same way, and Retail's title bar stays in place while a page scrolls.
+
+**Changed**
+
+- Atelier (Craftsman Workshop) moves the account, language and page-size controls from the bottom-right corner into a fixed bar at the top, beside the brand stamp, and the page title row stays under it while scrolling. The index tabs keep the right edge.
+
 ## v3.9.10 — 2026-12-15
 
 **Changed**

@@ -157,6 +157,8 @@
 /* The list page fills the window, and the account bar at the foot keeps
    its own height: the list gives up the room, the bar is not cut off. */
 @media (min-width: 861px) {
-  :root[data-style="noc"] .main:has(> .page.list) { display: flex; flex-direction: column; }
+  :root[data-style="noc"] .main:has(> .page.list) { display: flex; flex-direction: column; height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; }
+  :root[data-style="noc"] .main:has(> .page.list) > .top,
   :root[data-style="noc"] .main > .page-foot { flex: none; }
+  :root[data-style="noc"] .page.list { padding-top: var(--sp-3); padding-bottom: var(--sp-4); }
 }

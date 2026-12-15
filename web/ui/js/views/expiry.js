@@ -19,7 +19,7 @@ export function Expiry() {
   return html`<div class="page list">
     <${MonitorTabs} tab="expiry" />
     <p class="muted small">${t('ui.exp.intro')}</p>
-    <div class="card"><div class="bd flush tbl-wrap">
+    <div class="card scroll"><div class="bd flush tbl-wrap">
       ${!items.length ? html`<${Empty} title=${t('ui.exp.none')}>${t('ui.exp.none_hint')}<//>` : html`<table class="tbl">
         <thead><tr><th>${t('ui.exp.what')}</th><th>${t('ui.name')}</th><th>${t('ui.exp.expires')}</th><th class="right">${t('ui.exp.left')}</th></tr></thead>
         <tbody>${items.map(x => html`<tr class="click" onClick=${() => { location.hash = '#/monitors/' + enc(x.monitor); }}>
