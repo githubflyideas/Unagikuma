@@ -13,6 +13,7 @@ import (
 type theme struct {
 	ID    string            `json:"id"`
 	Name  string            `json:"name"`
+	Free  bool              `json:"free"`
 	Light map[string]string `json:"light"`
 	Dark  map[string]string `json:"dark"`
 }
@@ -30,15 +31,25 @@ func loadThemes(t *testing.T) []theme {
 	return th
 }
 
-// Sixteen colour themes, each with a light and a dark variant that carry
+// Nineteen colour themes (three free, sixteen registered), each with a
+// light and a dark variant that carry
 // every token, and every text and status colour meets WCAG AA (4.5:1) on
 // the surfaces it sits on. Status colours are the base palette's (a theme
 // may only deepen OK and paused in its light variant), so they mean the
 // same in every theme.
-func TestSixteenThemesHoldAA(t *testing.T) {
+func TestNineteenThemesHoldAA(t *testing.T) {
 	th := loadThemes(t)
-	if len(th) != 16 {
-		t.Fatalf("%d themes, want 16", len(th))
+	if len(th) != 19 {
+		t.Fatalf("%d themes, want 19", len(th))
+	}
+	free := 0
+	for _, x := range th {
+		if x.Free {
+			free++
+		}
+	}
+	if free != 3 {
+		t.Fatalf("%d free themes, want 3", free)
 	}
 	css := readUI(t, "app.css")
 	base := map[string]string{}

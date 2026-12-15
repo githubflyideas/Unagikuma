@@ -156,7 +156,7 @@ export function setPhone(on) {
   applyStyle(currentStyle());
 }
 
-// Colour themes: sixteen, each with a light and a dark variant. The
+// Colour themes: nineteen, each with a light and a dark variant. The
 // installation has one default (a setting, free for everyone); an account
 // may wear its own instead (preferences, key "skin", kept under that name
 // so stored choices survive). "ocean" follows the device's light or dark
@@ -172,8 +172,9 @@ let theme = null; // {id, mode} while a theme is worn
 let appliedKeys = [];
 let restorePalette = () => {};
 // BRAND_THEME is the default green, the palette the console opens with; its
-// word may carry a light or dark mode. Every other colour theme is a
-// registration feature: unregistered, it is previewed in this tab only.
+// word may carry a light or dark mode. Of the nineteen themes three are
+// free; the other sixteen are a registration feature: unregistered, one
+// is previewed in this tab only.
 export const BRAND_THEME = 'brand';
 const PREVIEW_THEME = 'unagikuma.preview.theme';
 export function previewTheme() { return sessionGet(PREVIEW_THEME) || ''; }
@@ -191,6 +192,10 @@ export function onSkinChange(f) { skinListeners.add(f); return () => skinListene
 // The base palette the page opened with comes back when no scheme is worn.
 export function onPaletteRestore(f) { restorePalette = f; }
 export const BASE_PALETTES = new Set([BRAND_THEME, 'country', 'perfume', 'passion']);
+// The three free themes of the nineteen; the other sixteen are kept
+// with registration and previewed in this tab only without it.
+export const FREE_THEMES = new Set(THEMES.filter(x => x.free).map(x => x.id));
+export const themeFree = (id) => BASE_PALETTES.has(id) || FREE_THEMES.has(id);
 export function parseTheme(v) {
   const m = /^([a-z]+)(?:\.(light|dark))?$/.exec(String(v == null ? '' : v));
   if (!m || (!BASE_PALETTES.has(m[1]) && !THEMES.some(x => x.id === m[1]))) return null;

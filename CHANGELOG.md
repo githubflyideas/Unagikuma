@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.10 — 2026-12-15
+
+**Changed**
+
+- The colour themes are a new set of nineteen, each light and dark: Classic Indigo, Engineering Blue and Forest Green are free; the other sixteen (Midnight Navy to Obsidian) are previewed in the tab and kept once registered. A choice stored under an old theme name falls back to the default green.
+
 ## v3.9.9 — 2026-12-15
 
 **Changed**

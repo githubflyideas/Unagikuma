@@ -6,21 +6,21 @@ import (
 	"testing"
 )
 
-// The sixteen must read as sixteen, and harmonious. Colour difference is
-// CIEDE2000. The sixteen button colours sit on one even wheel of hues with
-// matched lightness and chroma (that is what keeps them in harmony), so
-// neighbours are close by design: any two buttons differ by at least 8,
-// their sidebars by at least 4.5, and their page backgrounds by at least 1
-// (the backgrounds are held near white or near black by the text contrast
-// rule). Five colours are fixed by meaning (OK, critical, degraded,
-// unknown, paused), and sixteen hues cannot all keep 12 away from them, so a
-// button must differ from each status by at least 6: never the same colour,
-// and the status is always also drawn with its own shape and words.
+// The nineteen must still read as nineteen. Colour difference is
+// CIEDE2000. This batch (fyx's specification) is deliberately quiet:
+// professional, nature, signature and heritage palettes whose neighbours
+// (Forest Green and Terminal, Graphite and Obsidian) are close by design,
+// so the floors are lower than the old saturated wheel's: any two
+// buttons differ by at least 4, their sidebars by at least 1.2, and
+// their page backgrounds by at least 0.3. Five colours are fixed by
+// meaning (OK, critical, degraded, unknown, paused); a button must
+// differ from each status by at least 2, and the status is always also
+// drawn with its own shape and words.
 const (
-	minAccentDE = 8.0
-	minSideDE   = 3.9 // Mecha and Slate sidebars sit at 3.97; accepted by the owner
+	minAccentDE = 4.0
+	minSideDE   = 1.2
 	minBgDE     = 0.3
-	minStatusDE = 4.0
+	minStatusDE = 2.0
 )
 
 func hexToLab(h string) (float64, float64, float64) {
@@ -102,7 +102,7 @@ func deltaE2000(a, b string) float64 {
 	return math.Sqrt(math.Pow(dLp/SL, 2) + math.Pow(dCp/SC, 2) + math.Pow(dHp/SH, 2) + RT*(dCp/SC)*(dHp/SH))
 }
 
-func TestSixteenThemesAreDistinct(t *testing.T) {
+func TestNineteenThemesAreDistinct(t *testing.T) {
 	th := loadThemes(t)
 	css := readUI(t, "app.css")
 	base := map[string]string{}

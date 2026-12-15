@@ -346,8 +346,9 @@ func TestInstallationTheme(t *testing.T) {
 	// The colour theme is kept at once, for everyone (the public brand
 	// carries it for the sign-in and status pages), and can be cleared.
 	// Unregistered, the default green and its light and dark modes are
-	// free; each of the sixteen colour themes is a registration feature.
-	for _, w := range []string{"brand", "brand.dark", "brand.light", "country", "perfume", "passion", ""} {
+	// free, as are three of the nineteen themes; the other sixteen are a
+	// registration feature.
+	for _, w := range []string{"brand", "brand.dark", "brand.light", "country", "perfume", "passion", "classic", "engineering.dark", "forest.light", ""} {
 		var got map[string]any
 		if c := e.do("PUT", "/api/v1/branding", map[string]string{"theme": w}, &got); c != 200 || got["theme"] != w {
 			t.Fatalf("theme %q unregistered: %d %v", w, c, got)
