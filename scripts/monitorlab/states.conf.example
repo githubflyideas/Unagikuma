@@ -1,0 +1,6 @@
+; Add only to an isolated test instance. No notification channels required by these examples.
+qa-a    IN MANUAL status=up mute=yes
+qa-b    IN MANUAL status=down mute=yes
+qa-any  IN COMPOSITE members=qa-a,qa-b need=1 mute=yes
+qa-all  IN COMPOSITE members=qa-a,qa-b need=2 mute=yes
+qa-push IN PUSH period=1m grace=15s mute=yes

@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$1" in
+  0|1|2|3) echo "monitor lab exit $1 | sample=42"; exit "$1" ;;
+  *) echo "expected exit code 0..3"; exit 3 ;;
+esac

@@ -1,0 +1,21 @@
+{
+  "HTTP": {"target": "https://web.lab.example.test/health"},
+  "HTTP-tls": {"target": "https://web.lab.example.test/health"},
+  "nginx": {"target": "http://nginx.lab.example.test/nginx_status"},
+  "metrics": {"target": "http://exporter.lab.example.test/metrics"},
+  "redis": {"target": "redis.lab.example.test:6379", "opts": {"password": "${secret:lab_redis}"}},
+  "PING": {"target": "router.lab.example.test"},
+  "TCP": {"target": "echo.lab.example.test:19090"},
+  "UDP": {"target": "echo.lab.example.test:19091"},
+  "dns-A": {"target": "dns.lab.example.test", "opts": {"query": "qa.test"}},
+  "snmp-port": {"target": "switch.lab.example.test", "opts": {"community": "${secret:lab_snmp}", "port": "Gi0/1"}},
+  "cisco": {"target": "switch.lab.example.test", "opts": {"sensor": "Inlet", "community": "${secret:lab_snmp}"}},
+  "MYSQL-query": {"target": "mysql.lab.example.test", "opts": {"user": "lab", "database": "lab", "password": "${secret:lab_db}"}},
+  "EXEC": {"target": "check_lab"},
+  "MANUAL": {"target": ""},
+  "COMPOSITE-one-of-two": {"target": "qa-any"},
+  "COMPOSITE-both-required": {"target": "qa-all"},
+  "PUSH-received": {"target": "qa-push"},
+  "PUSH-overdue": {"target": "qa-push"},
+  "PUSH-recovered": {"target": "qa-push"}
+}

@@ -1,0 +1,937 @@
+ID,类型,阶段,API,环境键,测试输入,预期,说明
+AMQP.opt.allow-metadata,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+AMQP.opt.attempts,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+AMQP.opt.cert-critical-days,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+AMQP.opt.cert-days,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+AMQP.opt.degraded,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+AMQP.opt.family,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+AMQP.opt.handler,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+AMQP.opt.insecure,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+AMQP.opt.on-filtered,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+AMQP.opt.parent,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+AMQP.opt.recover-attempts,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+AMQP.opt.retry,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+AMQP.opt.scope,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+AMQP.opt.servername,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+AMQP.opt.timeout,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+AMQP.opt.tls,AMQP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+AMQP.base,AMQP,probe,POST probe,AMQP,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+APP.opt.allow-metadata,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+APP.opt.app,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active""}}","{""valid"": true}",配置校验 app
+APP.opt.attempts,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+APP.opt.basic,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""basic"": ""lab:placeholder""}}","{""valid"": true}",配置校验 basic
+APP.opt.bearer,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""bearer"": ""placeholder""}}","{""valid"": true}",配置校验 bearer
+APP.opt.cert-critical-days,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+APP.opt.cert-days,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+APP.opt.change,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+APP.opt.compare,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+APP.opt.crit,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+APP.opt.degraded,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+APP.opt.direction,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+APP.opt.expect,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""expect"": ""200""}}","{""valid"": true}",配置校验 expect
+APP.opt.family,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+APP.opt.field,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active""}}","{""valid"": true}",配置校验 field
+APP.opt.for,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+APP.opt.handler,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+APP.opt.host,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""host"": ""lab.example.test""}}","{""valid"": true}",配置校验 host
+APP.opt.insecure,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+APP.opt.min,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+APP.opt.on-filtered,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+APP.opt.parent,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+APP.opt.proxy,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""proxy"": ""http://proxy.example.test:8080""}}","{""valid"": true}",配置校验 proxy
+APP.opt.recover-attempts,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+APP.opt.retry,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+APP.opt.scope,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+APP.opt.select,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""haproxy"", ""field"": ""sessions"", ""select"": ""proxy=lab""}}","{""valid"": true}",配置校验 select
+APP.opt.timeout,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+APP.opt.user-agent,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""user-agent"": ""lab""}}","{""valid"": true}",配置校验 user-agent
+APP.opt.warn,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""active"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+COMPOSITE.opt.handler,COMPOSITE,config,POST config/validate,,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""1"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+COMPOSITE.opt.members,COMPOSITE,config,POST config/validate,,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""1""}}","{""valid"": true}",配置校验 members
+COMPOSITE.opt.need,COMPOSITE,config,POST config/validate,,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""2""}}","{""valid"": true}",配置校验 need
+COMPOSITE.opt.parent,COMPOSITE,config,POST config/validate,,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""1"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+DNS.opt.aa,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""aa"": ""yes""}}","{""valid"": true}",配置校验 aa
+DNS.opt.allow-metadata,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+DNS.opt.attempts,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+DNS.opt.authorized,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+DNS.opt.degraded,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+DNS.opt.expect,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""expect"": ""192.0.2.4""}}","{""valid"": true}",配置校验 expect
+DNS.opt.expect-all,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""expect-all"": ""192.0.2.4""}}","{""valid"": true}",配置校验 expect-all
+DNS.opt.family,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+DNS.opt.handler,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+DNS.opt.min-answers,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""min-answers"": ""1""}}","{""valid"": true}",配置校验 min-answers
+DNS.opt.on-filtered,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+DNS.opt.parent,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+DNS.opt.qtype,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""AAAA""}}","{""valid"": true}",配置校验 qtype
+DNS.opt.query,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A""}}","{""valid"": true}",配置校验 query
+DNS.opt.rcode,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""rcode"": ""NOERROR""}}","{""valid"": true}",配置校验 rcode
+DNS.opt.recover-attempts,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+DNS.opt.recurse,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""recurse"": ""no""}}","{""valid"": true}",配置校验 recurse
+DNS.opt.retransmit,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+DNS.opt.retry,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+DNS.opt.scope,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+DNS.opt.timeout,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""lab.example.test"", ""qtype"": ""A"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+DOCKER.opt.attempts,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+DOCKER.opt.degraded,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+DOCKER.opt.handler,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+DOCKER.opt.parent,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+DOCKER.opt.recover-attempts,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+DOCKER.opt.retry,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+DOCKER.opt.scope,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+DOCKER.opt.socket,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""socket"": ""/var/run/docker.sock""}}","{""valid"": true}",配置校验 socket
+DOCKER.opt.timeout,DOCKER,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+DOCKER.base,DOCKER,probe,POST probe,DOCKER,"{""target"": ""lab"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+DOMAIN.opt.attempts,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+DOMAIN.opt.critical-days,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""critical-days"": ""7""}}","{""valid"": true}",配置校验 critical-days
+DOMAIN.opt.days,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""days"": ""30""}}","{""valid"": true}",配置校验 days
+DOMAIN.opt.handler,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+DOMAIN.opt.parent,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+DOMAIN.opt.rdap,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""rdap"": ""https://rdap.example.test/""}}","{""valid"": true}",配置校验 rdap
+DOMAIN.opt.recover-attempts,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+DOMAIN.opt.retry,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+DOMAIN.opt.timeout,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+DOMAIN.opt.whois,DOMAIN,config,POST config/validate,,"{""target"": ""example.org"", ""opts"": {""whois"": ""whois.example.test""}}","{""valid"": true}",配置校验 whois
+DOMAIN.base,DOMAIN,probe,POST probe,DOMAIN,"{""target"": ""example.org"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+EXEC.opt.address,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""address"": ""192.0.2.4""}}","{""valid"": true}",配置校验 address
+EXEC.opt.args,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""args"": ""0""}}","{""valid"": true}",配置校验 args
+EXEC.opt.attempts,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+EXEC.opt.degraded,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+EXEC.opt.handler,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+EXEC.opt.parent,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+EXEC.opt.recover-attempts,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+EXEC.opt.retry,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+EXEC.opt.timeout,EXEC,config,POST config/validate,,"{""target"": ""check_lab"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+GRPC.opt.allow-metadata,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+GRPC.opt.attempts,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+GRPC.opt.cert-critical-days,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+GRPC.opt.cert-days,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+GRPC.opt.degraded,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+GRPC.opt.family,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+GRPC.opt.handler,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+GRPC.opt.insecure,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+GRPC.opt.on-filtered,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+GRPC.opt.parent,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+GRPC.opt.recover-attempts,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+GRPC.opt.retry,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+GRPC.opt.scope,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+GRPC.opt.servername,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+GRPC.opt.service,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""service"": ""lab""}}","{""valid"": true}",配置校验 service
+GRPC.opt.timeout,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+GRPC.opt.tls,GRPC,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+GRPC.base,GRPC,probe,POST probe,GRPC,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.opt.absent,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""absent"": ""bad""}}","{""valid"": true}",配置校验 absent
+HTTP.opt.allow-metadata,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+HTTP.opt.app,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""app"": ""nginx""}}","{""valid"": true}",配置校验 app
+HTTP.opt.assert-match,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""contains ok"", ""assert-match"": ""all""}}","{""valid"": true}",配置校验 assert-match
+HTTP.opt.attempts,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+HTTP.opt.basic,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""basic"": ""lab:placeholder""}}","{""valid"": true}",配置校验 basic
+HTTP.opt.bearer,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""bearer"": ""placeholder""}}","{""valid"": true}",配置校验 bearer
+HTTP.opt.body,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""body"": ""{}""}}","{""valid"": true}",配置校验 body
+HTTP.opt.cert-critical-days,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+HTTP.opt.cert-days,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+HTTP.opt.change,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+HTTP.opt.compare,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+HTTP.opt.crit,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+HTTP.opt.degraded,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+HTTP.opt.direction,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+HTTP.opt.expect,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""expect"": ""200""}}","{""valid"": true}",配置校验 expect
+HTTP.opt.family,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+HTTP.opt.field,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""app"": ""nginx"", ""field"": ""active""}}","{""valid"": true}",配置校验 field
+HTTP.opt.for,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+HTTP.opt.handler,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+HTTP.opt.header.Authorization,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""header.Authorization"": ""placeholder""}}","{""valid"": true}",配置校验 header.Authorization
+HTTP.opt.host,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""host"": ""lab.example.test""}}","{""valid"": true}",配置校验 host
+HTTP.opt.insecure,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+HTTP.opt.json-expect,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""json-expect"": ""42""}}","{""valid"": true}",配置校验 json-expect
+HTTP.opt.json-expect-num,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""json-expect-num"": "">0""}}","{""valid"": true}",配置校验 json-expect-num
+HTTP.opt.json-path,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n""}}","{""valid"": true}",配置校验 json-path
+HTTP.opt.keyword,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""keyword"": ""ok""}}","{""valid"": true}",配置校验 keyword
+HTTP.opt.keyword-regex,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""keyword-regex"": ""^ok""}}","{""valid"": true}",配置校验 keyword-regex
+HTTP.opt.method,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""HEAD""}}","{""valid"": true}",配置校验 method
+HTTP.opt.min,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+HTTP.opt.no-follow,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""no-follow"": ""yes""}}","{""valid"": true}",配置校验 no-follow
+HTTP.opt.on-filtered,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+HTTP.opt.parent,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+HTTP.opt.proxy,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""proxy"": ""http://proxy.example.test:8080""}}","{""valid"": true}",配置校验 proxy
+HTTP.opt.recover-attempts,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+HTTP.opt.retry,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+HTTP.opt.scope,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+HTTP.opt.select,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""app"": ""haproxy"", ""field"": ""sessions"", ""select"": ""proxy=lab""}}","{""valid"": true}",配置校验 select
+HTTP.opt.timeout,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+HTTP.opt.user-agent,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""user-agent"": ""lab""}}","{""valid"": true}",配置校验 user-agent
+HTTP.opt.warn,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+HTTP.base,HTTP,probe,POST probe,HTTP,"{""target"": ""https://lab.example.test/health"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+KAFKA.opt.allow-metadata,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+KAFKA.opt.attempts,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+KAFKA.opt.cert-critical-days,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+KAFKA.opt.cert-days,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+KAFKA.opt.degraded,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+KAFKA.opt.family,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+KAFKA.opt.handler,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+KAFKA.opt.insecure,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+KAFKA.opt.on-filtered,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+KAFKA.opt.parent,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+KAFKA.opt.recover-attempts,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+KAFKA.opt.retry,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+KAFKA.opt.scope,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+KAFKA.opt.servername,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+KAFKA.opt.timeout,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+KAFKA.opt.tls,KAFKA,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+KAFKA.base,KAFKA,probe,POST probe,KAFKA,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+MANUAL.opt.handler,MANUAL,config,POST config/validate,,"{""target"": """", ""opts"": {""status"": ""up"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MANUAL.opt.message,MANUAL,config,POST config/validate,,"{""target"": """", ""opts"": {""status"": ""up"", ""message"": ""ready""}}","{""valid"": true}",配置校验 message
+MANUAL.opt.parent,MANUAL,config,POST config/validate,,"{""target"": """", ""opts"": {""status"": ""up"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MANUAL.opt.status,MANUAL,config,POST config/validate,,"{""target"": """", ""opts"": {""status"": ""up""}}","{""valid"": true}",配置校验 status
+MANUAL.base,MANUAL,probe,POST probe,MANUAL,"{""target"": """", ""opts"": {""status"": ""up""}}","{""vote"": ""ok"", ""degraded"": false}",
+MINECRAFT.opt.allow-metadata,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+MINECRAFT.opt.attempts,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+MINECRAFT.opt.cert-critical-days,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+MINECRAFT.opt.cert-days,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+MINECRAFT.opt.degraded,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+MINECRAFT.opt.family,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+MINECRAFT.opt.handler,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MINECRAFT.opt.insecure,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+MINECRAFT.opt.on-filtered,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+MINECRAFT.opt.parent,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MINECRAFT.opt.recover-attempts,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+MINECRAFT.opt.retry,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+MINECRAFT.opt.scope,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+MINECRAFT.opt.servername,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+MINECRAFT.opt.timeout,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+MINECRAFT.opt.tls,MINECRAFT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+MINECRAFT.base,MINECRAFT,probe,POST probe,MINECRAFT,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+MONGODB.opt.allow-metadata,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+MONGODB.opt.attempts,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+MONGODB.opt.cert-critical-days,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+MONGODB.opt.cert-days,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+MONGODB.opt.degraded,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+MONGODB.opt.family,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+MONGODB.opt.handler,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MONGODB.opt.insecure,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+MONGODB.opt.on-filtered,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+MONGODB.opt.parent,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MONGODB.opt.recover-attempts,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+MONGODB.opt.retry,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+MONGODB.opt.scope,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+MONGODB.opt.servername,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+MONGODB.opt.timeout,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+MONGODB.opt.tls,MONGODB,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+MONGODB.base,MONGODB,probe,POST probe,MONGODB,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+MQTT.opt.allow-metadata,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+MQTT.opt.attempts,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+MQTT.opt.cert-critical-days,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+MQTT.opt.cert-days,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+MQTT.opt.degraded,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+MQTT.opt.family,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+MQTT.opt.handler,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MQTT.opt.insecure,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+MQTT.opt.on-filtered,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+MQTT.opt.parent,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MQTT.opt.password,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+MQTT.opt.recover-attempts,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+MQTT.opt.retry,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+MQTT.opt.scope,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+MQTT.opt.servername,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+MQTT.opt.timeout,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+MQTT.opt.tls,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+MQTT.opt.user,MQTT,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab""}}","{""valid"": true}",配置校验 user
+MQTT.base,MQTT,probe,POST probe,MQTT,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+MSSQL.opt.allow-metadata,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+MSSQL.opt.attempts,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+MSSQL.opt.cert-critical-days,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+MSSQL.opt.cert-days,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+MSSQL.opt.degraded,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+MSSQL.opt.family,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+MSSQL.opt.handler,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MSSQL.opt.insecure,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+MSSQL.opt.on-filtered,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+MSSQL.opt.parent,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MSSQL.opt.recover-attempts,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+MSSQL.opt.retry,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+MSSQL.opt.scope,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+MSSQL.opt.servername,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+MSSQL.opt.timeout,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+MSSQL.opt.tls,MSSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+MSSQL.base,MSSQL,probe,POST probe,MSSQL,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+MYSQL.opt.allow-metadata,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+MYSQL.opt.attempts,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+MYSQL.opt.change,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+MYSQL.opt.compare,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+MYSQL.opt.crit,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+MYSQL.opt.database,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""database"": ""lab""}}","{""valid"": true}",配置校验 database
+MYSQL.opt.degraded,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+MYSQL.opt.direction,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+MYSQL.opt.family,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+MYSQL.opt.for,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+MYSQL.opt.handler,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+MYSQL.opt.min,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+MYSQL.opt.on-filtered,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+MYSQL.opt.parent,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+MYSQL.opt.password,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+MYSQL.opt.query,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""query"": ""SELECT 42""}}","{""valid"": true}",配置校验 query
+MYSQL.opt.recover-attempts,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+MYSQL.opt.retry,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+MYSQL.opt.scope,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+MYSQL.opt.ssl,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""ssl"": ""yes""}}","{""valid"": true}",配置校验 ssl
+MYSQL.opt.timeout,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+MYSQL.opt.user,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab""}}","{""valid"": true}",配置校验 user
+MYSQL.opt.warn,MYSQL,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+MYSQL.base,MYSQL,probe,POST probe,MYSQL,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+NTP.opt.allow-metadata,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+NTP.opt.attempts,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+NTP.opt.authorized,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+NTP.opt.degraded,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+NTP.opt.family,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+NTP.opt.handler,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+NTP.opt.max-offset,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""max-offset"": ""500ms""}}","{""valid"": true}",配置校验 max-offset
+NTP.opt.max-stratum,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""max-stratum"": ""5""}}","{""valid"": true}",配置校验 max-stratum
+NTP.opt.on-filtered,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+NTP.opt.parent,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+NTP.opt.recover-attempts,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+NTP.opt.retransmit,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+NTP.opt.retry,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+NTP.opt.scope,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+NTP.opt.timeout,NTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+NTP.base,NTP,probe,POST probe,NTP,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+ORACLE.opt.allow-metadata,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+ORACLE.opt.attempts,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+ORACLE.opt.cert-critical-days,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+ORACLE.opt.cert-days,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+ORACLE.opt.degraded,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+ORACLE.opt.family,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+ORACLE.opt.handler,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+ORACLE.opt.insecure,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+ORACLE.opt.on-filtered,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+ORACLE.opt.parent,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+ORACLE.opt.recover-attempts,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+ORACLE.opt.retry,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+ORACLE.opt.scope,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+ORACLE.opt.servername,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+ORACLE.opt.service,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""service"": ""lab""}}","{""valid"": true}",配置校验 service
+ORACLE.opt.timeout,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+ORACLE.opt.tls,ORACLE,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+ORACLE.base,ORACLE,probe,POST probe,ORACLE,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+PING.opt.allow-metadata,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+PING.opt.attempts,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+PING.opt.count,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""count"": ""2""}}","{""valid"": true}",配置校验 count
+PING.opt.degraded,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+PING.opt.echo-timeout,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""echo-timeout"": ""1s""}}","{""valid"": true}",配置校验 echo-timeout
+PING.opt.fallback,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""fallback"": ""off""}}","{""valid"": true}",配置校验 fallback
+PING.opt.family,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+PING.opt.handler,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+PING.opt.loss,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""loss"": ""10%""}}","{""valid"": true}",配置校验 loss
+PING.opt.on-filtered,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+PING.opt.parent,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+PING.opt.recover-attempts,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+PING.opt.retry,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+PING.opt.rtt,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""rtt"": ""150ms""}}","{""valid"": true}",配置校验 rtt
+PING.opt.scope,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+PING.opt.size,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""size"": ""64""}}","{""valid"": true}",配置校验 size
+PING.opt.source,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""source"": ""192.0.2.4""}}","{""valid"": true}",配置校验 source
+PING.opt.timeout,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+PING.base,PING,probe,POST probe,PING,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+POSTGRES.opt.allow-metadata,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+POSTGRES.opt.attempts,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+POSTGRES.opt.change,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+POSTGRES.opt.compare,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+POSTGRES.opt.crit,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+POSTGRES.opt.database,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""database"": ""lab""}}","{""valid"": true}",配置校验 database
+POSTGRES.opt.degraded,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+POSTGRES.opt.direction,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+POSTGRES.opt.family,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+POSTGRES.opt.for,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+POSTGRES.opt.handler,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+POSTGRES.opt.min,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+POSTGRES.opt.on-filtered,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+POSTGRES.opt.parent,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+POSTGRES.opt.password,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+POSTGRES.opt.query,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""query"": ""SELECT 42""}}","{""valid"": true}",配置校验 query
+POSTGRES.opt.recover-attempts,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+POSTGRES.opt.retry,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+POSTGRES.opt.scope,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+POSTGRES.opt.ssl,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""ssl"": ""yes""}}","{""valid"": true}",配置校验 ssl
+POSTGRES.opt.timeout,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+POSTGRES.opt.user,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab""}}","{""valid"": true}",配置校验 user
+POSTGRES.opt.warn,POSTGRES,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+POSTGRES.base,POSTGRES,probe,POST probe,POSTGRES,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+PUSH.opt.grace,PUSH,config,POST config/validate,,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s""}}","{""valid"": true}",配置校验 grace
+PUSH.opt.handler,PUSH,config,POST config/validate,,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+PUSH.opt.parent,PUSH,config,POST config/validate,,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+PUSH.opt.period,PUSH,config,POST config/validate,,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s""}}","{""valid"": true}",配置校验 period
+RADIUS.opt.allow-metadata,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+RADIUS.opt.attempts,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+RADIUS.opt.authorized,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+RADIUS.opt.degraded,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+RADIUS.opt.family,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+RADIUS.opt.handler,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+RADIUS.opt.on-filtered,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+RADIUS.opt.parent,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+RADIUS.opt.recover-attempts,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+RADIUS.opt.retransmit,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+RADIUS.opt.retry,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+RADIUS.opt.scope,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+RADIUS.opt.secret,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder""}}","{""valid"": true}",配置校验 secret
+RADIUS.opt.timeout,RADIUS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""lab-placeholder"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+REDIS.opt.allow-metadata,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+REDIS.opt.attempts,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+REDIS.opt.cert-critical-days,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+REDIS.opt.cert-days,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+REDIS.opt.change,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+REDIS.opt.compare,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+REDIS.opt.crit,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+REDIS.opt.degraded,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+REDIS.opt.direction,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+REDIS.opt.family,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+REDIS.opt.field,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients""}}","{""valid"": true}",配置校验 field
+REDIS.opt.for,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+REDIS.opt.handler,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+REDIS.opt.insecure,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+REDIS.opt.min,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+REDIS.opt.on-filtered,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+REDIS.opt.parent,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+REDIS.opt.password,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+REDIS.opt.recover-attempts,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+REDIS.opt.retry,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+REDIS.opt.role,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""role"": ""master""}}","{""valid"": true}",配置校验 role
+REDIS.opt.scope,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+REDIS.opt.servername,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+REDIS.opt.timeout,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+REDIS.opt.tls,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+REDIS.opt.user,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab""}}","{""valid"": true}",配置校验 user
+REDIS.opt.warn,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+REDIS.base,REDIS,probe,POST probe,REDIS,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+SERVICE.opt.address,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""address"": ""192.0.2.4""}}","{""valid"": true}",配置校验 address
+SERVICE.opt.attempts,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SERVICE.opt.degraded,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SERVICE.opt.handler,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SERVICE.opt.manager,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""manager"": ""system""}}","{""valid"": true}",配置校验 manager
+SERVICE.opt.parent,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SERVICE.opt.recover-attempts,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SERVICE.opt.retry,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SERVICE.opt.timeout,SERVICE,config,POST config/validate,,"{""target"": ""nginx"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SERVICE.base,SERVICE,probe,POST probe,SERVICE,"{""target"": ""nginx"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+SFTP.opt.allow-metadata,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SFTP.opt.attempts,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SFTP.opt.degraded,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SFTP.opt.family,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+SFTP.opt.fingerprint,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""fingerprint"": ""SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA""}}","{""valid"": true}",配置校验 fingerprint
+SFTP.opt.handler,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SFTP.opt.key,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""key"": ""lab-placeholder""}}","{""valid"": true}",配置校验 key
+SFTP.opt.on-filtered,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SFTP.opt.parent,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SFTP.opt.password,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+SFTP.opt.recover-attempts,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SFTP.opt.retry,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SFTP.opt.scope,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SFTP.opt.timeout,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SFTP.opt.user,SFTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 user
+SIP.opt.allow-metadata,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SIP.opt.attempts,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SIP.opt.authorized,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+SIP.opt.degraded,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SIP.opt.family,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+SIP.opt.handler,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SIP.opt.on-filtered,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SIP.opt.parent,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SIP.opt.recover-attempts,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SIP.opt.retransmit,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+SIP.opt.retry,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SIP.opt.scope,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SIP.opt.timeout,SIP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SIP.base,SIP,probe,POST probe,SIP,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+SMTP.opt.allow-metadata,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SMTP.opt.attempts,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SMTP.opt.cert-critical-days,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+SMTP.opt.cert-days,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+SMTP.opt.degraded,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SMTP.opt.family,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+SMTP.opt.handler,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SMTP.opt.insecure,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+SMTP.opt.on-filtered,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SMTP.opt.parent,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SMTP.opt.password,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""lab-placeholder""}}","{""valid"": true}",配置校验 password
+SMTP.opt.recover-attempts,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SMTP.opt.retry,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SMTP.opt.scope,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SMTP.opt.servername,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+SMTP.opt.timeout,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SMTP.opt.tls,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+SMTP.opt.user,SMTP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab""}}","{""valid"": true}",配置校验 user
+SMTP.base,SMTP,probe,POST probe,SMTP,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.opt.allow-metadata,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SNMP.opt.assert-match,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""assert.1"": ""contains ok"", ""assert-match"": ""all""}}","{""valid"": true}",配置校验 assert-match
+SNMP.opt.attempts,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SNMP.opt.auth,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""lab-auth-test""}}","{""valid"": true}",配置校验 auth
+SNMP.opt.auth-pass,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""lab-auth-test""}}","{""valid"": true}",配置校验 auth-pass
+SNMP.opt.authorized,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+SNMP.opt.change,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""change"": ""20%""}}","{""valid"": true}",配置校验 change
+SNMP.opt.community,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c""}}","{""valid"": true}",配置校验 community
+SNMP.opt.compare,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""change"": ""20%"", ""compare"": ""1h""}}","{""valid"": true}",配置校验 compare
+SNMP.opt.crit,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""crit"": ""90""}}","{""valid"": true}",配置校验 crit
+SNMP.opt.degraded,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SNMP.opt.direction,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""change"": ""20%"", ""direction"": ""up""}}","{""valid"": true}",配置校验 direction
+SNMP.opt.expect,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""expect"": ""42""}}","{""valid"": true}",配置校验 expect
+SNMP.opt.expect-num,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""expect-num"": "">0""}}","{""valid"": true}",配置校验 expect-num
+SNMP.opt.family,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+SNMP.opt.for,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""warn"": ""80"", ""for"": ""1m""}}","{""valid"": true}",配置校验 for
+SNMP.opt.handler,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SNMP.opt.min,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""change"": ""20%"", ""min"": ""2""}}","{""valid"": true}",配置校验 min
+SNMP.opt.oid,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""oid"": ""1.3.6.1.2.1.1.3.0""}}","{""valid"": true}",配置校验 oid
+SNMP.opt.on-filtered,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SNMP.opt.parent,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SNMP.opt.port,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""port"": ""Gi0/1""}}","{""valid"": true}",配置校验 port
+SNMP.opt.priv,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""lab-auth-test"", ""priv"": ""aes"", ""priv-pass"": ""lab-priv-test""}}","{""valid"": true}",配置校验 priv
+SNMP.opt.priv-pass,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""lab-auth-test"", ""priv"": ""aes"", ""priv-pass"": ""lab-priv-test""}}","{""valid"": true}",配置校验 priv-pass
+SNMP.opt.profile,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""sensor"": ""Inlet"", ""profile"": ""entity""}}","{""valid"": true}",配置校验 profile
+SNMP.opt.recover-attempts,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SNMP.opt.retransmit,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+SNMP.opt.retry,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SNMP.opt.scope,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SNMP.opt.sensor,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""sensor"": ""Inlet""}}","{""valid"": true}",配置校验 sensor
+SNMP.opt.timeout,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SNMP.opt.user,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""lab-auth-test""}}","{""valid"": true}",配置校验 user
+SNMP.opt.value,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""port"": ""Gi0/1"", ""value"": ""util""}}","{""valid"": true}",配置校验 value
+SNMP.opt.version,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c""}}","{""valid"": true}",配置校验 version
+SNMP.opt.warn,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""community"": ""lab-read"", ""version"": ""2c"", ""warn"": ""80""}}","{""valid"": true}",配置校验 warn
+SSH.opt.allow-metadata,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SSH.opt.attempts,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SSH.opt.cert-critical-days,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+SSH.opt.cert-days,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+SSH.opt.degraded,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SSH.opt.family,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+SSH.opt.handler,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SSH.opt.insecure,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+SSH.opt.on-filtered,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SSH.opt.parent,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SSH.opt.recover-attempts,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SSH.opt.retry,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SSH.opt.scope,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SSH.opt.servername,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+SSH.opt.timeout,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SSH.opt.tls,SSH,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+SSH.base,SSH,probe,POST probe,SSH,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+STEAM.opt.allow-metadata,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+STEAM.opt.attempts,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+STEAM.opt.authorized,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+STEAM.opt.degraded,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+STEAM.opt.family,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+STEAM.opt.handler,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+STEAM.opt.on-filtered,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+STEAM.opt.parent,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+STEAM.opt.recover-attempts,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+STEAM.opt.retransmit,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+STEAM.opt.retry,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+STEAM.opt.scope,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+STEAM.opt.timeout,STEAM,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+STEAM.base,STEAM,probe,POST probe,STEAM,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+SYSLOG.opt.allow-metadata,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+SYSLOG.opt.attempts,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+SYSLOG.opt.authorized,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+SYSLOG.opt.degraded,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+SYSLOG.opt.family,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+SYSLOG.opt.handler,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+SYSLOG.opt.host-check,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""host-check"": ""off""}}","{""valid"": true}",配置校验 host-check
+SYSLOG.opt.on-filtered,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+SYSLOG.opt.parent,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+SYSLOG.opt.recover-attempts,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+SYSLOG.opt.retransmit,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+SYSLOG.opt.retry,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+SYSLOG.opt.scope,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+SYSLOG.opt.timeout,SYSLOG,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+SYSLOG.base,SYSLOG,probe,POST probe,SYSLOG,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+TAILSCALE.opt.address,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""address"": ""192.0.2.4""}}","{""valid"": true}",配置校验 address
+TAILSCALE.opt.attempts,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+TAILSCALE.opt.count,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""count"": ""2""}}","{""valid"": true}",配置校验 count
+TAILSCALE.opt.degraded,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+TAILSCALE.opt.handler,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+TAILSCALE.opt.parent,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+TAILSCALE.opt.recover-attempts,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+TAILSCALE.opt.retry,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+TAILSCALE.opt.timeout,TAILSCALE,config,POST config/validate,,"{""target"": ""lab"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+TAILSCALE.base,TAILSCALE,probe,POST probe,TAILSCALE,"{""target"": ""lab"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.opt.allow-metadata,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+TCP.opt.assert-match,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""assert.1"": ""contains ok"", ""assert-match"": ""all""}}","{""valid"": true}",配置校验 assert-match
+TCP.opt.attempts,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+TCP.opt.cert-critical-days,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+TCP.opt.cert-days,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+TCP.opt.degraded,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+TCP.opt.expect,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""expect"": ""PONG""}}","{""valid"": true}",配置校验 expect
+TCP.opt.expect-hex,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""expect-hex"": ""504f4e47""}}","{""valid"": true}",配置校验 expect-hex
+TCP.opt.expect-regex,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""expect-regex"": ""^PONG""}}","{""valid"": true}",配置校验 expect-regex
+TCP.opt.family,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+TCP.opt.handler,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+TCP.opt.insecure,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+TCP.opt.on-filtered,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+TCP.opt.parent,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+TCP.opt.recover-attempts,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+TCP.opt.retry,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+TCP.opt.scope,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+TCP.opt.send,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING""}}","{""valid"": true}",配置校验 send
+TCP.opt.send-hex,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""send-hex"": ""50494e47""}}","{""valid"": true}",配置校验 send-hex
+TCP.opt.servername,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+TCP.opt.timeout,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+TCP.opt.tls,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+TCP.base,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.opt.accept-from,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""accept-from"": ""connected""}}","{""valid"": true}",配置校验 accept-from
+UDP.opt.allow-metadata,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+UDP.opt.assert-match,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""assert.1"": ""contains ok"", ""assert-match"": ""all""}}","{""valid"": true}",配置校验 assert-match
+UDP.opt.attempts,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+UDP.opt.authorized,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""authorized"": ""yes""}}","{""valid"": true}",配置校验 authorized
+UDP.opt.degraded,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+UDP.opt.expect,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG""}}","{""valid"": true}",配置校验 expect
+UDP.opt.expect-hex,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""expect-hex"": ""504f4e47""}}","{""valid"": true}",配置校验 expect-hex
+UDP.opt.expect-len,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""expect-len"": ""4""}}","{""valid"": true}",配置校验 expect-len
+UDP.opt.expect-regex,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""expect-regex"": ""^PONG""}}","{""valid"": true}",配置校验 expect-regex
+UDP.opt.family,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""family"": ""4""}}","{""valid"": true}",配置校验 family
+UDP.opt.handler,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+UDP.opt.host-check,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""host-check"": ""off""}}","{""valid"": true}",配置校验 host-check
+UDP.opt.on-filtered,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+UDP.opt.parent,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+UDP.opt.recover-attempts,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+UDP.opt.retransmit,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""retransmit"": ""1""}}","{""valid"": true}",配置校验 retransmit
+UDP.opt.retry,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+UDP.opt.scope,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+UDP.opt.send,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG""}}","{""valid"": true}",配置校验 send
+UDP.opt.send-hex,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""expect"": ""PONG"", ""send-hex"": ""50494e47""}}","{""valid"": true}",配置校验 send-hex
+UDP.opt.src-port,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""src-port"": ""19099""}}","{""valid"": true}",配置校验 src-port
+UDP.opt.template,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG""}}","{""valid"": true}",配置校验 template
+UDP.opt.timeout,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG"", ""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+UDP.base,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+WEBSOCKET.opt.allow-metadata,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""allow-metadata"": ""no""}}","{""valid"": true}",配置校验 allow-metadata
+WEBSOCKET.opt.attempts,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""attempts"": ""2""}}","{""valid"": true}",配置校验 attempts
+WEBSOCKET.opt.cert-critical-days,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-critical-days"": ""7""}}","{""valid"": true}",配置校验 cert-critical-days
+WEBSOCKET.opt.cert-days,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""cert-days"": ""30""}}","{""valid"": true}",配置校验 cert-days
+WEBSOCKET.opt.degraded,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""degraded"": ""800ms""}}","{""valid"": true}",配置校验 degraded
+WEBSOCKET.opt.family,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""family"": ""4""}}","{""valid"": true}",配置校验 family
+WEBSOCKET.opt.handler,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""handler"": ""check_lab""}}","{""valid"": true}",配置校验 handler
+WEBSOCKET.opt.insecure,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""insecure"": ""no""}}","{""valid"": true}",配置校验 insecure
+WEBSOCKET.opt.on-filtered,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""on-filtered"": ""abstain""}}","{""valid"": true}",配置校验 on-filtered
+WEBSOCKET.opt.parent,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""parent"": ""qa-a""}}","{""valid"": true}",配置校验 parent
+WEBSOCKET.opt.path,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""path"": ""/ws""}}","{""valid"": true}",配置校验 path
+WEBSOCKET.opt.recover-attempts,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""recover-attempts"": ""2""}}","{""valid"": true}",配置校验 recover-attempts
+WEBSOCKET.opt.retry,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""retry"": ""15s""}}","{""valid"": true}",配置校验 retry
+WEBSOCKET.opt.scope,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""scope"": ""wan""}}","{""valid"": true}",配置校验 scope
+WEBSOCKET.opt.servername,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes"", ""servername"": ""lab.example.test""}}","{""valid"": true}",配置校验 servername
+WEBSOCKET.opt.timeout,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""timeout"": ""5s""}}","{""valid"": true}",配置校验 timeout
+WEBSOCKET.opt.tls,WEBSOCKET,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""tls"": ""yes""}}","{""valid"": true}",配置校验 tls
+WEBSOCKET.base,WEBSOCKET,probe,POST probe,WEBSOCKET,"{""target"": ""lab.example.test"", ""opts"": {}}","{""vote"": ""ok"", ""degraded"": false}",
+APP.apache.busy,APP,probe,POST probe,apache,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""busy"", ""app"": ""apache""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""busy"", ""counter"": false}",忙碌的工作进程 https://httpd.apache.org/docs/2.4/mod/mod_status.html
+APP.apache.idle,APP,probe,POST probe,apache,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""idle"", ""app"": ""apache""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""idle"", ""counter"": false}",空闲的工作进程 https://httpd.apache.org/docs/2.4/mod/mod_status.html
+APP.apache.accesses,APP,probe,POST probe,apache,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""accesses"", ""app"": ""apache""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""accesses"", ""counter"": true}",累计访问数 https://httpd.apache.org/docs/2.4/mod/mod_status.html
+APP.apache.uptime,APP,probe,POST probe,apache,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""uptime"", ""app"": ""apache""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""uptime"", ""counter"": false}",运行时间（秒） https://httpd.apache.org/docs/2.4/mod/mod_status.html
+APP.caddy.in_flight,APP,probe,POST probe,caddy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""in_flight"", ""app"": ""caddy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""in_flight"", ""counter"": false}",正在处理的请求 https://caddyserver.com/docs/metrics
+APP.caddy.requests,APP,probe,POST probe,caddy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""requests"", ""app"": ""caddy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""requests"", ""counter"": true}",HTTP 请求数 https://caddyserver.com/docs/metrics
+APP.caddy.request_errors,APP,probe,POST probe,caddy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""request_errors"", ""app"": ""caddy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""request_errors"", ""counter"": true}",请求错误数 https://caddyserver.com/docs/metrics
+APP.etcd.has_leader,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""has_leader"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""has_leader"", ""counter"": false}",有 leader（1 是，0 否） https://etcd.io/docs/latest/metrics/
+APP.etcd.is_leader,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""is_leader"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""is_leader"", ""counter"": false}",本节点是 leader（1 是，0 否） https://etcd.io/docs/latest/metrics/
+APP.etcd.leader_changes,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""leader_changes"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""leader_changes"", ""counter"": true}",leader 变更次数 https://etcd.io/docs/latest/metrics/
+APP.etcd.db_size,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""db_size"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""db_size"", ""counter"": false}",数据库大小（字节） https://etcd.io/docs/latest/metrics/
+APP.etcd.proposals_failed,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""proposals_failed"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""proposals_failed"", ""counter"": true}",失败的提案数 https://etcd.io/docs/latest/metrics/
+APP.etcd.proposals_committed,APP,probe,POST probe,etcd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""proposals_committed"", ""app"": ""etcd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""proposals_committed"", ""counter"": true}",已提交的提案数 https://etcd.io/docs/latest/metrics/
+APP.grafana.alerts_error,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alerts_error"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alerts_error"", ""counter"": false}",出错的告警规则 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.alerts_firing,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alerts_firing"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alerts_firing"", ""counter"": false}",正在触发的告警规则 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.alert_rules,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alert_rules"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alert_rules"", ""counter"": false}",已加载的告警规则 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.db_in_use,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""db_in_use"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""db_in_use"", ""counter"": false}",使用中的数据库连接 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.db_open,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""db_open"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""db_open"", ""counter"": false}",打开的数据库连接 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.api_500,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""api_500"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""api_500"", ""counter"": true}",API 500 响应 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.grafana.page_500,APP,probe,POST probe,grafana,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""page_500"", ""app"": ""grafana""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""page_500"", ""counter"": true}",页面 500 响应 https://grafana.com/docs/grafana/latest/setup-grafana/set-up-grafana-monitoring/
+APP.haproxy.sessions,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""sessions"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""sessions"", ""counter"": false}",当前会话数 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.queue,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""queue"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""queue"", ""counter"": false}",排队的请求 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.backends_up,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""backends_up"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""backends_up"", ""counter"": false}",在线的后端 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.backends_down,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""backends_down"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""backends_down"", ""counter"": false}",离线的后端 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.servers_down,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""servers_down"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""servers_down"", ""counter"": false}",离线的服务器 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.servers_active,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""servers_active"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""servers_active"", ""counter"": false}",活动的服务器 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.requests,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""requests"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""requests"", ""counter"": true}",HTTP 请求数 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.responses_5xx,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""responses_5xx"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""responses_5xx"", ""counter"": true}",5xx 响应 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.haproxy.connection_errors,APP,probe,POST probe,haproxy,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connection_errors"", ""app"": ""haproxy""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""connection_errors"", ""counter"": true}",后端连接错误 https://github.com/haproxy/haproxy/blob/master/addons/promex/README
+APP.lighttpd.busy,APP,probe,POST probe,lighttpd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""busy"", ""app"": ""lighttpd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""busy"", ""counter"": false}",忙碌的服务器 https://redmine.lighttpd.net/projects/lighttpd/wiki/Docs_ModStatus
+APP.lighttpd.idle,APP,probe,POST probe,lighttpd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""idle"", ""app"": ""lighttpd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""idle"", ""counter"": false}",空闲的服务器 https://redmine.lighttpd.net/projects/lighttpd/wiki/Docs_ModStatus
+APP.lighttpd.accesses,APP,probe,POST probe,lighttpd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""accesses"", ""app"": ""lighttpd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""accesses"", ""counter"": true}",累计访问数 https://redmine.lighttpd.net/projects/lighttpd/wiki/Docs_ModStatus
+APP.lighttpd.uptime,APP,probe,POST probe,lighttpd,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""uptime"", ""app"": ""lighttpd""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""uptime"", ""counter"": false}",运行时间（秒） https://redmine.lighttpd.net/projects/lighttpd/wiki/Docs_ModStatus
+APP.minio.health,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""health"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""health"", ""counter"": false}",集群健康（1 = 是） https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.drives_offline,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""drives_offline"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""drives_offline"", ""counter"": false}",离线的磁盘 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.drives_online,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""drives_online"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""drives_online"", ""counter"": false}",在线的磁盘 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.nodes_offline,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""nodes_offline"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""nodes_offline"", ""counter"": false}",离线的节点 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.nodes_online,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""nodes_online"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""nodes_online"", ""counter"": false}",在线的节点 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.free_bytes,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""free_bytes"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""free_bytes"", ""counter"": false}",可用空闲字节数 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.minio.total_bytes,APP,probe,POST probe,minio,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""total_bytes"", ""app"": ""minio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""total_bytes"", ""counter"": false}",可用总字节数 https://min.io/docs/minio/linux/operations/monitoring/collect-minio-metrics-using-prometheus.html
+APP.nginx.active,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""active"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""active"", ""counter"": false}",活动连接 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.accepts,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""accepts"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""accepts"", ""counter"": true}",已接受的连接 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.handled,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""handled"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""handled"", ""counter"": true}",已处理的连接 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.requests,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""requests"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""requests"", ""counter"": true}",请求数 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.reading,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""reading"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""reading"", ""counter"": false}",正在读取 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.writing,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""writing"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""writing"", ""counter"": false}",正在写入 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.nginx.waiting,APP,probe,POST probe,nginx,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""waiting"", ""app"": ""nginx""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""waiting"", ""counter"": false}",等待中 https://nginx.org/en/docs/http/ngx_http_stub_status_module.html
+APP.php-fpm.active,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""active"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""active"", ""counter"": false}",活动进程 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.idle,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""idle"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""idle"", ""counter"": false}",空闲进程 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.total,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""total"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""total"", ""counter"": false}",进程总数 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.queue,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""queue"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""queue"", ""counter"": false}",监听队列 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.max_children,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""max_children"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""max_children"", ""counter"": true}",达到最大子进程数的次数 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.slow,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""slow"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""slow"", ""counter"": true}",慢请求 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.php-fpm.accepted,APP,probe,POST probe,php-fpm,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""accepted"", ""app"": ""php-fpm""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""accepted"", ""counter"": true}",已接受的连接 https://www.php.net/manual/en/install.fpm.configuration.php#pm.status-path
+APP.prometheus.head_series,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""head_series"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""head_series"", ""counter"": false}",内存中的时间序列 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.head_chunks,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""head_chunks"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""head_chunks"", ""counter"": false}",内存中的数据块 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.config_ok,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""config_ok"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""config_ok"", ""counter"": false}",最近一次配置重载成功（1 是，0 否） https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.targets,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""targets"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""targets"", ""counter"": false}",抓取目标数 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.notifications_dropped,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""notifications_dropped"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""notifications_dropped"", ""counter"": true}",被丢弃的告警通知 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.scrapes_over_limit,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""scrapes_over_limit"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""scrapes_over_limit"", ""counter"": true}",超过样本上限的抓取 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.compactions_failed,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""compactions_failed"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""compactions_failed"", ""counter"": true}",失败的压缩 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.prometheus.wal_corruptions,APP,probe,POST probe,prometheus,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""wal_corruptions"", ""app"": ""prometheus""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""wal_corruptions"", ""counter"": true}",WAL 损坏次数 https://prometheus.io/docs/prometheus/latest/getting_started/
+APP.rabbitmq.messages_ready,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""messages_ready"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""messages_ready"", ""counter"": false}",待消费的消息 https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.messages_unacked,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""messages_unacked"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""messages_unacked"", ""counter"": false}",未确认的消息 https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.connections,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connections"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""connections"", ""counter"": false}",连接数 https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.channels,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""channels"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""channels"", ""counter"": false}",通道数 https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.consumers,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""consumers"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""consumers"", ""counter"": false}",消费者数 https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.alarm_memory,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alarm_memory"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alarm_memory"", ""counter"": false}",内存告警（1 已触发） https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.alarm_disk,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alarm_disk"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alarm_disk"", ""counter"": false}",磁盘告警（1 已触发） https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.alarm_fd,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""alarm_fd"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""alarm_fd"", ""counter"": false}",文件描述符告警（1 已触发） https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.memory_used,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""memory_used"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""memory_used"", ""counter"": false}",已用内存（字节） https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.disk_free,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""disk_free"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""disk_free"", ""counter"": false}",磁盘剩余（字节） https://www.rabbitmq.com/docs/prometheus
+APP.rabbitmq.published,APP,probe,POST probe,rabbitmq,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""published"", ""app"": ""rabbitmq""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""published"", ""counter"": true}",已发布的消息 https://www.rabbitmq.com/docs/prometheus
+REDIS.redis.connected_clients,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connected_clients""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""connected_clients"", ""counter"": false}",已连接的客户端 https://redis.io/docs/latest/commands/info/
+REDIS.redis.blocked_clients,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""blocked_clients""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""blocked_clients"", ""counter"": false}",被阻塞的客户端 https://redis.io/docs/latest/commands/info/
+REDIS.redis.used_memory,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""used_memory""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""used_memory"", ""counter"": false}",已用内存（字节） https://redis.io/docs/latest/commands/info/
+REDIS.redis.used_memory_rss,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""used_memory_rss""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""used_memory_rss"", ""counter"": false}",常驻内存（字节） https://redis.io/docs/latest/commands/info/
+REDIS.redis.mem_fragmentation_ratio,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""mem_fragmentation_ratio""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""mem_fragmentation_ratio"", ""counter"": false}",内存碎片率 https://redis.io/docs/latest/commands/info/
+REDIS.redis.ops_per_sec,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""ops_per_sec""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""ops_per_sec"", ""counter"": false}",每秒操作数（瞬时） https://redis.io/docs/latest/commands/info/
+REDIS.redis.commands,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""commands""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""commands"", ""counter"": true}",已处理的命令数 https://redis.io/docs/latest/commands/info/
+REDIS.redis.connections,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""connections""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""connections"", ""counter"": true}",已接收的连接数 https://redis.io/docs/latest/commands/info/
+REDIS.redis.rejected_connections,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""rejected_connections""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""rejected_connections"", ""counter"": true}",被拒绝的连接数 https://redis.io/docs/latest/commands/info/
+REDIS.redis.expired_keys,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""expired_keys""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""expired_keys"", ""counter"": true}",已过期的键 https://redis.io/docs/latest/commands/info/
+REDIS.redis.evicted_keys,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""evicted_keys""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""evicted_keys"", ""counter"": true}",已被淘汰的键 https://redis.io/docs/latest/commands/info/
+REDIS.redis.keyspace_hits,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""keyspace_hits""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""keyspace_hits"", ""counter"": true}",键空间命中 https://redis.io/docs/latest/commands/info/
+REDIS.redis.keyspace_misses,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""keyspace_misses""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""keyspace_misses"", ""counter"": true}",键空间未命中 https://redis.io/docs/latest/commands/info/
+REDIS.redis.uptime,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""uptime""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""uptime"", ""counter"": false}",运行时间（秒） https://redis.io/docs/latest/commands/info/
+REDIS.redis.replicas,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""replicas""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""replicas"", ""counter"": false}",已连接的副本 https://redis.io/docs/latest/commands/info/
+REDIS.redis.unsaved_changes,REDIS,probe,POST probe,redis,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""unsaved_changes""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""unsaved_changes"", ""counter"": false}",上次保存后的改动数 https://redis.io/docs/latest/commands/info/
+APP.traefik.servers_all_up,APP,probe,POST probe,traefik,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""servers_all_up"", ""app"": ""traefik""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""servers_all_up"", ""counter"": false}",所有后端服务器都在线（1 = 是） https://doc.traefik.io/traefik/observability/metrics/prometheus/
+APP.traefik.servers,APP,probe,POST probe,traefik,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""servers"", ""app"": ""traefik""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""servers"", ""counter"": false}",后端服务器数 https://doc.traefik.io/traefik/observability/metrics/prometheus/
+APP.traefik.open_connections,APP,probe,POST probe,traefik,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""open_connections"", ""app"": ""traefik""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""open_connections"", ""counter"": false}",打开的连接数 https://doc.traefik.io/traefik/observability/metrics/prometheus/
+APP.traefik.requests,APP,probe,POST probe,traefik,"{""target"": ""lab.example.test"", ""opts"": {""field"": ""requests"", ""app"": ""traefik""}}","{""vote"": ""ok"", ""metric"": ""value"", ""field"": ""requests"", ""counter"": true}",请求数 https://doc.traefik.io/traefik/observability/metrics/prometheus/
+APP.metrics.discover,APP,probe,POST probe,metrics,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""metrics""}}","{""vote"": ""ok""}",
+APP.metrics.field,APP,probe,POST probe,metrics,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""metrics"", ""field"": ""qa_value""}}","{""vote"": ""ok"", ""value"": 42}",
+APP.metrics.labels,APP,probe,POST probe,metrics,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""metrics"", ""field"": ""qa_value"", ""select"": ""site=lab""}}","{""vote"": ""ok"", ""value"": 42}",
+HTTP.method.GET,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""GET"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.HEAD,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""HEAD"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.OPTIONS,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""OPTIONS"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.POST,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""POST"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.PUT,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""PUT"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.PATCH,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""PATCH"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.method.DELETE,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""DELETE"", ""expect"": ""200"", ""no-follow"": ""yes""}}","{""vote"": ""ok"", ""http"": 200}",
+HTTP.keyword,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""keyword"": ""ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.absent,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""absent"": ""offline""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.regex,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""keyword-regex"": ""rea.y""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.state"", ""json-expect"": ""ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.number,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""json-expect-num"": ""=42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.all,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert-match"": ""all"", ""assert.1"": ""contains ready"", ""assert.2"": ""json $.n eq 42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.any,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert-match"": ""any"", ""assert.1"": ""contains offline"", ""assert.2"": ""json $.n eq 42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.negative.wrong,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""keyword"": ""offline""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+HTTP.negative.missing,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.missing""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+HTTP.negative.status,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""expect"": ""503""}}","{""vote"": ""fail"", ""reason"": ""http_status""}",
+HTTP.json.exists,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state exists""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json.eq,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state eq ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json.ne,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state ne bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json.contains,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state contains ead""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json.not-contains,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.json.regex,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.state regex ^rea""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.gt,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num >41""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.gt,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num >41""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.ge,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num >=42""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.ge,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num >=42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.lt,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num <43""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.lt,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num <43""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.le,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num <=42""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.le,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num <=42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.eq,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num =42""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.eq,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num =42""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.num.ne,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""json $.n num !=41""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.num.ne,SNMP,probe,POST probe,snmp42,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""num !=41""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.assert.contains,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""assert.1"": ""contains ON"", ""send"": ""PING""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.assert.not-contains,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""assert.1"": ""not-contains bad"", ""send"": ""PING""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.assert.regex,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""assert.1"": ""regex ^PO"", ""send"": ""PING""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.assert.hex,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""assert.1"": ""hex 504f"", ""send"": ""PING""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.assert.contains,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""assert.1"": ""contains ON"", ""send"": ""PING"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.assert.not-contains,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""assert.1"": ""not-contains bad"", ""send"": ""PING"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.assert.regex,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""assert.1"": ""regex ^PO"", ""send"": ""PING"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.assert.hex,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""assert.1"": ""hex 504f"", ""send"": ""PING"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.assert.contains,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""contains ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.assert.not-contains,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.assert.regex,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert.1"": ""regex rea.y""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.assert.contains,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""contains ON""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.assert.not-contains,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.assert.regex,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""regex ^PO""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.echo.plain,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING"", ""expect"": ""PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.echo.hex,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send-hex"": ""50494e47"", ""expect-hex"": ""504f4e47""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.echo.regex,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING"", ""expect-regex"": ""^PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.echo.negative,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING"", ""expect"": ""FAIL""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+UDP.echo.plain,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send"": ""PING"", ""expect"": ""PONG"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.echo.hex,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send-hex"": ""50494e47"", ""expect-hex"": ""504f4e47"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.echo.regex,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send"": ""PING"", ""expect-regex"": ""^PONG"", ""template"": ""raw""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.echo.negative,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send"": ""PING"", ""expect"": ""FAIL"", ""template"": ""raw""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+DNS.A,DNS,probe,POST probe,dns-A,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""A"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.AAAA,DNS,probe,POST probe,dns-AAAA,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""AAAA"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.CNAME,DNS,probe,POST probe,dns-CNAME,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""CNAME"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.MX,DNS,probe,POST probe,dns-MX,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""MX"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.NS,DNS,probe,POST probe,dns-NS,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""NS"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.TXT,DNS,probe,POST probe,dns-TXT,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""TXT"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.SOA,DNS,probe,POST probe,dns-SOA,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""SOA"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.PTR,DNS,probe,POST probe,dns-PTR,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""PTR"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.SRV,DNS,probe,POST probe,dns-SRV,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""SRV"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.CAA,DNS,probe,POST probe,dns-CAA,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""CAA"", ""rcode"": ""NOERROR"", ""min-answers"": ""1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.NOERROR,DNS,probe,POST probe,rcode-NOERROR,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""noerror.test"", ""rcode"": ""NOERROR""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.FORMERR,DNS,probe,POST probe,rcode-FORMERR,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""formerr.test"", ""rcode"": ""FORMERR""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.SERVFAIL,DNS,probe,POST probe,rcode-SERVFAIL,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""servfail.test"", ""rcode"": ""SERVFAIL""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.NXDOMAIN,DNS,probe,POST probe,rcode-NXDOMAIN,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""nxdomain.test"", ""rcode"": ""NXDOMAIN""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.NOTIMP,DNS,probe,POST probe,rcode-NOTIMP,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""notimp.test"", ""rcode"": ""NOTIMP""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.rcode.REFUSED,DNS,probe,POST probe,rcode-REFUSED,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""refused.test"", ""rcode"": ""REFUSED""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.keyword.echo,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:echo"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",回显 / 7
+UDP.keyword.discard,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:discard"", ""opts"": {}}","{""valid"": true}",丢弃服务 / 9
+UDP.keyword.time,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:time"", ""opts"": {}}","{""valid"": true}",时间协议 / 37
+UDP.keyword.nameserver,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:nameserver"", ""opts"": {}}","{""valid"": true}",IEN-116 名称服务 / 42
+UDP.keyword.tacacs,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:tacacs"", ""opts"": {}}","{""valid"": true}",TACACS / 49
+UDP.keyword.dns,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:dns"", ""opts"": {""authorized"": ""yes"", ""query"": ""lab.example.test""}}","{""valid"": true}",域名服务 / 53
+UDP.keyword.domain,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:domain"", ""opts"": {""authorized"": ""yes"", ""query"": ""lab.example.test""}}","{""valid"": true}",域名服务 / 53
+UDP.keyword.tacacs-ds,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:tacacs-ds"", ""opts"": {}}","{""valid"": true}",TACACS 数据库服务 / 65
+UDP.keyword.bootps,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:bootps"", ""opts"": {}}","{""valid"": true}",DHCP 服务器 / 67
+UDP.keyword.bootpc,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:bootpc"", ""opts"": {}}","{""valid"": true}",DHCP 客户端 / 68
+UDP.keyword.tftp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:tftp"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",TFTP / 69
+UDP.keyword.http,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:http"", ""opts"": {}}","{""valid"": true}",HTTP / 80
+UDP.keyword.www,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:www"", ""opts"": {}}","{""valid"": true}",HTTP / 80
+UDP.keyword.kerberos,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:kerberos"", ""opts"": {}}","{""valid"": true}",Kerberos / 88
+UDP.keyword.dnsix,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:dnsix"", ""opts"": {}}","{""valid"": true}",DNSIX / 0
+UDP.keyword.sunrpc,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:sunrpc"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",RPC 端口映射 / 111
+UDP.keyword.portmapper,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:portmapper"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",RPC 端口映射 / 111
+UDP.keyword.rpcbind,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:rpcbind"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",RPC 端口映射 / 111
+UDP.keyword.ntp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:ntp"", ""opts"": {""authorized"": ""yes""}}","{""valid"": true}",网络时间协议 / 123
+UDP.keyword.netbios-ns,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:netbios-ns"", ""opts"": {}}","{""valid"": true}",NetBIOS 名称服务 / 137
+UDP.keyword.netbios-dgm,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:netbios-dgm"", ""opts"": {}}","{""valid"": true}",NetBIOS 数据报服务 / 138
+UDP.keyword.netbios-ssn,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:netbios-ssn"", ""opts"": {}}","{""valid"": true}",NetBIOS 会话服务 / 139
+UDP.keyword.netbios-ss,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:netbios-ss"", ""opts"": {}}","{""valid"": true}",NetBIOS 会话服务 / 139
+UDP.keyword.snmp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:snmp"", ""opts"": {""authorized"": ""yes"", ""community"": ""lab-read""}}","{""valid"": true}",SNMP / 161
+UDP.keyword.snmptrap,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:snmptrap"", ""opts"": {""community"": ""lab-read""}}","{""valid"": true}",SNMP Trap 接收器 / 162
+UDP.keyword.xdmcp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:xdmcp"", ""opts"": {}}","{""valid"": true}",X 显示管理器 / 177
+UDP.keyword.mobilip-ag,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:mobilip-ag"", ""opts"": {}}","{""valid"": true}",Mobile IP 代理 / 434
+UDP.keyword.mobile-ip,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:mobile-ip"", ""opts"": {}}","{""valid"": true}",Mobile IP 代理 / 434
+UDP.keyword.mobilip-mn,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:mobilip-mn"", ""opts"": {}}","{""valid"": true}",Mobile IP 移动节点 / 435
+UDP.keyword.pim-auto-rp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:pim-auto-rp"", ""opts"": {}}","{""valid"": true}",PIM Auto-RP / 496
+UDP.keyword.isakmp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:isakmp"", ""opts"": {}}","{""valid"": true}",IKE / 500
+UDP.keyword.biff,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:biff"", ""opts"": {}}","{""valid"": true}",邮件通知（comsat） / 512
+UDP.keyword.who,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:who"", ""opts"": {}}","{""valid"": true}",rwho / 513
+UDP.keyword.syslog,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:syslog"", ""opts"": {}}","{""valid"": true}",Syslog / 514
+UDP.keyword.talk,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:talk"", ""opts"": {}}","{""valid"": true}",talk / 517
+UDP.keyword.rip,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:rip"", ""opts"": {}}","{""valid"": true}",RIP 路由协议 / 520
+UDP.keyword.ripv6,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:ripv6"", ""opts"": {}}","{""valid"": true}",RIPng / 521
+UDP.keyword.ripng,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:ripng"", ""opts"": {}}","{""valid"": true}",RIPng / 521
+UDP.keyword.ldp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:ldp"", ""opts"": {}}","{""valid"": true}",LDP 发现 / 646
+UDP.keyword.radius,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:radius"", ""opts"": {}}","{""valid"": true}",RADIUS 认证 / 1812
+UDP.keyword.radius-acct,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:radius-acct"", ""opts"": {}}","{""valid"": true}",RADIUS 计费 / 1813
+UDP.keyword.nfs,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:nfs"", ""opts"": {}}","{""valid"": true}",NFS / 2049
+UDP.keyword.cifs,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:cifs"", ""opts"": {}}","{""valid"": true}",CIFS / 3020
+UDP.keyword.bfd,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:bfd"", ""opts"": {}}","{""valid"": true}",BFD / 3784
+UDP.keyword.non500-isakmp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:non500-isakmp"", ""opts"": {}}","{""valid"": true}",IKE NAT 穿越 / 4500
+UDP.keyword.ipsec-nat-t,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:ipsec-nat-t"", ""opts"": {}}","{""valid"": true}",IKE NAT 穿越 / 4500
+UDP.keyword.vxlan,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:vxlan"", ""opts"": {}}","{""valid"": true}",VXLAN / 4789
+UDP.keyword.sip,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:sip"", ""opts"": {}}","{""valid"": true}",SIP / 5060
+UDP.keyword.secureid-udp,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:secureid-udp"", ""opts"": {}}","{""valid"": true}",SecurID / 5510
+UDP.keyword.pcanywhere-status,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:pcanywhere-status"", ""opts"": {}}","{""valid"": true}",pcAnywhere 状态 / 5632
+UDP.keyword.steam,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:steam"", ""opts"": {}}","{""valid"": true}",Steam 游戏服务器 (A2S) / 27015
+UDP.template.echo,UDP,probe,POST probe,udp-echo,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""echo""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.time,UDP,probe,POST probe,udp-time,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""time""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.tftp,UDP,probe,POST probe,udp-tftp,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""tftp""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.sunrpc,UDP,probe,POST probe,udp-sunrpc,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""sunrpc""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.dns,UDP,probe,POST probe,udp-dns,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""dns""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.ntp,UDP,probe,POST probe,udp-ntp,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""ntp""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.snmp,UDP,probe,POST probe,udp-snmp,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""snmp"", ""community"": ""${secret:lab_snmp}""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.snmptrap,UDP,probe,POST probe,udp-snmptrap,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""snmptrap"", ""community"": ""${secret:lab_snmp}""}}","{""vote"": ""ok"", ""depth"": ""L1""}",
+UDP.template.syslog,UDP,probe,POST probe,udp-syslog,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""syslog""}}","{""vote"": ""ok"", ""depth"": ""L1""}",
+UDP.template.sip,UDP,probe,POST probe,udp-sip,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""sip""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.a2s,UDP,probe,POST probe,udp-a2s,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""a2s""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.radius,UDP,probe,POST probe,udp-radius,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""radius"", ""secret"": ""${secret:lab_radius}""}}","{""vote"": ""ok"", ""depth"": ""L3""}",
+UDP.template.l1,UDP,probe,POST probe,udp-l1,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""l1""}}","{""vote"": ""ok"", ""depth"": ""L1""}",
+UDP.template.raw,UDP,probe,POST probe,udp-raw,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send"": ""PING"", ""expect"": ""PONG""}}","{""vote"": ""ok"", ""depth"": ""L2""}",
+SNMP.v1,SNMP,probe,POST probe,snmp-1,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""1"", ""community"": ""${secret:lab_snmp}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.v2c,SNMP,probe,POST probe,snmp-2c,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""2c"", ""community"": ""${secret:lab_snmp}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.v3,SNMP,probe,POST probe,snmp-3,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha256"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.v3-discovery,SNMP,probe,POST probe,snmp-3-discovery,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3-discovery""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.auth.md5,SNMP,probe,POST probe,auth-md5,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""md5"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.auth.sha,SNMP,probe,POST probe,auth-sha,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.auth.sha1,SNMP,probe,POST probe,auth-sha1,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha1"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.auth.sha256,SNMP,probe,POST probe,auth-sha256,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha256"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.auth.sha512,SNMP,probe,POST probe,auth-sha512,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha512"", ""auth-pass"": ""${secret:lab_auth}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.priv.des,SNMP,probe,POST probe,priv-des,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""${secret:lab_auth}"", ""priv"": ""des"", ""priv-pass"": ""${secret:lab_priv}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.priv.aes,SNMP,probe,POST probe,priv-aes,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""${secret:lab_auth}"", ""priv"": ""aes"", ""priv-pass"": ""${secret:lab_priv}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.priv.aes128,SNMP,probe,POST probe,priv-aes128,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""3"", ""user"": ""lab"", ""auth"": ""sha"", ""auth-pass"": ""${secret:lab_auth}"", ""priv"": ""aes128"", ""priv-pass"": ""${secret:lab_priv}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.sensor.entity,SNMP,probe,POST probe,entity,"{""target"": ""lab.example.test"", ""opts"": {""sensor"": ""Inlet"", ""profile"": ""entity""}}","{""vote"": ""ok"", ""metric"": ""value""}",
+SNMP.sensor.huawei,SNMP,probe,POST probe,huawei,"{""target"": ""lab.example.test"", ""opts"": {""sensor"": ""Inlet"", ""profile"": ""huawei""}}","{""vote"": ""ok"", ""metric"": ""value""}",
+SNMP.sensor.h3c,SNMP,probe,POST probe,h3c,"{""target"": ""lab.example.test"", ""opts"": {""sensor"": ""Inlet"", ""profile"": ""h3c""}}","{""vote"": ""ok"", ""metric"": ""value""}",
+SNMP.sensor.cisco,SNMP,probe,POST probe,cisco,"{""target"": ""lab.example.test"", ""opts"": {""sensor"": ""Inlet"", ""profile"": ""cisco""}}","{""vote"": ""ok"", ""metric"": ""value""}",
+SNMP.port.state,SNMP,probe,POST probe,snmp-port,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1""}}","{""vote"": ""ok"", ""metric"": ""if.oper""}",
+SNMP.port.in,SNMP,probe,POST probe,snmp-port,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""in""}}","{""vote"": ""ok"", ""metric"": ""if.in_octets""}",
+SNMP.port.out,SNMP,probe,POST probe,snmp-port,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""out""}}","{""vote"": ""ok"", ""metric"": ""if.out_octets""}",
+SNMP.port.util,SNMP,probe,POST probe,snmp-port,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""util""}}","{""vote"": ""ok"", ""metric"": ""if.speed_bps""}",
+SNMP.text.eq,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""eq PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.text.ne,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert.1"": ""ne FAIL""}}","{""vote"": ""ok"", ""degraded"": false}",
+POSTGRES.query,POSTGRES,probe,POST probe,POSTGRES-query,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""password"": ""${secret:lab_db}""}}","{""vote"": ""ok"", ""value"": 42}",
+MYSQL.query,MYSQL,probe,POST probe,MYSQL-query,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""SELECT 42"", ""user"": ""lab"", ""password"": ""${secret:lab_db}""}}","{""vote"": ""ok"", ""value"": 42}",
+REDIS.role.master,REDIS,probe,POST probe,redis-master,"{""target"": ""lab.example.test"", ""opts"": {""role"": ""master""}}","{""vote"": ""ok"", ""degraded"": false}",
+REDIS.role.replica,REDIS,probe,POST probe,redis-replica,"{""target"": ""lab.example.test"", ""opts"": {""role"": ""replica""}}","{""vote"": ""ok"", ""degraded"": false}",
+REDIS.role.sentinel,REDIS,probe,POST probe,redis-sentinel,"{""target"": ""lab.example.test"", ""opts"": {""role"": ""sentinel""}}","{""vote"": ""ok"", ""degraded"": false}",
+SERVICE.system,SERVICE,probe,POST probe,service-system,"{""target"": ""nginx"", ""opts"": {""manager"": ""system""}}","{""vote"": ""ok"", ""degraded"": false}",
+SERVICE.pm2,SERVICE,probe,POST probe,service-pm2,"{""target"": ""nginx"", ""opts"": {""manager"": ""pm2""}}","{""vote"": ""ok"", ""degraded"": false}",
+SFTP.password,SFTP,probe,POST probe,sftp-password,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""password"": ""${secret:lab_sftp_password}""}}","{""vote"": ""ok"", ""degraded"": false}",
+SFTP.key,SFTP,probe,POST probe,sftp-key,"{""target"": ""lab.example.test"", ""opts"": {""user"": ""lab"", ""key"": ""${secret:lab_sftp_key}""}}","{""vote"": ""ok"", ""degraded"": false}",
+RADIUS.status,RADIUS,probe,POST probe,RADIUS,"{""target"": ""lab.example.test"", ""opts"": {""secret"": ""${secret:lab_radius}""}}","{""vote"": ""ok"", ""degraded"": false}",
+EXEC.exit0,EXEC,probe,POST probe,EXEC,"{""target"": ""check_lab"", ""opts"": {""args"": ""0""}}","{""vote"": ""ok"", ""reason"": ""ok"", ""degraded"": false}",
+EXEC.exit1,EXEC,probe,POST probe,EXEC,"{""target"": ""check_lab"", ""opts"": {""args"": ""1""}}","{""vote"": ""ok"", ""reason"": ""plugin_warning"", ""degraded"": true}",
+EXEC.exit2,EXEC,probe,POST probe,EXEC,"{""target"": ""check_lab"", ""opts"": {""args"": ""2""}}","{""vote"": ""fail"", ""reason"": ""plugin_critical"", ""degraded"": false}",
+EXEC.exit3,EXEC,probe,POST probe,EXEC,"{""target"": ""check_lab"", ""opts"": {""args"": ""3""}}","{""vote"": ""abstain"", ""reason"": ""plugin_unknown"", ""degraded"": false}",
+MANUAL.down,MANUAL,probe,POST probe,MANUAL,"{""target"": """", ""opts"": {""status"": ""down""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+PUSH.received,PUSH,state,GET monitors/{name},PUSH-received,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s""}}","{""status"": ""ok""}",
+PUSH.overdue,PUSH,state,GET monitors/{name},PUSH-overdue,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s""}}","{""status"": ""critical""}",
+PUSH.recovered,PUSH,state,GET monitors/{name},PUSH-recovered,"{""target"": """", ""opts"": {""period"": ""5m"", ""grace"": ""30s""}}","{""status"": ""ok""}",
+COMPOSITE.one-of-two,COMPOSITE,state,GET monitors/{name},COMPOSITE-one-of-two,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""1""}}","{""status"": ""ok""}",
+COMPOSITE.both-required,COMPOSITE,state,GET monitors/{name},COMPOSITE-both-required,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""1""}}","{""status"": ""critical""}",
+COMPOSITE.invalid,COMPOSITE,config,POST config/validate,,"{""target"": """", ""opts"": {""members"": ""qa-a,qa-b"", ""need"": ""3""}}","{""valid"": false}",
+PUSH.invalid,PUSH,config,POST config/validate,,"{""target"": """", ""opts"": {""period"": ""bad""}}","{""valid"": false}",
+MANUAL.invalid,MANUAL,config,POST config/validate,,"{""target"": """", ""opts"": {""status"": ""bad""}}","{""valid"": false}",
+HTTP.invalid,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""method"": ""BAD""}}","{""valid"": false}",
+DNS.invalid,DNS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""qtype"": ""BAD""}}","{""valid"": false}",
+APP.invalid,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""field"": ""unknown""}}","{""valid"": false}",
+PING.invalid,PING,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""count"": ""-1""}}","{""valid"": false}",
+TCP.invalid,TCP,config,POST config/validate,,"{""target"": ""lab.example.test:443"", ""opts"": {""expect-regex"": ""[""}}","{""valid"": false}",
+UDP.invalid,UDP,config,POST config/validate,,"{""target"": ""lab.example.test:19091"", ""opts"": {""template"": ""raw"", ""send-hex"": ""XX""}}","{""valid"": false}",
+SNMP.invalid,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""version"": ""bad""}}","{""valid"": false}",
+REDIS.invalid,REDIS,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""role"": ""unknown""}}","{""valid"": false}",
+HTTP.tls,HTTP,probe,POST probe,HTTP-tls,"{""target"": ""https://lab.example.test/health"", ""opts"": {""cert-days"": ""14"", ""cert-critical-days"": ""3""}}","{""vote"": ""ok"", ""tls"": true}",
+TCP.tls,TCP,probe,POST probe,TCP-tls,"{""target"": ""lab.example.test:443"", ""opts"": {""cert-days"": ""14"", ""cert-critical-days"": ""3"", ""tls"": ""yes""}}","{""vote"": ""ok"", ""tls"": true}",
+HTTP.join.any,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert-match"": ""any"", ""assert.1"": ""contains ready"", ""assert.2"": ""not-contains ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+HTTP.join.all,HTTP,probe,POST probe,http-fixture,"{""target"": ""https://lab.example.test/health"", ""opts"": {""assert-match"": ""all"", ""assert.1"": ""contains ready"", ""assert.2"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.join.any,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING"", ""assert-match"": ""any"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+TCP.join.all,TCP,probe,POST probe,TCP,"{""target"": ""lab.example.test:443"", ""opts"": {""send"": ""PING"", ""assert-match"": ""all"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.join.any,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send"": ""PING"", ""template"": ""raw"", ""assert-match"": ""any"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+UDP.join.all,UDP,probe,POST probe,UDP,"{""target"": ""lab.example.test:19091"", ""opts"": {""send"": ""PING"", ""template"": ""raw"", ""assert-match"": ""all"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.join.any,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert-match"": ""any"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains PONG""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.join.all,SNMP,probe,POST probe,snmp-text,"{""target"": ""lab.example.test"", ""opts"": {""assert-match"": ""all"", ""assert.1"": ""contains PONG"", ""assert.2"": ""not-contains bad""}}","{""vote"": ""ok"", ""degraded"": false}",
+SNMP.rule.in,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""in"", ""warn"": ""70"", ""crit"": ""90""}}","{""valid"": true}",
+SNMP.rule.out,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""out"", ""warn"": ""70"", ""crit"": ""90""}}","{""valid"": true}",
+SNMP.rule.util,SNMP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""port"": ""Gi0/1"", ""value"": ""util"", ""warn"": ""70"", ""crit"": ""90""}}","{""valid"": true}",
+HTTP.direction.up,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""10%"", ""direction"": ""up""}}","{""valid"": true}",
+HTTP.direction.down,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""10%"", ""direction"": ""down""}}","{""valid"": true}",
+HTTP.direction.both,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""change"": ""10%"", ""direction"": ""both""}}","{""valid"": true}",
+HTTP.limit.gt,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": "">41""}}","{""valid"": true}",
+HTTP.limit.ge,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": "">=42""}}","{""valid"": true}",
+HTTP.limit.lt,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": ""<43""}}","{""valid"": true}",
+HTTP.limit.le,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": ""<=42""}}","{""valid"": true}",
+HTTP.limit.eq,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": ""=42""}}","{""valid"": true}",
+HTTP.limit.ne,HTTP,config,POST config/validate,,"{""target"": ""https://lab.example.test/health"", ""opts"": {""json-path"": ""$.n"", ""crit"": ""!=41""}}","{""valid"": true}",
+APP.limit.and,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""crit"": ""active>1 and waiting>2""}}","{""valid"": true}",
+APP.limit.or,APP,config,POST config/validate,,"{""target"": ""lab.example.test"", ""opts"": {""app"": ""nginx"", ""crit"": ""active>1 or waiting>2""}}","{""valid"": true}",
+DNS.negative,DNS,probe,POST probe,dns-A,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""expect"": ""192.0.2.99""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+NTP.stratum,NTP,probe,POST probe,ntp-stratum2,"{""target"": ""lab.example.test"", ""opts"": {""max-stratum"": ""1""}}","{""vote"": ""fail"", ""reason"": ""assert_failed""}",
+DNS.answer.A,DNS,probe,POST probe,dns-A,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""A"", ""expect"": ""192.0.2.10""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.AAAA,DNS,probe,POST probe,dns-AAAA,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""AAAA"", ""expect"": ""2001:db8::1""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.NS,DNS,probe,POST probe,dns-NS,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""NS"", ""expect"": ""srv.qa.test""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.CNAME,DNS,probe,POST probe,dns-CNAME,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""CNAME"", ""expect"": ""srv.qa.test""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.PTR,DNS,probe,POST probe,dns-PTR,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""PTR"", ""expect"": ""srv.qa.test""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.TXT,DNS,probe,POST probe,dns-TXT,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""TXT"", ""expect"": ""ready""}}","{""vote"": ""ok"", ""degraded"": false}",
+DNS.answer.MX,DNS,probe,POST probe,dns-MX,"{""target"": ""lab.example.test"", ""opts"": {""query"": ""qa.test"", ""qtype"": ""MX"", ""expect"": ""10 srv.qa.test""}}","{""vote"": ""ok"", ""degraded"": false}",
