@@ -40,7 +40,11 @@ class HTTP(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         body=PAGES[key]['body'].encode()
-        self.send_response(200)
+        status = 200
+        fault = getattr(self.server, 'fault', None)
+        if fault:
+            status, body = fault
+        self.send_response(status)
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         if self.command!='HEAD':
@@ -60,6 +64,8 @@ class DNS(socketserver.DatagramRequestHandler):
                 33:struct.pack('!HHH',1,2,443)+alias,257:b'\0\x05issueca.test'}.get(typ)
         if not record:return
         code=next((i for i,s in enumerate(RCODES) if q[13:].startswith(s.lower().encode()+b'\x04test')),0)
+        if getattr(self.server, 'fault', None):
+            code = 0 if code == 3 else 3
         header=q[:2]+struct.pack('!HHHHH',0x8500+code,1,int(not code),0,0)
         answer=b'\xc0\x0c'+q[-4:]+struct.pack('!IH',30,len(record))+record
         self.wfile.write(header+q[12:]+(b'' if code else answer))
@@ -68,19 +74,19 @@ class Clock(socketserver.DatagramRequestHandler):
     def handle(self):
         q=self.rfile.read()
         if len(q)==48:
-            self.wfile.write(bytes([36,2])+bytes(22)+q[40:]*3)
+            self.wfile.write(bytes([228 if getattr(self.server, 'fault', None) else 36, 2])+bytes(22)+q[40:]*3)
 
 class Echo(socketserver.BaseRequestHandler):
     def handle(self):
         self.request.settimeout(3)
         data=self.request.makefile('rb').read(4)
         if data==b'PING':
-            self.request.sendall(b'PONG')
+            self.request.sendall(getattr(self.server, 'fault', None) or b'PONG')
 
 class Datagram(socketserver.DatagramRequestHandler):
     def handle(self):
         if self.rfile.read()==b'PING':
-            self.wfile.write(b'PONG')
+            self.wfile.write(getattr(self.server, 'fault', None) or b'PONG')
 
 class Redis(socketserver.StreamRequestHandler):
     timeout=3
@@ -91,16 +97,20 @@ class Redis(socketserver.StreamRequestHandler):
             if self.rfile.readline(64)!=cmd+b'\r\n':
                 return
             body=PAGES['redis']['body'].encode()
+            if getattr(self.server, 'fault', None):
+                body = b''
             self.wfile.write(b'+PONG\r\n' if cmd==b'PING' else b'$%d\r\n'%len(body)+body+b'\r\n')
 
 @contextmanager
-def serving():
+def serving(servers=None):
     with ExitStack() as stack:
         slots={}
         for cls,handler,slot in [(ThreadingHTTPServer,HTTP,'web'),(socketserver.ThreadingTCPServer,Echo,'TCP'),
                                  (socketserver.UDPServer,DNS,'dns'),(socketserver.UDPServer,Clock,'NTP'),
                                  (socketserver.UDPServer,Datagram,'UDP'),(socketserver.ThreadingTCPServer,Redis,'redis')]:
             srv=stack.enter_context(cls(('127.0.0.1',0),handler))
+            if servers is not None:
+                servers[slot] = srv
             threading.Thread(target=srv.serve_forever,args=(0.1,),daemon=True).start()
             stack.callback(srv.shutdown)
             slots[slot]={'target':'127.0.0.1:'+str(srv.server_address[1])}

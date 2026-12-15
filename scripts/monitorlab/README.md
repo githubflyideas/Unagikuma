@@ -1,5 +1,7 @@
 # 鳗鱼熊监控验收
 
+**新增** [正常、故障和恢复实测指南](CYCLES.md) · [297 组三阶段场景](CYCLES.csv)。可从 Nginx 演示开始，观察同一个监控连续三次状态。下面的 936 条为独立的单次测试清单。
+
 基线为 Unagikuma 3.9.14（59441cc）。[逐项用例表](CASES.csv) 可在 GitHub 直接查看。每行一个 ID，包含阶段、API、环境键、输入和预期。配置中的示例地址和密码仅用于解析。运行探测只读本地指定的目标，绝不自动扫描网段。
 
 | 阶段 | 数量 | 通过条件 |
@@ -22,7 +24,7 @@ go test -count=1 -v ./scripts/monitorlab
 UK_LAB_LOOPBACK=1 go test -count=1 -v ./scripts/monitorlab
 ```
 
-第一条 go test 对所有输入使用 config.Load、app.ValidateMonitor 和 app.ValidateTargets。请确认 Python 3 可用，否则用例生成会显示 SKIP。第二条在 Linux 或 macOS 增加 178 项回环网络测试和 6 项手动状态、插件退出码验证。这些是上述用例的重复验证，不另计入总数。只监听 127.0.0.1 的随机端口，退出时清理。模拟响应是确定性样本，生产版本和设备实现仍需复核。
+第一条 go test 对所有输入使用 config.Load、app.ValidateMonitor 和 app.ValidateTargets。请确认 Python 3 可用，否则用例生成会显示 SKIP。第二条在 Linux 或 macOS 增加 178 项单次回环测试、192 组三阶段回环测试和 6 项手动状态、插件退出码验证。这些是上述用例的重复验证，不另计入总数。只监听 127.0.0.1 的随机端口，退出时清理。模拟响应是确定性样本，生产版本和设备实现仍需复核。
 
 ## 2. 在专用测试实例上跑官方 API
 

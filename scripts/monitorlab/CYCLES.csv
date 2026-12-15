@@ -1,0 +1,298 @@
+ID,示例配置（单条替换）,正常,故障操作（仅测试环境）,异常,原因,恢复
+AMQP.base,"qa-case IN AMQP ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+DOCKER.base,"qa-case IN DOCKER ""lab"" mute=yes",hard ok,仅停止测试容器，保留 Docker 服务,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DOMAIN.base,"qa-case IN DOMAIN ""example.org"" rdap=""https://rdap.example.test/"" critical-days=""7"" mute=yes",hard ok,隔离注册信息源返回已过期日期,hard critical,expiring,撤销故障，等待新的 hard ok
+GRPC.base,"qa-case IN GRPC ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+HTTP.base,"qa-case IN HTTP ""https://lab.example.test/health"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+KAFKA.base,"qa-case IN KAFKA ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+MANUAL.base,"qa-case IN MANUAL status=""up"" mute=yes",hard ok,仅将测试记录 status 改为 down，恢复时改回 up,hard critical,assert_failed,撤销故障，等待新的 hard ok
+MINECRAFT.base,"qa-case IN MINECRAFT ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+MONGODB.base,"qa-case IN MONGODB ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+MQTT.base,"qa-case IN MQTT ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+MSSQL.base,"qa-case IN MSSQL ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+MYSQL.base,"qa-case IN MYSQL ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+NTP.base,"qa-case IN NTP ""lab.example.test"" max-stratum=""8"" mute=yes",hard ok,时间源模拟未同步，设置 LI=3,hard critical,assert_failed,撤销故障，等待新的 hard ok
+ORACLE.base,"qa-case IN ORACLE ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+PING.base,"qa-case IN PING ""lab.example.test"" fallback=""off"" mute=yes",hard ok,测试节点停止回复 ICMP，保持监控机网络正常,hard critical,timeout,撤销故障，等待新的 hard ok
+POSTGRES.base,"qa-case IN POSTGRES ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+REDIS.base,"qa-case IN REDIS ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+SERVICE.base,"qa-case IN SERVICE ""nginx"" mute=yes",hard ok,仅停测试进程，保留管理器,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SIP.base,"qa-case IN SIP ""lab.example.test"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+SMTP.base,"qa-case IN SMTP ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+SSH.base,"qa-case IN SSH ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+STEAM.base,"qa-case IN STEAM ""lab.example.test"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+SYSLOG.base,"qa-case IN SYSLOG ""lab.example.test"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+TAILSCALE.base,"qa-case IN TAILSCALE ""lab"" mute=yes",hard ok,测试对端离线，本机守护进程正常,hard critical,timeout,撤销故障，等待新的 hard ok
+TCP.base,"qa-case IN TCP ""lab.example.test:443"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+UDP.base,"qa-case IN UDP ""lab.example.test:19091"" template=""raw"" send=""PING"" expect=""PONG"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+WEBSOCKET.base,"qa-case IN WEBSOCKET ""lab.example.test"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+APP.apache.busy,"qa-case IN APP ""lab.example.test"" field=""busy"" app=""apache"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.apache.idle,"qa-case IN APP ""lab.example.test"" field=""idle"" app=""apache"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.apache.accesses,"qa-case IN APP ""lab.example.test"" field=""accesses"" app=""apache"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.apache.uptime,"qa-case IN APP ""lab.example.test"" field=""uptime"" app=""apache"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.caddy.in_flight,"qa-case IN APP ""lab.example.test"" field=""in_flight"" app=""caddy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.caddy.requests,"qa-case IN APP ""lab.example.test"" field=""requests"" app=""caddy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.caddy.request_errors,"qa-case IN APP ""lab.example.test"" field=""request_errors"" app=""caddy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.has_leader,"qa-case IN APP ""lab.example.test"" field=""has_leader"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.is_leader,"qa-case IN APP ""lab.example.test"" field=""is_leader"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.leader_changes,"qa-case IN APP ""lab.example.test"" field=""leader_changes"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.db_size,"qa-case IN APP ""lab.example.test"" field=""db_size"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.proposals_failed,"qa-case IN APP ""lab.example.test"" field=""proposals_failed"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.etcd.proposals_committed,"qa-case IN APP ""lab.example.test"" field=""proposals_committed"" app=""etcd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.alerts_error,"qa-case IN APP ""lab.example.test"" field=""alerts_error"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.alerts_firing,"qa-case IN APP ""lab.example.test"" field=""alerts_firing"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.alert_rules,"qa-case IN APP ""lab.example.test"" field=""alert_rules"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.db_in_use,"qa-case IN APP ""lab.example.test"" field=""db_in_use"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.db_open,"qa-case IN APP ""lab.example.test"" field=""db_open"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.api_500,"qa-case IN APP ""lab.example.test"" field=""api_500"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.grafana.page_500,"qa-case IN APP ""lab.example.test"" field=""page_500"" app=""grafana"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.sessions,"qa-case IN APP ""lab.example.test"" field=""sessions"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.queue,"qa-case IN APP ""lab.example.test"" field=""queue"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.backends_up,"qa-case IN APP ""lab.example.test"" field=""backends_up"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.backends_down,"qa-case IN APP ""lab.example.test"" field=""backends_down"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.servers_down,"qa-case IN APP ""lab.example.test"" field=""servers_down"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.servers_active,"qa-case IN APP ""lab.example.test"" field=""servers_active"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.requests,"qa-case IN APP ""lab.example.test"" field=""requests"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.responses_5xx,"qa-case IN APP ""lab.example.test"" field=""responses_5xx"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.haproxy.connection_errors,"qa-case IN APP ""lab.example.test"" field=""connection_errors"" app=""haproxy"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.lighttpd.busy,"qa-case IN APP ""lab.example.test"" field=""busy"" app=""lighttpd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.lighttpd.idle,"qa-case IN APP ""lab.example.test"" field=""idle"" app=""lighttpd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.lighttpd.accesses,"qa-case IN APP ""lab.example.test"" field=""accesses"" app=""lighttpd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.lighttpd.uptime,"qa-case IN APP ""lab.example.test"" field=""uptime"" app=""lighttpd"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.health,"qa-case IN APP ""lab.example.test"" field=""health"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.drives_offline,"qa-case IN APP ""lab.example.test"" field=""drives_offline"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.drives_online,"qa-case IN APP ""lab.example.test"" field=""drives_online"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.nodes_offline,"qa-case IN APP ""lab.example.test"" field=""nodes_offline"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.nodes_online,"qa-case IN APP ""lab.example.test"" field=""nodes_online"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.free_bytes,"qa-case IN APP ""lab.example.test"" field=""free_bytes"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.minio.total_bytes,"qa-case IN APP ""lab.example.test"" field=""total_bytes"" app=""minio"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.active,"qa-case IN APP ""lab.example.test"" field=""active"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.accepts,"qa-case IN APP ""lab.example.test"" field=""accepts"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.handled,"qa-case IN APP ""lab.example.test"" field=""handled"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.requests,"qa-case IN APP ""lab.example.test"" field=""requests"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.reading,"qa-case IN APP ""lab.example.test"" field=""reading"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.writing,"qa-case IN APP ""lab.example.test"" field=""writing"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.nginx.waiting,"qa-case IN APP ""lab.example.test"" field=""waiting"" app=""nginx"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.active,"qa-case IN APP ""lab.example.test"" field=""active"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.idle,"qa-case IN APP ""lab.example.test"" field=""idle"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.total,"qa-case IN APP ""lab.example.test"" field=""total"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.queue,"qa-case IN APP ""lab.example.test"" field=""queue"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.max_children,"qa-case IN APP ""lab.example.test"" field=""max_children"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.slow,"qa-case IN APP ""lab.example.test"" field=""slow"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.php-fpm.accepted,"qa-case IN APP ""lab.example.test"" field=""accepted"" app=""php-fpm"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.head_series,"qa-case IN APP ""lab.example.test"" field=""head_series"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.head_chunks,"qa-case IN APP ""lab.example.test"" field=""head_chunks"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.config_ok,"qa-case IN APP ""lab.example.test"" field=""config_ok"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.targets,"qa-case IN APP ""lab.example.test"" field=""targets"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.notifications_dropped,"qa-case IN APP ""lab.example.test"" field=""notifications_dropped"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.scrapes_over_limit,"qa-case IN APP ""lab.example.test"" field=""scrapes_over_limit"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.compactions_failed,"qa-case IN APP ""lab.example.test"" field=""compactions_failed"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.prometheus.wal_corruptions,"qa-case IN APP ""lab.example.test"" field=""wal_corruptions"" app=""prometheus"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.messages_ready,"qa-case IN APP ""lab.example.test"" field=""messages_ready"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.messages_unacked,"qa-case IN APP ""lab.example.test"" field=""messages_unacked"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.connections,"qa-case IN APP ""lab.example.test"" field=""connections"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.channels,"qa-case IN APP ""lab.example.test"" field=""channels"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.consumers,"qa-case IN APP ""lab.example.test"" field=""consumers"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.alarm_memory,"qa-case IN APP ""lab.example.test"" field=""alarm_memory"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.alarm_disk,"qa-case IN APP ""lab.example.test"" field=""alarm_disk"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.alarm_fd,"qa-case IN APP ""lab.example.test"" field=""alarm_fd"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.memory_used,"qa-case IN APP ""lab.example.test"" field=""memory_used"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.disk_free,"qa-case IN APP ""lab.example.test"" field=""disk_free"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.rabbitmq.published,"qa-case IN APP ""lab.example.test"" field=""published"" app=""rabbitmq"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+REDIS.redis.connected_clients,"qa-case IN REDIS ""lab.example.test"" field=""connected_clients"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.blocked_clients,"qa-case IN REDIS ""lab.example.test"" field=""blocked_clients"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.used_memory,"qa-case IN REDIS ""lab.example.test"" field=""used_memory"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.used_memory_rss,"qa-case IN REDIS ""lab.example.test"" field=""used_memory_rss"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.mem_fragmentation_ratio,"qa-case IN REDIS ""lab.example.test"" field=""mem_fragmentation_ratio"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.ops_per_sec,"qa-case IN REDIS ""lab.example.test"" field=""ops_per_sec"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.commands,"qa-case IN REDIS ""lab.example.test"" field=""commands"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.connections,"qa-case IN REDIS ""lab.example.test"" field=""connections"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.rejected_connections,"qa-case IN REDIS ""lab.example.test"" field=""rejected_connections"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.expired_keys,"qa-case IN REDIS ""lab.example.test"" field=""expired_keys"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.evicted_keys,"qa-case IN REDIS ""lab.example.test"" field=""evicted_keys"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.keyspace_hits,"qa-case IN REDIS ""lab.example.test"" field=""keyspace_hits"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.keyspace_misses,"qa-case IN REDIS ""lab.example.test"" field=""keyspace_misses"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.uptime,"qa-case IN REDIS ""lab.example.test"" field=""uptime"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.replicas,"qa-case IN REDIS ""lab.example.test"" field=""replicas"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+REDIS.redis.unsaved_changes,"qa-case IN REDIS ""lab.example.test"" field=""unsaved_changes"" mute=yes",hard ok,让测试 INFO 返回空正文，保留 PING 正常,hard critical,proto_error,撤销故障，等待新的 hard ok
+APP.traefik.servers_all_up,"qa-case IN APP ""lab.example.test"" field=""servers_all_up"" app=""traefik"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.traefik.servers,"qa-case IN APP ""lab.example.test"" field=""servers"" app=""traefik"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.traefik.open_connections,"qa-case IN APP ""lab.example.test"" field=""open_connections"" app=""traefik"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.traefik.requests,"qa-case IN APP ""lab.example.test"" field=""requests"" app=""traefik"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.metrics.discover,"qa-case IN APP ""lab.example.test"" app=""metrics"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.metrics.field,"qa-case IN APP ""lab.example.test"" app=""metrics"" field=""qa_value"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+APP.metrics.labels,"qa-case IN APP ""lab.example.test"" app=""metrics"" field=""qa_value"" select=""site=lab"" mute=yes",hard ok,状态页返回 200 和空白正文，不能解析指标,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.method.GET,"qa-case IN HTTP ""https://lab.example.test/health"" method=""GET"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.HEAD,"qa-case IN HTTP ""https://lab.example.test/health"" method=""HEAD"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.OPTIONS,"qa-case IN HTTP ""https://lab.example.test/health"" method=""OPTIONS"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.POST,"qa-case IN HTTP ""https://lab.example.test/health"" method=""POST"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.PUT,"qa-case IN HTTP ""https://lab.example.test/health"" method=""PUT"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.PATCH,"qa-case IN HTTP ""https://lab.example.test/health"" method=""PATCH"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.method.DELETE,"qa-case IN HTTP ""https://lab.example.test/health"" method=""DELETE"" expect=""200"" no-follow=""yes"" mute=yes",hard ok,让相同路径返回 503,hard critical,http_status,撤销故障，等待新的 hard ok
+HTTP.keyword,"qa-case IN HTTP ""https://lab.example.test/health"" keyword=""ready"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.absent,"qa-case IN HTTP ""https://lab.example.test/health"" absent=""offline"" mute=yes",hard ok,"返回 200 和 {""state"": ""offline"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.regex,"qa-case IN HTTP ""https://lab.example.test/health"" keyword-regex=""rea.y"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json,"qa-case IN HTTP ""https://lab.example.test/health"" json-path=""$.state"" json-expect=""ready"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.number,"qa-case IN HTTP ""https://lab.example.test/health"" json-path=""$.n"" json-expect-num=""=42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.all,"qa-case IN HTTP ""https://lab.example.test/health"" assert-match=""all"" assert.1=""contains ready"" assert.2=""json $.n eq 42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.any,"qa-case IN HTTP ""https://lab.example.test/health"" assert-match=""any"" assert.1=""contains offline"" assert.2=""json $.n eq 42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.exists,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state exists"" mute=yes",hard ok,返回 200 和 {},hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.eq,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state eq ready"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.ne,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state ne bad"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.contains,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state contains ead"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.not-contains,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state not-contains bad"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.json.regex,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.state regex ^rea"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.gt,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num >41"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.gt,"qa-case IN SNMP ""lab.example.test"" assert.1=""num >41"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 41,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.ge,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num >=42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.ge,"qa-case IN SNMP ""lab.example.test"" assert.1=""num >=42"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 41,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.lt,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num <43"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 43}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.lt,"qa-case IN SNMP ""lab.example.test"" assert.1=""num <43"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 43,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.le,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num <=42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 43}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.le,"qa-case IN SNMP ""lab.example.test"" assert.1=""num <=42"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 43,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.eq,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num =42"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.eq,"qa-case IN SNMP ""lab.example.test"" assert.1=""num =42"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 41,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.num.ne,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""json $.n num !=41"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.num.ne,"qa-case IN SNMP ""lab.example.test"" assert.1=""num !=41"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 41,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.assert.contains,"qa-case IN TCP ""lab.example.test:443"" assert.1=""contains ON"" send=""PING"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.assert.not-contains,"qa-case IN TCP ""lab.example.test:443"" assert.1=""not-contains bad"" send=""PING"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.assert.regex,"qa-case IN TCP ""lab.example.test:443"" assert.1=""regex ^PO"" send=""PING"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.assert.hex,"qa-case IN TCP ""lab.example.test:443"" assert.1=""hex 504f"" send=""PING"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.assert.contains,"qa-case IN UDP ""lab.example.test:19091"" assert.1=""contains ON"" send=""PING"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.assert.not-contains,"qa-case IN UDP ""lab.example.test:19091"" assert.1=""not-contains bad"" send=""PING"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.assert.regex,"qa-case IN UDP ""lab.example.test:19091"" assert.1=""regex ^PO"" send=""PING"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.assert.hex,"qa-case IN UDP ""lab.example.test:19091"" assert.1=""hex 504f"" send=""PING"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.assert.contains,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""contains ready"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.assert.not-contains,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""not-contains bad"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.assert.regex,"qa-case IN HTTP ""https://lab.example.test/health"" assert.1=""regex rea.y"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.assert.contains,"qa-case IN SNMP ""lab.example.test"" assert.1=""contains ON"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.assert.not-contains,"qa-case IN SNMP ""lab.example.test"" assert.1=""not-contains bad"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.assert.regex,"qa-case IN SNMP ""lab.example.test"" assert.1=""regex ^PO"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.echo.plain,"qa-case IN TCP ""lab.example.test:443"" send=""PING"" expect=""PONG"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.echo.hex,"qa-case IN TCP ""lab.example.test:443"" send-hex=""50494e47"" expect-hex=""504f4e47"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.echo.regex,"qa-case IN TCP ""lab.example.test:443"" send=""PING"" expect-regex=""^PONG"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.echo.plain,"qa-case IN UDP ""lab.example.test:19091"" send=""PING"" expect=""PONG"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.echo.hex,"qa-case IN UDP ""lab.example.test:19091"" send-hex=""50494e47"" expect-hex=""504f4e47"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.echo.regex,"qa-case IN UDP ""lab.example.test:19091"" send=""PING"" expect-regex=""^PONG"" template=""raw"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.A,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""A"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.AAAA,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""AAAA"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.CNAME,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""CNAME"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.MX,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""MX"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.NS,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""NS"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.TXT,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""TXT"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.SOA,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""SOA"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.PTR,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""PTR"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.SRV,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""SRV"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.CAA,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""CAA"" rcode=""NOERROR"" min-answers=""1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.NOERROR,"qa-case IN DNS ""lab.example.test"" query=""noerror.test"" rcode=""NOERROR"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.FORMERR,"qa-case IN DNS ""lab.example.test"" query=""formerr.test"" rcode=""FORMERR"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.SERVFAIL,"qa-case IN DNS ""lab.example.test"" query=""servfail.test"" rcode=""SERVFAIL"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.NXDOMAIN,"qa-case IN DNS ""lab.example.test"" query=""nxdomain.test"" rcode=""NXDOMAIN"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.NOTIMP,"qa-case IN DNS ""lab.example.test"" query=""notimp.test"" rcode=""NOTIMP"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.rcode.REFUSED,"qa-case IN DNS ""lab.example.test"" query=""refused.test"" rcode=""REFUSED"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.template.echo,"qa-case IN UDP ""lab.example.test:19091"" template=""echo"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.time,"qa-case IN UDP ""lab.example.test:19091"" template=""time"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.tftp,"qa-case IN UDP ""lab.example.test:19091"" template=""tftp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.sunrpc,"qa-case IN UDP ""lab.example.test:19091"" template=""sunrpc"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.dns,"qa-case IN UDP ""lab.example.test:19091"" template=""dns"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.ntp,"qa-case IN UDP ""lab.example.test:19091"" template=""ntp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.snmp,"qa-case IN UDP ""lab.example.test:19091"" template=""snmp"" community=""${secret:lab_snmp}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.snmptrap,"qa-case IN UDP ""lab.example.test:19091"" template=""snmptrap"" community=""${secret:lab_snmp}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.syslog,"qa-case IN UDP ""lab.example.test:19091"" template=""syslog"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.sip,"qa-case IN UDP ""lab.example.test:19091"" template=""sip"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.a2s,"qa-case IN UDP ""lab.example.test:19091"" template=""a2s"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.radius,"qa-case IN UDP ""lab.example.test:19091"" template=""radius"" secret=""${secret:lab_radius}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.l1,"qa-case IN UDP ""lab.example.test:19091"" template=""l1"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.template.raw,"qa-case IN UDP ""lab.example.test:19091"" template=""raw"" send=""PING"" expect=""PONG"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.v1,"qa-case IN SNMP ""lab.example.test"" version=""1"" community=""${secret:lab_snmp}"" mute=yes",hard ok,模拟代理返回 genErr (error-status=5),hard critical,proto_error,撤销故障，等待新的 hard ok
+SNMP.v2c,"qa-case IN SNMP ""lab.example.test"" version=""2c"" community=""${secret:lab_snmp}"" mute=yes",hard ok,模拟代理返回 genErr (error-status=5),hard critical,proto_error,撤销故障，等待新的 hard ok
+SNMP.v3,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha256"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.v3-discovery,"qa-case IN SNMP ""lab.example.test"" version=""3-discovery"" mute=yes",hard ok,测试代理返回空 engine ID 的 Report,hard critical,proto_error,撤销故障，等待新的 hard ok
+SNMP.auth.md5,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""md5"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.auth.sha,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.auth.sha1,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha1"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.auth.sha256,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha256"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.auth.sha512,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha512"" auth-pass=""${secret:lab_auth}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.priv.des,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha"" auth-pass=""${secret:lab_auth}"" priv=""des"" priv-pass=""${secret:lab_priv}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.priv.aes,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha"" auth-pass=""${secret:lab_auth}"" priv=""aes"" priv-pass=""${secret:lab_priv}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.priv.aes128,"qa-case IN SNMP ""lab.example.test"" version=""3"" user=""lab"" auth=""sha"" auth-pass=""${secret:lab_auth}"" priv=""aes128"" priv-pass=""${secret:lab_priv}"" mute=yes",hard ok,测试代理静默丢弃请求，保持主机可达,hard critical,timeout,撤销故障，等待新的 hard ok
+SNMP.sensor.entity,"qa-case IN SNMP ""lab.example.test"" sensor=""Inlet"" profile=""entity"" community=""${secret:lab_snmp}"" crit="">40"" mute=yes",hard ok,模拟该传感器升至 45°C，恢复到 30°C,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.sensor.huawei,"qa-case IN SNMP ""lab.example.test"" sensor=""Inlet"" profile=""huawei"" community=""${secret:lab_snmp}"" crit="">40"" mute=yes",hard ok,模拟该传感器升至 45°C，恢复到 30°C,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.sensor.h3c,"qa-case IN SNMP ""lab.example.test"" sensor=""Inlet"" profile=""h3c"" community=""${secret:lab_snmp}"" crit="">40"" mute=yes",hard ok,模拟该传感器升至 45°C，恢复到 30°C,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.sensor.cisco,"qa-case IN SNMP ""lab.example.test"" sensor=""Inlet"" profile=""cisco"" community=""${secret:lab_snmp}"" crit="">40"" mute=yes",hard ok,模拟该传感器升至 45°C，恢复到 30°C,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.port.state,"qa-case IN SNMP ""lab.example.test"" port=""Gi0/1"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试口保持管理启用，断开对端链路,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.port.in,"qa-case IN SNMP ""lab.example.test"" port=""Gi0/1"" value=""in"" community=""${secret:lab_snmp}"" crit="">1000000"" mute=yes",hard ok,仅提高所测方向流量，利用率取两向较大值,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.port.out,"qa-case IN SNMP ""lab.example.test"" port=""Gi0/1"" value=""out"" community=""${secret:lab_snmp}"" crit="">1000000"" mute=yes",hard ok,仅提高所测方向流量，利用率取两向较大值,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.port.util,"qa-case IN SNMP ""lab.example.test"" port=""Gi0/1"" value=""util"" community=""${secret:lab_snmp}"" crit="">80"" mute=yes",hard ok,仅提高所测方向流量，利用率取两向较大值,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.text.eq,"qa-case IN SNMP ""lab.example.test"" assert.1=""eq PONG"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.text.ne,"qa-case IN SNMP ""lab.example.test"" assert.1=""ne FAIL"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 FAIL,hard critical,assert_failed,撤销故障，等待新的 hard ok
+POSTGRES.query,"qa-case IN POSTGRES ""lab.example.test"" query=""SELECT 42"" user=""lab"" password=""${secret:lab_db}"" mute=yes",hard ok,让测试数据库拒绝专用只读用户登录,hard critical,auth_error,撤销故障，等待新的 hard ok
+MYSQL.query,"qa-case IN MYSQL ""lab.example.test"" query=""SELECT 42"" user=""lab"" password=""${secret:lab_db}"" mute=yes",hard ok,让测试数据库拒绝专用只读用户登录,hard critical,auth_error,撤销故障，等待新的 hard ok
+REDIS.role.master,"qa-case IN REDIS ""lab.example.test"" role=""master"" mute=yes",hard ok,模拟 ROLE 返回不同角色,hard critical,assert_failed,撤销故障，等待新的 hard ok
+REDIS.role.replica,"qa-case IN REDIS ""lab.example.test"" role=""replica"" mute=yes",hard ok,模拟 ROLE 返回不同角色,hard critical,assert_failed,撤销故障，等待新的 hard ok
+REDIS.role.sentinel,"qa-case IN REDIS ""lab.example.test"" role=""sentinel"" mute=yes",hard ok,模拟 ROLE 返回不同角色,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SERVICE.system,"qa-case IN SERVICE ""nginx"" manager=""system"" mute=yes",hard ok,仅停测试进程，保留管理器,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SERVICE.pm2,"qa-case IN SERVICE ""nginx"" manager=""pm2"" mute=yes",hard ok,仅停测试进程，保留管理器,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SFTP.password,"qa-case IN SFTP ""lab.example.test"" user=""lab"" password=""${secret:lab_sftp_password}"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+SFTP.key,"qa-case IN SFTP ""lab.example.test"" user=""lab"" key=""${secret:lab_sftp_key}"" mute=yes",hard ok,停止专用测试监听，保持主机可达并明确拒绝连接,hard critical,conn_refused,撤销故障，等待新的 hard ok
+RADIUS.status,"qa-case IN RADIUS ""lab.example.test"" secret=""${secret:lab_radius}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+EXEC.exit0,"qa-case IN EXEC ""check_lab"" args=""0"" mute=yes",hard ok,仅将 check_lab 的 args 改为 2，恢复时改回 0,hard critical,plugin_critical,撤销故障，等待新的 hard ok
+HTTP.tls,"qa-case IN HTTP ""https://lab.example.test/health"" cert-days=""14"" cert-critical-days=""3"" mute=yes",hard ok,测试服务切换到已过期证书,hard critical,tls_error,撤销故障，等待新的 hard ok
+TCP.tls,"qa-case IN TCP ""lab.example.test:443"" cert-days=""14"" cert-critical-days=""3"" tls=""yes"" mute=yes",hard ok,测试服务切换到已过期证书,hard critical,tls_error,撤销故障，等待新的 hard ok
+HTTP.join.any,"qa-case IN HTTP ""https://lab.example.test/health"" assert-match=""any"" assert.1=""contains ready"" assert.2=""contains alternate"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+HTTP.join.all,"qa-case IN HTTP ""https://lab.example.test/health"" assert-match=""all"" assert.1=""contains ready"" assert.2=""not-contains bad"" mute=yes",hard ok,"返回 200 和 {""state"": ""bad"", ""n"": 41}",hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.join.any,"qa-case IN TCP ""lab.example.test:443"" send=""PING"" assert-match=""any"" assert.1=""contains PONG"" assert.2=""contains alternate"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+TCP.join.all,"qa-case IN TCP ""lab.example.test:443"" send=""PING"" assert-match=""all"" assert.1=""contains PONG"" assert.2=""not-contains bad"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.join.any,"qa-case IN UDP ""lab.example.test:19091"" send=""PING"" template=""raw"" assert-match=""any"" assert.1=""contains PONG"" assert.2=""contains alternate"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.join.all,"qa-case IN UDP ""lab.example.test:19091"" send=""PING"" template=""raw"" assert-match=""all"" assert.1=""contains PONG"" assert.2=""not-contains bad"" mute=yes",hard ok,回显改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.join.any,"qa-case IN SNMP ""lab.example.test"" assert-match=""any"" assert.1=""contains PONG"" assert.2=""contains alternate"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.join.all,"qa-case IN SNMP ""lab.example.test"" assert-match=""all"" assert.1=""contains PONG"" assert.2=""not-contains bad"" oid=""1.3.6.1.4.1.32473.1.0"" community=""${secret:lab_snmp}"" mute=yes",hard ok,测试 OID 改为 bad,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.A,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""A"" expect=""192.0.2.10"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.AAAA,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""AAAA"" expect=""2001:db8::1"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.NS,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""NS"" expect=""srv.qa.test"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.CNAME,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""CNAME"" expect=""srv.qa.test"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.PTR,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""PTR"" expect=""srv.qa.test"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.TXT,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""TXT"" expect=""ready"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+DNS.answer.MX,"qa-case IN DNS ""lab.example.test"" query=""qa.test"" qtype=""MX"" expect=""10 srv.qa.test"" mute=yes",hard ok,测试权威区返回 NXDOMAIN，原期望 NXDOMAIN 时改为 NOERROR,hard critical,assert_failed,撤销故障，等待新的 hard ok
+UDP.keyword.echo,"qa-case IN UDP ""lab.example.test:echo"" authorized=""yes"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.discard,"qa-case IN UDP ""lab.example.test:discard"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.time,"qa-case IN UDP ""lab.example.test:time"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.dns,"qa-case IN UDP ""lab.example.test:dns"" authorized=""yes"" query=""lab.example.test"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.bootps,"qa-case IN UDP ""lab.example.test:bootps"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.tftp,"qa-case IN UDP ""lab.example.test:tftp"" authorized=""yes"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.kerberos,"qa-case IN UDP ""lab.example.test:kerberos"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.dnsix,"qa-case IN UDP ""lab.example.test:dnsix"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.sunrpc,"qa-case IN UDP ""lab.example.test:sunrpc"" authorized=""yes"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.ntp,"qa-case IN UDP ""lab.example.test:ntp"" authorized=""yes"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.netbios-ns,"qa-case IN UDP ""lab.example.test:netbios-ns"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.netbios-dgm,"qa-case IN UDP ""lab.example.test:netbios-dgm"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.snmp,"qa-case IN UDP ""lab.example.test:snmp"" authorized=""yes"" community=""${secret:lab_snmp}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.snmptrap,"qa-case IN UDP ""lab.example.test:snmptrap"" community=""${secret:lab_snmp}"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.xdmcp,"qa-case IN UDP ""lab.example.test:xdmcp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.mobilip-ag,"qa-case IN UDP ""lab.example.test:mobilip-ag"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.mobilip-mn,"qa-case IN UDP ""lab.example.test:mobilip-mn"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.isakmp,"qa-case IN UDP ""lab.example.test:isakmp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.biff,"qa-case IN UDP ""lab.example.test:biff"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.who,"qa-case IN UDP ""lab.example.test:who"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.syslog,"qa-case IN UDP ""lab.example.test:syslog"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.talk,"qa-case IN UDP ""lab.example.test:talk"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.rip,"qa-case IN UDP ""lab.example.test:rip"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.ripv6,"qa-case IN UDP ""lab.example.test:ripv6"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.ldp,"qa-case IN UDP ""lab.example.test:ldp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.radius,"qa-case IN UDP ""lab.example.test:radius"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.radius-acct,"qa-case IN UDP ""lab.example.test:radius-acct"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.nfs,"qa-case IN UDP ""lab.example.test:nfs"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.non500-isakmp,"qa-case IN UDP ""lab.example.test:non500-isakmp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.sip,"qa-case IN UDP ""lab.example.test:sip"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.secureid-udp,"qa-case IN UDP ""lab.example.test:secureid-udp"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.pcanywhere-status,"qa-case IN UDP ""lab.example.test:pcanywhere-status"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+UDP.keyword.steam,"qa-case IN UDP ""lab.example.test:steam"" mute=yes",hard ok,关闭隔离 UDP 监听并确认主机明确返回端口不可达,hard critical,port_unreachable,撤销故障，等待新的 hard ok
+PUSH.heartbeat,"qa-case IN PUSH period=""1m"" grace=""15s"" mute=yes",hard ok,暂停测试心跳超过 period + grace，直至 hard critical,hard critical,timeout,撤销故障，等待新的 hard ok
+COMPOSITE.need1,"qa-case IN COMPOSITE members=""qa-a,qa-b"" need=""1"" mute=yes",hard ok,保持 qa-b 离线，qa-a 变 down,hard critical,assert_failed,撤销故障，等待新的 hard ok
+COMPOSITE.need2,"qa-case IN COMPOSITE members=""qa-a,qa-b"" need=""2"" mute=yes",hard ok,保持 qa-a 正常，qa-b 变 down,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.oid.number,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" expect-num=""=42"" mute=yes",hard ok,模拟 OID 数值 42 → 41 → 42,hard critical,assert_failed,撤销故障，等待新的 hard ok
+SNMP.threshold.warn,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" warn="">80"" mute=yes",hard ok,模拟 OID 数值 40 → 90 → 40,hard degraded,,撤销故障，等待新的 hard ok
+SNMP.threshold.crit,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" crit="">80"" mute=yes",hard ok,模拟 OID 数值 40 → 90 → 40,hard critical,value_breach,撤销故障，等待新的 hard ok
+SNMP.change.up,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" change=""20%"" direction=""up"" mute=yes",hard ok,稳定在 100 后变为 140，再稳定在 140,hard degraded,,撤销故障，等待新的 hard ok
+SNMP.change.down,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" change=""20%"" direction=""down"" mute=yes",hard ok,稳定在 100 后变为 60，再稳定在 60,hard degraded,,撤销故障，等待新的 hard ok
+SNMP.change.both,"qa-case IN SNMP ""lab.example.test"" community=""${secret:lab_snmp}"" version=""2c"" oid=""1.3.6.1.4.1.32473.1.0"" change=""20%"" direction=""both"" mute=yes",hard ok,稳定在 100 后变为 140，再稳定在 140,hard degraded,,撤销故障，等待新的 hard ok
