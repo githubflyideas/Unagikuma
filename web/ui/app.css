@@ -151,7 +151,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-4) 0; }
 .boot { display: grid; place-items: center; height: 100vh; color: var(--faint); font-weight: 600; letter-spacing: .1em; }
 
 /* ---- shell ---- */
-.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; transition: grid-template-columns .15s; }
+.shell { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh / var(--zoom, 1)); transition: grid-template-columns .15s; }
 .shell.mini { grid-template-columns: 64px 1fr; }
 .side { background: var(--side); border-inline-end: 1px solid var(--border); padding: var(--sp-4) var(--sp-2); position: sticky; top: 0; height: calc(100vh / var(--zoom, 1)); overflow-y: auto; display: flex; flex-direction: column; gap: var(--sp-1); }
 .brand { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-4); font-weight: 750; font-size: var(--fs-title); letter-spacing: .2px; color: var(--text); text-align: center; }
@@ -839,15 +839,19 @@ body.summarypage { background: var(--bg); }
    scrolls inside its card, so the scrollbar starts at the first record
    and the top bar, tabs and toolbar stay in place. */
 @media (min-width: 861px) {
-  .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); overflow: hidden; }
-  .page.list { flex: 1 1 auto; min-height: 0; padding-bottom: var(--sp-4); }
-  .page.list .col:has(.card.scroll) { flex: 1 1 auto; min-height: 0; }
+  .shell:has(.main > .page.list) { height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; }
+  .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; }
+  .main:has(> .page.list) > .top, .main:has(> .page.list) > .page-foot { flex-shrink: 0; }
+  .page.list { flex: 1 1 auto; min-height: 0; overflow: hidden; padding-bottom: var(--sp-4); }
+  .page.list .col:has(.card.scroll) { flex: 1 1 auto; min-height: 0; overflow: hidden; }
   .page.list .card.scroll { flex: 1 1 auto; min-height: 160px; display: flex; flex-direction: column; overflow: hidden; }
   .page.list .card.scroll > .bd { flex: 1 1 auto; min-height: 0; overflow: auto; }
-  .page.list .card.scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--panel-2); }
+  .page.list .card.scroll > .bd > .tbl-wrap { overflow: visible; }
+  .page.list .card.scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--panel-2); }
   /* Only the list gives up height; the tabs, the verdict and the setup
      problems above it keep theirs instead of being cut to a thin bar. */
   .page.list > :not(.card.scroll), .page.list .col:has(.card.scroll) > :not(.card.scroll) { flex-shrink: 0; }
+  .page.list > .col:has(.card.scroll) { flex-shrink: 1; }
 }
 
 /* Team, region and tag filters of the monitor list. */
@@ -988,7 +992,8 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .side .foot .live { order: 1; }
 .side .foot .account-dock { order: 2; }
 
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh / var(--zoom, 1)); }
+@media (min-width: 861px) { .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; } }
 .top-brand { display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; color: inherit; margin-inline-end: var(--sp-2); }
 .top-brand img { width: 36px; height: 36px; }
 .top-brand .edition { font-size: var(--fs-micro); margin-inline-start: var(--sp-2); }

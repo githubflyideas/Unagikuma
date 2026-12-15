@@ -182,3 +182,133 @@
 @media (min-width: 1600px) {
   :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
 }
+
+/* ---- Fixed top utility bar & locked header:
+   Move the run-mode / language / zoom / account dock out of the bottom-right
+   corner (where it collided with Settings / Run mode tabs on short screens)
+   into the open top bar above Overview, and lock the header on all pages. ---- */
+@media (min-width: 861px) {
+  :root[data-style="atelier"] .brand {
+    position: fixed;
+    z-index: 65;
+    inset-block-start: 6px;
+    inset-inline-start: var(--sp-8);
+    height: 44px;
+    padding: 0;
+  }
+  :root[data-style="atelier"] .side .foot {
+    position: fixed;
+    z-index: 60;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    width: auto;
+    height: 48px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0 216px 0 calc(var(--sp-8) + 212px);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-3);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border: 0;
+    border-bottom: 1px dashed var(--border-strong);
+    border-radius: 0;
+    text-align: start;
+  }
+  :root[data-style="atelier"] .side .foot .foot-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+  }
+  :root[data-style="atelier"] .side .foot .live {
+    margin: 0;
+    white-space: nowrap;
+  }
+  :root[data-style="atelier"] .side .foot .account-dock {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    width: auto;
+  }
+  :root[data-style="atelier"] .side .foot .lang-zoom,
+  :root[data-style="atelier"] .side .foot .acct-row {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-wrap: nowrap;
+  }
+  :root[data-style="atelier"] .side .foot .account-dock > *,
+  :root[data-style="atelier"] .side .foot .lang-zoom > *,
+  :root[data-style="atelier"] .side .foot .acct-row > * {
+    width: auto;
+    flex: none;
+  }
+  :root[data-style="atelier"] .side .foot select {
+    width: auto;
+    max-width: 10rem;
+  }
+  :root[data-style="atelier"] .side .foot .acct-user {
+    max-width: 11rem;
+  }
+  :root[data-style="atelier"] .side .foot .lang-zoom > .icon-btn,
+  :root[data-style="atelier"] .side .foot .acct-row > .acct-out {
+    width: var(--ctl-h);
+  }
+  :root[data-style="atelier"] .nav {
+    inset-block-start: 60px;
+  }
+  :root[data-style="atelier"] .main {
+    padding-top: 48px;
+    box-sizing: border-box;
+  }
+  :root[data-style="atelier"] .top {
+    position: sticky;
+    top: 48px;
+    z-index: 50;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: var(--sp-2) var(--sp-4);
+    min-height: 46px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+  :root[data-style="atelier"] .top .crumbs {
+    padding-inline-start: 0;
+  }
+  :root[data-style="atelier"] .main:has(> .page.list) {
+    height: calc(100vh / var(--zoom, 1));
+    max-height: calc(100vh / var(--zoom, 1));
+    min-height: 0;
+    overflow: hidden;
+  }
+  :root[data-style="atelier"] .main:has(> .page.list) > .top {
+    top: 0;
+    flex-shrink: 0;
+  }
+  :root[data-style="atelier"] .page.list {
+    padding-top: var(--sp-2);
+    padding-bottom: var(--sp-4);
+  }
+}
+@media (min-width: 861px) and (max-width: 1279px) {
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
+  :root[data-style="atelier"] .side .foot { padding: 0 212px 0 calc(var(--sp-6) + 204px); gap: var(--sp-2); }
+  :root[data-style="atelier"] .top { padding: var(--sp-3) var(--sp-4); }
+}
+@media (min-width: 861px) and (max-width: 1120px) {
+  :root[data-style="atelier"] .side .foot { padding: 0 64px 0 calc(var(--sp-6) + 196px); }
+  :root[data-style="atelier"] .side .foot select { max-width: 8rem; }
+  :root[data-style="atelier"] .side .foot .acct-user { max-width: 8rem; }
+}
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
+  :root[data-style="atelier"] .side .foot { padding-inline-end: calc(216px + max(0px, (100% - 1320px - 240px) / 2)); }
+}
