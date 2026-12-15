@@ -23,6 +23,8 @@ type KumaOptions struct {
 	// Source is the tool the data comes from: "" (Uptime Kuma) or
 	// "nagios" (object configuration).
 	Source string
+	// ContentType distinguishes browser multipart uploads from raw object text.
+	ContentType string
 	// Local puts the monitors in this site's own zone instead of the
 	// shared configuration: the only choice on a node of a cluster, which
 	// cannot change the shared configuration.
@@ -48,7 +50,7 @@ func (a *App) convert(data []byte, o KumaOptions) (*importer.Result, error) {
 	}
 	switch o.Source {
 	case "nagios":
-		return importer.Nagios(data, a.Config().Config, opts)
+		return importer.NagiosUpload(data, o.ContentType, a.Config().Config, opts)
 	case "gatus":
 		return importer.Gatus(data, a.Config().Config, opts)
 	case "checkmate":
@@ -106,6 +108,9 @@ func (a *App) ImportKuma(data []byte, author string, o KumaOptions) (ConfigState
 	res, err := a.convert(data, o)
 	if err != nil {
 		return ConfigState{}, nil, nil, err
+	}
+	if o.Source == "nagios" && res.Blocked {
+		return ConfigState{}, nil, nil, errors.New("no Nagios records to import; check the preview and include the referenced object files")
 	}
 	if err := res.ActivationError(); err != nil {
 		return ConfigState{}, nil, nil, err

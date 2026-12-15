@@ -67,6 +67,7 @@ function SplitDiff({ rows }) {
 function ImportReport({ r, source }) {
   const items = r.items || [];
   const look = items.filter(i => i.status === 'attention');
+  const duplicates = source === 'nagios' ? items.filter(i => i.status === 'skipped' || i.status === 'merged') : [];
   const left = items.filter(i => i.status === 'left-out');
   const download = () => {
     const a = document.createElement('a');
@@ -81,6 +82,7 @@ function ImportReport({ r, source }) {
     <div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
       <p style=${{ margin: 0 }}>${t('ui.import.report_counts', { look: look.length, left: left.length })}</p>
       ${look.length > 0 && html`<div><b>${t('ui.import.report_look')}</b><ul class="small">${look.map(row)}</ul></div>`}
+      ${duplicates.length > 0 && html`<details><summary>${duplicates.length} · ${duplicates[0].why}</summary><ul class="small">${duplicates.map(row)}</ul></details>`}
       ${left.length > 0 && html`<div><b>${t('ui.import.report_left')}</b><ul class="small">${left.map(row)}</ul></div>`}
     </div></div>`;
 }
@@ -189,6 +191,7 @@ function HistoryTab() {
 function ImportTab() {
   const [source, setSource] = useState('nagios');
   const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [prev, setPrev] = useState(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
@@ -206,6 +209,12 @@ function ImportTab() {
     ...((nodeList.data && (nodeList.data.items || nodeList.data.nodes)) || []).map(n => n.name),
   ].filter(Boolean))].sort();
   const reset = () => { setPrev(null); setDone(null); };
+  const addFiles = (incoming) => {
+    if (busy || !incoming.length) return;
+    const batch = Array.from(incoming);
+    setFiles(current => [...current, ...batch]);
+    reset();
+  };
   const send = async (apply) => {
     setBusy(true);
     try {
@@ -213,7 +222,12 @@ function ImportTab() {
       const q = new URLSearchParams({ area: local ? '' : area.trim(), role });
       if (local) q.set('target', 'local');
       if (apply) q.set('apply', '1');
-      const r = await fetch('api/v1/import/' + source + '?' + q, { method: 'POST', credentials: 'same-origin', headers: { 'X-Unagikuma-CSRF': getCSRF() }, body: file });
+      let upload = file;
+      if (source === 'nagios') {
+        upload = new FormData();
+        for (const f of files) upload.append('files', f);
+      }
+      const r = await fetch('api/v1/import/' + source + '?' + q, { method: 'POST', credentials: 'same-origin', headers: { 'X-Unagikuma-CSRF': getCSRF() }, body: upload });
       const body = await r.json();
       if (!r.ok) throw new Error(body.message || 'HTTP ' + r.status);
       if (apply) {
@@ -238,33 +252,41 @@ function ImportTab() {
     <div class="card"><div class="bd form">
       <${Field} label=${t('ui.import.source')}>
         <div class="src-cards" role="radiogroup">${[['nagios', 'Nagios', 'ui.import.src_nagios'], ['kuma', 'Uptime Kuma', 'ui.import.src_kuma'], ['gatus', 'Gatus', 'ui.import.src_gatus'], ['checkmate', 'Checkmate', 'ui.import.src_checkmate'], ['unagikuma', PRODUCT, 'ui.import.src_unagikuma']].map(([k, name, hint]) => html`
-          <button type="button" role="radio" aria-checked=${source === k} class=${'src-card' + (k === 'unagikuma' ? ' own' : '') + (source === k ? ' on' : '')} onClick=${() => { setSource(k); setFile(null); reset(); }}>
+          <button type="button" role="radio" disabled=${busy} aria-checked=${source === k} class=${'src-card' + (k === 'unagikuma' ? ' own' : '') + (source === k ? ' on' : '')} onClick=${() => { if (k !== source) { setSource(k); setFile(null); setFiles([]); reset(); } }}>
             <b>${name}</b><span class="small muted">${t(hint)}</span></button>`)}</div><//>
       <p class="small muted" style=${{ margin: 0 }}>${t(source === 'kuma' ? 'ui.import.intro' : source === 'nagios' ? 'ui.import.nagios_intro' : source === 'unagikuma' ? 'ui.import.unagikuma_intro' : 'ui.import.adapter_intro')}</p>
       ${source !== 'nagios'
         ? html`<input key=${source} type="file" accept=${source === 'kuma' ? '.db,.json,application/json,application/vnd.sqlite3' : source === 'checkmate' ? '.json,application/json' : source === 'unagikuma' ? '.conf,.txt,text/plain' : '.yaml,.yml,text/yaml'} onChange=${(e) => { setFile(e.target.files[0] || null); reset(); }} />`
-        : html`<input key="nagios" type="file" multiple accept=".cfg,text/plain" onChange=${(e) => {
-          // Several object files are simply joined, as Nagios reads them.
-          const fs = [...e.target.files];
-          setFile(fs.length ? new Blob(fs.flatMap(f => [f, '\n']), { type: 'text/plain' }) : null);
-          reset();
-        }} />`}
+        : html`<div key="nagios" class="col" style=${{ border: '1px dashed currentColor', padding: 'var(--sp-3)', gap: 'var(--sp-2)' }}
+            onDragOver=${e => e.preventDefault()} onDrop=${e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+          <input type="file" multiple accept=".cfg,.conf,.txt,text/plain" disabled=${busy} onChange=${e => {
+            addFiles(e.target.files);
+            e.target.value = '';
+          }} />
+          <div aria-live="polite">${files.map((f, i) => html`
+            <div class="row">
+              <bdi class="spacer" style=${{ overflowWrap: 'anywhere' }}>${f.name}</bdi>
+              <span class="small muted">${Math.ceil(f.size / 1024)} KB</span>
+              <button type="button" class="btn sm" disabled=${busy} aria-label=${t('ui.remove') + ' ' + f.name}
+                onClick=${() => { setFiles(files.filter((_, j) => j !== i)); reset(); }}>${t('ui.remove')}</button>
+            </div>`)}</div>
+        </div>`}
       ${me.cluster && html`<${Field} label=${t('ui.import.target')} hint=${me.member ? t('ui.member.shared_on_master', { name: me.masterName }) : t('ui.import.target_hint')}>
-        <select value=${target} onChange=${(e) => { setTarget(e.target.value); reset(); }}>
+        <select disabled=${busy} value=${target} onChange=${(e) => { setTarget(e.target.value); reset(); }}>
           <option value="global" disabled=${me.member}>${t('ui.import.target_global')}</option>
           <option value="local">${t('ui.import.target_local')}</option>
         </select><//>`}
       ${me.cluster && target === 'global' && html`<${Field} label=${t('ui.import.area')} hint=${t('ui.import.area_where')}>
-        <select value=${area} onChange=${(e) => { setArea(e.target.value); reset(); }}>
+        <select disabled=${busy} value=${area} onChange=${(e) => { setArea(e.target.value); reset(); }}>
           <option value="">${t('ui.import.area_global')}</option>
           ${[...new Set([...areas, ...(area ? [area] : [])])].map(a => html`<option value=${a}>${a}</option>`)}
         </select><//>`}
       ${source === 'kuma' && html`<${Field} label=${t('ui.import.role')} hint=${t('ui.import.role_hint')}>
-        <select value=${role} onChange=${(e) => setRole(e.target.value)}>
+        <select disabled=${busy} value=${role} onChange=${(e) => setRole(e.target.value)}>
           ${['operator', 'viewer', 'admin'].map(r => html`<option value=${r}>${t('ui.user.role.' + r)}</option>`)}
         </select><//>`}
       <div class="row"><div class="spacer"></div>
-        <button class="btn" disabled=${!file || busy} onClick=${() => send(false)}>${t('ui.import.preview')}</button></div>
+        <button class="btn" disabled=${busy || (source === 'nagios' ? !files.length : !file)} onClick=${() => send(false)}>${t('ui.import.preview')}</button></div>
     </div></div>
     ${done && html`<div class="banner ok"><div class="spacer">${t('ui.import.done', { monitors: done.monitors, channels: done.channels })}
       ${done.users && done.users.length > 0 && html`<ul class="small">${done.users.map(u => html`<li><span class="ltr">${u.username}</span>: ${t('ui.import.user.' + u.result)}</li>`)}</ul>`}</div></div>`}

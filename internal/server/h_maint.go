@@ -176,7 +176,7 @@ func (s *Server) kumaImport(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	q := r.URL.Query()
 	o := app.KumaOptions{Area: strings.TrimSpace(q.Get("area")), Role: q.Get("role"), Manager: q.Get("manager"), Source: r.PathValue("source"),
-		Local: q.Get("target") == "local"}
+		Local: q.Get("target") == "local", ContentType: r.Header.Get("Content-Type")}
 	if o.Source == "kuma" {
 		o.Source = ""
 	}

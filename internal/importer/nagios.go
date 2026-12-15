@@ -31,6 +31,11 @@ func Nagios(data []byte, existing *config.Config, o Options) (*Result, error) {
 
 // NagiosInput converts configuration read by ReadNagiosFiles.
 func NagiosInput(in *NagiosFiles, existing *config.Config, o Options) (*Result, error) {
+	return nagiosInput(in, existing, o, false)
+}
+
+func nagiosInput(in *NagiosFiles, existing *config.Config, o Options, upload bool) (*Result, error) {
+	locations := map[*nagObj]string{}
 	parts := in.Parts
 	if len(parts) == 0 {
 		parts = []NagiosPart{{Path: in.Name, Data: in.Data}}
@@ -48,8 +53,21 @@ func NagiosInput(in *NagiosFiles, existing *config.Config, o Options) (*Result, 
 		if b := filepath.Base(p.Path); p.Path != "" && b != "." {
 			where = b + ", "
 		}
+		if upload {
+			for _, obj := range o {
+				locations[obj] = fmt.Sprintf("%sline %d", where, obj.line)
+			}
+		}
 		for _, pr := range probs {
 			problems = append(problems, where+pr)
+		}
+	}
+	var warnings []string
+	if upload {
+		var err error
+		warnings, err = checkUploadObjects(objs, locations)
+		if err != nil {
+			return nil, err
 		}
 	}
 	n := newNagios(objs)
@@ -71,6 +89,9 @@ func NagiosInput(in *NagiosFiles, existing *config.Config, o Options) (*Result, 
 	n.resources = in.Resources
 	if n.resources == nil {
 		n.resources = o.Resources
+	}
+	for _, warning := range warnings {
+		res.add(Item{Kind: "template", Source: warning, Status: StatusLeftOut, Why: "Inherited settings may be missing.", Todo: "Add the template file and preview again."})
 	}
 	for _, pr := range problems {
 		res.add(Item{Kind: "definition", Source: pr, Status: StatusLeftOut, Why: "It could not be read, so it was skipped.",
@@ -380,6 +401,13 @@ func (n *nagios) groupMembers(group string) []string {
 				n.direct[h.vals["host_name"]] = append(n.direct[h.vals["host_name"]], hg)
 			}
 		}
+		// Split exports can name a group on hosts without a hostgroup block.
+		// Explicit groups below still expand nested and wildcard membership.
+		for name, hosts := range direct {
+			if n.groups[name] == nil {
+				n.members[name] = hosts
+			}
+		}
 		for name, gr := range n.groups {
 			for _, h := range splitList(gr.vals["members"]) {
 				n.direct[h] = append(n.direct[h], name)
@@ -431,7 +459,7 @@ func (n *nagios) hostGroup(host string) string {
 		s := append([]string(nil), d...)
 		sort.Strings(s)
 		for _, g := range s {
-			if n.groups[g] != nil {
+			if n.groups[g] != nil || len(n.members[g]) != 0 {
 				return g
 			}
 		}
