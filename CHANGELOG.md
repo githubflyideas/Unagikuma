@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.14 — 2026-12-15
+
+**Fixed**
+
+- The atelier style no longer draws a dashed line under the top bar, beneath the logo and version.
+- The atelier style gives the page title clear breathing room below the logo and top bar instead of crowding it.
+- The atelier logo and navigation spacing are roomier, and the noc rail centres its logo, growing it when the rail opens.
+
 ## v3.9.13 — 2026-12-15
 
 **Changed**
