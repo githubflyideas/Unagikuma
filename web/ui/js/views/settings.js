@@ -843,7 +843,7 @@ function SSLSettings() {
               <input type="text" class="ltr" value=${f.domains} onInput=${set('domains')} placeholder="monitor.example.com" required />
             </${Field}>
             <${Field} label=${t('ui.ssl.email')}>
-              <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="admin@example.com" />
+              <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="route66traffic66@gmail.com" />
             </${Field}>
             <div class="banner warning small">${t('ui.ssl.acme_note')}</div>
           </div>`}

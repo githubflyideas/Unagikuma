@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.12 — 2026-12-15
+
+**Changed**
+
+- Importing another Unagikuma's `monitors.conf` no longer stops at a channel whose `${secret:NAME}` does not exist here: that channel is left out (secret values are not in the file), and so are a group or a notification policy left with no channel; references to them (`policy=`, `subscribe=`, `members=`, `chain=`, `escalate=`) are removed and named in the preview, and the monitors still import. A channel of the same name already here stays and keeps receiving references. Notification policies now come over with the import instead of being left out. Any other record naming a missing secret still blocks the import until the secret is added.
+- The monitor list's list/hive view switch sits in the title row beside the add buttons, instead of in the filter row.
+- With HTTPS redirect on, a plain-HTTP session API call now answers `426` with JSON code `https_required` and the HTTPS address in `Location`, instead of a redirect an API client would follow with its password or cookie. Browser pages still redirect. Bearer-token calls, the cluster protocol, push endpoints, the public status API and `/healthz` are neither redirected nor refused, so automation and nodes keep working. With redirect off, signing in over plain HTTP shows a banner pointing at the same console on HTTPS when HTTPS is active.
+- The sign-in and first-run pages are one centred box: language picker in the title row, full-width submit button.
+- The ACME contact email is prefilled with `route66traffic66@gmail.com` and can be changed in Settings › HTTPS.
+
 ## v3.9.11 — 2026-12-15
 
 **Fixed**

@@ -99,14 +99,22 @@ function Logo() {
 }
 
 function LangSelect({ onChange }) {
-  return html`<select aria-label=${t('ui.language')} value=${currentLang()} onChange=${(e) => onChange(e.target.value)}>
+  return html`<span class="auth-lang"><select aria-label=${t('ui.language')} value=${currentLang()} onChange=${(e) => onChange(e.target.value)}>
     ${langList().map(l => html`<option value=${l.code}>${l.name}</option>`)}
-  </select>`;
+  </select></span>`;
+}
+
+// Reached over plain HTTP while this console also answers on HTTPS: say
+// so before a password is typed into the clear, with the way over.
+function HttpsBanner({ available }) {
+  if (!available || location.protocol !== 'http:') return '';
+  const url = 'https://' + location.host + location.pathname + location.hash;
+  return html`<div class="banner warning small">${t('ui.login.https_required')} <a class="ltr" href=${url}>${t('ui.login.open_https')}</a></div>`;
 }
 
 // ---- setup and login ----
 
-function Setup({ local, onDone, onLang }) {
+function Setup({ local, httpsAvailable, onDone, onLang }) {
   const [f, setF] = useState({ username: 'admin', password: '', confirm: '', token: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -126,25 +134,26 @@ function Setup({ local, onDone, onLang }) {
     setBusy(false);
   };
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  return html`<div class="auth"><div>
+  return html`<div class="auth"><div class="auth-box">
     <div class="logo"><${Logo} /> ${PRODUCT}</div>
     <form class="card" onSubmit=${submit}>
-      <div class="hd"><h2>${t('ui.setup.title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
+      <div class="hd"><h2>${t('ui.setup.title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.setup.intro')}</p>
+        <${HttpsBanner} available=${httpsAvailable} />
         ${location.protocol === 'https:' && html`<div class="banner warning small">${t('ui.setup.https_note')}</div>`}
         ${!local && html`<${Field} label=${t('ui.setup.token')} hint=${t('ui.setup.token_hint')}><input type="text" class="ltr" value=${f.token} onInput=${set('token')} required autocomplete="off" /><//>`}
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${set('username')} required autocomplete="username" /><//>
         <${Field} label=${t('ui.password')} hint=${t('ui.password.rules')}><input type="password" value=${f.password} onInput=${set('password')} required autocomplete="new-password" /><//>
         <${Field} label=${t('ui.setup.confirm')}><input type="password" value=${f.confirm} onInput=${set('confirm')} required autocomplete="new-password" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
-        <button class="btn primary" disabled=${busy}>${t('ui.setup.create')}</button>
+        <button class="btn primary auth-submit" disabled=${busy}>${t('ui.setup.create')}</button>
       </div>
     </form>
   </div></div>`;
 }
 
-function Login({ onDone, onLang }) {
+function Login({ httpsAvailable, onDone, onLang }) {
   const [f, setF] = useState({ username: '', password: '' });
   const [step2, setStep2] = useState(null); // {ticket} once the password was right and a code is wanted
   const [code, setCode] = useState('');
@@ -177,29 +186,30 @@ function Login({ onDone, onLang }) {
     }
     setBusy(false);
   };
-  if (step2) return html`<div class="auth"><div>
+  if (step2) return html`<div class="auth"><div class="auth-box">
     <div class="logo"><${Logo} /> ${PRODUCT}</div>
     <form class="card" onSubmit=${submit2}>
-      <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
+      <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.login.2fa_hint')}</p>
         <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono code-input" value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
-        <button class="btn primary" disabled=${busy}>${t('ui.login.submit')}</button>
+        <button class="btn primary auth-submit" disabled=${busy}>${t('ui.login.submit')}</button>
         <button type="button" class="btn" onClick=${() => { setStep2(null); setCode(''); setErr(''); }}>${t('ui.login.2fa_back')}</button>
         <p class="muted small">${t('ui.login.2fa_lost')} <code class="ltr">unagikuma reset-2fa</code></p>
       </div>
     </form>
   </div></div>`;
-  return html`<div class="auth"><div>
+  return html`<div class="auth"><div class="auth-box">
     <div class="logo"><${Logo} /> ${PRODUCT}</div>
     <form class="card" onSubmit=${submit}>
-      <div class="hd"><h2>${t('ui.login.title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
+      <div class="hd"><h2>${t('ui.login.title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
+        <${HttpsBanner} available=${httpsAvailable} />
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${(e) => setF({ ...f, username: e.target.value })} required autofocus autocomplete="username" /><//>
         <${Field} label=${t('ui.password')}><input type="password" value=${f.password} onInput=${(e) => setF({ ...f, password: e.target.value })} required autocomplete="current-password" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
-        <button class="btn primary" disabled=${busy}>${t('ui.login.submit')}</button>
+        <button class="btn primary auth-submit" disabled=${busy}>${t('ui.login.submit')}</button>
         <p class="muted small">${t('ui.login.forgot')} <code class="ltr">unagikuma reset-password</code></p>
       </div>
     </form>
@@ -563,12 +573,10 @@ function Root() {
       setSt({ phase: 'in', user: s.user });
     } catch (e) {
       stopLive();
-      if (e.code === 'setup_required') {
-        let local = true;
-        try { local = (await get('/setup/status')).local; } catch { /* keep default */ }
-        setSt({ phase: 'setup', local });
-      } else if (e.status === 401) {
-        setSt({ phase: 'login' });
+      if (e.code === 'setup_required' || e.status === 401) {
+        let local = true, httpsAvailable = false;
+        try { const ss = await get('/setup/status'); local = ss.local; httpsAvailable = !!ss.https_available; } catch { /* keep defaults */ }
+        setSt({ phase: e.code === 'setup_required' ? 'setup' : 'login', local, httpsAvailable });
       } else {
         setSt({ phase: 'error', error: e });
       }
@@ -596,8 +604,8 @@ function Root() {
   let body;
   switch (st.phase) {
     case 'loading': body = html`<div class="boot">${PRODUCT}</div>`; break;
-    case 'setup': body = html`<${Setup} local=${st.local} onDone=${signedIn} onLang=${changeLang} />`; break;
-    case 'login': body = html`<${Login} onDone=${signedIn} onLang=${changeLang} />`; break;
+    case 'setup': body = html`<${Setup} local=${st.local} httpsAvailable=${st.httpsAvailable} onDone=${signedIn} onLang=${changeLang} />`; break;
+    case 'login': body = html`<${Login} httpsAvailable=${st.httpsAvailable} onDone=${signedIn} onLang=${changeLang} />`; break;
     case 'error': body = html`<div class="auth"><div class="banner error">${errText(st.error)} <button class="btn sm" onClick=${check}>${t('ui.retry')}</button></div></div>`; break;
     default: body = html`<${Shell} user=${st.user} onLogout=${logout} onLang=${changeLang} />`;
   }
