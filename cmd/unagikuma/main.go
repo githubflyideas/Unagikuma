@@ -224,8 +224,9 @@ func runServer(args []string) error {
 	data := fs.String("data", defaultDataDir(), "data directory (databases, key, monitors.conf)")
 	cfgPath := fs.String("config", "", "path of monitors.conf (default <data>/monitors.conf)")
 	listen := fs.String("listen", envOr("UNAGIKUMA_LISTEN", ":8077"), "listen address")
-	certFile := fs.String("tls-cert", "", "TLS certificate file")
+	certFile := fs.String("tls-cert", "", "TLS certificate file (locks Settings > HTTPS)")
 	keyFile := fs.String("tls-key", "", "TLS key file")
+	httpOnly := fs.Bool("http", false, "serve the web UI over plain HTTP only (locks Settings > HTTPS; a fresh installation otherwise starts on self-signed HTTPS)")
 	instance := fs.String("instance", "", "instance name shown in notifications (default: host name)")
 	baseURL := fs.String("base-url", "", "public URL of the web UI, for links in notifications")
 	heartbeat := fs.String("heartbeat-url", "", "external heartbeat URL called every minute (dead man's switch)")
@@ -236,6 +237,9 @@ func runServer(args []string) error {
 	logFile := fs.String("log-file", os.Getenv("UNAGIKUMA_LOG_FILE"), "append logs to this file instead of stderr (for services)")
 	scripts := fs.String("script-dir", os.Getenv("UNAGIKUMA_SCRIPT_DIR"), "comma-separated directories of check scripts for EXEC checks (default <data>/check-scripts)")
 	_ = fs.Parse(args)
+	if *httpOnly && (*certFile != "" || *keyFile != "") {
+		return fmt.Errorf("--http and --tls-cert/--tls-key cannot be used together: choose plain HTTP, or your own certificate")
+	}
 
 	var lvl slog.Level
 	if err := lvl.UnmarshalText([]byte(*logLevel)); err != nil {
@@ -322,8 +326,27 @@ func runServer(args []string) error {
 	if err != nil {
 		return err
 	}
+	// A fresh installation (no account yet) starts on self-signed
+	// HTTPS; an existing one keeps its saved choice, plain HTTP
+	// included, so an upgrade never switches it by itself.
+	users, uerr := a.Store().UserCount()
+	// A command-line lock (--http or --tls-cert) is not a saved choice:
+	// it must not leave a self-signed default behind for the next start.
+	fresh := uerr == nil && users == 0 && !*httpOnly && *certFile == ""
+	sslMgr, err := uicert.NewInstall(*data, fresh)
+	if err != nil {
+		return err
+	}
+	if *httpOnly {
+		sslMgr.SetCLIHTTP()
+	} else if *certFile != "" {
+		if err := sslMgr.SetCLICert(*certFile, *keyFile); err != nil {
+			return err
+		}
+	}
 	srv := server.New(a, server.Options{Log: log, Web: ui, TrustedProxy: trusted, SecureCookies: *certFile != ""})
 	defer srv.Close()
+	srv.SetSSL(sslMgr)
 	if f := srv.SetupTokenFile(); f != "" {
 		fmt.Fprintf(os.Stderr, "\n  First run: open the web UI to create the admin account.\n  From another machine it asks for the setup token in %s\n\n", f)
 	}
@@ -332,36 +355,31 @@ func runServer(args []string) error {
 	defer stop()
 	// One port serves the UI over plain HTTP or TLS and agents over TLS.
 	// With a certificate of its own, plain requests are sent to https.
-	sslMgr, err := uicert.New(*data)
-	if err != nil {
-		return err
-	}
-	if *certFile != "" {
-		if err := sslMgr.SetCLICert(*certFile, *keyFile); err != nil {
-			return err
-		}
-	}
-	srv.SetSSL(sslMgr)
 	handler := sslMgr.HTTPHandler(srv.Handler())
 	hs := &http.Server{
 		Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
 	ln := cluster.SniffListener(raw, a.PKI().TLSConfigDynamic(sslMgr.GetCertificate), 10*time.Second)
+	sslStatus := sslMgr.Status()
 	if _, port, _ := net.SplitHostPort(raw.Addr().String()); port != "" {
-		fmt.Fprintf(os.Stderr, "\n  Unagikuma is running: open http://localhost:%s/  (data: %s)\n\n", port, *data)
+		scheme := "http"
+		if sslStatus.Active {
+			scheme = "https"
+		}
+		fmt.Fprintf(os.Stderr, "\n  Unagikuma is running: open %s://localhost:%s/  (data: %s)\n", scheme, port, *data)
+		if sslStatus.SelfSigned {
+			fmt.Fprintf(os.Stderr, "  The certificate is self-signed, so the browser warns once: that is expected.\n  After signing in, download it under Settings > HTTPS to trust it on your\n  devices, or compare its fingerprint there.\n")
+		}
+		fmt.Fprintln(os.Stderr)
 		if onServerReady != nil {
-			scheme := "http"
-			if *certFile != "" {
-				scheme = "https"
-			}
 			onServerReady(fmt.Sprintf("%s://localhost:%s/", scheme, port))
 		}
 	}
 	log.Info("unagikuma started", "version", version, "listen", raw.Addr().String(), "data", *data, "config", a.ConfigPath(),
 		"agent_ca", a.PKI().Fingerprint())
-	if *certFile == "" {
-		log.Warn("UI HTTP is plaintext on the listen address; put a TLS reverse proxy in front or pass --tls-cert/--tls-key. Agent traffic already uses pinned TLS on the same port via protocol sniffing. Prefer an internal network; do not expose :8077 to the public Internet without authentication and TLS.")
+	if !sslStatus.Active {
+		log.Warn("UI HTTP is plaintext on the listen address; turn on HTTPS under Settings > HTTPS, put a TLS reverse proxy in front, or pass --tls-cert/--tls-key. Agent traffic already uses pinned TLS on the same port via protocol sniffing. Prefer an internal network; do not expose :8077 to the public Internet without authentication and TLS.")
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- hs.Serve(ln) }()

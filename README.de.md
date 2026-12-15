@@ -24,7 +24,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 - **Änderungen mit Netz und doppeltem Boden.** Jede Konfigurationsänderung ist eine Version. Sie lässt sich mit der aktuellen vergleichen, und jede frühere Version kann wiederhergestellt werden; das Wiederherstellen ist selbst eine neue Version.
 - **Jede Änderung ist protokolliert.** Das Audit-Log zeigt, wer was geändert hat, vorher und nachher; die Hash-Kette verrät, ob ein Eintrag verändert wurde. Zum Lesen ist eine Registrierung nötig.
 - **35 Monitor-Typen.** HTTP, TCP, UDP, Ping, DNS, NTP, SNMP, Syslog, Push, Skriptprüfungen, Docker, gRPC, Redis, PostgreSQL, MySQL, Domain-Ablauf und Dienstprüfungen für SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP und RADIUS. Ein Monitor kann auch einen Systemdienst beobachten, einen von Hand gesetzten Status halten oder andere Monitore verbinden.
-- **HTTPS ohne Reverse Proxy.** Einstellungen › HTTPS liefert die Konsole per TLS auf demselben Port: selbstsigniertes Zertifikat (ein Jahr, automatische Erneuerung) oder eigenes PEM, kostenlos; automatische Let's-Encrypt-Zertifikate nach Registrierung. Klartext-HTTP kann auf HTTPS umleiten.
+- **HTTPS ohne Reverse Proxy.** Einstellungen › HTTPS liefert die Konsole per TLS auf demselben Port: selbstsigniertes Zertifikat (ein Jahr, automatische Erneuerung) oder eigenes PEM, kostenlos; automatische Let's-Encrypt-Zertifikate nach Registrierung. Klartext-HTTP kann auf HTTPS umleiten. Eine neue Installation startet mit dem selbstsignierten Zertifikat (dort herunterladen, um ihm auf Ihren Geräten zu vertrauen); eine bestehende behält ihre Einstellung, und `--http` sperrt Klartext-HTTP.
 - **132 Wege, einen Alarm zu senden.** E-Mail, SMS und Sprachanrufe; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; und jeder Webhook. Jeder Kanal kann eine eigene Nachrichtenvorlage haben.
 - **Sieht das ausgehandelte TLS.** Jede HTTPS- oder TLS-Prüfung zeigt die vereinbarte Version, Cipher-Suite, den Schlüsselaustausch und die Zertifikatssignatur, markiert schwache Einstellungen und vermerkt einen Post-Quanten-Schlüsselaustausch, wenn einer ausgehandelt wurde. Nichts einzuschalten.
 - **Statusseiten**, damit Ihre Nutzer immer Bescheid wissen.
@@ -50,11 +50,11 @@ Unter Windows starten Sie `unagikuma.exe`.
 
 Unter macOS ist die Datei noch nicht notarisiert, der erste Start wird blockiert: einmal `xattr -d com.apple.quarantine ./unagikuma` ausführen oder im Finder mit Rechtsklick *Öffnen* wählen.
 
-**3.** Öffnen Sie http://localhost:8077 im Browser und legen Sie Ihr Administratorkonto an.
+**3.** Öffnen Sie https://localhost:8077 im Browser und legen Sie Ihr Administratorkonto an. Der Browser warnt einmal vor dem selbstsignierten Zertifikat; das ist zu erwarten.
 
 **4.** Klicken Sie auf **Monitor hinzufügen**, geben Sie die Adresse einer Website ein – fertig.
 
-> Sie öffnen es von einem anderen Rechner aus? Rufen Sie `http://<Server-Adresse>:8077` auf und geben Sie das **Einrichtungstoken** aus der Datei `setup-token` im Datenverzeichnis ein. Das Log sagt, wo die Datei liegt.
+> Sie öffnen es von einem anderen Rechner aus? Rufen Sie `https://<Server-Adresse>:8077` auf und geben Sie das **Einrichtungstoken** aus der Datei `setup-token` im Datenverzeichnis ein. Das Log sagt, wo die Datei liegt.
 
 ## Downloads prüfen
 
@@ -123,7 +123,7 @@ Geben Sie das neue Passwort zweimal ein (es wird nicht angezeigt). Mit `--genera
 
 - E-Mail/SMS nur an aktive Kontakte. Der Kanal-Test nutzt dieselbe Liste.
 - Fehlgeschlagene Benachrichtigungen werden einige Male wiederholt (`notify.channel-retries=0` schaltet das ab). Sonden-Retries sind getrennt.
-- Die UI nutzt standardmäßig HTTP ohne TLS. TLS-Reverse-Proxy oder `--tls-cert`/`--tls-key` empfohlen. Agenten nutzen gepinntes TLS auf demselben Port.
+- Eine neue Installation liefert die UI per selbstsigniertem HTTPS (oft `:8077`); eine bestehende behält ihre Einstellung. `--http` sperrt Klartext-HTTP, `--tls-cert`/`--tls-key` Ihr eigenes Zertifikat. Agenten nutzen gepinntes TLS auf demselben Port.
 
 ## Mehr erfahren
 

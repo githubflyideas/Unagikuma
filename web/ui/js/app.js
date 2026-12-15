@@ -132,6 +132,7 @@ function Setup({ local, onDone, onLang }) {
       <div class="hd"><h2>${t('ui.setup.title')}</h2><div class="spacer"></div><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.setup.intro')}</p>
+        ${location.protocol === 'https:' && html`<div class="banner warning small">${t('ui.setup.https_note')}</div>`}
         ${!local && html`<${Field} label=${t('ui.setup.token')} hint=${t('ui.setup.token_hint')}><input type="text" class="ltr" value=${f.token} onInput=${set('token')} required autocomplete="off" /><//>`}
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${set('username')} required autocomplete="username" /><//>
         <${Field} label=${t('ui.password')} hint=${t('ui.password.rules')}><input type="password" value=${f.password} onInput=${set('password')} required autocomplete="new-password" /><//>

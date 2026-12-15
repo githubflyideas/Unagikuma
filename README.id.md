@@ -24,7 +24,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 - **Perubahan dengan jaring pengaman.** Setiap perubahan konfigurasi adalah satu versi. Bandingkan dengan versi saat ini dan pulihkan versi mana pun sebelumnya; pemulihan itu sendiri menjadi versi baru.
 - **Setiap perubahan tercatat.** Log audit menunjukkan siapa mengubah apa, sebelum dan sesudahnya, dan rantai hash-nya menunjukkan bila sebuah entri diubah. Untuk membacanya perlu registrasi.
 - **35 jenis monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, pemeriksaan skrip, Docker, gRPC, Redis, PostgreSQL, MySQL, masa berlaku domain, dan pemeriksaan layanan SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP, dan RADIUS. Monitor juga bisa mengawasi layanan sistem, memegang status yang dipasang manual, atau menggabungkan monitor lain.
-- **HTTPS tanpa reverse proxy.** Pengaturan › HTTPS menyajikan konsol lewat TLS di port yang sama: sertifikat self-signed (satu tahun, perpanjangan otomatis) atau PEM Anda, gratis; sertifikat otomatis Let's Encrypt setelah terdaftar. HTTP dapat dialihkan ke HTTPS.
+- **HTTPS tanpa reverse proxy.** Pengaturan › HTTPS menyajikan konsol lewat TLS di port yang sama: sertifikat self-signed (satu tahun, perpanjangan otomatis) atau PEM Anda, gratis; sertifikat otomatis Let's Encrypt setelah terdaftar. HTTP dapat dialihkan ke HTTPS. Instalasi baru mulai dengan sertifikat yang ditandatangani sendiri (unduh di sana untuk mempercayainya di perangkat Anda); instalasi yang ada mempertahankan pengaturannya, dan `--http` mengunci HTTP polos.
 - **132 cara mengirim peringatan.** Email, SMS, dan panggilan suara; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; dan webhook apa pun. Tiap kanal bisa punya templat pesan sendiri.
 - **Melihat TLS yang dinegosiasikan.** Setiap pemeriksaan HTTPS atau TLS menunjukkan versi, cipher suite, pertukaran kunci, dan tanda tangan sertifikat yang disepakati, menandai pengaturan yang lemah, dan mencatat pertukaran kunci pasca-kuantum bila dinegosiasikan. Tidak ada yang perlu dinyalakan.
 - **Halaman status** agar pengguna Anda selalu tahu kabar terbaru.
@@ -50,11 +50,11 @@ Di Windows, jalankan `unagikuma.exe`.
 
 Di macOS binernya belum dinotarisasi, jadi jalan pertama diblokir: jalankan sekali `xattr -d com.apple.quarantine ./unagikuma`, atau klik kanan di Finder dan pilih *Open*.
 
-**3.** Buka http://localhost:8077 di browser dan buat akun admin Anda.
+**3.** Buka https://localhost:8077 di browser dan buat akun admin Anda. Peramban memperingatkan sekali tentang sertifikat yang ditandatangani sendiri; itu wajar.
 
 **4.** Klik **Tambah monitor**, masukkan alamat situs web, selesai.
 
-> Membukanya dari komputer lain? Buka `http://<alamat-server>:8077` dan masukkan **Token penyiapan** dari file `setup-token` di direktori data. Log menyebutkan di mana file itu.
+> Membukanya dari komputer lain? Buka `https://<alamat-server>:8077` dan masukkan **Token penyiapan** dari file `setup-token` di direktori data. Log menyebutkan di mana file itu.
 
 ## Memeriksa unduhan
 
@@ -123,7 +123,7 @@ Ketik kata sandi baru dua kali (tidak ditampilkan). Tambahkan `--generate` untuk
 
 - Email/SMS hanya ke kontak aktif. Tombol uji saluran memakai daftar yang sama.
 - Notifikasi gagal dicoba ulang beberapa kali (`notify.channel-retries=0` menonaktifkan). Coba ulang probe terpisah.
-- UI default HTTP polos. Lebih baik reverse proxy TLS atau `--tls-cert`/`--tls-key`. Agen sudah memakai TLS terpasang di port yang sama.
+- Instalasi baru menyajikan UI lewat HTTPS yang ditandatangani sendiri (sering `:8077`); instalasi yang ada mempertahankan pengaturannya. `--http` mengunci HTTP polos, `--tls-cert`/`--tls-key` sertifikat Anda. Agen sudah memakai TLS terpasang di porta yang sama.
 
 ## Pelajari lebih lanjut
 

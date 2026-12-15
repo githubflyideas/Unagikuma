@@ -27,7 +27,7 @@
 - **看得見協商出的 TLS。** 每個 HTTPS 或 TLS 檢查都會顯示協商的版本、密碼套件、金鑰交換和憑證簽名，標出弱項，協商上後量子金鑰交換時也會註明。無需任何設定。
 - **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等），或自動發現的任意 Prometheus /metrics 頁面）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
 - **不只是活著或掛了，還有斷言。** HTTP、原始 TCP/UDP 與 SNMP 回覆可加最多六條內容斷言（本文、JSON 路徑、hex、pattern），以 all-or-any 連結，在編輯器中以列建立；數值限制也接受範圍與等號。
-- **不用反向代理的 HTTPS。** 設定 › HTTPS 在同一連接埠用 TLS 提供主控台：自簽憑證（一年，自動續期）或上傳自己的 PEM，免費；註冊後可用 Let's Encrypt 自動憑證。明文 HTTP 可跳轉到 HTTPS。
+- **不用反向代理的 HTTPS。** 設定 › HTTPS 在同一連接埠用 TLS 提供主控台：自簽憑證（一年，自動續期）或上傳自己的 PEM，免費；註冊後可用 Let's Encrypt 自動憑證。明文 HTTP 可跳轉到 HTTPS。 新安裝預設使用自簽憑證（可在該頁下載並在你的裝置上信任）；已有安裝保持原設定，`--http` 可鎖定明文 HTTP。
 - **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
 - **狀態頁**，讓你的使用者隨時了解服務狀態。
 - **輕鬆遷移。** 可以把 Uptime Kuma、Nagios、Checkmate、Gatus 或另一台 Unagikuma 裡的監控搬過來，網頁上或命令列都行。
@@ -48,11 +48,11 @@
 
 Windows 上執行 `unagikuma.exe`。macOS 上執行檔還沒有公證，第一次啟動會被擋：先執行一次 `xattr -d com.apple.quarantine ./unagikuma`，或在 Finder 裡按右鍵選「打開」。
 
-**3.** 在瀏覽器開啟 http://localhost:8077，建立管理員帳號。
+**3.** 在瀏覽器開啟 https://localhost:8077，建立管理員帳號。 瀏覽器會對自簽憑證警告一次，這是正常現象。
 
 **4.** 點 **新增監控項目**，填入網址，就完成了。
 
-> 從另一台電腦開啟？連到 `http://<伺服器位址>:8077`，並輸入資料目錄裡 `setup-token` 檔案中的 **初始化權杖**。日誌會寫明這個檔案在哪。
+> 從另一台電腦開啟？連到 `https://<伺服器位址>:8077`，並輸入資料目錄裡 `setup-token` 檔案中的 **初始化權杖**。日誌會寫明這個檔案在哪。
 
 ## 下載驗證
 
@@ -120,7 +120,7 @@ Checkmate 和 Gatus 遷移的是 HTTP、連接埠、Ping 和 DNS 檢查，連同
 
 - **通訊錄。** 電子郵件和簡訊只發給通訊錄裡在職的人。通道的 **測試** 按鈕預設也走同一份名單，所以真實通知沒人可收時，測試不會顯示成成功。
 - **重試。** 通知通道失敗後會再試幾次再走備援（可用 `notify.channel-retries=0` 保持以前的不重試）。探測重試是另一套設定。
-- **監聽。** UI 預設在監聽位址上使用明文 HTTP（常見為 `:8077`）。內網以外請用 TLS 反向代理或 `--tls-cert` / `--tls-key`。同連接埠上的 Agent 流量本來就是釘選 TLS。
+- **監聽。** 新安裝在監聽位址（常見為 `:8077`）上預設使用自簽 HTTPS；已有安裝保持原設定。`--http` 鎖定明文 HTTP，`--tls-cert` / `--tls-key` 鎖定你自己的憑證。同連接埠上的 Agent 流量本來就是釘選 TLS。
 
 ## 了解更多
 

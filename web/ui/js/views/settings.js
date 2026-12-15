@@ -807,11 +807,12 @@ function SSLSettings() {
         ${st.fingerprint && html`<div class="kv"><div class="k">${t('ui.ssl.fingerprint')}</div><div class="v ltr mono">${st.fingerprint}</div></div>`}
         ${st.not_after && html`<div class="kv"><div class="k">${t('ui.ssl.expires')}</div><div class="v ltr">${fmtTime(st.not_after)}</div></div>`}
       </div>
+      ${st.self_signed && st.active && html`<p class="small muted">${t('ui.ssl.self_note')}</p>`}
       ${st.error && html`<div class="banner error small" style=${{ marginTop: 'var(--sp-2)' }}>${st.error}</div>`}
       ${(st.warnings || []).map(w => html`<div class="banner warning small" style=${{ marginTop: 'var(--sp-2)' }}>${w}</div>`)}
     </${Card}>
     ${switched && html`<div class="banner ok">${t('ui.ssl.open_https')} <a class="ltr" href=${httpsURL}>${httpsURL}</a></div>`}
-    ${st.cli_locked ? html`<div class="banner warning">${t('ui.ssl.cli_locked')}</div>` : html`
+    ${st.cli_locked ? html`<div class="banner warning">${t(st.cli_http ? 'ui.ssl.cli_http_locked' : 'ui.ssl.cli_locked')}</div>` : html`
       <form class="card" onSubmit=${save}>
         <div class="bd form">
           <${Field} label=${t('ui.ssl.mode')}>
@@ -822,6 +823,7 @@ function SSLSettings() {
               <option value="acme">${t('ui.ssl.mode.acme')}</option>
             </select>
           </${Field}>
+          ${f.mode === 'off' && st.mode !== 'off' && html`<div class="banner warning small">${t('ui.ssl.off_warning')}</div>`}
           ${f.mode !== 'off' && html`<label class="switch"><input type="checkbox" checked=${f.redirect} onChange=${(e) => setF({ ...f, redirect: e.target.checked })} /> ${t('ui.ssl.redirect')}</label>`}
           ${f.mode === 'self' && html`<${Field} label=${t('ui.ssl.sans')} hint=${t('ui.ssl.sans_hint')}>
             <input type="text" class="ltr" value=${f.sans} onInput=${set('sans')} placeholder="192.168.1.10, monitor.lan" />

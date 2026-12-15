@@ -24,7 +24,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 - **Thay đổi có lưới an toàn.** Mỗi thay đổi cấu hình là một phiên bản. So sánh với bản hiện tại và khôi phục bất kỳ bản cũ nào; việc khôi phục tự nó cũng là một phiên bản mới.
 - **Mọi thay đổi đều được ghi lại.** Nhật ký kiểm toán cho biết ai đã đổi gì, trước và sau, và chuỗi băm cho thấy một mục có bị sửa hay không. Muốn xem cần đăng ký.
 - **35 loại giám sát.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, kiểm tra bằng script, Docker, gRPC, Redis, PostgreSQL, MySQL, hạn tên miền, và kiểm tra dịch vụ SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP và RADIUS. Một mục giám sát cũng có thể theo dõi một dịch vụ hệ thống, giữ trạng thái đặt bằng tay, hoặc kết hợp các mục khác.
-- **HTTPS không cần reverse proxy.** Cài đặt › HTTPS phục vụ bảng điều khiển qua TLS trên cùng cổng: chứng chỉ tự ký (một năm, tự gia hạn) hoặc PEM của bạn, miễn phí; chứng chỉ tự động Let's Encrypt sau khi đăng ký. HTTP có thể chuyển hướng sang HTTPS.
+- **HTTPS không cần reverse proxy.** Cài đặt › HTTPS phục vụ bảng điều khiển qua TLS trên cùng cổng: chứng chỉ tự ký (một năm, tự gia hạn) hoặc PEM của bạn, miễn phí; chứng chỉ tự động Let's Encrypt sau khi đăng ký. HTTP có thể chuyển hướng sang HTTPS. Bản cài mới bắt đầu với chứng chỉ tự ký (tải xuống tại đó để tin cậy trên thiết bị của bạn); bản cài hiện có giữ nguyên cài đặt, và `--http` khóa HTTP thuần.
 - **132 cách gửi cảnh báo.** E-mail, SMS và cuộc gọi thoại; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Opsgenie, Jira Service Management, Keep, Datadog; ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus, Apprise; và mọi webhook. Mỗi kênh có thể có mẫu tin nhắn riêng.
 - **Thấy TLS đã thỏa thuận.** Mỗi kiểm tra HTTPS hoặc TLS đều hiện phiên bản, bộ mã hóa, trao đổi khóa và chữ ký chứng chỉ đã thỏa thuận, đánh dấu thiết lập yếu và ghi nhận trao đổi khóa hậu lượng tử khi được thỏa thuận. Không cần bật gì cả.
 - **Trang trạng thái** giúp người dùng của bạn luôn nắm được tình hình.
@@ -50,11 +50,11 @@ Trên Windows, chạy `unagikuma.exe`.
 
 Trên macOS tệp nhị phân chưa được công chứng nên lần chạy đầu bị chặn: chạy một lần `xattr -d com.apple.quarantine ./unagikuma`, hoặc nhấp chuột phải trong Finder và chọn *Open*.
 
-**3.** Mở http://localhost:8077 trong trình duyệt và tạo tài khoản quản trị.
+**3.** Mở https://localhost:8077 trong trình duyệt và tạo tài khoản quản trị. Trình duyệt cảnh báo một lần về chứng chỉ tự ký; điều đó là dự kiến.
 
 **4.** Bấm **Thêm giám sát**, nhập địa chỉ website, vậy là xong.
 
-> Mở từ máy tính khác? Truy cập `http://<địa-chỉ-máy-chủ>:8077` và nhập **Mã thiết lập** trong tệp `setup-token` ở thư mục dữ liệu. Nhật ký cho biết tệp đó ở đâu.
+> Mở từ máy tính khác? Truy cập `https://<địa-chỉ-máy-chủ>:8077` và nhập **Mã thiết lập** trong tệp `setup-token` ở thư mục dữ liệu. Nhật ký cho biết tệp đó ở đâu.
 
 ## Kiểm tra bản tải xuống
 
@@ -123,7 +123,7 @@ Nhập mật khẩu mới hai lần (không hiển thị). Thêm `--generate` đ
 
 - Email/SMS chỉ tới liên hệ đang làm việc. Nút kiểm tra kênh dùng cùng danh sách.
 - Thông báo lỗi được thử lại vài lần (`notify.channel-retries=0` để tắt). Thử lại thăm dò là cấu hình khác.
-- UI mặc định HTTP thuần. Nên dùng reverse proxy TLS hoặc `--tls-cert`/`--tls-key`. Agent đã dùng TLS ghim trên cùng cổng.
+- Bản cài mới phục vụ UI qua HTTPS tự ký (thường là `:8077`); bản cài hiện có giữ nguyên cài đặt. `--http` khóa HTTP thuần, `--tls-cert`/`--tls-key` khóa chứng chỉ của bạn. Agent đã dùng TLS ghim trên cùng cổng.
 
 ## Tìm hiểu thêm
 
