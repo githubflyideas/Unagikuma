@@ -1,0 +1,461 @@
+ID,类别,能力,前置条件和操作,独立样本,预期,参考资料
+F11.HTTP.redirect.01,HTTP,redirect,允许同源跳转两次，终点须 200。核对最终 URL 和次数,301 到 /ok,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.redirect.02,HTTP,redirect,允许同源跳转两次，终点须 200。核对最终 URL 和次数,302→307→200,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.redirect.03,HTTP,redirect,允许同源跳转两次，终点须 200。核对最终 URL 和次数,第三次仍跳转,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.redirect.04,HTTP,redirect,允许同源跳转两次，终点须 200。核对最终 URL 和次数,Location 自环,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.redirect.05,HTTP,redirect,允许同源跳转两次，终点须 200。核对最终 URL 和次数,302 缺 Location,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.method.01,HTTP,method,向专用回显端点 POST 文本 qa，跟随跳转并要求终点方法及正文不变,307 保留 POST 和 qa,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.method.02,HTTP,method,向专用回显端点 POST 文本 qa，跟随跳转并要求终点方法及正文不变,308 保留 POST 和 qa,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.method.03,HTTP,method,向专用回显端点 POST 文本 qa，跟随跳转并要求终点方法及正文不变,303 改 GET,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.method.04,HTTP,method,向专用回显端点 POST 文本 qa，跟随跳转并要求终点方法及正文不变,307 后终点报告空正文,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.method.05,HTTP,method,向专用回显端点 POST 文本 qa，跟随跳转并要求终点方法及正文不变,308 后回显不同正文,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.auth.01,HTTP,auth,测试 Basic 认证，要求受保护路径返回带 qa 标识的 200,有效测试引用,OK,https://www.rfc-editor.org/rfc/rfc7617
+F11.HTTP.auth.02,HTTP,auth,测试 Basic 认证，要求受保护路径返回带 qa 标识的 200,未发送认证返回 401,CRITICAL,https://www.rfc-editor.org/rfc/rfc7617
+F11.HTTP.auth.03,HTTP,auth,测试 Basic 认证，要求受保护路径返回带 qa 标识的 200,已撤销引用返回 401,CRITICAL,https://www.rfc-editor.org/rfc/rfc7617
+F11.HTTP.auth.04,HTTP,auth,测试 Basic 认证，要求受保护路径返回带 qa 标识的 200,无权限返回 403,CRITICAL,https://www.rfc-editor.org/rfc/rfc7617
+F11.HTTP.auth.05,HTTP,auth,测试 Basic 认证，要求受保护路径返回带 qa 标识的 200,登录页 200 无标识,CRITICAL,https://www.rfc-editor.org/rfc/rfc7617
+F11.HTTP.header.01,HTTP,header,响应头 X-Lab 必须恰有一个值 ready，忽略字段名大小写及外侧空白,x-lab 为 ready,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.header.02,HTTP,header,响应头 X-Lab 必须恰有一个值 ready，忽略字段名大小写及外侧空白,X-LAB 为带外侧空白的 ready,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.header.03,HTTP,header,响应头 X-Lab 必须恰有一个值 ready，忽略字段名大小写及外侧空白,仅正文含 ready,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.header.04,HTTP,header,响应头 X-Lab 必须恰有一个值 ready，忽略字段名大小写及外侧空白,两个冲突头,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.header.05,HTTP,header,响应头 X-Lab 必须恰有一个值 ready，忽略字段名大小写及外侧空白,值为 Ready,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.cookie.01,HTTP,cookie,隔离会话先接收 Path=/qa 的 Secure 测试 Cookie，再验证回显服务收到的 Cookie 符合范围,HTTPS /qa 收到,OK,https://www.rfc-editor.org/rfc/rfc6265
+F11.HTTP.cookie.02,HTTP,cookie,隔离会话先接收 Path=/qa 的 Secure 测试 Cookie，再验证回显服务收到的 Cookie 符合范围,HTTPS /qa/a 收到,OK,https://www.rfc-editor.org/rfc/rfc6265
+F11.HTTP.cookie.03,HTTP,cookie,隔离会话先接收 Path=/qa 的 Secure 测试 Cookie，再验证回显服务收到的 Cookie 符合范围,HTTPS /qaa 未收到,OK,https://www.rfc-editor.org/rfc/rfc6265
+F11.HTTP.cookie.04,HTTP,cookie,隔离会话先接收 Path=/qa 的 Secure 测试 Cookie，再验证回显服务收到的 Cookie 符合范围,HTTP /qa 未收到,OK,https://www.rfc-editor.org/rfc/rfc6265
+F11.HTTP.cookie.05,HTTP,cookie,隔离会话先接收 Path=/qa 的 Secure 测试 Cookie，再验证回显服务收到的 Cookie 符合范围,Max-Age 为零后未收到,OK,https://www.rfc-editor.org/rfc/rfc6265
+F11.HTTP.encoding.01,HTTP,encoding,解码 Content-Encoding 后按 UTF-8 匹配鳗鱼熊，核对解码结果,identity 正文,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.encoding.02,HTTP,encoding,解码 Content-Encoding 后按 UTF-8 匹配鳗鱼熊，核对解码结果,gzip 正文,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.encoding.03,HTTP,encoding,解码 Content-Encoding 后按 UTF-8 匹配鳗鱼熊，核对解码结果,deflate 正文,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.encoding.04,HTTP,encoding,解码 Content-Encoding 后按 UTF-8 匹配鳗鱼熊，核对解码结果,gzip 流截断,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.encoding.05,HTTP,encoding,解码 Content-Encoding 后按 UTF-8 匹配鳗鱼熊，核对解码结果,声明 gzip 实为纯文本,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.proxy.01,HTTP,proxy,指定测试代理，不许直连回退。核对代理访问记录与终点 200,HTTP 经代理,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.proxy.02,HTTP,proxy,指定测试代理，不许直连回退。核对代理访问记录与终点 200,HTTPS CONNECT 经代理,OK,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.proxy.03,HTTP,proxy,指定测试代理，不许直连回退。核对代理访问记录与终点 200,代理返回 407,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.proxy.04,HTTP,proxy,指定测试代理，不许直连回退。核对代理访问记录与终点 200,代理返回 502,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.proxy.05,HTTP,proxy,指定测试代理，不许直连回退。核对代理访问记录与终点 200,代理拒绝连接而源站正常,CRITICAL,https://www.rfc-editor.org/rfc/rfc9110
+F11.HTTP.framing.01,HTTP,framing,按 HTTP/1.1 读取完整正文 end，超时 2 秒,Content-Length 为 3,OK,https://www.rfc-editor.org/rfc/rfc9112
+F11.HTTP.framing.02,HTTP,framing,按 HTTP/1.1 读取完整正文 end，超时 2 秒,分块 e 和 nd 后零块,OK,https://www.rfc-editor.org/rfc/rfc9112
+F11.HTTP.framing.03,HTTP,framing,按 HTTP/1.1 读取完整正文 end，超时 2 秒,关闭连接界定正文,OK,https://www.rfc-editor.org/rfc/rfc9112
+F11.HTTP.framing.04,HTTP,framing,按 HTTP/1.1 读取完整正文 end，超时 2 秒,长度 4 仅发 3 字节,CRITICAL,https://www.rfc-editor.org/rfc/rfc9112
+F11.HTTP.framing.05,HTTP,framing,按 HTTP/1.1 读取完整正文 end，超时 2 秒,缺末尾零块后断开,CRITICAL,https://www.rfc-editor.org/rfc/rfc9112
+F11.TLS.identity.01,TLS,identity,连接 api.lab.test，开启严格 SAN 主机名验证，其他条件有效,精确 DNS SAN,OK,https://www.rfc-editor.org/rfc/rfc9525
+F11.TLS.identity.02,TLS,identity,连接 api.lab.test，开启严格 SAN 主机名验证，其他条件有效,*.lab.test,OK,https://www.rfc-editor.org/rfc/rfc9525
+F11.TLS.identity.03,TLS,identity,连接 api.lab.test，开启严格 SAN 主机名验证，其他条件有效,*.test,CRITICAL,https://www.rfc-editor.org/rfc/rfc9525
+F11.TLS.identity.04,TLS,identity,连接 api.lab.test，开启严格 SAN 主机名验证，其他条件有效,仅 CN 匹配,CRITICAL,https://www.rfc-editor.org/rfc/rfc9525
+F11.TLS.identity.05,TLS,identity,连接 api.lab.test，开启严格 SAN 主机名验证，其他条件有效,仅 IP SAN,CRITICAL,https://www.rfc-editor.org/rfc/rfc9525
+F11.TLS.chain.01,TLS,chain,仅信任实验根，禁用中间证书缓存及下载，核对链验证,叶和正确中间证书,OK,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.chain.02,TLS,chain,仅信任实验根，禁用中间证书缓存及下载，核对链验证,叶由受信根直接签发,OK,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.chain.03,TLS,chain,仅信任实验根，禁用中间证书缓存及下载，核对链验证,少中间证书,CRITICAL,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.chain.04,TLS,chain,仅信任实验根，禁用中间证书缓存及下载，核对链验证,根未受信,CRITICAL,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.chain.05,TLS,chain,仅信任实验根，禁用中间证书缓存及下载，核对链验证,中间证书已过期,CRITICAL,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.time.01,TLS,time,固定验证时刻 T，以秒为精度，仅检查证书有效期，禁用提前预警,生效前一秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.time.02,TLS,time,固定验证时刻 T，以秒为精度，仅检查证书有效期，禁用提前预警,恰好生效,OK,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.time.03,TLS,time,固定验证时刻 T，以秒为精度，仅检查证书有效期，禁用提前预警,到期前一秒,OK,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.time.04,TLS,time,固定验证时刻 T，以秒为精度，仅检查证书有效期，禁用提前预警,恰好到期,OK,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.time.05,TLS,time,固定验证时刻 T，以秒为精度，仅检查证书有效期，禁用提前预警,到期后一秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc5280
+F11.TLS.sni.01,TLS,sni,同一测试 IP 托管两域，默认站点证书不匹配。核对服务端所见 SNI 与选证结果,发送 a.lab.test 验 a,OK,https://www.rfc-editor.org/rfc/rfc6066
+F11.TLS.sni.02,TLS,sni,同一测试 IP 托管两域，默认站点证书不匹配。核对服务端所见 SNI 与选证结果,发送 b.lab.test 验 b,OK,https://www.rfc-editor.org/rfc/rfc6066
+F11.TLS.sni.03,TLS,sni,同一测试 IP 托管两域，默认站点证书不匹配。核对服务端所见 SNI 与选证结果,不发 SNI 验 a,CRITICAL,https://www.rfc-editor.org/rfc/rfc6066
+F11.TLS.sni.04,TLS,sni,同一测试 IP 托管两域，默认站点证书不匹配。核对服务端所见 SNI 与选证结果,发送 a 验 b,CRITICAL,https://www.rfc-editor.org/rfc/rfc6066
+F11.TLS.sni.05,TLS,sni,同一测试 IP 托管两域，默认站点证书不匹配。核对服务端所见 SNI 与选证结果,未知名称被拒,CRITICAL,https://www.rfc-editor.org/rfc/rfc6066
+F11.TLS.versions.01,TLS,versions,模拟 TLS 协商，客户端最低 1.2，验证实际协商版本,仅 1.2,OK,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.versions.02,TLS,versions,模拟 TLS 协商，客户端最低 1.2，验证实际协商版本,仅 1.3,OK,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.versions.03,TLS,versions,模拟 TLS 协商，客户端最低 1.2，验证实际协商版本,同时支持时优先 1.3,OK,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.versions.04,TLS,versions,模拟 TLS 协商，客户端最低 1.2，验证实际协商版本,仅 1.1,CRITICAL,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.versions.05,TLS,versions,模拟 TLS 协商，客户端最低 1.2，验证实际协商版本,无共同密码套件,CRITICAL,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.client.01,TLS,client,测试站强制双向认证，核对服务器接收的客户端证书,受信客户端证书,OK,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.client.02,TLS,client,测试站强制双向认证，核对服务器接收的客户端证书,轮换后新受信证书,OK,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.client.03,TLS,client,测试站强制双向认证，核对服务器接收的客户端证书,未出示,CRITICAL,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.client.04,TLS,client,测试站强制双向认证，核对服务器接收的客户端证书,已过期,CRITICAL,https://www.rfc-editor.org/rfc/rfc8446
+F11.TLS.client.05,TLS,client,测试站强制双向认证，核对服务器接收的客户端证书,签发方不受信,CRITICAL,https://www.rfc-editor.org/rfc/rfc8446
+F11.DNS.tcp.01,DNS,tcp,测试区 A 查询须经 TCP 得到 192.0.2.10，核对两端传输记录,直接 TCP,OK,https://www.rfc-editor.org/rfc/rfc7766
+F11.DNS.tcp.02,DNS,tcp,测试区 A 查询须经 TCP 得到 192.0.2.10，核对两端传输记录,UDP TC 后 TCP 补查,OK,https://www.rfc-editor.org/rfc/rfc7766
+F11.DNS.tcp.03,DNS,tcp,测试区 A 查询须经 TCP 得到 192.0.2.10，核对两端传输记录,TC 后 TCP 被拒,CRITICAL,https://www.rfc-editor.org/rfc/rfc7766
+F11.DNS.tcp.04,DNS,tcp,测试区 A 查询须经 TCP 得到 192.0.2.10，核对两端传输记录,TCP 长度前缀后提前关闭,CRITICAL,https://www.rfc-editor.org/rfc/rfc7766
+F11.DNS.tcp.05,DNS,tcp,测试区 A 查询须经 TCP 得到 192.0.2.10，核对两端传输记录,仅截断响应无完整答案,CRITICAL,https://www.rfc-editor.org/rfc/rfc7766
+F11.DNS.flags.01,DNS,flags,查询测试区，要求权威应答且不请求递归，核对抓取的测试端日志,AA=1 RD=0 RA=0,OK,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.flags.02,DNS,flags,查询测试区，要求权威应答且不请求递归，核对抓取的测试端日志,AA=1 RD=0 RA=1,OK,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.flags.03,DNS,flags,查询测试区，要求权威应答且不请求递归，核对抓取的测试端日志,AA=0 RD=0,CRITICAL,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.flags.04,DNS,flags,查询测试区，要求权威应答且不请求递归，核对抓取的测试端日志,权威服务器拒绝查询,CRITICAL,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.flags.05,DNS,flags,查询测试区，要求权威应答且不请求递归，核对抓取的测试端日志,仅返回转介,CRITICAL,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.dnssec.01,DNS,dnssec,本地验证器固定信任锚，要求已验证的安全答案,有效签名,OK,https://www.rfc-editor.org/rfc/rfc4035
+F11.DNS.dnssec.02,DNS,dnssec,本地验证器固定信任锚，要求已验证的安全答案,轮换期双签有效,OK,https://www.rfc-editor.org/rfc/rfc4035
+F11.DNS.dnssec.03,DNS,dnssec,本地验证器固定信任锚，要求已验证的安全答案,签名过期,CRITICAL,https://www.rfc-editor.org/rfc/rfc4035
+F11.DNS.dnssec.04,DNS,dnssec,本地验证器固定信任锚，要求已验证的安全答案,DS 不匹配,CRITICAL,https://www.rfc-editor.org/rfc/rfc4035
+F11.DNS.dnssec.05,DNS,dnssec,本地验证器固定信任锚，要求已验证的安全答案,不安全未签名委派,CRITICAL,https://www.rfc-editor.org/rfc/rfc4035
+F11.DNS.rrset.01,DNS,rrset,A 记录集合须恰为 192.0.2.1 和 192.0.2.2，忽略顺序,正序,OK,https://www.rfc-editor.org/rfc/rfc2181
+F11.DNS.rrset.02,DNS,rrset,A 记录集合须恰为 192.0.2.1 和 192.0.2.2，忽略顺序,逆序,OK,https://www.rfc-editor.org/rfc/rfc2181
+F11.DNS.rrset.03,DNS,rrset,A 记录集合须恰为 192.0.2.1 和 192.0.2.2，忽略顺序,缺第二条,CRITICAL,https://www.rfc-editor.org/rfc/rfc2181
+F11.DNS.rrset.04,DNS,rrset,A 记录集合须恰为 192.0.2.1 和 192.0.2.2，忽略顺序,多第三条,CRITICAL,https://www.rfc-editor.org/rfc/rfc2181
+F11.DNS.rrset.05,DNS,rrset,A 记录集合须恰为 192.0.2.1 和 192.0.2.2，忽略顺序,第一条换为 .4,CRITICAL,https://www.rfc-editor.org/rfc/rfc2181
+F11.DNS.ttl.01,DNS,ttl,清空缓存后读取权威 A 答案，TTL 合格区间为 60 至 300 秒含端点,59 秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.ttl.02,DNS,ttl,清空缓存后读取权威 A 答案，TTL 合格区间为 60 至 300 秒含端点,60 秒,OK,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.ttl.03,DNS,ttl,清空缓存后读取权威 A 答案，TTL 合格区间为 60 至 300 秒含端点,180 秒,OK,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.ttl.04,DNS,ttl,清空缓存后读取权威 A 答案，TTL 合格区间为 60 至 300 秒含端点,300 秒,OK,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.ttl.05,DNS,ttl,清空缓存后读取权威 A 答案，TTL 合格区间为 60 至 300 秒含端点,301 秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc1035
+F11.DNS.alias.01,DNS,alias,跟随最多两层 CNAME，最终须有目标 A,别名一层,OK,https://www.rfc-editor.org/rfc/rfc1034
+F11.DNS.alias.02,DNS,alias,跟随最多两层 CNAME，最终须有目标 A,别名两层,OK,https://www.rfc-editor.org/rfc/rfc1034
+F11.DNS.alias.03,DNS,alias,跟随最多两层 CNAME，最终须有目标 A,别名三层,CRITICAL,https://www.rfc-editor.org/rfc/rfc1034
+F11.DNS.alias.04,DNS,alias,跟随最多两层 CNAME，最终须有目标 A,别名环,CRITICAL,https://www.rfc-editor.org/rfc/rfc1034
+F11.DNS.alias.05,DNS,alias,跟随最多两层 CNAME，最终须有目标 A,别名终点不存在,CRITICAL,https://www.rfc-editor.org/rfc/rfc1034
+F11.NET.tcp6.01,NET,tcp6,仅通过 IPv6 测试监听器，检查对端地址族与建连结果,IPv6 字面量,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.tcp6.02,NET,tcp6,仅通过 IPv6 测试监听器，检查对端地址族与建连结果,仅 AAAA 的主机,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.tcp6.03,NET,tcp6,仅通过 IPv6 测试监听器，检查对端地址族与建连结果,双栈优先 IPv6,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.tcp6.04,NET,tcp6,仅通过 IPv6 测试监听器，检查对端地址族与建连结果,仅 A 禁止回落,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.tcp6.05,NET,tcp6,仅通过 IPv6 测试监听器，检查对端地址族与建连结果,IPv6 端口关闭,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.udp6.01,NET,udp6,IPv6 回显请求含事务号，要求正确来源和对应响应,正确响应,OK,https://www.rfc-editor.org/rfc/rfc8200
+F11.NET.udp6.02,NET,udp6,IPv6 回显请求含事务号，要求正确来源和对应响应,重传一次后响应,OK,https://www.rfc-editor.org/rfc/rfc8200
+F11.NET.udp6.03,NET,udp6,IPv6 回显请求含事务号，要求正确来源和对应响应,仅错误事务号,CRITICAL,https://www.rfc-editor.org/rfc/rfc8200
+F11.NET.udp6.04,NET,udp6,IPv6 回显请求含事务号，要求正确来源和对应响应,仅错误源端口,CRITICAL,https://www.rfc-editor.org/rfc/rfc8200
+F11.NET.udp6.05,NET,udp6,IPv6 回显请求含事务号，要求正确来源和对应响应,无应答超时,CRITICAL,https://www.rfc-editor.org/rfc/rfc8200
+F11.NET.split.01,NET,split,读取完整 TCP 行 READY 加 CRLF，截止 2 秒,分两段到达,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.split.02,NET,split,读取完整 TCP 行 READY 加 CRLF，截止 2 秒,逐字节到达,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.split.03,NET,split,读取完整 TCP 行 READY 加 CRLF，截止 2 秒,CR 与 LF 分开发送,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.split.04,NET,split,读取完整 TCP 行 READY 加 CRLF，截止 2 秒,缺 LF 后关闭,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.split.05,NET,split,读取完整 TCP 行 READY 加 CRLF，截止 2 秒,仅 REA 后复位,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.deadline.01,NET,deadline,从发起连接到收齐响应共用 2 秒预算，使用可控时钟,连接 0.2 秒正文 1 秒,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.deadline.02,NET,deadline,从发起连接到收齐响应共用 2 秒预算，使用可控时钟,连接 1.5 秒正文 0.2 秒,OK,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.deadline.03,NET,deadline,从发起连接到收齐响应共用 2 秒预算，使用可控时钟,各 1.2 秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.deadline.04,NET,deadline,从发起连接到收齐响应共用 2 秒预算，使用可控时钟,连接耗时 2.5 秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.deadline.05,NET,deadline,从发起连接到收齐响应共用 2 秒预算，使用可控时钟,正文耗时 3 秒,CRITICAL,https://www.rfc-editor.org/rfc/rfc9293
+F11.NET.datagram.01,NET,datagram,UDP 收一个恰好 32 字节的完整数据报，不合并多个报文,32 字节全零,OK,https://www.rfc-editor.org/rfc/rfc768
+F11.NET.datagram.02,NET,datagram,UDP 收一个恰好 32 字节的完整数据报，不合并多个报文,32 字节随机固定样本,OK,https://www.rfc-editor.org/rfc/rfc768
+F11.NET.datagram.03,NET,datagram,UDP 收一个恰好 32 字节的完整数据报，不合并多个报文,31 字节,CRITICAL,https://www.rfc-editor.org/rfc/rfc768
+F11.NET.datagram.04,NET,datagram,UDP 收一个恰好 32 字节的完整数据报，不合并多个报文,33 字节,CRITICAL,https://www.rfc-editor.org/rfc/rfc768
+F11.NET.datagram.05,NET,datagram,UDP 收一个恰好 32 字节的完整数据报，不合并多个报文,两个 16 字节报文,CRITICAL,https://www.rfc-editor.org/rfc/rfc768
+F11.NET.ssh.01,NET,ssh,检查 SSH 版本行，要求支持 2.0，截止 3 秒,SSH-2.0-lab,OK,https://www.rfc-editor.org/rfc/rfc4253
+F11.NET.ssh.02,NET,ssh,检查 SSH 版本行，要求支持 2.0，截止 3 秒,合法前导行后 2.0,OK,https://www.rfc-editor.org/rfc/rfc4253
+F11.NET.ssh.03,NET,ssh,检查 SSH 版本行，要求支持 2.0，截止 3 秒,仅 SSH-1.5,CRITICAL,https://www.rfc-editor.org/rfc/rfc4253
+F11.NET.ssh.04,NET,ssh,检查 SSH 版本行，要求支持 2.0，截止 3 秒,HTTP 横幅,CRITICAL,https://www.rfc-editor.org/rfc/rfc4253
+F11.NET.ssh.05,NET,ssh,检查 SSH 版本行，要求支持 2.0，截止 3 秒,仅建连不发版本,CRITICAL,https://www.rfc-editor.org/rfc/rfc4253
+F11.ICMP.loss.01,ICMP,loss,20 个探测包，丢包率超过 10% 警告，超过 30% 严重，禁用 TCP 回退,丢 2,OK,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.loss.02,ICMP,loss,20 个探测包，丢包率超过 10% 警告，超过 30% 严重，禁用 TCP 回退,丢 3,WARNING,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.loss.03,ICMP,loss,20 个探测包，丢包率超过 10% 警告，超过 30% 严重，禁用 TCP 回退,丢 6,WARNING,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.loss.04,ICMP,loss,20 个探测包，丢包率超过 10% 警告，超过 30% 严重，禁用 TCP 回退,丢 7,CRITICAL,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.loss.05,ICMP,loss,20 个探测包，丢包率超过 10% 警告，超过 30% 严重，禁用 TCP 回退,丢 20,CRITICAL,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.jitter.01,ICMP,jitter,计算连续 RTT 绝对差的算术平均，超过 10 ms 警告，超过 30 ms 严重,"10,10,10 ms",OK,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.jitter.02,ICMP,jitter,计算连续 RTT 绝对差的算术平均，超过 10 ms 警告，超过 30 ms 严重,"10,20,10 ms",OK,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.jitter.03,ICMP,jitter,计算连续 RTT 绝对差的算术平均，超过 10 ms 警告，超过 30 ms 严重,"10,21,10 ms",WARNING,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.jitter.04,ICMP,jitter,计算连续 RTT 绝对差的算术平均，超过 10 ms 警告，超过 30 ms 严重,"10,40,10 ms",WARNING,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.jitter.05,ICMP,jitter,计算连续 RTT 绝对差的算术平均，超过 10 ms 警告，超过 30 ms 严重,"10,41,10 ms",CRITICAL,https://oss.oetiker.ch/smokeping/doc/smokeping_config.en.html
+F11.ICMP.size.01,ICMP,size,IPv4 Echo 要求原样返回指定负载，核对长度与字节,0 字节,OK,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.size.02,ICMP,size,IPv4 Echo 要求原样返回指定负载，核对长度与字节,56 字节,OK,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.size.03,ICMP,size,IPv4 Echo 要求原样返回指定负载，核对长度与字节,1200 字节,OK,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.size.04,ICMP,size,IPv4 Echo 要求原样返回指定负载，核对长度与字节,56 字节截为 32,CRITICAL,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.size.05,ICMP,size,IPv4 Echo 要求原样返回指定负载，核对长度与字节,长度不变末字节错误,CRITICAL,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.source.01,ICMP,source,双网卡实验机绑定指定源地址，核对接收端来源及应答,地址 A 正常,OK,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.source.02,ICMP,source,双网卡实验机绑定指定源地址，核对接收端来源及应答,地址 B 正常,OK,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.source.03,ICMP,source,双网卡实验机绑定指定源地址，核对接收端来源及应答,绑定 A 无应答但 B 正常,CRITICAL,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.source.04,ICMP,source,双网卡实验机绑定指定源地址，核对接收端来源及应答,绑定 B 无应答但 A 正常,CRITICAL,https://www.rfc-editor.org/rfc/rfc792
+F11.ICMP.source.05,ICMP,source,双网卡实验机绑定指定源地址，核对接收端来源及应答,指定未配置地址且不回退,UNKNOWN,https://www.rfc-editor.org/rfc/rfc792
+F11.SNMP.cpu.01,SNMP,cpu,HOST-RESOURCES-MIB 两核 hrProcessorLoad 取平均百分比，要求全部核心可读,20 和 40 得 30,OK,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.cpu.02,SNMP,cpu,HOST-RESOURCES-MIB 两核 hrProcessorLoad 取平均百分比，要求全部核心可读,0 和 100 得 50,OK,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.cpu.03,SNMP,cpu,HOST-RESOURCES-MIB 两核 hrProcessorLoad 取平均百分比，要求全部核心可读,80 和 90 得 85,WARNING,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.cpu.04,SNMP,cpu,HOST-RESOURCES-MIB 两核 hrProcessorLoad 取平均百分比，要求全部核心可读,96 和 100 得 98,CRITICAL,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.cpu.05,SNMP,cpu,HOST-RESOURCES-MIB 两核 hrProcessorLoad 取平均百分比，要求全部核心可读,缺一核值,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.ram.01,SNMP,ram,hrStorageRam 读取 hrStorageUsed/Size，按百分比判定,400/1000,OK,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.ram.02,SNMP,ram,hrStorageRam 读取 hrStorageUsed/Size，按百分比判定,800/1000,OK,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.ram.03,SNMP,ram,hrStorageRam 读取 hrStorageUsed/Size，按百分比判定,850/1000,WARNING,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.ram.04,SNMP,ram,hrStorageRam 读取 hrStorageUsed/Size，按百分比判定,950/1000,CRITICAL,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.ram.05,SNMP,ram,hrStorageRam 读取 hrStorageUsed/Size，按百分比判定,分母为零,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.disk.01,SNMP,disk,按 hrStorageDescr 选 /data，剩余低于 1024 MiB 警告低于 512 MiB 严重,余 300000 块每块 4096 字节约 1172 MiB,OK,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.disk.02,SNMP,disk,按 hrStorageDescr 选 /data，剩余低于 1024 MiB 警告低于 512 MiB 严重,余 200000 块每块 4096 字节约 781 MiB,WARNING,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.disk.03,SNMP,disk,按 hrStorageDescr 选 /data，剩余低于 1024 MiB 警告低于 512 MiB 严重,余 100000 块每块 4096 字节约 391 MiB,CRITICAL,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.disk.04,SNMP,disk,按 hrStorageDescr 选 /data，剩余低于 1024 MiB 警告低于 512 MiB 严重,余 300000 块每块 512 字节约 146 MiB,CRITICAL,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.disk.05,SNMP,disk,按 hrStorageDescr 选 /data，剩余低于 1024 MiB 警告低于 512 MiB 严重,挂载项缺失,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2790
+F11.SNMP.fan.01,SNMP,fan,ENTITY-SENSOR-MIB 读 RPM，低于 1200 警告，低于 600 严重,1200 转,OK,https://www.rfc-editor.org/rfc/rfc3433
+F11.SNMP.fan.02,SNMP,fan,ENTITY-SENSOR-MIB 读 RPM，低于 1200 警告，低于 600 严重,1199 转,WARNING,https://www.rfc-editor.org/rfc/rfc3433
+F11.SNMP.fan.03,SNMP,fan,ENTITY-SENSOR-MIB 读 RPM，低于 1200 警告，低于 600 严重,600 转,WARNING,https://www.rfc-editor.org/rfc/rfc3433
+F11.SNMP.fan.04,SNMP,fan,ENTITY-SENSOR-MIB 读 RPM，低于 1200 警告，低于 600 严重,599 转,CRITICAL,https://www.rfc-editor.org/rfc/rfc3433
+F11.SNMP.fan.05,SNMP,fan,ENTITY-SENSOR-MIB 读 RPM，低于 1200 警告，低于 600 严重,传感器 unavailable,UNKNOWN,https://www.rfc-editor.org/rfc/rfc3433
+F11.SNMP.power.01,SNMP,power,ENTITY-STATE-MIB 按 entPhysicalClass 选择两个电源，要求双路正常,双路 enabled,OK,https://www.rfc-editor.org/rfc/rfc4268
+F11.SNMP.power.02,SNMP,power,ENTITY-STATE-MIB 按 entPhysicalClass 选择两个电源，要求双路正常,仅 A disabled,WARNING,https://www.rfc-editor.org/rfc/rfc4268
+F11.SNMP.power.03,SNMP,power,ENTITY-STATE-MIB 按 entPhysicalClass 选择两个电源，要求双路正常,仅 B disabled,WARNING,https://www.rfc-editor.org/rfc/rfc4268
+F11.SNMP.power.04,SNMP,power,ENTITY-STATE-MIB 按 entPhysicalClass 选择两个电源，要求双路正常,双路 disabled,CRITICAL,https://www.rfc-editor.org/rfc/rfc4268
+F11.SNMP.power.05,SNMP,power,ENTITY-STATE-MIB 按 entPhysicalClass 选择两个电源，要求双路正常,没有电源表,UNKNOWN,https://www.rfc-editor.org/rfc/rfc4268
+F11.SNMP.inerr.01,SNMP,inerr,ifInErrors 两次读数相隔 60 秒，差值超过 1 警告超过 5 严重,5 到 6,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.inerr.02,SNMP,inerr,ifInErrors 两次读数相隔 60 秒，差值超过 1 警告超过 5 严重,5 到 7,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.inerr.03,SNMP,inerr,ifInErrors 两次读数相隔 60 秒，差值超过 1 警告超过 5 严重,5 到 10,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.inerr.04,SNMP,inerr,ifInErrors 两次读数相隔 60 秒，差值超过 1 警告超过 5 严重,5 到 11,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.inerr.05,SNMP,inerr,ifInErrors 两次读数相隔 60 秒，差值超过 1 警告超过 5 严重,中途计数器不连续,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outerr.01,SNMP,outerr,ifOutErrors 60 秒增量，超过 1 警告超过 5 严重,10 到 10,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outerr.02,SNMP,outerr,ifOutErrors 60 秒增量，超过 1 警告超过 5 严重,10 到 11,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outerr.03,SNMP,outerr,ifOutErrors 60 秒增量，超过 1 警告超过 5 严重,10 到 12,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outerr.04,SNMP,outerr,ifOutErrors 60 秒增量，超过 1 警告超过 5 严重,10 到 18,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outerr.05,SNMP,outerr,ifOutErrors 60 秒增量，超过 1 警告超过 5 严重,第二次缺值,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.indrop.01,SNMP,indrop,ifInDiscards 60 秒增量，超过 5 警告超过 10 严重,10 到 15,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.indrop.02,SNMP,indrop,ifInDiscards 60 秒增量，超过 5 警告超过 10 严重,10 到 16,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.indrop.03,SNMP,indrop,ifInDiscards 60 秒增量，超过 5 警告超过 10 严重,10 到 20,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.indrop.04,SNMP,indrop,ifInDiscards 60 秒增量，超过 5 警告超过 10 严重,10 到 21,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.indrop.05,SNMP,indrop,ifInDiscards 60 秒增量，超过 5 警告超过 10 严重,期间设备重启,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outdrop.01,SNMP,outdrop,ifOutDiscards 60 秒增量，超过 5 警告超过 10 严重,20 到 25,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outdrop.02,SNMP,outdrop,ifOutDiscards 60 秒增量，超过 5 警告超过 10 严重,20 到 26,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outdrop.03,SNMP,outdrop,ifOutDiscards 60 秒增量，超过 5 警告超过 10 严重,20 到 30,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outdrop.04,SNMP,outdrop,ifOutDiscards 60 秒增量，超过 5 警告超过 10 严重,20 到 31,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.outdrop.05,SNMP,outdrop,ifOutDiscards 60 秒增量，超过 5 警告超过 10 严重,期间接口重建,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.speed.01,SNMP,speed,ifHighSpeed 对照期望 1000 Mbps，仅报告降速,10000,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.speed.02,SNMP,speed,ifHighSpeed 对照期望 1000 Mbps，仅报告降速,1000,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.speed.03,SNMP,speed,ifHighSpeed 对照期望 1000 Mbps，仅报告降速,100,WARNING,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.speed.04,SNMP,speed,ifHighSpeed 对照期望 1000 Mbps，仅报告降速,10,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.speed.05,SNMP,speed,ifHighSpeed 对照期望 1000 Mbps，仅报告降速,零且无备用速率,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.index.01,SNMP,index,按 ifName 追踪 Gi0/1，核对实际读取的 ifIndex，禁止沿用错误索引,初次索引 3,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.index.02,SNMP,index,按 ifName 追踪 Gi0/1，核对实际读取的 ifIndex，禁止沿用错误索引,重启后移到 7,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.index.03,SNMP,index,按 ifName 追踪 Gi0/1，核对实际读取的 ifIndex，禁止沿用错误索引,旧索引 3 改名且目标在 9,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.index.04,SNMP,index,按 ifName 追踪 Gi0/1，核对实际读取的 ifIndex，禁止沿用错误索引,目标完全移除,CRITICAL,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.index.05,SNMP,index,按 ifName 追踪 Gi0/1，核对实际读取的 ifIndex，禁止沿用错误索引,两个接口同名无法消歧,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.wrap.01,SNMP,wrap,用 64 位计数器相隔 8 秒计算入方向 bit/s，核对数值和不连续标记,4294967295 到 4294967305 得 10,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.wrap.02,SNMP,wrap,用 64 位计数器相隔 8 秒计算入方向 bit/s，核对数值和不连续标记,9007199254740992 到 9007199254740995 得 3,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.wrap.03,SNMP,wrap,用 64 位计数器相隔 8 秒计算入方向 bit/s，核对数值和不连续标记,前后相同得零,OK,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.wrap.04,SNMP,wrap,用 64 位计数器相隔 8 秒计算入方向 bit/s，核对数值和不连续标记,首次读取不得报零,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.SNMP.wrap.05,SNMP,wrap,用 64 位计数器相隔 8 秒计算入方向 bit/s，核对数值和不连续标记,重启清零不得报尖峰,UNKNOWN,https://www.rfc-editor.org/rfc/rfc2863
+F11.DB.pgconn.01,DB,pgconn,PostgreSQL 用 pg_stat_activity 客户端连接数除以 max_connections，核对占用率,20/100,OK,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgconn.02,DB,pgconn,PostgreSQL 用 pg_stat_activity 客户端连接数除以 max_connections，核对占用率,80/100,OK,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgconn.03,DB,pgconn,PostgreSQL 用 pg_stat_activity 客户端连接数除以 max_connections，核对占用率,81/100,WARNING,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgconn.04,DB,pgconn,PostgreSQL 用 pg_stat_activity 客户端连接数除以 max_connections，核对占用率,95/100,CRITICAL,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgconn.05,DB,pgconn,PostgreSQL 用 pg_stat_activity 客户端连接数除以 max_connections，核对占用率,无读取权限,UNKNOWN,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pglag.01,DB,pglag,PostgreSQL 有持续写入时读取 pg_stat_replication.replay_lag，超过 5 秒警告超过 30 秒严重,5 秒,OK,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pglag.02,DB,pglag,PostgreSQL 有持续写入时读取 pg_stat_replication.replay_lag，超过 5 秒警告超过 30 秒严重,6 秒,WARNING,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pglag.03,DB,pglag,PostgreSQL 有持续写入时读取 pg_stat_replication.replay_lag，超过 5 秒警告超过 30 秒严重,30 秒,WARNING,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pglag.04,DB,pglag,PostgreSQL 有持续写入时读取 pg_stat_replication.replay_lag，超过 5 秒警告超过 30 秒严重,31 秒,CRITICAL,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pglag.05,DB,pglag,PostgreSQL 有持续写入时读取 pg_stat_replication.replay_lag，超过 5 秒警告超过 30 秒严重,NULL,UNKNOWN,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgrole.01,DB,pgrole,PostgreSQL 用 pg_is_in_recovery() 核对配置期望角色,期望主返回 false,OK,https://www.postgresql.org/docs/current/functions-admin.html
+F11.DB.pgrole.02,DB,pgrole,PostgreSQL 用 pg_is_in_recovery() 核对配置期望角色,期望备返回 true,OK,https://www.postgresql.org/docs/current/functions-admin.html
+F11.DB.pgrole.03,DB,pgrole,PostgreSQL 用 pg_is_in_recovery() 核对配置期望角色,期望主返回 true,CRITICAL,https://www.postgresql.org/docs/current/functions-admin.html
+F11.DB.pgrole.04,DB,pgrole,PostgreSQL 用 pg_is_in_recovery() 核对配置期望角色,期望备返回 false,CRITICAL,https://www.postgresql.org/docs/current/functions-admin.html
+F11.DB.pgrole.05,DB,pgrole,PostgreSQL 用 pg_is_in_recovery() 核对配置期望角色,返回空行,UNKNOWN,https://www.postgresql.org/docs/current/functions-admin.html
+F11.DB.pgrows.01,DB,pgrows,只读查询必须恰有一行一个有限数值，记录值,零,OK,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgrows.02,DB,pgrows,只读查询必须恰有一行一个有限数值，记录值,负数 -1.5,OK,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgrows.03,DB,pgrows,只读查询必须恰有一行一个有限数值，记录值,空表,UNKNOWN,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgrows.04,DB,pgrows,只读查询必须恰有一行一个有限数值，记录值,两行,UNKNOWN,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.pgrows.05,DB,pgrows,只读查询必须恰有一行一个有限数值，记录值,NULL,UNKNOWN,https://www.postgresql.org/docs/current/monitoring-stats.html
+F11.DB.myconn.01,DB,myconn,MySQL Threads_connected 除以 max_connections，核对占用率,0/200,OK,https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html
+F11.DB.myconn.02,DB,myconn,MySQL Threads_connected 除以 max_connections，核对占用率,160/200,OK,https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html
+F11.DB.myconn.03,DB,myconn,MySQL Threads_connected 除以 max_connections，核对占用率,162/200,WARNING,https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html
+F11.DB.myconn.04,DB,myconn,MySQL Threads_connected 除以 max_connections，核对占用率,182/200,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html
+F11.DB.myconn.05,DB,myconn,MySQL Threads_connected 除以 max_connections，核对占用率,缺失分母,UNKNOWN,https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html
+F11.DB.mylag.01,DB,mylag,MySQL SHOW REPLICA STATUS 的 Seconds_Behind_Source，超过 5 秒警告超过 30 秒严重,0 秒,OK,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mylag.02,DB,mylag,MySQL SHOW REPLICA STATUS 的 Seconds_Behind_Source，超过 5 秒警告超过 30 秒严重,5 秒,OK,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mylag.03,DB,mylag,MySQL SHOW REPLICA STATUS 的 Seconds_Behind_Source，超过 5 秒警告超过 30 秒严重,30 秒,WARNING,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mylag.04,DB,mylag,MySQL SHOW REPLICA STATUS 的 Seconds_Behind_Source，超过 5 秒警告超过 30 秒严重,31 秒,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mylag.05,DB,mylag,MySQL SHOW REPLICA STATUS 的 Seconds_Behind_Source，超过 5 秒警告超过 30 秒严重,NULL,UNKNOWN,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mythreads.01,DB,mythreads,MySQL 要求副本 IO 和 SQL 线程均运行,Yes 与 Yes,OK,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mythreads.02,DB,mythreads,MySQL 要求副本 IO 和 SQL 线程均运行,No 与 Yes,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mythreads.03,DB,mythreads,MySQL 要求副本 IO 和 SQL 线程均运行,Yes 与 No,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mythreads.04,DB,mythreads,MySQL 要求副本 IO 和 SQL 线程均运行,No 与 No,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.mythreads.05,DB,mythreads,MySQL 要求副本 IO 和 SQL 线程均运行,无副本记录,UNKNOWN,https://dev.mysql.com/doc/refman/8.4/en/show-replica-status.html
+F11.DB.myro.01,DB,myro,MySQL 只读副本要求 read_only 与 super_read_only 都开启,两者均开,OK,https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html
+F11.DB.myro.02,DB,myro,MySQL 只读副本要求 read_only 与 super_read_only 都开启,仅 read_only 开,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html
+F11.DB.myro.03,DB,myro,MySQL 只读副本要求 read_only 与 super_read_only 都开启,两者均关,CRITICAL,https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html
+F11.DB.myro.04,DB,myro,MySQL 只读副本要求 read_only 与 super_read_only 都开启,变量不可读,UNKNOWN,https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html
+F11.DB.myro.05,DB,myro,MySQL 只读副本要求 read_only 与 super_read_only 都开启,版本缺 super_read_only,UNKNOWN,https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html
+F11.OS.load.01,OS,load,Linux 四核主机取 5 分钟 load 除以 4，超过 1 警告超过 2 严重,0,OK,https://nagios-plugins.org/doc/man/check_load.html
+F11.OS.load.02,OS,load,Linux 四核主机取 5 分钟 load 除以 4，超过 1 警告超过 2 严重,4,OK,https://nagios-plugins.org/doc/man/check_load.html
+F11.OS.load.03,OS,load,Linux 四核主机取 5 分钟 load 除以 4，超过 1 警告超过 2 严重,4.4,WARNING,https://nagios-plugins.org/doc/man/check_load.html
+F11.OS.load.04,OS,load,Linux 四核主机取 5 分钟 load 除以 4，超过 1 警告超过 2 严重,8,WARNING,https://nagios-plugins.org/doc/man/check_load.html
+F11.OS.load.05,OS,load,Linux 四核主机取 5 分钟 load 除以 4，超过 1 警告超过 2 严重,8.4,CRITICAL,https://nagios-plugins.org/doc/man/check_load.html
+F11.OS.cpu.01,OS,cpu,读取 /proc/stat 连续两个样本，计算 100 乘以一减空闲增量占比，本样本 iowait 为零,空闲增量 100 总量 100,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.cpu.02,OS,cpu,读取 /proc/stat 连续两个样本，计算 100 乘以一减空闲增量占比，本样本 iowait 为零,空闲 20 总量 100,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.cpu.03,OS,cpu,读取 /proc/stat 连续两个样本，计算 100 乘以一减空闲增量占比，本样本 iowait 为零,空闲 19 总量 100,WARNING,https://docs.kernel.org/filesystems/proc.html
+F11.OS.cpu.04,OS,cpu,读取 /proc/stat 连续两个样本，计算 100 乘以一减空闲增量占比，本样本 iowait 为零,空闲 9 总量 100,CRITICAL,https://docs.kernel.org/filesystems/proc.html
+F11.OS.cpu.05,OS,cpu,读取 /proc/stat 连续两个样本，计算 100 乘以一减空闲增量占比，本样本 iowait 为零,总增量零,UNKNOWN,https://docs.kernel.org/filesystems/proc.html
+F11.OS.mem.01,OS,mem,Linux 按 100×(1-MemAvailable/MemTotal) 核对内存使用率,可用 30%,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.mem.02,OS,mem,Linux 按 100×(1-MemAvailable/MemTotal) 核对内存使用率,可用 20%,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.mem.03,OS,mem,Linux 按 100×(1-MemAvailable/MemTotal) 核对内存使用率,可用 15%,WARNING,https://docs.kernel.org/filesystems/proc.html
+F11.OS.mem.04,OS,mem,Linux 按 100×(1-MemAvailable/MemTotal) 核对内存使用率,可用 5%,CRITICAL,https://docs.kernel.org/filesystems/proc.html
+F11.OS.mem.05,OS,mem,Linux 按 100×(1-MemAvailable/MemTotal) 核对内存使用率,缺 MemAvailable,UNKNOWN,https://docs.kernel.org/filesystems/proc.html
+F11.OS.swap.01,OS,swap,用 SwapTotal 和 SwapFree 算已用比例,剩余 50%,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.swap.02,OS,swap,用 SwapTotal 和 SwapFree 算已用比例,剩余 20%,OK,https://docs.kernel.org/filesystems/proc.html
+F11.OS.swap.03,OS,swap,用 SwapTotal 和 SwapFree 算已用比例,剩余 10%,WARNING,https://docs.kernel.org/filesystems/proc.html
+F11.OS.swap.04,OS,swap,用 SwapTotal 和 SwapFree 算已用比例,剩余 1%,CRITICAL,https://docs.kernel.org/filesystems/proc.html
+F11.OS.swap.05,OS,swap,用 SwapTotal 和 SwapFree 算已用比例,没有交换区,UNKNOWN,https://docs.kernel.org/filesystems/proc.html
+F11.OS.inode.01,OS,inode,按 df -i 核对 /data 的 inode 使用率，字节容量保持充足,50%,OK,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.inode.02,OS,inode,按 df -i 核对 /data 的 inode 使用率，字节容量保持充足,80%,OK,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.inode.03,OS,inode,按 df -i 核对 /data 的 inode 使用率，字节容量保持充足,90%,WARNING,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.inode.04,OS,inode,按 df -i 核对 /data 的 inode 使用率，字节容量保持充足,91%,CRITICAL,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.inode.05,OS,inode,按 df -i 核对 /data 的 inode 使用率，字节容量保持充足,不提供 inode,UNKNOWN,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.space.01,OS,space,按 df -P 核对指定挂载点使用率，不回退到根分区,79%,OK,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.space.02,OS,space,按 df -P 核对指定挂载点使用率，不回退到根分区,81%,WARNING,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.space.03,OS,space,按 df -P 核对指定挂载点使用率，不回退到根分区,90%,WARNING,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.space.04,OS,space,按 df -P 核对指定挂载点使用率，不回退到根分区,100%,CRITICAL,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.space.05,OS,space,按 df -P 核对指定挂载点使用率，不回退到根分区,挂载点消失,CRITICAL,https://nagios-plugins.org/doc/man/check_disk.html
+F11.OS.process.01,OS,process,指定用户的名为 qa-worker 的进程期望 2 至 4 个,1 个,CRITICAL,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.process.02,OS,process,指定用户的名为 qa-worker 的进程期望 2 至 4 个,2 个,OK,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.process.03,OS,process,指定用户的名为 qa-worker 的进程期望 2 至 4 个,4 个,OK,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.process.04,OS,process,指定用户的名为 qa-worker 的进程期望 2 至 4 个,5 个,CRITICAL,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.process.05,OS,process,指定用户的名为 qa-worker 的进程期望 2 至 4 个,同名其他用户 2 个且目标用户 0 个,CRITICAL,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.zombie.01,OS,zombie,检查 Z 状态进程，出现警告，超过 5 个严重,仅正常睡眠,OK,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.zombie.02,OS,zombie,检查 Z 状态进程，出现警告，超过 5 个严重,仅停止状态,OK,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.zombie.03,OS,zombie,检查 Z 状态进程，出现警告，超过 5 个严重,1 个 Z,WARNING,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.zombie.04,OS,zombie,检查 Z 状态进程，出现警告，超过 5 个严重,5 个 Z,WARNING,https://nagios-plugins.org/doc/man/check_procs.html
+F11.OS.zombie.05,OS,zombie,检查 Z 状态进程，出现警告，超过 5 个严重,6 个 Z,CRITICAL,https://nagios-plugins.org/doc/man/check_procs.html
+F11.MQ.ready.01,MQ,ready,RabbitMQ 按 vhost 和队列取 messages_ready，超过 100 警告超过 500 严重,100,OK,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.ready.02,MQ,ready,RabbitMQ 按 vhost 和队列取 messages_ready，超过 100 警告超过 500 严重,101,WARNING,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.ready.03,MQ,ready,RabbitMQ 按 vhost 和队列取 messages_ready，超过 100 警告超过 500 严重,500,WARNING,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.ready.04,MQ,ready,RabbitMQ 按 vhost 和队列取 messages_ready，超过 100 警告超过 500 严重,501,CRITICAL,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.ready.05,MQ,ready,RabbitMQ 按 vhost 和队列取 messages_ready，超过 100 警告超过 500 严重,同名不同 vhost,UNKNOWN,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.unacked.01,MQ,unacked,RabbitMQ 单队列 messages_unacknowledged，超过 20 警告超过 50 严重,0,OK,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.unacked.02,MQ,unacked,RabbitMQ 单队列 messages_unacknowledged，超过 20 警告超过 50 严重,20,OK,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.unacked.03,MQ,unacked,RabbitMQ 单队列 messages_unacknowledged，超过 20 警告超过 50 严重,21,WARNING,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.unacked.04,MQ,unacked,RabbitMQ 单队列 messages_unacknowledged，超过 20 警告超过 50 严重,51,CRITICAL,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.unacked.05,MQ,unacked,RabbitMQ 单队列 messages_unacknowledged，超过 20 警告超过 50 严重,缺字段,UNKNOWN,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.consumer.01,MQ,consumer,RabbitMQ 指定队列至少两个消费者，只有一个警告,3 个,OK,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.consumer.02,MQ,consumer,RabbitMQ 指定队列至少两个消费者，只有一个警告,2 个,OK,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.consumer.03,MQ,consumer,RabbitMQ 指定队列至少两个消费者，只有一个警告,1 个,WARNING,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.consumer.04,MQ,consumer,RabbitMQ 指定队列至少两个消费者，只有一个警告,0 个,CRITICAL,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.consumer.05,MQ,consumer,RabbitMQ 指定队列至少两个消费者，只有一个警告,目标队列不可读,UNKNOWN,https://www.rabbitmq.com/docs/http-api-reference
+F11.MQ.lag.01,MQ,lag,Kafka 指定消费组两分区 LAG 求和，超过 100 警告超过 500 严重,0 和 0,OK,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.lag.02,MQ,lag,Kafka 指定消费组两分区 LAG 求和，超过 100 警告超过 500 严重,50 和 50,OK,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.lag.03,MQ,lag,Kafka 指定消费组两分区 LAG 求和，超过 100 警告超过 500 严重,90 和 11,WARNING,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.lag.04,MQ,lag,Kafka 指定消费组两分区 LAG 求和，超过 100 警告超过 500 严重,300 和 201,CRITICAL,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.lag.05,MQ,lag,Kafka 指定消费组两分区 LAG 求和，超过 100 警告超过 500 严重,未提交 offset,UNKNOWN,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.isr.01,MQ,isr,Kafka 每分区需三副本同步，两个警告，低于两个严重,ISR 为 3,OK,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.isr.02,MQ,isr,Kafka 每分区需三副本同步，两个警告，低于两个严重,ISR 为 2,WARNING,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.isr.03,MQ,isr,Kafka 每分区需三副本同步，两个警告，低于两个严重,ISR 为 1,CRITICAL,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.isr.04,MQ,isr,Kafka 每分区需三副本同步，两个警告，低于两个严重,无 leader,CRITICAL,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.isr.05,MQ,isr,Kafka 每分区需三副本同步，两个警告，低于两个严重,元数据过期,UNKNOWN,https://kafka.apache.org/documentation/#basic_ops
+F11.MQ.redislag.01,MQ,redislag,Redis INFO replication 中主偏移减指定副本偏移，超过 1024 字节警告超过 4096 严重,差 0,OK,https://redis.io/docs/latest/commands/info/
+F11.MQ.redislag.02,MQ,redislag,Redis INFO replication 中主偏移减指定副本偏移，超过 1024 字节警告超过 4096 严重,差 1024,OK,https://redis.io/docs/latest/commands/info/
+F11.MQ.redislag.03,MQ,redislag,Redis INFO replication 中主偏移减指定副本偏移，超过 1024 字节警告超过 4096 严重,差 1025,WARNING,https://redis.io/docs/latest/commands/info/
+F11.MQ.redislag.04,MQ,redislag,Redis INFO replication 中主偏移减指定副本偏移，超过 1024 字节警告超过 4096 严重,差 4097,CRITICAL,https://redis.io/docs/latest/commands/info/
+F11.MQ.redislag.05,MQ,redislag,Redis INFO replication 中主偏移减指定副本偏移，超过 1024 字节警告超过 4096 严重,缺目标副本,UNKNOWN,https://redis.io/docs/latest/commands/info/
+F11.MAIL.smtp.01,MAIL,smtp,测试 SMTP 要求 220 欢迎和完整 250 EHLO 应答,单行成功,OK,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.smtp.02,MAIL,smtp,测试 SMTP 要求 220 欢迎和完整 250 EHLO 应答,多行最后一行正确结束,OK,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.smtp.03,MAIL,smtp,测试 SMTP 要求 220 欢迎和完整 250 EHLO 应答,421 暂不可用,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.smtp.04,MAIL,smtp,测试 SMTP 要求 220 欢迎和完整 250 EHLO 应答,EHLO 返回 550,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.smtp.05,MAIL,smtp,测试 SMTP 要求 220 欢迎和完整 250 EHLO 应答,多行应答未终止,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.starttls.01,MAIL,starttls,测试 SMTP 强制 STARTTLS，校验握手与升级后重新 EHLO，禁止明文登录,升级及重新 EHLO 成功,OK,https://www.rfc-editor.org/rfc/rfc3207
+F11.MAIL.starttls.02,MAIL,starttls,测试 SMTP 强制 STARTTLS，校验握手与升级后重新 EHLO，禁止明文登录,没有扩展,CRITICAL,https://www.rfc-editor.org/rfc/rfc3207
+F11.MAIL.starttls.03,MAIL,starttls,测试 SMTP 强制 STARTTLS，校验握手与升级后重新 EHLO，禁止明文登录,升级返回 454,CRITICAL,https://www.rfc-editor.org/rfc/rfc3207
+F11.MAIL.starttls.04,MAIL,starttls,测试 SMTP 强制 STARTTLS，校验握手与升级后重新 EHLO，禁止明文登录,证书域名错误,CRITICAL,https://www.rfc-editor.org/rfc/rfc3207
+F11.MAIL.starttls.05,MAIL,starttls,测试 SMTP 强制 STARTTLS，校验握手与升级后重新 EHLO，禁止明文登录,升级后 EHLO 失败,CRITICAL,https://www.rfc-editor.org/rfc/rfc3207
+F11.MAIL.pop.01,MAIL,pop,隔离 POP3 邮箱用 TLS，STAT 后 QUIT 不删除邮件,空信箱,OK,https://www.rfc-editor.org/rfc/rfc1939
+F11.MAIL.pop.02,MAIL,pop,隔离 POP3 邮箱用 TLS，STAT 后 QUIT 不删除邮件,两封共 300 字节,OK,https://www.rfc-editor.org/rfc/rfc1939
+F11.MAIL.pop.03,MAIL,pop,隔离 POP3 邮箱用 TLS，STAT 后 QUIT 不删除邮件,欢迎为 -ERR,CRITICAL,https://www.rfc-editor.org/rfc/rfc1939
+F11.MAIL.pop.04,MAIL,pop,隔离 POP3 邮箱用 TLS，STAT 后 QUIT 不删除邮件,登录失败,CRITICAL,https://www.rfc-editor.org/rfc/rfc1939
+F11.MAIL.pop.05,MAIL,pop,隔离 POP3 邮箱用 TLS，STAT 后 QUIT 不删除邮件,STAT 返回 -ERR,CRITICAL,https://www.rfc-editor.org/rfc/rfc1939
+F11.MAIL.imap.01,MAIL,imap,隔离 IMAP 邮箱用 TLS，登录后 EXAMINE INBOX 并核对 tagged 响应,空邮箱,OK,https://www.rfc-editor.org/rfc/rfc9051
+F11.MAIL.imap.02,MAIL,imap,隔离 IMAP 邮箱用 TLS，登录后 EXAMINE INBOX 并核对 tagged 响应,EXISTS 为 3,OK,https://www.rfc-editor.org/rfc/rfc9051
+F11.MAIL.imap.03,MAIL,imap,隔离 IMAP 邮箱用 TLS，登录后 EXAMINE INBOX 并核对 tagged 响应,登录 NO,CRITICAL,https://www.rfc-editor.org/rfc/rfc9051
+F11.MAIL.imap.04,MAIL,imap,隔离 IMAP 邮箱用 TLS，登录后 EXAMINE INBOX 并核对 tagged 响应,EXAMINE BAD,CRITICAL,https://www.rfc-editor.org/rfc/rfc9051
+F11.MAIL.imap.05,MAIL,imap,隔离 IMAP 邮箱用 TLS，登录后 EXAMINE INBOX 并核对 tagged 响应,提前 BYE,CRITICAL,https://www.rfc-editor.org/rfc/rfc9051
+F11.MAIL.delivery.01,MAIL,delivery,在自有测试域投递唯一标识邮件，收件端 60 秒内须恰好一封同标识邮件,2 秒到达,OK,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.delivery.02,MAIL,delivery,在自有测试域投递唯一标识邮件，收件端 60 秒内须恰好一封同标识邮件,59 秒到达,OK,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.delivery.03,MAIL,delivery,在自有测试域投递唯一标识邮件，收件端 60 秒内须恰好一封同标识邮件,61 秒到达,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.delivery.04,MAIL,delivery,在自有测试域投递唯一标识邮件，收件端 60 秒内须恰好一封同标识邮件,仅有旧标识,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.MAIL.delivery.05,MAIL,delivery,在自有测试域投递唯一标识邮件，收件端 60 秒内须恰好一封同标识邮件,同标识两份,CRITICAL,https://www.rfc-editor.org/rfc/rfc5321
+F11.FILE.age.01,FILE,age,临时目录按 mtime 计算新鲜度，超过 60 秒警告超过 120 秒严重,60 秒,OK,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.age.02,FILE,age,临时目录按 mtime 计算新鲜度，超过 60 秒警告超过 120 秒严重,61 秒,WARNING,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.age.03,FILE,age,临时目录按 mtime 计算新鲜度，超过 60 秒警告超过 120 秒严重,120 秒,WARNING,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.age.04,FILE,age,临时目录按 mtime 计算新鲜度，超过 60 秒警告超过 120 秒严重,121 秒,CRITICAL,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.age.05,FILE,age,临时目录按 mtime 计算新鲜度，超过 60 秒警告超过 120 秒严重,时间在未来,UNKNOWN,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.size.01,FILE,size,临时文件按字节判断大小，允许 1 至 1024 字节,空文件,CRITICAL,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.size.02,FILE,size,临时文件按字节判断大小，允许 1 至 1024 字节,1 字节,OK,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.size.03,FILE,size,临时文件按字节判断大小，允许 1 至 1024 字节,1024 字节,OK,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.size.04,FILE,size,临时文件按字节判断大小，允许 1 至 1024 字节,1025 字节,CRITICAL,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.size.05,FILE,size,临时文件按字节判断大小，允许 1 至 1024 字节,文件不存在,CRITICAL,https://nagios-plugins.org/doc/man/check_file_age.html
+F11.FILE.mode.01,FILE,mode,检查临时文件必须为普通文件且权限 0640，不跟随链接,普通文件 0640,OK,https://www.gnu.org/software/coreutils/manual/html_node/stat-invocation.html
+F11.FILE.mode.02,FILE,mode,检查临时文件必须为普通文件且权限 0640，不跟随链接,普通文件 0644,CRITICAL,https://www.gnu.org/software/coreutils/manual/html_node/stat-invocation.html
+F11.FILE.mode.03,FILE,mode,检查临时文件必须为普通文件且权限 0640，不跟随链接,普通文件 0600,CRITICAL,https://www.gnu.org/software/coreutils/manual/html_node/stat-invocation.html
+F11.FILE.mode.04,FILE,mode,检查临时文件必须为普通文件且权限 0640，不跟随链接,同名目录,CRITICAL,https://www.gnu.org/software/coreutils/manual/html_node/stat-invocation.html
+F11.FILE.mode.05,FILE,mode,检查临时文件必须为普通文件且权限 0640，不跟随链接,符号链接,CRITICAL,https://www.gnu.org/software/coreutils/manual/html_node/stat-invocation.html
+F11.FILE.tail.01,FILE,tail,只检查检查点后完整行，新增 ERROR 才严重，保留检查点,旧 ERROR 无新增,OK,https://nagios-plugins.org/doc/man/check_log.html
+F11.FILE.tail.02,FILE,tail,只检查检查点后完整行，新增 ERROR 才严重，保留检查点,新 ERROR 完整行,CRITICAL,https://nagios-plugins.org/doc/man/check_log.html
+F11.FILE.tail.03,FILE,tail,只检查检查点后完整行，新增 ERROR 才严重，保留检查点,新增 INFO,OK,https://nagios-plugins.org/doc/man/check_log.html
+F11.FILE.tail.04,FILE,tail,只检查检查点后完整行，新增 ERROR 才严重，保留检查点,半行未结束,OK,https://nagios-plugins.org/doc/man/check_log.html
+F11.FILE.tail.05,FILE,tail,只检查检查点后完整行，新增 ERROR 才严重，保留检查点,轮转后新文件完整 ERROR,CRITICAL,https://nagios-plugins.org/doc/man/check_log.html
+F11.CTR.restart.01,CTR,restart,Docker 同一容器 10 分钟 RestartCount 增量，1 至 2 警告更多严重,0 次,OK,https://docs.docker.com/reference/api/engine/
+F11.CTR.restart.02,CTR,restart,Docker 同一容器 10 分钟 RestartCount 增量，1 至 2 警告更多严重,1 次,WARNING,https://docs.docker.com/reference/api/engine/
+F11.CTR.restart.03,CTR,restart,Docker 同一容器 10 分钟 RestartCount 增量，1 至 2 警告更多严重,2 次,WARNING,https://docs.docker.com/reference/api/engine/
+F11.CTR.restart.04,CTR,restart,Docker 同一容器 10 分钟 RestartCount 增量，1 至 2 警告更多严重,3 次,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.restart.05,CTR,restart,Docker 同一容器 10 分钟 RestartCount 增量，1 至 2 警告更多严重,容器 ID 已更换,UNKNOWN,https://docs.docker.com/reference/api/engine/
+F11.CTR.health.01,CTR,health,Docker 要求 running 且 Health 为 healthy，启动宽限 30 秒,运行且健康,OK,https://docs.docker.com/reference/api/engine/
+F11.CTR.health.02,CTR,health,Docker 要求 running 且 Health 为 healthy，启动宽限 30 秒,启动 10 秒 starting,WARNING,https://docs.docker.com/reference/api/engine/
+F11.CTR.health.03,CTR,health,Docker 要求 running 且 Health 为 healthy，启动宽限 30 秒,启动 60 秒仍 starting,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.health.04,CTR,health,Docker 要求 running 且 Health 为 healthy，启动宽限 30 秒,运行但 unhealthy,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.health.05,CTR,health,Docker 要求 running 且 Health 为 healthy，启动宽限 30 秒,未定义 Health,UNKNOWN,https://docs.docker.com/reference/api/engine/
+F11.CTR.memory.01,CTR,memory,Docker stats 用 usage 除以明确配置的内存上限，记录原始字节,100/200 MiB,OK,https://docs.docker.com/reference/api/engine/
+F11.CTR.memory.02,CTR,memory,Docker stats 用 usage 除以明确配置的内存上限，记录原始字节,160/200 MiB,OK,https://docs.docker.com/reference/api/engine/
+F11.CTR.memory.03,CTR,memory,Docker stats 用 usage 除以明确配置的内存上限，记录原始字节,170/200 MiB,WARNING,https://docs.docker.com/reference/api/engine/
+F11.CTR.memory.04,CTR,memory,Docker stats 用 usage 除以明确配置的内存上限，记录原始字节,190/200 MiB,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.memory.05,CTR,memory,Docker stats 用 usage 除以明确配置的内存上限，记录原始字节,未设有限上限,UNKNOWN,https://docs.docker.com/reference/api/engine/
+F11.CTR.exit.01,CTR,exit,一次性容器任务应正常退出且 ExitCode 为零，运行上限 60 秒,退出 0,OK,https://docs.docker.com/reference/api/engine/
+F11.CTR.exit.02,CTR,exit,一次性容器任务应正常退出且 ExitCode 为零，运行上限 60 秒,退出 1,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.exit.03,CTR,exit,一次性容器任务应正常退出且 ExitCode 为零，运行上限 60 秒,OOMKilled,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.exit.04,CTR,exit,一次性容器任务应正常退出且 ExitCode 为零，运行上限 60 秒,90 秒仍运行,CRITICAL,https://docs.docker.com/reference/api/engine/
+F11.CTR.exit.05,CTR,exit,一次性容器任务应正常退出且 ExitCode 为零，运行上限 60 秒,容器已被清理,UNKNOWN,https://docs.docker.com/reference/api/engine/
+F11.PLUGIN.perf.01,PLUGIN,perf,解析 Nagios 性能数据并核对标签、值及单位，U 表示无可用值,latency=42ms,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.perf.02,PLUGIN,perf,解析 Nagios 性能数据并核对标签、值及单位，U 表示无可用值,space=80%,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.perf.03,PLUGIN,perf,解析 Nagios 性能数据并核对标签、值及单位，U 表示无可用值,bytes=1024B,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.perf.04,PLUGIN,perf,解析 Nagios 性能数据并核对标签、值及单位，U 表示无可用值,total=123c,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.perf.05,PLUGIN,perf,解析 Nagios 性能数据并核对标签、值及单位，U 表示无可用值,temp=U,UNKNOWN,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.range.01,PLUGIN,range,用 Nagios 范围 10:20 作为 critical 条件，范围外告警,9,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.range.02,PLUGIN,range,用 Nagios 范围 10:20 作为 critical 条件，范围外告警,10,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.range.03,PLUGIN,range,用 Nagios 范围 10:20 作为 critical 条件，范围外告警,15,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.range.04,PLUGIN,range,用 Nagios 范围 10:20 作为 critical 条件，范围外告警,20,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.range.05,PLUGIN,range,用 Nagios 范围 10:20 作为 critical 条件，范围外告警,21,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.inside.01,PLUGIN,inside,用 Nagios 范围 @10:20 作为 critical 条件，范围内告警,9,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.inside.02,PLUGIN,inside,用 Nagios 范围 @10:20 作为 critical 条件，范围内告警,10,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.inside.03,PLUGIN,inside,用 Nagios 范围 @10:20 作为 critical 条件，范围内告警,15,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.inside.04,PLUGIN,inside,用 Nagios 范围 @10:20 作为 critical 条件，范围内告警,20,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.inside.05,PLUGIN,inside,用 Nagios 范围 @10:20 作为 critical 条件，范围内告警,21,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.timeout.01,PLUGIN,timeout,自有测试插件预算 3 秒，超时归未知且结束测试进程，不继承历史 OK,立即成功,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.timeout.02,PLUGIN,timeout,自有测试插件预算 3 秒，超时归未知且结束测试进程，不继承历史 OK,2 秒成功,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.timeout.03,PLUGIN,timeout,自有测试插件预算 3 秒，超时归未知且结束测试进程，不继承历史 OK,4 秒才成功,UNKNOWN,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.timeout.04,PLUGIN,timeout,自有测试插件预算 3 秒，超时归未知且结束测试进程，不继承历史 OK,5 秒才报错,UNKNOWN,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.timeout.05,PLUGIN,timeout,自有测试插件预算 3 秒，超时归未知且结束测试进程，不继承历史 OK,无输出直到超时,UNKNOWN,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.multiline.01,PLUGIN,multiline,读取插件多行输出，检查首行摘要、长文本、性能数据与返回码,首行 OK 第二行中文详情且退出 0,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.multiline.02,PLUGIN,multiline,读取插件多行输出，检查首行摘要、长文本、性能数据与返回码,首行 OK 但退出 1,WARNING,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.multiline.03,PLUGIN,multiline,读取插件多行输出，检查首行摘要、长文本、性能数据与返回码,首行 OK 但退出 2,CRITICAL,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.multiline.04,PLUGIN,multiline,读取插件多行输出，检查首行摘要、长文本、性能数据与返回码,首行 OK 但退出 3,UNKNOWN,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.multiline.05,PLUGIN,multiline,读取插件多行输出，检查首行摘要、长文本、性能数据与返回码,退出 0 且第二行带性能数据,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.argv.01,PLUGIN,argv,测试插件逐字节回显单个 UTF-8 参数，核对参数边界,含空格的一个参数,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.argv.02,PLUGIN,argv,测试插件逐字节回显单个 UTF-8 参数，核对参数边界,空字符串,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.argv.03,PLUGIN,argv,测试插件逐字节回显单个 UTF-8 参数，核对参数边界,中文字符,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.argv.04,PLUGIN,argv,测试插件逐字节回显单个 UTF-8 参数，核对参数边界,带等号参数,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.PLUGIN.argv.05,PLUGIN,argv,测试插件逐字节回显单个 UTF-8 参数，核对参数边界,含制表符参数,OK,https://nagios-plugins.org/doc/guidelines.html
+F11.GROUP.quorum.01,GROUP,quorum,三个成员至少两个正常，未知按仍有可能成功处理,三个正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.quorum.02,GROUP,quorum,三个成员至少两个正常，未知按仍有可能成功处理,正常正常未知,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.quorum.03,GROUP,quorum,三个成员至少两个正常，未知按仍有可能成功处理,异常异常正常,CRITICAL,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.quorum.04,GROUP,quorum,三个成员至少两个正常，未知按仍有可能成功处理,正常异常未知,UNKNOWN,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.quorum.05,GROUP,quorum,三个成员至少两个正常，未知按仍有可能成功处理,全部未知,UNKNOWN,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.parent.01,GROUP,parent,父节点失联时抑制子节点重复通知，检查子节点独立故障通知次数,父子健康无通知,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.parent.02,GROUP,parent,父节点失联时抑制子节点重复通知，检查子节点独立故障通知次数,父先故障子后故障无子通知,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.parent.03,GROUP,parent,父节点失联时抑制子节点重复通知，检查子节点独立故障通知次数,父正常子故障发一次,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.parent.04,GROUP,parent,父节点失联时抑制子节点重复通知，检查子节点独立故障通知次数,父恢复子仍故障发一次,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.parent.05,GROUP,parent,父节点失联时抑制子节点重复通知，检查子节点独立故障通知次数,子在父恢复前恢复无子通知,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.weighted.01,GROUP,weighted,A 权重 3，B 和 C 各 1，在线权重至少 3,ABC 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.weighted.02,GROUP,weighted,A 权重 3，B 和 C 各 1，在线权重至少 3,仅 AB 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.weighted.03,GROUP,weighted,A 权重 3，B 和 C 各 1，在线权重至少 3,仅 AC 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.weighted.04,GROUP,weighted,A 权重 3，B 和 C 各 1，在线权重至少 3,仅 BC 正常,CRITICAL,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.weighted.05,GROUP,weighted,A 权重 3，B 和 C 各 1，在线权重至少 3,仅 A 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.nested.01,GROUP,nested,组合条件为 A 正常且（B 或 C 至少一个正常）,ABC 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.nested.02,GROUP,nested,组合条件为 A 正常且（B 或 C 至少一个正常）,仅 AB 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.nested.03,GROUP,nested,组合条件为 A 正常且（B 或 C 至少一个正常）,仅 AC 正常,OK,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.nested.04,GROUP,nested,组合条件为 A 正常且（B 或 C 至少一个正常）,仅 BC 正常,CRITICAL,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.nested.05,GROUP,nested,组合条件为 A 正常且（B 或 C 至少一个正常）,仅 A 正常,CRITICAL,https://nagios-plugins.org/doc/man/check_cluster.html
+F11.GROUP.maintenance.01,GROUP,maintenance,三个成员剔除维护中的成员后要求全部健康，无有效成员为未知,两正常一维护,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.maintenance.02,GROUP,maintenance,三个成员剔除维护中的成员后要求全部健康，无有效成员为未知,一正常两维护,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.maintenance.03,GROUP,maintenance,三个成员剔除维护中的成员后要求全部健康，无有效成员为未知,一正常一异常一维护,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.maintenance.04,GROUP,maintenance,三个成员剔除维护中的成员后要求全部健康，无有效成员为未知,两异常一维护,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.GROUP.maintenance.05,GROUP,maintenance,三个成员剔除维护中的成员后要求全部健康，无有效成员为未知,三个维护,UNKNOWN,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/dependencies.html
+F11.PUSH.sequence.01,PUSH,sequence,同一来源仅接受递增序号，初始序号 10 且正常，核对最终状态和序号,9 报故障被忽略,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.sequence.02,PUSH,sequence,同一来源仅接受递增序号，初始序号 10 且正常，核对最终状态和序号,10 重复故障被忽略,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.sequence.03,PUSH,sequence,同一来源仅接受递增序号，初始序号 10 且正常，核对最终状态和序号,11 报故障,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.sequence.04,PUSH,sequence,同一来源仅接受递增序号，初始序号 10 且正常，核对最终状态和序号,11 报故障后 10 报正常,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.sequence.05,PUSH,sequence,同一来源仅接受递增序号，初始序号 10 且正常，核对最终状态和序号,11 报故障后 12 报正常,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.freshness.01,PUSH,freshness,测试时钟固定，按事件时间计算年龄，允许 60 秒，过期按严重，未来超 5 秒按未知,年龄 59 秒,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/freshness.html
+F11.PUSH.freshness.02,PUSH,freshness,测试时钟固定，按事件时间计算年龄，允许 60 秒，过期按严重，未来超 5 秒按未知,年龄 60 秒,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/freshness.html
+F11.PUSH.freshness.03,PUSH,freshness,测试时钟固定，按事件时间计算年龄，允许 60 秒，过期按严重，未来超 5 秒按未知,年龄 61 秒,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/freshness.html
+F11.PUSH.freshness.04,PUSH,freshness,测试时钟固定，按事件时间计算年龄，允许 60 秒，过期按严重，未来超 5 秒按未知,年龄 120 秒但刚接收,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/freshness.html
+F11.PUSH.freshness.05,PUSH,freshness,测试时钟固定，按事件时间计算年龄，允许 60 秒，过期按严重，未来超 5 秒按未知,未来 10 秒,UNKNOWN,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/freshness.html
+F11.PUSH.dedup.01,PUSH,dedup,按事件 ID 去重，初始正常，核对状态和新故障次数,同一故障事件两次仅一次,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.dedup.02,PUSH,dedup,按事件 ID 去重，初始正常，核对状态和新故障次数,故障后恢复再重放旧故障仍正常,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.dedup.03,PUSH,dedup,按事件 ID 去重，初始正常，核对状态和新故障次数,重复正常不产生故障,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.dedup.04,PUSH,dedup,按事件 ID 去重，初始正常，核对状态和新故障次数,故障恢复再新故障共两次,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.dedup.05,PUSH,dedup,按事件 ID 去重，初始正常，核对状态和新故障次数,故障后同 ID 改正常被忽略,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.isolation.01,PUSH,isolation,测试来源 A 和 B 分开授权，A 初始正常，仅判断 A 并核对拒绝日志,B 合法提交 B 故障,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.isolation.02,PUSH,isolation,测试来源 A 和 B 分开授权，A 初始正常，仅判断 A 并核对拒绝日志,B 错投 A 故障被拒,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.isolation.03,PUSH,isolation,测试来源 A 和 B 分开授权，A 初始正常，仅判断 A 并核对拒绝日志,A 合法提交 A 故障,CRITICAL,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.isolation.04,PUSH,isolation,测试来源 A 和 B 分开授权，A 初始正常，仅判断 A 并核对拒绝日志,已撤销测试来源的事件被拒,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
+F11.PUSH.isolation.05,PUSH,isolation,测试来源 A 和 B 分开授权，A 初始正常，仅判断 A 并核对拒绝日志,未绑定来源被拒,OK,https://assets.nagios.com/downloads/nagioscore/docs/nagioscore/4/en/passivechecks.html
