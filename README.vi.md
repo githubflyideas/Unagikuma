@@ -33,7 +33,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 - **Assertion, không chỉ sống hay chết.** Phản hồi HTTP, TCP/UDP thô và SNMP nhận tối đa sáu assertion nội dung (body, đường dẫn JSON, hex, mẫu) nối all-or-any, tạo thành hàng trong trình sửa; giới hạn giá trị cũng nhận khoảng và đẳng thức.
 - **Dễ sao lưu.** Tải chỉ cấu hình hoặc tất cả trong một tệp lưu trữ đã mã hóa, và khôi phục từ cùng một trang.
 - **Miễn phí để bắt đầu.** Giám sát và cảnh báo chạy mà không cần đăng ký, trong các giới hạn này: 5 tài khoản (mọi vai trò đều tính), 300 mục giám sát cho cài đặt đơn (trong cụm 300 dùng chung cộng 30 riêng của mỗi site) và 2 node trong cụm, gồm cả master. Nhật ký kiểm tra vẫn được ghi; đọc nó cần đăng ký, cũng như tên, logo, chân trang trạng thái của riêng bạn.
-- **Chủ đề và kiểu giao diện.** Màu xanh thương hiệu mặc định (sáng và tối, Đồng quê) và kiểu giao diện cổ điển là miễn phí. Mười sáu chủ đề màu (từ Crimson đến Sakura, mỗi chủ đề có bản sáng và tối) và ba kiểu còn lại chỉ có thể dùng thử trong tab trình duyệt này (không lưu gì) và được giữ lại sau khi đăng ký; quản trị viên chọn mặc định của bản cài đặt và mỗi tài khoản có thể dùng lựa chọn riêng. Màu trạng thái có cùng ý nghĩa trong mỗi chủ đề.
+- **Chủ đề và kiểu giao diện.** Mười chín chủ đề màu, mỗi chủ đề sáng và tối: Classic Indigo, Engineering Blue và Forest Green miễn phí (như màu xanh thương hiệu mặc định và Đồng quê); mười sáu chủ đề còn lại và ba kiểu khác chỉ có thể thử trong tab trình duyệt này (không lưu gì) và được giữ sau khi đăng ký. Quản trị viên chọn mặc định của bản cài đặt và mỗi tài khoản có thể dùng của riêng mình. Màu trạng thái giữ nguyên ý nghĩa.
 - **Nói ngôn ngữ của bạn.** Giao diện có sẵn 16 ngôn ngữ.
 
 ## Bắt đầu nhanh

@@ -25,8 +25,8 @@ import (
 // registered. A stored choice of one on an installation that is not, or
 // naming a style that is not there (an older style), falls back to
 // "classic" everywhere it is applied. The default green ("brand", with
-// its light and dark modes) is free; each of the sixteen colour themes is
-// a registration feature, kept only where the installation is registered.
+// its light and dark modes) is free; three of the nineteen colour themes are free and
+// the other sixteen are a registration feature, kept only where the installation is registered.
 
 const (
 	styleClassic    = "classic"
@@ -43,17 +43,22 @@ var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
 
 // brandTheme is the default green, the palette the console opens with;
 // its word may carry a light or dark mode. The base palettes (the
-// default green and Country, Perfume and Passion) are free; each of
-// the sixteen colour themes is locked to registered installations.
+// default green and Country, Perfume and Passion) and three of the
+// nineteen themes are free; the other sixteen are locked to registered
+// installations.
 const brandTheme = "brand"
 
 var basePalettes = map[string]bool{brandTheme: true, "country": true, "perfume": true, "passion": true}
 
-// themeLocked reports whether a colour theme word names one of the
-// sixteen themes (anything but a base palette and an empty choice).
+// freeThemes are the three free themes of the nineteen (Classic Indigo,
+// Engineering Blue, Forest Green); the other sixteen are registered.
+var freeThemes = map[string]bool{"classic": true, "engineering": true, "forest": true}
+
+// themeLocked reports whether a colour theme word names a registered
+// theme (anything but a base palette, a free theme and an empty choice).
 func themeLocked(v string) bool {
 	id, _, _ := strings.Cut(v, ".")
-	return id != "" && !basePalettes[id]
+	return id != "" && !basePalettes[id] && !freeThemes[id]
 }
 
 // styleInfo is a theme pack's theme.json.
@@ -129,8 +134,9 @@ func (s *Server) defaultTheme() string {
 	return v
 }
 
-// themeAllowed: the base palettes and the stock palette are free; a theme
-// of the sixteen is worn only while the installation is registered. A word
+// themeAllowed: the base palettes, the stock palette and the three free
+// themes are free; a registered theme is worn only while the
+// installation is registered. A word
 // kept while registered stays stored and is worn again on registering.
 func (s *Server) themeAllowed(v string) bool {
 	return !themeLocked(v) || s.app.License().State().Registered

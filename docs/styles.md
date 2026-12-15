@@ -3,7 +3,8 @@
 A style changes how the console is laid out (cards, tables, spacing,
 type, and whether the navigation is a sidebar or a top bar). Colour
 comes from the default brand green, the Country palette or one of
-sixteen colour themes (Crimson to Sakura, each light and dark);
+nineteen colour themes (Classic Indigo to Obsidian, each light and
+dark; the first three are free, the other sixteen registered);
 clicking the logo cycles light green, Country and dark green (a
 colour theme toggles light/dark). A style
 must work in every theme, so it uses the theme's colour variables
@@ -57,7 +58,7 @@ The shipped styles are Classic (sidebar) and the three registered
 scenario styles: retail (Chain Store, tiles at the side), noc (Modern
 Dashboard, top menu) and atelier (Craftsman Workshop, index tabs down
 the right edge). All four styles wear the same colour
-themes: the base palettes are free, and the sixteen colour themes
-are kept only on a registered installation (previewed in the tab
-otherwise), like the three registered styles. A stored choice naming
+themes: the base palettes and three themes are free, and the other
+sixteen colour themes are kept only on a registered installation
+(previewed in the tab otherwise), like the three registered styles. A stored choice naming
 any other style falls back to "classic".
