@@ -28,8 +28,11 @@ import (
 // A file's own defaults (interval, retry, timeout, attempts) are written
 // into the imported monitors when they differ from this file's, so a
 // monitor keeps the timing it had. Secrets are not in monitors.conf: a
-// ${secret:NAME} that does not exist here blocks the import until the
-// person adds it (a configuration naming a missing secret is refused).
+// channel naming a ${secret:NAME} that does not exist here is left out
+// (and so is a group or policy left with no channel), so the monitors
+// still import; any other record naming a missing secret blocks the
+// import until the person adds it (a configuration naming a missing
+// secret is refused).
 // Includes, and the directives that change how other records read ($SET,
 // $DEFAULT, $TAG, $QUORUM, $DIALECT), are not carried: the report names
 // them.
@@ -39,6 +42,7 @@ func Unagikuma(data []byte, existing *config.Config, o Options) (*Result, error)
 		return nil, err
 	}
 	u := newUKImport(cfg, existing, o)
+	u.planSkips(f.Records())
 	// Pass 1: decide what happens to every record, and the new names.
 	for _, rec := range f.Records() {
 		u.decide(rec)
@@ -87,6 +91,11 @@ type ukImport struct {
 	rename     map[string]string // a record's name in the file → its name here
 	used       map[string]bool   // names given to imported records
 	missing    map[string][]string
+	// Channels left out, by name, with the reason: their secrets are not
+	// here, or every member of the group was left out. Policies whose
+	// chain is left with no channel are left out too.
+	skippedChannels map[string]string
+	skippedPolicies map[string]bool
 }
 
 // ukPick is a record that will be written, under name.
@@ -99,15 +108,17 @@ type ukPick struct {
 
 func newUKImport(cfg, existing *config.Config, o Options) *ukImport {
 	u := &ukImport{
-		r:          &Result{Source: "Unagikuma", File: o.File, Area: o.Area, When: o.now(), Secrets: map[string]string{}, totalNow: o.TotalNow, totalLimit: o.TotalLimit},
-		o:          o,
-		hereChecks: map[string]string{},
-		taken:      map[string]bool{},
-		src:        cfg.Defaults,
-		dst:        cfg.Defaults,
-		rename:     map[string]string{},
-		used:       map[string]bool{},
-		missing:    map[string][]string{},
+		r:               &Result{Source: "Unagikuma", File: o.File, Area: o.Area, When: o.now(), Secrets: map[string]string{}, totalNow: o.TotalNow, totalLimit: o.TotalLimit},
+		o:               o,
+		hereChecks:      map[string]string{},
+		taken:           map[string]bool{},
+		src:             cfg.Defaults,
+		dst:             cfg.Defaults,
+		rename:          map[string]string{},
+		used:            map[string]bool{},
+		missing:         map[string][]string{},
+		skippedChannels: map[string]string{},
+		skippedPolicies: map[string]bool{},
 	}
 	if o.Existing != nil {
 		u.here = map[string]config.Record{}
@@ -133,6 +144,103 @@ func newUKImport(cfg, existing *config.Config, o Options) *ukImport {
 	return u
 }
 
+// planSkips works out, before anything is decided, which channels cannot
+// come over: one naming a secret that does not exist here (unless a
+// channel of that name is already here and stays), and a group whose
+// members are all left out, however the records are ordered. A policy
+// whose chain is left with no channel cannot come over either.
+func (u *ukImport) planSkips(recs []config.Record) {
+	hereAs := func(name, typ string) bool {
+		old, ok := u.here[name]
+		return ok && old.Type == typ
+	}
+	for _, rec := range recs {
+		if rec.Type != "CHANNEL" || hereAs(rec.Name, "CHANNEL") {
+			continue
+		}
+		if miss := u.missingSecretsOf(rec); len(miss) > 0 {
+			u.skippedChannels[rec.Name] = "channel not imported because secret(s) " + strings.Join(miss, ", ") + " are not defined here (secret values are not in monitors.conf)"
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, rec := range recs {
+			if rec.Type != "CHANNEL" || hereAs(rec.Name, "CHANNEL") {
+				continue
+			}
+			if _, done := u.skippedChannels[rec.Name]; done {
+				continue
+			}
+			members := optNames(rec, "members")
+			if len(members) == 0 {
+				continue
+			}
+			kept := false
+			for _, m := range members {
+				if _, skipped := u.skippedChannels[m]; !skipped {
+					kept = true
+				}
+			}
+			if !kept {
+				u.skippedChannels[rec.Name] = "channel group not imported because its member channel(s) were not imported: " + strings.Join(members, ", ")
+				changed = true
+			}
+		}
+	}
+	for _, rec := range recs {
+		if rec.Type != "POLICY" || hereAs(rec.Name, "POLICY") {
+			continue
+		}
+		chain := optNames(rec, "chain")
+		kept := false
+		for _, c := range chain {
+			if _, skipped := u.skippedChannels[c]; !skipped {
+				kept = true
+			}
+		}
+		if !kept {
+			u.skippedPolicies[rec.Name] = true
+		}
+	}
+}
+
+// missingSecretsOf returns the sorted secret names rec references that do
+// not exist here.
+func (u *ukImport) missingSecretsOf(rec config.Record) []string {
+	seen := map[string]bool{}
+	var out []string
+	check := func(v string) {
+		for _, m := range secretRef.FindAllStringSubmatch(v, -1) {
+			if (u.o.SecretExists == nil || !u.o.SecretExists(m[1])) && !seen[m[1]] {
+				seen[m[1]] = true
+				out = append(out, m[1])
+			}
+		}
+	}
+	check(rec.Target)
+	for _, op := range rec.Opts {
+		check(op.Value)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// optNames reads a comma-separated name list option.
+func optNames(rec config.Record, key string) []string {
+	var out []string
+	for _, op := range rec.Opts {
+		if op.Key != key {
+			continue
+		}
+		for _, part := range strings.Split(op.Value, ",") {
+			if s := strings.TrimSpace(part); s != "" {
+				out = append(out, s)
+			}
+		}
+	}
+	return out
+}
+
 // decide reports what happens to rec and, when it is imported, picks it
 // with the name it gets here.
 func (u *ukImport) decide(rec config.Record) {
@@ -148,6 +256,16 @@ func (u *ukImport) decide(rec config.Record) {
 		return
 	case kind == "monitor" && autoMonitors[rec.Name]:
 		it.Status, it.Why = StatusLeftOut, "every installation adds its own gateway monitors"
+		u.r.add(it)
+		return
+	case kind == "channel" && u.skippedChannels[rec.Name] != "":
+		it.Status, it.Why = StatusLeftOut, u.skippedChannels[rec.Name]
+		it.Todo = "Add this channel again under Alerting › Channels with its credentials, or migrate with a full encrypted backup."
+		u.r.add(it)
+		return
+	case kind == "policy" && u.skippedPolicies[rec.Name]:
+		it.Status, it.Why = StatusLeftOut, "policy not imported because none of its channels were imported"
+		it.Todo = "Recreate the channels first, then add this policy under Alerting › Policies."
 		u.r.add(it)
 		return
 	}
@@ -201,6 +319,36 @@ func (u *ukImport) write(p ukPick) {
 		// alerts: its channels, not the other file's.
 		if p.kind == "monitor" && op.Key == "policy" && u.here[v].Name != "" && !u.used[v] {
 			it.attention("Its alerts go to the policy "+v+" that is already here, and to its channels.", "")
+		}
+		// References to records that were left out are removed, so the
+		// merged file still validates; the report says what went.
+		if p.kind == "monitor" && op.Key == "policy" && u.skippedPolicies[v] {
+			it.attention("Removed policy="+v+" because that policy was not imported (its channels' secrets are missing here); it alerts by the default policy.", "")
+			continue
+		}
+		if p.kind == "status page" && op.Key == "subscribe" && u.skippedChannels[v] != "" {
+			it.attention("Removed subscribe="+v+" because that email channel was not imported (missing secrets).", "")
+			continue
+		}
+		if (p.kind == "channel" && op.Key == "members") || (p.kind == "policy" && (op.Key == "chain" || op.Key == "network")) {
+			kept, dropped := u.pruneNames(v)
+			if len(dropped) > 0 {
+				it.attention("Removed unimported channel(s) from "+op.Key+"=: "+strings.Join(dropped, ", ")+".", "")
+				if len(kept) == 0 {
+					continue
+				}
+				v = strings.Join(kept, ",")
+			}
+		}
+		if p.kind == "policy" && op.Key == "escalate" {
+			kept, dropped := u.pruneEscalate(v)
+			if len(dropped) > 0 {
+				it.attention("Removed unimported channel(s) from escalate=: "+strings.Join(dropped, ", ")+".", "")
+				if kept == "" {
+					continue
+				}
+				v = kept
+			}
 		}
 		if op.Key == "parent" && p.kind == "monitor" {
 			v = remapList(v, u.rename)
@@ -259,8 +407,58 @@ func (u *ukImport) carryDefaults(spec *config.RecordSpec, has map[string]bool) {
 	}
 }
 
+// pruneNames drops the left-out channels from a comma-separated list.
+func (u *ukImport) pruneNames(v string) (kept, dropped []string) {
+	for _, part := range strings.Split(v, ",") {
+		s := strings.TrimSpace(part)
+		if s == "" {
+			continue
+		}
+		if u.skippedChannels[s] != "" {
+			dropped = append(dropped, s)
+		} else {
+			kept = append(kept, s)
+		}
+	}
+	return kept, dropped
+}
+
+// pruneEscalate drops the left-out channels from escalate= steps
+// (DELAY:channel+channel,…), and a step left with no channel.
+func (u *ukImport) pruneEscalate(v string) (string, []string) {
+	var steps, dropped []string
+	for _, step := range strings.Split(v, ",") {
+		delay, chans, ok := strings.Cut(strings.TrimSpace(step), ":")
+		if !ok {
+			steps = append(steps, step)
+			continue
+		}
+		var kept []string
+		for _, c := range strings.Split(chans, "+") {
+			c = strings.TrimSpace(c)
+			if u.skippedChannels[c] != "" {
+				dropped = append(dropped, c)
+			} else if c != "" {
+				kept = append(kept, c)
+			}
+		}
+		if len(kept) > 0 {
+			steps = append(steps, delay+":"+strings.Join(kept, "+"))
+		}
+	}
+	return strings.Join(steps, ","), dropped
+}
+
 // reportMissingSecrets lists the secrets the records need that are not here.
 func (u *ukImport) reportMissingSecrets() {
+	if len(u.skippedChannels) > 0 {
+		names := make([]string, 0, len(u.skippedChannels))
+		for n := range u.skippedChannels {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		u.r.Info = append(u.r.Info, fmt.Sprintf("Channels not imported (%d): %s — their secrets are not in monitors.conf. Re-add them under Alerting › Channels or restore from a full backup.", len(names), strings.Join(names, ", ")))
+	}
 	names := make([]string, 0, len(u.missing))
 	for n := range u.missing {
 		names = append(names, n)
@@ -286,7 +484,7 @@ func (u *ukImport) notes(data []byte) {
 }
 
 // recordKinds names the records that are not monitors.
-var recordKinds = map[string]string{"CHANNEL": "channel", "PERIOD": "period", "STATUSPAGE": "status page"}
+var recordKinds = map[string]string{"CHANNEL": "channel", "PERIOD": "period", "STATUSPAGE": "status page", "POLICY": "policy"}
 
 // autoMonitors are added by every installation for its own gateways.
 var autoMonitors = map[string]bool{"lan-gateway": true, "internet-gateway": true}
@@ -320,6 +518,8 @@ func sectionOf(kind string) (title string, shared bool) {
 		return "Channels", true
 	case "period":
 		return "Periods", true
+	case "policy":
+		return "Notification policies", true
 	}
 	return "Status pages", true
 }

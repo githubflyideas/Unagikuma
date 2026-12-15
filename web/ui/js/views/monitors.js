@@ -259,6 +259,7 @@ export function Monitors({ query }) {
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
       <${MonitorTabs} tab="list" />
       <div class="spacer"></div>
+      <${Seg} value=${view} onChange=${changeView} options=${[['list', t('ui.mon.view_list'), tip('ui.mon.view_list')], ['hive', t('ui.mon.view_hive'), tip('ui.mon.view_hive')]]} />
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
@@ -290,7 +291,6 @@ export function Monitors({ query }) {
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>
         ${CHIPS.filter(s => counts[s]).map(s => html`<button class=${'chip' + (status === s ? ' on' : '')} onClick=${() => setStatus(s)}>${t('status.' + s)} <b>${fmtNum(counts[s])}</b></button>`)}
       </div>
-      <${Seg} value=${view} onChange=${changeView} options=${[['list', t('ui.mon.view_list'), tip('ui.mon.view_list')], ['hive', t('ui.mon.view_hive'), tip('ui.mon.view_hive')]]} />
       ${groupNames.length > 1 && html`<select value=${termOf('group')} onChange=${(e) => setTerm('group', e.target.value)} aria-label=${t('ui.group')}>
         <option value="">${t('ui.mon.all_groups')}</option>
         ${groupNames.map(g => html`<option value=${g.toLowerCase()}>${g}</option>`)}</select>`}

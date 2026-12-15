@@ -211,3 +211,104 @@ func TestUnagikumaRejectsTEAMRecords(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// Channels naming secrets that are not here are left out, with the groups
+// and policies that would be left empty, instead of blocking the whole
+// import: the monitors still come over and the merged file validates.
+func TestUnagikumaSkipsChannelsWithMissingSecrets(t *testing.T) {
+	f, cfg := loadHere(t)
+	conf := "$FILE revision=1 interval=1m retry=15s timeout=5s attempts=3\n" +
+		"newmon IN HTTP https://new.example.com/ policy=onlytg\n" +
+		"othermon IN HTTP https://other.example.com/ policy=mixed\n" +
+		"grp IN CHANNEL group members=tg,mail\n" + // group written before its members
+		"tg IN CHANNEL telegram token=${secret:tg_token} chat=12345\n" +
+		"mail IN CHANNEL email host=smtp.example.com port=587 user=bot pass=${secret:smtp_pass} from=a@b.c to=x@y.z\n" +
+		"bell IN CHANNEL log\n" +
+		"half IN CHANNEL group members=tg,bell\n" +
+		"onlytg IN POLICY chain=tg escalate=30m:tg\n" +
+		"mixed IN POLICY chain=tg,bell escalate=30m:tg,2h:tg+bell\n" +
+		"sp IN STATUSPAGE Status subscribe=mail\n"
+	res, err := Unagikuma([]byte(conf), cfg, Options{File: "export.conf", Existing: f, Now: testNow, SecretExists: func(string) bool { return false }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Blocked || res.ActivationError() != nil {
+		t.Fatalf("missing channel secrets must not block monitor import: blocked=%v err=%v", res.Blocked, res.ActivationError())
+	}
+	if res.Monitors != 2 || res.Channels != 2 { // bell and half
+		t.Fatalf("counts: monitors=%d channels=%d, want 2 and 2", res.Monitors, res.Channels)
+	}
+	status := map[string]string{}
+	for _, it := range res.Items {
+		status[it.Kind+" "+it.Source] = it.Status
+	}
+	for k, want := range map[string]string{
+		"channel tg":       StatusLeftOut,
+		"channel mail":     StatusLeftOut,
+		"channel grp":      StatusLeftOut,
+		"channel bell":     StatusImported,
+		"channel half":     StatusAttention, // tg pruned from members=
+		"policy onlytg":    StatusLeftOut,
+		"policy mixed":     StatusAttention, // tg pruned from chain= and escalate=
+		"monitor newmon":   StatusAttention, // policy=onlytg removed
+		"monitor othermon": StatusImported,
+		"status page sp":   StatusAttention, // subscribe=mail removed
+	} {
+		if got := status[k]; got != want {
+			t.Errorf("%s: %q, want %q", k, got, want)
+		}
+	}
+	if !strings.Contains(strings.Join(res.Info, "\n"), "Channels not imported") {
+		t.Fatalf("expected unimported channels notice in Info: %+v", res.Info)
+	}
+	// The merged file must validate cleanly with zero secrets defined,
+	// and carry no reference to a left-out record.
+	g, _, diags := config.Load("monitors.conf", []byte(hereConf), config.Options{})
+	if config.HasErrors(diags) {
+		t.Fatal(diags)
+	}
+	if err := g.AppendBlock(res.Render(g.EndArea())); err != nil {
+		t.Fatalf("append: %v\n%s", err, res.Render(g.EndArea()))
+	}
+	_, out, diags := config.Load("monitors.conf", g.Bytes(), config.Options{SecretKnown: func(string) bool { return false }})
+	if config.HasErrors(diags) {
+		t.Fatalf("merged file has errors: %v\n%s", diags, string(g.Bytes()))
+	}
+	if out.FindMonitor("newmon") == nil || out.FindMonitor("othermon") == nil {
+		t.Fatal("monitors were not imported")
+	}
+	for _, gone := range []string{"tg", "mail", "grp", "onlytg"} {
+		if strings.Contains(string(g.Bytes()), gone+" IN ") {
+			t.Errorf("left-out record %s was written:\n%s", gone, string(g.Bytes()))
+		}
+	}
+	if !strings.Contains(string(g.Bytes()), "mixed IN POLICY") || !strings.Contains(string(g.Bytes()), "chain=bell") {
+		t.Errorf("mixed policy not imported with pruned chain:\n%s", string(g.Bytes()))
+	}
+}
+
+// A channel of the same name already here stays, so the file's copy
+// naming a missing secret does not leave the name out: references to it
+// keep working against the channel here.
+func TestUnagikumaMissingSecretChannelAlreadyHere(t *testing.T) {
+	f, cfg := loadHere(t) // ops IN CHANNEL webhook is here
+	conf := "$FILE revision=1\n" +
+		"ops IN CHANNEL telegram token=${secret:tg_token} chat=12345\n" +
+		"grp IN CHANNEL group members=ops\n" +
+		"p IN POLICY chain=ops\n" +
+		"m IN HTTP https://m.example.com/ policy=p\n"
+	res, err := Unagikuma([]byte(conf), cfg, Options{Existing: f, Now: testNow, SecretExists: func(string) bool { return false }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Blocked {
+		t.Fatalf("blocked: %+v", res.Items)
+	}
+	status := map[string]string{}
+	for _, it := range res.Items {
+		status[it.Kind+" "+it.Source] = it.Status
+	}
+	if status["channel ops"] != StatusSkipped || status["channel grp"] != StatusImported || status["policy p"] != StatusImported {
+		t.Fatalf("statuses: %v", status)
+	}
+}

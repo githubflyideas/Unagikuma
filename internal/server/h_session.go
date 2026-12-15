@@ -27,7 +27,11 @@ func (s *Server) setupStatus(w http.ResponseWriter, r *http.Request) (any, error
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"needed": n == 0, "local": isLoopback(r)}, nil
+	// https_available lets the sign-in page, reached over plain HTTP,
+	// point at the same console on HTTPS instead of taking a password
+	// in the clear without saying so.
+	return map[string]any{"needed": n == 0, "local": isLoopback(r),
+		"https_available": s.ssl != nil && s.ssl.Status().Active}, nil
 }
 
 type setupReq struct {

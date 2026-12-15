@@ -280,3 +280,70 @@ func TestCLIHTTPLock(t *testing.T) {
 		t.Fatalf("after --http removed = %+v, want saved self/active", st2)
 	}
 }
+
+// With redirect on, a plain-HTTP session API call gets 426 https_required
+// JSON instead of a redirect; bearer-token, cluster, push, public status
+// and health calls pass through, and browser pages still redirect.
+func TestPlainHTTPAPI426AndExemptions(t *testing.T) {
+	m, _ := New(t.TempDir())
+	certPEM, keyPEM := makeTestCert(t)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeUpload, Redirect: true, CertPEM: certPEM, KeyPEM: keyPEM}); err != nil {
+		t.Fatal(err)
+	}
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	call := func(method, url string, hdr map[string]string) *httptest.ResponseRecorder {
+		rr := httptest.NewRecorder()
+		req := httptest.NewRequest(method, url, nil)
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		h.ServeHTTP(rr, req)
+		return rr
+	}
+	rr := call("POST", "http://test.example.com/api/v1/session", nil)
+	if rr.Code != http.StatusUpgradeRequired || !strings.Contains(rr.Body.String(), `"code":"https_required"`) ||
+		rr.Header().Get("Location") != "https://test.example.com/api/v1/session" {
+		t.Fatalf("session plain http: %d %s loc=%q", rr.Code, rr.Body, rr.Header().Get("Location"))
+	}
+	if rr := call("GET", "http://test.example.com/", nil); rr.Code != http.StatusPermanentRedirect {
+		t.Fatalf("page plain http: %d, want 308", rr.Code)
+	}
+	for name, rr := range map[string]*httptest.ResponseRecorder{
+		"bearer":  call("GET", "http://test.example.com/api/v1/monitors", map[string]string{"Authorization": "Bearer abc"}),
+		"cluster": call("GET", "http://test.example.com/api/v1/agent/state", nil),
+		"push":    call("GET", "http://test.example.com/api/push/tok", nil),
+		"status":  call("GET", "http://test.example.com/api/v1/status/main", nil),
+		"health":  call("GET", "http://test.example.com/healthz", nil),
+	} {
+		if rr.Code != 200 {
+			t.Errorf("%s plain http: %d, want pass-through 200", name, rr.Code)
+		}
+	}
+	// Redirect off: the API answers on plain HTTP as before.
+	if _, err := m.Apply(ApplyRequest{Mode: ModeUpload, Redirect: false}); err != nil {
+		t.Fatal(err)
+	}
+	if rr := call("POST", "http://test.example.com/api/v1/session", nil); rr.Code != 200 {
+		t.Fatalf("redirect off session: %d, want 200", rr.Code)
+	}
+}
+
+// The ACME contact defaults to DefaultACMEEmail and is prefilled in the
+// status, so the Settings form never shows a blank email.
+func TestACMEDefaultEmail(t *testing.T) {
+	m, _ := New(t.TempDir())
+	if st := m.Status(); st.Email != DefaultACMEEmail {
+		t.Fatalf("prefill email = %q, want %q", st.Email, DefaultACMEEmail)
+	}
+	st, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"mon.example.com"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Email != DefaultACMEEmail {
+		t.Fatalf("acme email = %q, want default %q", st.Email, DefaultACMEEmail)
+	}
+	st, err = m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"mon.example.com"}, Email: "ops@example.com"})
+	if err != nil || st.Email != "ops@example.com" {
+		t.Fatalf("custom acme email = %q, err=%v", st.Email, err)
+	}
+}

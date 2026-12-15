@@ -43,6 +43,10 @@ const (
 	SelfLife  = 365 * 24 * time.Hour
 	SelfRenew = 30 * 24 * time.Hour
 
+	// DefaultACMEEmail is prefilled as the ACME account contact when the
+	// person has not given one; it can be changed in Settings › HTTPS.
+	DefaultACMEEmail = "route66traffic66@gmail.com"
+
 	sslDirName = "ssl"
 	configFile = "config.json"
 	certFile   = "tls.crt"
@@ -373,11 +377,15 @@ func (m *Manager) applyLocked(req ApplyRequest) (Status, error) {
 				return Status{}, err
 			}
 		}
-		if email := strings.TrimSpace(req.Email); email != "" && !emailRe.MatchString(email) {
+		email := strings.TrimSpace(req.Email)
+		if email == "" {
+			email = DefaultACMEEmail
+		}
+		if !emailRe.MatchString(email) {
 			return Status{}, fmt.Errorf("invalid email address %q", email)
 		}
 		m.warnings = nil
-		m.cfg = Config{Mode: ModeACME, Redirect: req.Redirect, Domains: domains, Email: strings.TrimSpace(req.Email)}
+		m.cfg = Config{Mode: ModeACME, Redirect: req.Redirect, Domains: domains, Email: email}
 		m.cert = nil
 		m.leaf = nil
 		if err := m.initACMELocked(); err != nil {
@@ -404,6 +412,10 @@ func (m *Manager) statusUnlocked() Status {
 		CLIHTTP:   m.cliHTTP,
 		Error:     m.lastErr,
 		Warnings:  slices.Clone(m.warnings),
+	}
+	if st.Email == "" {
+		// Prefill the ACME contact so the field is never blank.
+		st.Email = DefaultACMEEmail
 	}
 	if m.cliLocked || m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
 		st.Active = m.cert != nil
@@ -459,7 +471,15 @@ func (m *Manager) GetCertificate(h *tls.ClientHelloInfo) (*tls.Certificate, erro
 	}
 }
 
-// HTTPHandler handles ACME HTTP-01 challenges and optional HTTP -> HTTPS redirects.
+// HTTPHandler handles ACME HTTP-01 challenges and, when HTTPS is active
+// and redirecting is on, plain HTTP: browser pages get a 308 to the same
+// address on HTTPS, while a session API call gets 426 https_required in
+// JSON — an API client following a redirect would resend its password or
+// cookie wherever the redirect points, and a script deserves an answer it
+// can read. Bearer-token calls, the cluster protocol (/api/v1/agent/…),
+// push endpoints and the public status API are not redirected or refused:
+// automation and nodes keep working, and turning redirect on must not
+// break them silently.
 func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		m.mu.RLock()
@@ -474,8 +494,17 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 			return
 		}
 		// X-Forwarded-Proto is never trusted: any client can send it.
-		if active && redirect && r.TLS == nil {
+		if active && redirect && r.TLS == nil && !plainHTTPExempt(r) {
 			target := "https://" + r.Host + r.URL.RequestURI()
+			if strings.HasPrefix(r.URL.Path, "/api/v1/") {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				w.Header().Set("Location", target)
+				w.WriteHeader(http.StatusUpgradeRequired)
+				body, _ := json.Marshal(map[string]string{"code": "https_required", "message": "this console requires HTTPS: use " + target})
+				_, _ = w.Write(append(body, '\n'))
+				return
+			}
 			http.Redirect(w, r, target, http.StatusPermanentRedirect)
 			return
 		}
@@ -484,6 +513,21 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// plainHTTPExempt reports the plain-HTTP calls the redirect and the 426
+// never touch: bearer-token API calls, the cluster protocol, push
+// endpoints, and the public status API.
+func plainHTTPExempt(r *http.Request) bool {
+	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+		return true
+	}
+	p := r.URL.Path
+	return p == "/healthz" ||
+		strings.HasPrefix(p, "/api/v1/agent/") ||
+		strings.HasPrefix(p, "/api/v1/status/") ||
+		strings.HasPrefix(p, "/api/push/") ||
+		strings.HasPrefix(p, "/push/")
 }
 
 // CertPEM returns the active certificate PEM (self, upload, or CLI-locked),
