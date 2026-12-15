@@ -53,6 +53,9 @@ func TestNagiosUpload(t *testing.T) {
 	if r, err := upload(host, NagiosPart{"bad.cfg", []byte("define service {\n")}); err != nil || !strings.Contains(r.Report(ReportOptions{}), "bad.cfg, line 1") {
 		t.Fatalf("location: %v %+v", err, r)
 	}
+	if r, err := upload(host, host, service, defs); err != nil || r.Monitors != 2 {
+		t.Fatalf("same file twice: %v %+v", err, r)
+	}
 	if _, err := upload(); err == nil {
 		t.Fatal("empty upload accepted")
 	}

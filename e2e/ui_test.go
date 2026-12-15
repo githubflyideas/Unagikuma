@@ -70,3 +70,24 @@ func TestUILocales(t *testing.T) {
 		t.Fatalf("locale layout tests failed (screenshots in %s)", out)
 	}
 }
+
+// TestUINagiosFiles runs nagios-files.cjs: the import tab appends,
+// removes and invalidates Nagios files, and preview/apply send the
+// named files together. It renders the real tab against a stub API,
+// so no server is started.
+func TestUINagiosFiles(t *testing.T) {
+	need := os.Getenv("UNAGIKUMA_E2E_UI") == "1"
+	if err := exec.Command("node", "-e", "require.resolve('playwright')").Run(); err != nil {
+		if need {
+			t.Fatalf("node with playwright is required: %v", err)
+		}
+		t.Skip("node with playwright not found")
+	}
+	cmd := exec.Command("node", "e2e/nagios-files.cjs")
+	cmd.Dir = ".."
+	b, err := cmd.CombinedOutput()
+	t.Logf("\n%s", b)
+	if err != nil {
+		t.Fatalf("nagios file browser tests failed")
+	}
+}

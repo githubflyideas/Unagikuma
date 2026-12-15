@@ -52,6 +52,18 @@ func NagiosUpload(data []byte, contentType string, existing *config.Config, o Op
 	if len(in.Parts) == 0 {
 		return nil, errors.New("select at least one Nagios object file")
 	}
+	// The same file added twice (same name, same bytes) is one file.
+	seenFiles := map[string]bool{}
+	parts := in.Parts[:0]
+	for _, part := range in.Parts {
+		key := part.Path + "\x00" + string(part.Data)
+		if seenFiles[key] {
+			continue
+		}
+		seenFiles[key] = true
+		parts = append(parts, part)
+	}
+	in.Parts = parts
 	sort.SliceStable(in.Parts, func(i, j int) bool {
 		a, b := in.Parts[i], in.Parts[j]
 		if a.Path == b.Path {

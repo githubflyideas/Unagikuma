@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+  const browser = await chromium.launch({ executablePath: process.env.UNAGIKUMA_E2E_CHROME || process.env.CHROMIUM || undefined });
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(3500);
