@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.13 — 2026-12-15
+
+**Changed**
+
+- The sign-in page's HTTPS prompt now reads, in every language, that HTTPS is enabled and to open the HTTPS address to sign in, with the button naming the HTTPS login.
+
 ## v3.9.12 — 2026-12-15
 
 **Changed**
