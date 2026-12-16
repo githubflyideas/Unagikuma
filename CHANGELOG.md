@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.18 — 2026-12-16
+
+**Changed**
+
+- Colour switching moved off the logo: a small palette button beside the name cycles light, Country and dark; the logo goes home.
+- The default palette and the Matcha theme swapped colours: the console now opens in Matcha, and the Matcha theme carries the old default green.
+- Style and branding: the name and status page footer save when the field loses focus; the Save button is gone. Once registered, the tab is named "Style and branding" instead of "Buy me a coffee".
+
 ## v3.9.17 — 2026-12-16
 
 **Changed**

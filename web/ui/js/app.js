@@ -23,7 +23,7 @@ import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, cur
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
-// Colour comes from five shared palettes, cycled by clicking the logo.
+// Colour comes from five shared palettes, cycled by the palette button.
 const PALETTES = ['calm', 'perfume', 'country', 'industrial', 'passion'];
 const OLD_PALETTES = { light: 'calm', paper: 'calm', dark: 'industrial', ink: 'industrial',
   mist: 'calm', sport: 'calm', slate: 'industrial', graphite: 'industrial', sky: 'calm',
@@ -302,17 +302,17 @@ function Shell({ user, onLogout, onLang }) {
   const setup = setupIssues(ov.data);
   const first = route.parts[0] === 'settings' && ADVANCED_TABS.includes(route.parts[1]) ? '/advanced'
     : route.parts[0] === 'alerts' && route.parts[1] === 'changes' ? '/notices' : '/' + (route.parts[0] || '');
-  // Clicking the logo cycles brand.light, country and brand.dark (a
-  // colour theme toggles light/dark). Picking one directly lives in
-  // the account's settings.
+  // The palette button beside the name cycles brand.light, country and
+  // brand.dark (a colour theme toggles light/dark). Picking one directly
+  // lives in the account's settings. The logo itself just goes home.
   const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); cycleThemeMode().catch(() => {}); };
   const skinTip = t('ui.theme.cycle');
-  const logoBtn = html`<button type="button" class="logo-cycle" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}><${Logo} /></button>`;
+  const paletteBtn = html`<button type="button" class="palette-btn" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}>🎨</button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
   const edition = html`<div class="edition small muted" title=${editionText}><span class="edition-label">${editionLabel}</span>${editionVer ? html`<span class="edition-ver"> · ${editionVer}</span>` : ''}</div>`;
-  const brandBlock = (cls) => html`<div class=${cls}>${logoBtn}<div><a href="#/">${PRODUCT}${edition}</a></div></div>`;
+  const brandBlock = (cls) => html`<div class=${cls}><a class="brand-logo" href="#/"><${Logo} /></a><div class="brand-name">${paletteBtn}<a href="#/">${PRODUCT}${edition}</a></div></div>`;
   const nodeName = ov.data && ov.data.instance ? html`<div class="host ellipsis" title=${ov.data.instance}>${ov.data.instance}</div>` : null;
   const runMode = html`<${RunMode} ov=${ov.data} live=${live} />`;
   const accountDock = html`<div class="account-dock">

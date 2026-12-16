@@ -1,7 +1,7 @@
 /* unagikuma UI. Logical properties keep the layout correct in RTL.
    The console offers Classic plus optional layouts; colour is one
    unified system (below) shared by every layout, in light and dark
-   tints cycled by clicking the logo. */
+   tints cycled by the palette button beside the name. */
 /* One colour system for every style and palette. Quiet when healthy,
    loud when broken: surfaces, borders and the sidebar are neutral greys;
    one non-status accent (ink blue in Calm and Industrial) marks the brand,
@@ -18,17 +18,17 @@
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
 }
 :root, :root[data-theme="paper"], :root[data-theme="light"], :root[data-theme="calm"] {
-  --bg: #e9f1ea; --side: #dbe9db; --panel: #fdfefc; --panel-2: #e4efe4; --border: #cbddcc; --border-strong: #a3bfa6;
-  --text: #16211a; --muted: #42544a; --faint: #4b5f52;
-  --accent: #127544; --accent2: #b35c12; --accent-soft: #c9ecd6; --accent-text: #ffffff; --link: #0d683a;
+  --bg: #f8f8ef; --side: #ecf0dc; --panel: #fffffa; --panel-2: #f8faf0; --border: #dee3c9; --border-strong: #9ca288;
+  --text: #30391e; --muted: #606b43; --faint: #525c38;
+  --accent: #596b2f; --accent2: #2f456b; --accent-soft: #e1e4d5; --accent-text: #ffffff; --link: #596b2f;
   --ok: #0a6d34; --ok-soft: #cdefd8; --degraded: #8a5a00; --degraded-soft: #fcefd2;
   --critical: #c0261a; --critical-soft: #fde3e0; --unknown: #5847b4; --unknown-soft: #e6e1fb;
   --pending: #55616b; --pending-soft: #dde5ea; --maint: #2457a6; --maint-soft: #e0eafa;
   --on-status: #ffffff; --on-degraded: #2a1c00;
-  --empty: #d8e4d8; --stripe: rgba(18, 80, 48, .035);
+  --empty: #ebeedc; --stripe: rgba(18, 80, 48, .035);
   --shadow: none;
   --radius: 8px; --bg-image: none;
-  --side-text: #1c2b21; --side-muted: #4a6052; --side-hover: rgba(18, 117, 68, .10); --side-on: #bfe6cd; --side-on-text: #0a5a31; --side-mark: #127544;
+  --side-text: #30391e; --side-muted: #525c38; --side-hover: #dae0c7; --side-on: #ccd3b6; --side-on-text: #4f5e2b; --side-mark: #596b2f;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Arabic", sans-serif;
   color-scheme: light;
@@ -48,16 +48,16 @@
   --side-text: #372d16; --side-muted: #685631; --side-hover: rgba(150, 96, 10, .12); --side-on: #f0d48e; --side-on-text: #6f4706; --side-mark: #96600a;
 }
 :root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
-  --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
-  --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-  --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
+  --bg: #171a10; --side: #1f2416; --panel: #282e1c; --panel-2: #252a1a; --border: #404a2d; --border-strong: #828a6e;
+  --text: #edf2d8; --muted: #bac69a; --faint: #c9d3ad;
+  --accent: #c4d68b; --accent2: #8babd6; --accent-soft: #545d3b; --accent-text: #1d2015; --link: #c4d68b;
   --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
   --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
   --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
   --on-status: #0f1115; --on-degraded: #1d1600;
-  --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
+  --empty: #2c321e; --stripe: rgba(120, 220, 170, .03);
   --shadow: none; --radius: 8px; --bg-image: none;
-  --side-text: #e2f0e7; --side-muted: #98b4a3; --side-hover: rgba(47, 191, 130, .12); --side-on: #1d4230; --side-on-text: #63d99e; --side-mark: #2fbf82;
+  --side-text: #edf2d8; --side-muted: #c4cfa6; --side-hover: #3d442b; --side-on: #505939; --side-on-text: #c4d68b; --side-mark: #c4d68b;
   color-scheme: dark;
 }
 :root[data-theme="passion"] {
@@ -74,14 +74,14 @@
 /* "System" follows the device: the light system by day, dark at night. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --bg: #0c1511; --side: #102019; --panel: #14221b; --panel-2: #1b2e24; --border: #244034; --border-strong: #38624e;
-    --text: #eaf5ee; --muted: #aac4b3; --faint: #98b4a3;
-    --accent: #2fbf82; --accent2: #f0a13e; --accent-soft: #14402c; --accent-text: #08130d; --link: #63d99e;
+    --bg: #171a10; --side: #1f2416; --panel: #282e1c; --panel-2: #252a1a; --border: #404a2d; --border-strong: #828a6e;
+    --text: #edf2d8; --muted: #bac69a; --faint: #c9d3ad;
+    --accent: #c4d68b; --accent2: #8babd6; --accent-soft: #545d3b; --accent-text: #1d2015; --link: #c4d68b;
     --ok: #3ccf7f; --ok-soft: #12321f; --degraded: #f0b13e; --degraded-soft: #3a2a0b;
     --critical: #ff6f5c; --critical-soft: #451f19; --unknown: #bdaeff; --unknown-soft: #2d2652;
     --pending: #a3aab5; --pending-soft: #252a32; --maint: #82b6ec; --maint-soft: #1a3450;
     --on-status: #0f1115; --on-degraded: #1d1600;
-    --empty: #22312a; --stripe: rgba(120, 220, 170, .03);
+    --empty: #2c321e; --stripe: rgba(120, 220, 170, .03);
     --shadow: none; color-scheme: dark;
   }
 }
@@ -158,8 +158,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--sp-4) 0; }
 .brand img { width: 84px; height: 84px; object-fit: contain; }
 
 .brand a { color: inherit; text-decoration: none; }
-.logo-cycle { display: inline-flex; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 8px; }
-.logo-cycle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.brand-logo { display: inline-flex; line-height: 0; border-radius: 8px; }
+.brand-name { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.palette-btn { flex: none; margin: 0; padding: var(--sp-1); border: 0; background: none; cursor: pointer; line-height: 1; font-size: var(--fs-body); border-radius: 8px; }
+.palette-btn:hover { background: var(--side-hover, var(--panel-2)); }
+.palette-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .brand .edition { font-weight: 500; font-size: var(--fs-meta); letter-spacing: 0; margin-top: var(--sp-1); }
 .side .foot .host { font-size: var(--fs-meta); }
 .nav a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border-radius: 6px; color: var(--text); font-weight: 500; }
@@ -1018,11 +1021,6 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 @media (min-width: 861px) {
   .shell.chrome-top .top > .btn.sm:first-child { display: none; }
 }
-
-/* The colour wheel on the logo says that clicking it changes the colours. */
-.logo-cycle { position: relative; }
-.logo-cycle::after { content: ""; position: absolute; inset-inline-end: -2px; inset-block-end: -2px; width: 12px; height: 12px; border-radius: 50%;
-  background: conic-gradient(#1f6b4a, #8a4f5f, #8a5a12, #3fa97c, #c24d79, #1f6b4a); border: 2px solid var(--panel); }
 
 .verdict-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
 

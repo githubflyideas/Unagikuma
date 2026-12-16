@@ -24,7 +24,7 @@ import (
 // account and on the status pages, only where the installation is
 // registered. A stored choice of one on an installation that is not, or
 // naming a style that is not there (an older style), falls back to
-// "classic" everywhere it is applied. The default green ("brand", with
+// "classic" everywhere it is applied. The default Matcha palette ("brand", with
 // its light and dark modes) is free; three of the nineteen colour themes are free and
 // the other sixteen are a registration feature, kept only where the installation is registered.
 
@@ -41,9 +41,9 @@ const (
 // not have.
 var themeWord = regexp.MustCompile(`^([a-z]{1,16}(\.(light|dark))?)?$`)
 
-// brandTheme is the default green, the palette the console opens with;
+// brandTheme is the default Matcha palette, the palette the console opens with;
 // its word may carry a light or dark mode. The base palettes (the
-// default green and Country, Perfume and Passion) and three of the
+// default palette and Country, Perfume and Passion) and three of the
 // nineteen themes are free; the other sixteen are locked to registered
 // installations.
 const brandTheme = "brand"

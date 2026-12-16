@@ -856,7 +856,8 @@ function SSLSettings() {
 
 
 const TABS = ['general', 'gateway', 'heartbeat', 'scripts', 'registration'];
-// Style and branding (now "Buy me a coffee") is the last of the advanced tabs;
+// Style and branding ("Buy me a coffee" until registered, then its own
+// name) is the last of the advanced tabs;
 // its old address, #/settings/branding, opens it there.
 export const ADVANCED_TABS = ['regions', 'tunables', 'tokens', 'secrets', 'audit', 'branding'];
 
@@ -887,7 +888,7 @@ export function Settings({ tab, user, advanced, phone }) {
     default: body = html`<${General} /><${System} />`;
   }
   return html`<div class="page">
-    ${tabs.length > 1 && html`<div class="tabs">${tabs.map(k => html`<a href=${base + k} class=${tab === k ? 'on' : ''} title=${tip('ui.set.tab.' + k)}>${t('ui.set.tab.' + k)}</a>`)}</div>`}
+    ${tabs.length > 1 && html`<div class="tabs">${tabs.map(k => html`<a href=${base + k} class=${tab === k ? 'on' : ''} title=${tip('ui.set.tab.' + k)}>${k === 'branding' && me.registered ? t('ui.set.tab.branding_registered') : t('ui.set.tab.' + k)}</a>`)}</div>`}
     ${body}
   </div>`;
 }

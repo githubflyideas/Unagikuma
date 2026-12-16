@@ -586,7 +586,7 @@ $SCOPE *                               ; back to every site
 
 點擊標誌可依序切換免費的淺色綠、鄉村和深色綠；彩色主題則在淺色與深色之間切換。選擇會保留在你的帳號中。狀態顏色在每個主題中意思相同。
 
-「設定 › 進階 › Buy me a coffee」提供十九套色彩主題（Classic Indigo、Engineering Blue、Forest Green、Midnight Navy、Graphite、Ocean Teal、Arctic Blue、Bamboo、Matcha、Sandstone、Glacier、Sakura、Lavender、Burgundy、Tangerine、Terminal、Nordic、Solar Paper、Obsidian），每套都有淺色與深色。沒有淺色／深色開關：預設的品牌綠、鄉村配色和前三套主題（Classic Indigo、Engineering Blue、Forest Green）免費，點 logo 依序切換淺色綠、鄉村、深色綠。其餘十六套主題和樣式一樣，保留需要註冊：未註冊時，管理員或帳號只能在這個瀏覽器分頁試用（不儲存），要保留——作為整個安裝的預設（套用於所有帳號與公開狀態頁）或供某個帳號使用——需要註冊。每個帳號也可以自行覆蓋安裝的主題（點擊側邊欄底部的你的名字 › 我的配色主題：使用系統預設、免費的預設綠、鄉村，或十九套之一；點 logo 依序切換淺色綠、鄉村、深色綠）。註冊期間保留的主題在授權結束後不會再使用：安裝和帳號會回到預設的品牌綠，儲存的選擇在再次註冊時會回來。以舊主題名稱儲存的選擇會回到預設的品牌綠。每套主題的文字與狀態顏色都符合 WCAG AA（4.5:1）。
+「設定 › 進階 › Buy me a coffee」（註冊後顯示為「樣式與品牌」）提供十九套色彩主題（Classic Indigo、Engineering Blue、Forest Green、Midnight Navy、Graphite、Ocean Teal、Arctic Blue、Bamboo、Matcha、Sandstone、Glacier、Sakura、Lavender、Burgundy、Tangerine、Terminal、Nordic、Solar Paper、Obsidian），每套都有淺色與深色。沒有淺色／深色開關：預設的 Matcha 配色、鄉村配色和前三套主題（Classic Indigo、Engineering Blue、Forest Green）免費，點名稱旁的調色板按鈕（🎨）依序切換淺色 Matcha、鄉村、深色 Matcha。其餘十六套主題和樣式一樣，保留需要註冊：未註冊時，管理員或帳號只能在這個瀏覽器分頁試用（不儲存），要保留——作為整個安裝的預設（套用於所有帳號與公開狀態頁）或供某個帳號使用——需要註冊。每個帳號也可以自行覆蓋安裝的主題（點擊側邊欄底部的你的名字 › 我的配色主題：使用系統預設、免費的預設 Matcha、鄉村，或十九套之一；點名稱旁的調色板按鈕（🎨）依序切換淺色 Matcha、鄉村、深色 Matcha）。註冊期間保留的主題在授權結束後不會再使用：安裝和帳號會回到預設的 Matcha 配色，儲存的選擇在再次註冊時會回來。以舊主題名稱儲存的選擇會回到預設的 Matcha 配色。每套主題的文字與狀態顏色都符合 WCAG AA（4.5:1）。
 
 ## HTTPS
 
