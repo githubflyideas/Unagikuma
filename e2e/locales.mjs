@@ -174,7 +174,7 @@ function listLayout() {
     const parts = [];
     const brandText = document.querySelector('.brand > div:last-child');
     if (vis(brandText)) parts.push(['brand', rect(brandText)]);
-    const logo = document.querySelector('.brand .logo-cycle');
+    const logo = document.querySelector('.brand .brand-logo');
     if (vis(logo)) parts.push(['logo', rect(logo)]);
     const crumbs = document.querySelector('.top .crumbs');
     if (vis(crumbs) && (crumbs.innerText || '').trim()) parts.push(['title', textRect(crumbs)]);

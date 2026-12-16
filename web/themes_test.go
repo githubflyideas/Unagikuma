@@ -124,7 +124,8 @@ func TestThemeWordIsAValidPreference(t *testing.T) {
 }
 
 // Style and branding is the last Advanced tab, named "Buy me a coffee" in
-// every language, and its old address still opens it.
+// every language until registered (then "Style and branding"), and its
+// old address still opens it.
 func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 	s := readUI(t, "js/views/settings.js")
 	adv := regexp.MustCompile(`ADVANCED_TABS = \[([^\]]*)\]`).FindStringSubmatch(s)
@@ -149,7 +150,7 @@ func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 		if m["ui.set.tab.branding"] != "Buy me a coffee" {
 			t.Errorf("%s: ui.set.tab.branding = %q", l.Code, m["ui.set.tab.branding"])
 		}
-		for _, k := range []string{"ui.theme.hint", "ui.theme.mine_hint", "ui.theme.cycle"} {
+		for _, k := range []string{"ui.theme.hint", "ui.theme.mine_hint", "ui.theme.cycle", "ui.set.tab.branding_registered"} {
 			if m[k] == "" {
 				t.Errorf("%s: %s missing", l.Code, k)
 			}
@@ -157,10 +158,11 @@ func TestBrandingTabIsLastInAdvancedAndNamedLiterally(t *testing.T) {
 	}
 }
 
-// There is no light/dark toggle: clicking the logo cycles the free
-// brand.light, country and brand.dark; a colour theme toggles
-// light/dark, and a previewed colour cycles in its tab only.
-func TestNoLightDarkToggleLogoCyclesModes(t *testing.T) {
+// There is no light/dark toggle: the palette button beside the name
+// cycles the free brand.light, country and brand.dark; a colour theme
+// toggles light/dark, and a previewed colour cycles in its tab only.
+// The logo itself no longer cycles anything.
+func TestNoLightDarkTogglePaletteCyclesModes(t *testing.T) {
 	b := readUI(t, "js/views/branding.js")
 	for _, gone := range []string{"ui.theme.mode", "theme-mode"} {
 		if strings.Contains(b, gone) || strings.Contains(readUI(t, "app.css"), gone) {
@@ -173,8 +175,12 @@ func TestNoLightDarkToggleLogoCyclesModes(t *testing.T) {
 			t.Errorf("styles.js lacks %s", want)
 		}
 	}
-	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
-		t.Error("the logo click does not cycle the free three")
+	app := readUI(t, "js/app.js")
+	if !strings.Contains(app, "palette-btn") || !strings.Contains(app, "cycleThemeMode()") {
+		t.Error("the palette button does not cycle the free three")
+	}
+	if strings.Contains(app, "logo-cycle") {
+		t.Error("the logo still cycles colours")
 	}
 }
 
@@ -249,7 +255,7 @@ func TestAccountThemeOverride(t *testing.T) {
 		}
 	}
 	if !strings.Contains(readUI(t, "js/app.js"), "cycleThemeMode()") {
-		t.Error("the logo click does not cycle the free three")
+		t.Error("the palette button does not cycle the free three")
 	}
 	if !strings.Contains(readUI(t, "js/views/settings.js"), "<${MyTheme} />") || !strings.Contains(readUI(t, "js/views/branding.js"), "export function MyTheme") {
 		t.Error("an account cannot pick its own theme")

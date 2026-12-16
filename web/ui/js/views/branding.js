@@ -96,11 +96,11 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
 
 
 // MyTheme: the account's own colour theme. The base palettes and three
-// of the nineteen themes are free (clicking the logo cycles brand.light,
+// of the nineteen themes are free (the palette button cycles brand.light,
 // country and brand.dark); the other sixteen need registration, and
 // unregistered they are tried in this
 // tab only (marked, never sent to the server). There is no light/dark
-// toggle: the logo is the switch.
+// toggle: the palette button beside the name is the switch.
 export function MyTheme() {
   const [own, setOwn] = useState(parseTheme(currentSkin()));
   const [prev, setPrev] = useState(parseTheme(previewTheme()));
@@ -126,8 +126,8 @@ export function MyTheme() {
 
 // ThemePicker: nineteen colour themes, each with a light and a dark variant.
 // A cell shows both (light on the upper left, dark on the lower right, with
-// each one's accent). There is no light/dark toggle here: clicking the
-// logo cycles brand.light, country and brand.dark (a colour theme
+// each one's accent). There is no light/dark toggle here: the palette
+// button cycles brand.light, country and brand.dark (a colour theme
 // toggles light/dark), and a pick here keeps the mode already worn.
 // The base palettes and three themes are free; a colour of the other
 // sixteen is kept only where registered.
@@ -139,7 +139,7 @@ function ThemePicker({ allowed }) {
     setCur(installThemeOf());
     setPrev(parseTheme(previewTheme()));
   }), []);
-  // The default green and three themes are free. A colour of the other
+  // The default Matcha palette and three themes are free. A colour of the other
   // sixteen is kept only where the installation is registered;
   // unregistered, it is tried in this tab.
   const keep = async (word) => {
@@ -175,18 +175,20 @@ export function Branding() {
   const setDefault = async (id) => {
     try { await put('/branding', { style: id }); defaultChanged(id); toast(t('ui.saved')); d.reload(); } catch (err) { toastError(err); }
   };
-  // The name and the status page footer are one brand: one form, one Save.
-  const save = async (e) => {
-    e.preventDefault();
+  // The name and the status page footer save themselves when the field
+  // loses focus; there is no Save button to hunt for.
+  const saveName = async () => {
+    if (name === null || name === b.name) { setName(null); return; }
     try {
-      if (name !== null) {
-        const r = await put('/branding', { name });
-        if (r.allowed) setProduct(r.name || r.product);
-        setName(null); d.reload();
-      }
-      if (foot !== null) { await put('/status_support', { text: foot }); setFoot(null); f.reload(); }
-      toast(t('ui.saved'));
+      const r = await put('/branding', { name });
+      if (r.allowed) setProduct(r.name || r.product);
+      setName(null); d.reload(); toast(t('ui.saved'));
     } catch (err) { toastError(err); }
+  };
+  const saveFoot = async () => {
+    if (foot === null || !f.data || foot === f.data.text) { setFoot(null); return; }
+    try { await put('/status_support', { text: foot }); setFoot(null); f.reload(); toast(t('ui.saved')); }
+    catch (err) { toastError(err); }
   };
   return html`<div class="col" style=${{ gap: 'var(--sp-4)' }}>
     <${Card} title=${t('ui.brand.style_title')}>
@@ -199,17 +201,16 @@ export function Branding() {
       <div class="form"><${ThemePicker} allowed=${b.allowed} /></div>
     <//>
     <${Card} title=${t('ui.brand.title')}>
-      <form class="form grid" onSubmit=${save}>
+      <form class="form grid" onSubmit=${(e) => { e.preventDefault(); saveName(); saveFoot(); }}>
         ${!b.allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
           <div class="row nowrap"><input type="text" maxlength="40" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
-            onInput=${(e) => setName(e.target.value)} /></div><//>
+            onInput=${(e) => setName(e.target.value)} onBlur=${saveName} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
         ${f.data && html`<${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
           <input type="text" maxlength="120" class="w-lg" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
-            placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} /><//>`}
-        <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${name === null && foot === null}>${t('ui.save')}</button></div>
+            placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} onBlur=${saveFoot} /><//>`}
       </form>
     <//>
   </div>`;

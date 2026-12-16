@@ -171,7 +171,7 @@ let skin = ''; // the account's own theme word; '' wears the installation's
 let theme = null; // {id, mode} while a theme is worn
 let appliedKeys = [];
 let restorePalette = () => {};
-// BRAND_THEME is the default green, the palette the console opens with; its
+// BRAND_THEME is the default Matcha palette the console opens with; its
 // word may carry a light or dark mode. Of the nineteen themes three are
 // free; the other sixteen are a registration feature: unregistered, one
 // is previewed in this tab only.
@@ -267,10 +267,10 @@ export async function setMySkin(word) {
   if (skin) next.skin = skin; else delete next.skin;
   await put('/preferences', next);
 }
-// nextTheme is the word for the logo click. The free default cycles
+// nextTheme is the word for the palette button. The free default cycles
 // brand.light -> country -> brand.dark. A colour theme (kept or
 // previewed in this tab) toggles light/dark. There is no light/dark
-// toggle anywhere: the logo is the switch.
+// toggle anywhere: the palette button is the switch.
 const DEFAULT_CYCLE = ['brand.light', 'country', 'brand.dark'];
 export function nextTheme() {
   const cur = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
@@ -282,7 +282,7 @@ export function nextTheme() {
   const dark = cur.mode ? cur.mode === 'dark' : !!(systemDark && systemDark.matches);
   return themeWord(cur.id, dark ? 'light' : 'dark');
 }
-// cycleThemeMode is the logo click itself.
+// cycleThemeMode is the palette button itself.
 export function cycleThemeMode() {
   const word = nextTheme();
   if (parseTheme(previewTheme())) { setPreviewTheme(word); return Promise.resolve(); }

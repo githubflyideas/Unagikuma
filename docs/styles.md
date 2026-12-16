@@ -2,10 +2,10 @@
 
 A style changes how the console is laid out (cards, tables, spacing,
 type, and whether the navigation is a sidebar or a top bar). Colour
-comes from the default brand green, the Country palette or one of
+comes from the default Matcha palette, the Country palette or one of
 nineteen colour themes (Classic Indigo to Obsidian, each light and
 dark; the first three are free, the other sixteen registered);
-clicking the logo cycles light green, Country and dark green (a
+the palette button beside the name cycles light Matcha, Country and dark Matcha (a
 colour theme toggles light/dark). A style
 must work in every theme, so it uses the theme's colour variables
 rather than fixed colours.
@@ -47,7 +47,7 @@ web/ui/styles/<id>/
    - `names` is its name by language code (the codes of
      `internal/i18n/locales`). English is required; a language without a
      name shows the English one. The locale files are not touched.
-3. Check it: the default green and every colour theme, light and dark,
+3. Check it: the default palette and every colour theme, light and dark,
    a phone width, right-to-left (Arabic, Urdu),
    and colour contrast (WCAG AA) on the console and the public status
    page. `go test ./web` checks the pack's files, the names and that every

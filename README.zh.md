@@ -29,7 +29,7 @@
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。
 - **轻松迁移。** 可以把 Uptime Kuma、Nagios、Checkmate 或 Gatus 里的监控搬过来,网页上或命令行都行。
-- **主题和样式。** 十九套配色主题，各有浅色和深色：Classic Indigo、Engineering Blue、Forest Green 免费（默认品牌绿和乡村也免费）；其余十六套和另外三种样式只能在这个浏览器标签页试用（不保存），注册后保留。管理员选安装默认，每个账号可用自己的。状态颜色含义不变。
+- **主题和样式。** 十九套配色主题，各有浅色和深色：Classic Indigo、Engineering Blue、Forest Green 免费（默认 Matcha 配色和乡村也免费）；其余十六套和另外三种样式只能在这个浏览器标签页试用（不保存），注册后保留。管理员选安装默认，每个账号可用自己的。状态颜色含义不变。
 - **也盯数字。** SNMP 的交换机端口流量和温度（支持 v3）、JSON 回复里的任意数值、常见应用的指标（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等），或自动发现的任意 Prometheus /metrics 页面）、Redis INFO 字段、SQL 查询返回的数字，都可以设限值和突变告警。
 - **不只是活着或挂了，还有断言。** HTTP、原始 TCP/UDP 与 SNMP 回复可加最多六条内容断言（正文、JSON 路径、hex、pattern），以 all-or-any 连接，在编辑器中以行建立；数值限制也接受范围与等号。
 - **备份简单。** 可以只下载配置，也可以把全部内容下载成一个加密压缩包，在同一页恢复。

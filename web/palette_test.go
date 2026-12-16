@@ -53,8 +53,8 @@ func contrast(a, b string) float64 {
 	return (la + 0.05) / (lb + 0.05)
 }
 
-// The default palette is the brand's: green, light and dark (v3.7.0's
-// #127544 and #2fbf82), never a grey or a blue. The accent reads on white
+// The default palette is Matcha (swapped with the old brand green on
+// 2026-12-16; the Matcha theme now carries #127544 and #2fbf82). The accent reads on white
 // and carries white text, text and status colours pass WCAG AA on every
 // surface of the mode, an OK status is drawn as a dot rather than a filled
 // pill, and healthy sparkline slots are grey. The dark palette keeps the
@@ -74,8 +74,8 @@ func TestDefaultPaletteIsQuietAndReadable(t *testing.T) {
 	if r := contrast(accent, "#ffffff"); r < 4.5 {
 		t.Errorf("accent %s on white is %.2f:1, want AA (4.5:1)", accent, r)
 	}
-	if accent != "#127544" {
-		t.Errorf("the default light accent is %s, want the brand green #127544", accent)
+	if accent != "#596b2f" {
+		t.Errorf("the default light accent is %s, want the Matcha #596b2f", accent)
 	}
 	for _, n := range []string{"--text", "--muted", "--faint", "--link", "--ok", "--degraded", "--critical", "--pending"} {
 		for _, s := range []string{"--bg", "--panel", "--panel-2", "--side"} {
@@ -85,8 +85,8 @@ func TestDefaultPaletteIsQuietAndReadable(t *testing.T) {
 		}
 	}
 	dark := block(t, css, `:root[data-theme="ink"]`)
-	if a := token(t, dark, "--accent"); a != "#2fbf82" {
-		t.Errorf("the default dark accent is %s, want the brand green #2fbf82", a)
+	if a := token(t, dark, "--accent"); a != "#c4d68b" {
+		t.Errorf("the default dark accent is %s, want the Matcha #c4d68b", a)
 	}
 	if r := contrast(token(t, dark, "--accent-text"), token(t, dark, "--accent")); r < 4.5 {
 		t.Errorf("dark accent text on the accent is %.2f:1, want 4.5:1", r)
@@ -99,7 +99,7 @@ func TestDefaultPaletteIsQuietAndReadable(t *testing.T) {
 		}
 	}
 	// The system-dark copy of the stock palette is the same one.
-	if sys := block(t, css, `:root:not([data-theme])`); token(t, sys, "--accent") != "#2fbf82" || token(t, sys, "--bg") != token(t, dark, "--bg") {
+	if sys := block(t, css, `:root:not([data-theme])`); token(t, sys, "--accent") != "#c4d68b" || token(t, sys, "--bg") != token(t, dark, "--bg") {
 		t.Error("the follow-the-device dark palette differs from the dark one")
 	}
 	if !strings.Contains(css, ".pill.ok { background: transparent;") || !strings.Contains(css, ".pill.ok::before") {
