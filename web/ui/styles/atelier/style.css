@@ -116,7 +116,7 @@
 @media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 112px 208px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; } }
 :root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
 /* The brand line ends before the page title, which starts 236px or more from the brand's edge. */
-:root[data-style="atelier"] .brand > div:last-child { max-width: 232px; }
+:root[data-style="atelier"] .brand > div:last-child { max-width: 264px; }
 
 /* Header hierarchy: the brand stamp owns the top row alone, the page
    title has its own row below it (never squeezed against the logo),
