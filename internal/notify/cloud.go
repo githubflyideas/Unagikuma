@@ -100,7 +100,8 @@ func smsParams(o map[string]string, m *Message) ([]string, error) {
 	return strings.Split(strings.ReplaceAll(b.String(), "<no value>", ""), "|"), nil
 }
 
-// statusText is the state in the message language: "故障", "恢复", ...
+// statusText is the state word in the message language (problem,
+// recovery, and so on, localized).
 func statusText(m *Message) string {
 	switch m.Kind {
 	case "RECOVERY":

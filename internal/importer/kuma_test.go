@@ -24,7 +24,7 @@ func TestKumaJSON(t *testing.T) {
 	if res.Monitors != 10 || res.Channels != 2 {
 		t.Fatalf("monitors %d channels %d", res.Monitors, res.Channels)
 	}
-	site := cfg.FindMonitor("www.example.com") // 官网 has no ASCII name: named after its host
+	site := cfg.FindMonitor("www.example.com") // the Chinese-named monitor has no ASCII name: named after its host
 	if site == nil || site.Title != "官网" || site.Group != "Core" || site.Opts["keyword"] != "Welcome" || site.Attempts != 3 || site.Opts["cert-days"] != "62" {
 		t.Fatalf("keyword monitor: %+v", site)
 	}
