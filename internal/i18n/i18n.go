@@ -205,8 +205,8 @@ func pluralForm(lang string, n int) string {
 	return "other"
 }
 
-// Duration renders a duration compactly in a language ("2h5m", "2小时5分",
-// "2 д 5 мин").
+// Duration renders a duration compactly in a language (for example
+// "2h5m" in English, with localized units in other languages).
 func Duration(d time.Duration, lang string) string {
 	if d < 0 {
 		d = -d

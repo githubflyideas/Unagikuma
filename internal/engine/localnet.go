@@ -797,7 +797,7 @@ func (d *LocalNet) GateTargets(fam Family, exclude string, n int, now time.Time)
 	return out
 }
 
-// Health is the "本机健康" card model (overview health card).
+// Health is the local-health card model (overview health card).
 type Health struct {
 	Uplink      string        `json:"uplink"` // ok | wan_down | lan_down | no_route | cannot_judge | unknown
 	UplinkSince time.Time     `json:"uplink_since,omitzero"`

@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.17 — 2026-12-16
+
+**Changed**
+
+- Code comments and this changelog are English only. Localized interface strings, language packs and test data that exercises non-English handling are unchanged.
+
 ## v3.9.16 — 2026-12-16
 
 **Fixed**
@@ -394,7 +400,7 @@
 
 **UI**
 - The monitor list has one layout for every language and every style. Its short columns (status, latency, uptime, changed, Edit) take the width their data needs, and the monitor column takes the rest and cuts its long second line with an ellipsis (the full line is its tooltip). The table now fits its card without a sideways scroll at 1280px in all 16 languages and all four styles. Before, English, German, French, Russian and others needed up to 260px of scrolling, and the uptime and changed columns were clipped or out of sight.
-- A label is shortened only when it would wrap onto a second line at 1280px (or at 1024px in a style that supports that width). The shortened wording stays clear on its own; the original full wording is the tooltip. Most table headers, such as "24 小时可用率", already fit on one line at 1280px, so they stay. In German, French, Spanish, Portuguese and Russian, the "last 24 hours" and "uptime 24h" headers are shortened because the original wording made the list scroll sideways at 1024px. Navigation entries that named two things (for example "Alerts & notifications", "Konfiguration & Import") are shortened where they wrapped, especially on Chain Store tiles.
+- A label is shortened only when it would wrap onto a second line at 1280px (or at 1024px in a style that supports that width). The shortened wording stays clear on its own; the original full wording is the tooltip. Most table headers, such as the Chinese 24-hour uptime header, already fit on one line at 1280px, so they stay. In German, French, Spanish, Portuguese and Russian, the "last 24 hours" and "uptime 24h" headers are shortened because the original wording made the list scroll sideways at 1024px. Navigation entries that named two things (for example "Alerts & notifications", "Konfiguration & Import") are shortened where they wrapped, especially on Chain Store tiles.
 - Below 1120px the list drops its "changed" column in every language (the time is the status cell's tooltip) and the heartbeat bars get narrower, so the list fits at 1024px too.
 - Craftsman Workshop: the book runs up to the index tabs; the 60px that stayed empty between them is used by the table.
 - The brand line always shows the version in full. When the registered or unregistered label is too long, only that label ends in an ellipsis (the full text, including the version, stays in the tooltip). Before, German and Russian cut the version. The search box and its sort menu share their width; the placeholder ends in an ellipsis when it is cut.
@@ -666,7 +672,7 @@
 - Search can filter by failure count, retry interval and group (`failures:`, `retry:`, `group:`).
 - One announcement board, with a Markdown editor, preview, severity, schedule and pinning. Publishing changes and creating extra status pages were removed.
 - External heartbeats carry `host`, `ip` and `agent` (`unagikuma <version>`). Status, problem count, monitor count and time were dropped.
-- Traditional Chinese (`zh-TW`) is a full language, third in the list; the previous Chinese catalog is labelled 简体中文.
+- Traditional Chinese (`zh-TW`) is a full language, third in the list; the previous Chinese catalog is labelled Simplified Chinese (in Chinese).
 
 ## v3.0.1 — 2026-11-27
 
@@ -843,7 +849,7 @@ A review by a tester: two critical and six high findings, and most of the medium
 - SQL checks are stopped by the server when the check gives up (`statement_timeout`, `max_execution_time`).
 - The packet budget also covers DNS, NTP, SNMP and syslog checks.
 - The daily report preview is as restricted as the weekly one.
-- The built-in team is called the default team (Chinese role name: 可操作).
+- The built-in team is called the default team (with a localized Chinese role name).
 - Chinese: application field names and the messages of value rules and Redis are translated.
 - Phone width: batch buttons only when rows are ticked, the toolbar wraps.
 - Documentation, README and command-line help follow the product (APP, `$QUORUM`, import sources, `docs/value-types.md` in the packages).
@@ -1064,7 +1070,7 @@ A review by a tester: two critical and six high findings, and most of the medium
 - **Settings › General › Internet gateway** can be chosen two ways. **By country**: pick one of 12 countries or regions and the public resolvers local to it are measured from this host. **Detect automatically**: this host's public address and country are read from two fixed HTTPS services (what `curl ifconfig.me` does), the route out is traced in Go (what traceroute does; it needs root or CAP_NET_RAW and is skipped otherwise), and the fastest resolver of that country and the first public router on the way out are proposed. Only listed addresses, or routers on this host's own route, are measured; no shell or external program runs; one run every 20 seconds at most; nothing is saved until the administrator picks one.
 - 95 more channel presets, 112 in all, grouped in the channel menu by kind and region: team chat (Rocket.Chat, Webex, Zulip, Zoho Cliq, Nextcloud Talk, ClickUp, Signal, Threema …), China, Japan and Korea (QQ through OneBot and Milky, KOOK, WxPusher, PushDeer, Chatwork, KakaoWork, Dooray!, JANDI …), incident tools (Alerta, GoAlert, Grafana OnCall, ilert, incident.io, Squadcast, SIGNL4, Splunk On-Call, PagerTree, GitLab alerts …), WhatsApp (Meta Cloud API, Z-API and Zenvia for Brazil and Latin America, WAHA, Evolution …), SMS (Infobip, Vonage, Plivo, Telnyx, MessageBird, Unifonic and Taqnyat for the Gulf, Ooredoo …), e-mail APIs (SendGrid, Brevo, Resend) and automation (Zapier, n8n, IFTTT). Incident tools resolve on recovery. That covers 98 of the 111 Uptime Kuma notification kinds, 42 of 43 in Gatus and all of Checkmate's; the rest need request signing or a login step (AWS SES, Web Push, Nostr, Microsoft Graph) or are single-vendor stores.
 - Template function `digits` keeps the digits of an id so it can be a JSON number.
-- Quick add takes `icmp 9.9.9.9`, and its examples stay visible under the box, to copy or insert, down to one with every option: `https://pay.example.com name=pay title=支付网关 team=admin region=global scope=wan group=payments tags=env:prod,tier:1 policy=default`. A line with more than one target is refused instead of keeping the first and dropping the rest.
+- Quick add takes `icmp 9.9.9.9`, and its examples stay visible under the box, to copy or insert, down to one with every option: `https://pay.example.com name=pay title=payment-gateway team=admin region=global scope=wan group=payments tags=env:prod,tier:1 policy=default`. A line with more than one target is refused instead of keeping the first and dropping the rest.
 
 **Changed**
 - The search box sits next to the page title instead of at the far right of the top bar.
