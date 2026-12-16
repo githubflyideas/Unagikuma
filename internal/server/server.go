@@ -356,7 +356,7 @@ func (s *Server) handle(pattern, scope string, f apiFunc) {
 			}
 			if ai.session && r.Method != http.MethodGet && r.Method != http.MethodHead {
 				if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Unagikuma-CSRF")), []byte(ai.csrf)) != 1 {
-					writeErrorFor(w, r, Errorf(http.StatusForbidden, CodeForbidden, "missing or wrong CSRF token"))
+					writeErrorFor(w, r, Errorf(http.StatusForbidden, CodeCSRF, "missing or wrong CSRF token"))
 					return
 				}
 			}

@@ -2,7 +2,7 @@
 // keyword catalogue lives in the command palette, not a settings tab.)
 import { html, useState, useEffect, useMemo } from '../lib.js';
 import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
-import { get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
+import { authFetch, get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { DELIVERY_KEYS } from './alerts.js';
@@ -611,7 +611,7 @@ function Registration() {
   const install = async (body) => {
     setBusy(true);
     try {
-      const r = await fetch('api/v1/license', { method: 'PUT', credentials: 'same-origin', headers: { 'X-Unagikuma-CSRF': getCSRF() }, body });
+      const r = await authFetch('api/v1/license', { method: 'PUT', body });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || 'HTTP ' + r.status);
       toast(t('ui.reg.installed')); setText(''); lic.reload();

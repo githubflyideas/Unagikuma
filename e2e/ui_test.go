@@ -91,3 +91,22 @@ func TestUINagiosFiles(t *testing.T) {
 		t.Fatalf("nagios file browser tests failed")
 	}
 }
+
+// TestAPICSRFRetry runs api-csrf.mjs: the UI client retries a write once
+// on csrf_invalid with the refreshed token and never replays other 403s.
+// Plain Node, no browser or server.
+func TestAPICSRFRetry(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		if os.Getenv("UNAGIKUMA_E2E_UI") == "1" {
+			t.Fatalf("node is required: %v", err)
+		}
+		t.Skip("node not found")
+	}
+	cmd := exec.Command("node", "e2e/api-csrf.mjs")
+	cmd.Dir = ".."
+	b, err := cmd.CombinedOutput()
+	t.Logf("\n%s", b)
+	if err != nil {
+		t.Fatalf("api csrf retry tests failed")
+	}
+}

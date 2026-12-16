@@ -412,6 +412,7 @@
             "enum": [
               "unauthorized",
               "forbidden",
+              "csrf_invalid",
               "not_found",
               "invalid",
               "conflict",
@@ -2759,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.15"
+    "version": "3.9.16"
   },
   "openapi": "3.1.0",
   "paths": {

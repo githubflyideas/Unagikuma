@@ -20,8 +20,12 @@ import (
 
 // Error codes the UI understands.
 const (
-	CodeUnauthorized   = "unauthorized"
-	CodeForbidden      = "forbidden"
+	CodeUnauthorized = "unauthorized"
+	CodeForbidden    = "forbidden"
+	// CodeCSRF: the session CSRF token was missing or stale. The request
+	// was refused before its handler ran, so the UI may refresh the token
+	// and send the same request once more, even a non-idempotent one.
+	CodeCSRF           = "csrf_invalid"
 	CodeNotFound       = "not_found"
 	CodeInvalid        = "invalid"
 	CodeConflict       = "conflict"

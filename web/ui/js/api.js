@@ -32,7 +32,44 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(method, path, body, headers) {
+// The session's CSRF token changes when the session is renewed (another
+// tab signed in again, the server restarted): a write then fails with
+// csrf_invalid although the user is signed in. That refusal happens
+// before the handler runs, so nothing was applied and the same request
+// may be sent once more with the fresh token. Any other 403 (role,
+// group, licence) is never retried: replaying a non-idempotent request
+// on a guess could apply it twice.
+async function refreshCSRF() {
+  try {
+    const r = await fetch('api/v1/session', { credentials: 'same-origin' });
+    if (!r.ok) return false;
+    const s = await r.json();
+    if (s && s.csrf && s.csrf !== csrf) { csrf = s.csrf; return true; }
+  } catch { /* keep the old token; the original error stands */ }
+  return false;
+}
+
+const isWrite = (method) => method !== 'GET' && method !== 'HEAD';
+
+// authFetch is fetch with the session's CSRF header and the one
+// csrf_invalid retry, for the calls that move files (import, backup,
+// licence) instead of JSON.
+export async function authFetch(url, opt = {}) {
+  const method = (opt.method || 'GET').toUpperCase();
+  const build = () => {
+    const headers = { 'Accept-Language': currentLang(), ...(opt.headers || {}) };
+    if (isWrite(method) && csrf) headers['X-Unagikuma-CSRF'] = csrf;
+    return { ...opt, method, credentials: 'same-origin', headers };
+  };
+  let r = await fetch(url, build());
+  if (r.status === 403 && isWrite(method)) {
+    const code = await r.clone().json().then((b) => b && b.code, () => '');
+    if (code === 'csrf_invalid' && await refreshCSRF()) r = await fetch(url, build());
+  }
+  return r;
+}
+
+export async function api(method, path, body, headers, retried) {
   // Errors come back in the console's language, not the browser's.
   const opt = { method, headers: { 'Accept-Language': currentLang(), ...(headers || {}) }, credentials: 'same-origin' };
   if (body instanceof Blob) {
@@ -42,7 +79,7 @@ export async function api(method, path, body, headers) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);
   }
-  if (method !== 'GET' && csrf) opt.headers['X-Unagikuma-CSRF'] = csrf;
+  if (isWrite(method) && csrf) opt.headers['X-Unagikuma-CSRF'] = csrf;
   let r;
   try {
     r = await fetch('api/v1' + path, opt);
@@ -53,6 +90,10 @@ export async function api(method, path, body, headers) {
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.text();
   if (!r.ok) {
+    if (!retried && r.status === 403 && isWrite(method) && !path.startsWith('/session') &&
+        typeof data === 'object' && data.code === 'csrf_invalid' && await refreshCSRF()) {
+      return api(method, path, body, headers, true);
+    }
     const err = new ApiError(r.status, typeof data === 'object' ? data : { message: String(data).slice(0, 200) });
     if (r.status === 401 && onAuthLost && !path.startsWith('/session') && !path.startsWith('/setup')) onAuthLost(err);
     throw err;

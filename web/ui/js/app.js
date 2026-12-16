@@ -117,6 +117,9 @@ function HttpsBanner({ available }) {
 function Setup({ local, httpsAvailable, onDone, onLang }) {
   const [f, setF] = useState({ username: 'admin', password: '', confirm: '', token: '' });
   const [err, setErr] = useState('');
+  // A 426 answer proves HTTPS is required even when the status check
+  // before the form did not say so: show the same single banner.
+  const [httpsForced, setHttpsForced] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -127,9 +130,13 @@ function Setup({ local, httpsAvailable, onDone, onLang }) {
       const r = await post('/setup', { username: f.username, password: f.password, token: f.token, lang: currentLang(), timezone: localZone() });
       onDone(r);
     } catch (e2) {
-      // The only thing this form can be refused for is the token: say so,
-      // instead of the general "no permission".
-      setErr(e2 && e2.code === 'forbidden' ? t('ui.setup.bad_token') : errText(e2));
+      if (e2 && (e2.code === 'https_required' || e2.status === 426)) {
+        setHttpsForced(true); setErr('');
+      } else {
+        // The only thing this form can be refused for is the token: say so,
+        // instead of the general "no permission".
+        setErr(e2 && e2.code === 'forbidden' ? t('ui.setup.bad_token') : errText(e2));
+      }
     }
     setBusy(false);
   };
@@ -140,7 +147,7 @@ function Setup({ local, httpsAvailable, onDone, onLang }) {
       <div class="hd"><h2>${t('ui.setup.title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
         <p class="muted small">${t('ui.setup.intro')}</p>
-        <${HttpsBanner} available=${httpsAvailable} />
+        <${HttpsBanner} available=${httpsAvailable || httpsForced} />
         ${location.protocol === 'https:' && html`<div class="banner warning small">${t('ui.setup.https_note')}</div>`}
         ${!local && html`<${Field} label=${t('ui.setup.token')} hint=${t('ui.setup.token_hint')}><input type="text" class="ltr" value=${f.token} onInput=${set('token')} required autocomplete="off" /><//>`}
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${set('username')} required autocomplete="username" /><//>
@@ -159,6 +166,7 @@ function Login({ httpsAvailable, onDone, onLang }) {
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [httpsForced, setHttpsForced] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -166,7 +174,8 @@ function Login({ httpsAvailable, onDone, onLang }) {
       const r = await post('/session', f);
       if (r.needs_2fa) { setStep2({ ticket: r.ticket }); setErr(''); } else onDone(r);
     } catch (e2) {
-      setErr(e2.status === 401 ? t('ui.login.wrong') : errText(e2));
+      if (e2.code === 'https_required' || e2.status === 426) { setHttpsForced(true); setErr(''); }
+      else setErr(e2.status === 401 ? t('ui.login.wrong') : errText(e2));
     }
     setBusy(false);
   };
@@ -177,7 +186,9 @@ function Login({ httpsAvailable, onDone, onLang }) {
     try {
       onDone(await post('/session/2fa', { ticket: step2.ticket, code: (given ?? code).trim() }));
     } catch (e2) {
-      if (e2.status === 401 && e2.code === 'unauthorized' && /expired/.test(e2.message || '')) {
+      if (e2.code === 'https_required' || e2.status === 426) {
+        setHttpsForced(true); setErr('');
+      } else if (e2.status === 401 && e2.code === 'unauthorized' && /expired/.test(e2.message || '')) {
         setStep2(null); setCode(''); setErr(t('ui.login.2fa_expired'));
       } else {
         setErr(e2.status === 401 ? t('ui.login.2fa_wrong') : e2.status === 429 ? t('ui.login.2fa_locked') : errText(e2));
@@ -191,6 +202,7 @@ function Login({ httpsAvailable, onDone, onLang }) {
     <form class="card" onSubmit=${submit2}>
       <div class="hd"><h2>${t('ui.login.2fa_title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
+        <${HttpsBanner} available=${httpsAvailable || httpsForced} />
         <p class="muted small">${t('ui.login.2fa_hint')}</p>
         <${Field} label=${t('ui.login.2fa_code')}><input type="text" class="ltr mono code-input" value=${code} onInput=${(e) => { const v = e.target.value; setCode(v); if (/^\d{6}$/.test(v.trim())) submit2(null, v); }} required autofocus autocomplete="one-time-code" maxlength="32" spellcheck="false" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
@@ -205,7 +217,7 @@ function Login({ httpsAvailable, onDone, onLang }) {
     <form class="card" onSubmit=${submit}>
       <div class="hd"><h2>${t('ui.login.title')}</h2><${LangSelect} onChange=${onLang} /></div>
       <div class="bd form">
-        <${HttpsBanner} available=${httpsAvailable} />
+        <${HttpsBanner} available=${httpsAvailable || httpsForced} />
         <${Field} label=${t('ui.username')}><input type="text" value=${f.username} onInput=${(e) => setF({ ...f, username: e.target.value })} required autofocus autocomplete="username" /><//>
         <${Field} label=${t('ui.password')}><input type="password" value=${f.password} onInput=${(e) => setF({ ...f, password: e.target.value })} required autocomplete="current-password" /><//>
         ${err && html`<div class="banner error">${err}</div>`}
@@ -573,7 +585,12 @@ function Root() {
       setSt({ phase: 'in', user: s.user });
     } catch (e) {
       stopLive();
-      if (e.code === 'setup_required' || e.status === 401) {
+      if (e.code === 'https_required' || e.status === 426) {
+        // Plain HTTP against a console that requires HTTPS: the sign-in
+        // form with its HTTPS banner, not an error page with a retry
+        // that can only fail the same way.
+        setSt({ phase: 'login', httpsAvailable: true });
+      } else if (e.code === 'setup_required' || e.status === 401) {
         let local = true, httpsAvailable = false;
         try { const ss = await get('/setup/status'); local = ss.local; httpsAvailable = !!ss.https_available; } catch { /* keep defaults */ }
         setSt({ phase: e.code === 'setup_required' ? 'setup' : 'login', local, httpsAvailable });
@@ -583,7 +600,7 @@ function Root() {
     }
   };
   useEffect(() => {
-    onUnauthorized(() => { stopLive(); setSt({ phase: 'login' }); });
+    onUnauthorized(() => { stopLive(); setSt((prev) => ({ phase: 'login', httpsAvailable: prev.httpsAvailable })); });
     check();
   }, []);
   const signedIn = async (r) => {
@@ -599,7 +616,7 @@ function Root() {
     stopLive();
     setCSRF('');
     signedOut();
-    setSt({ phase: 'login' });
+    setSt((prev) => ({ phase: 'login', httpsAvailable: prev.httpsAvailable }));
   };
   let body;
   switch (st.phase) {

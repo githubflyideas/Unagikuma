@@ -59,6 +59,9 @@
 /* The sticky Edit column keeps its background: the columns scrolled under it must not show through. */
 :root[data-style="atelier"] .tbl td:not(.act), :root[data-style="atelier"] .tbl th:not(.act) { background: transparent; }
 :root[data-style="atelier"] .tbl tbody tr td.act, :root[data-style="atelier"] .tbl tbody tr:nth-child(even) td.act { background: var(--panel); }
+/* The sticky list header keeps its background too: the transparent rule
+   above outranks the shared sticky rule, so scrolled rows showed through. */
+:root[data-style="atelier"] .page.list .card.scroll thead th:not(.act) { background: var(--panel-2); }
 [data-style="atelier"] .page.list { gap: var(--sp-4); }
 [data-style="atelier"] .page.list .card.scroll { padding-inline-start: var(--sp-8); }
 [data-style="atelier"] .page.list .tbl th { padding: var(--sp-2) var(--sp-3); } [data-style="atelier"] .page.list .tbl td { padding: var(--sp-1) var(--sp-3); }
