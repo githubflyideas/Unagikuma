@@ -213,9 +213,11 @@ func TestSetupLoginCSRF(t *testing.T) {
 	if code := e.do("GET", "/api/v1/overview", nil, &ov); code != 200 || len(ov.Paths) != 1 || !ov.Paths[0].Self || !ov.Paths[0].Online || ov.Paths[0].Uplink == "" {
 		t.Fatalf("overview: %d %+v", code, ov.Paths)
 	}
-	// Writes need the CSRF header.
-	if code := e.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": []int{}, "action": "ack"}, nil); code != 403 {
-		t.Fatalf("write without CSRF: %d", code)
+	// Writes need the CSRF header, and the refusal carries its own code
+	// so the UI can tell a stale token from a role refusal.
+	var csrfErr struct{ Code string }
+	if code := e.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": []int{}, "action": "ack"}, &csrfErr); code != 403 || csrfErr.Code != CodeCSRF {
+		t.Fatalf("write without CSRF: %d %+v", code, csrfErr)
 	}
 	e.csrf = sess.CSRF
 	if code := e.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": []int{}, "action": "ack"}, nil); code != 200 {

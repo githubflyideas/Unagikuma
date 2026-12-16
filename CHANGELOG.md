@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.16 — 2026-12-16
+
+**Fixed**
+
+- A write whose session CSRF token went stale (another tab signed in again, the server restarted) no longer fails for good: the refusal carries the new `csrf_invalid` code, and the web UI refreshes the token and sends the request once more. Other refusals are never replayed. Import, backup and licence upload take the same path.
+- Reaching the sign-in or setup form over plain HTTP when the console requires HTTPS now shows the HTTPS banner with the way over, instead of a raw error or an error page whose retry could only fail the same way.
+- In the atelier style the monitor list's sticky header keeps its background, so rows scrolling under it no longer show through.
+
 ## v3.9.15 — 2026-12-15
 
 **Changed**

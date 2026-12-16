@@ -1,7 +1,7 @@
 // monitors.conf: the file (read-only), its history and imports.
 import { html, useState } from '../lib.js';
 import { t, tn, tip, fmtTime, detailText } from '../i18n.js';
-import { api, get, post, del, getCSRF, me } from '../api.js';
+import { api, authFetch, get, post, del, me } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Field, Modal, Card, PRODUCT, toast, toastError, confirmDialog, useDocTitle } from '../ui.js';
 
 // diffRows turns the line diff ("  " same, "- " old only, "+ " new only)
@@ -227,7 +227,7 @@ function ImportTab() {
         upload = new FormData();
         for (const f of files) upload.append('files', f);
       }
-      const r = await fetch('api/v1/import/' + source + '?' + q, { method: 'POST', credentials: 'same-origin', headers: { 'X-Unagikuma-CSRF': getCSRF() }, body: upload });
+      const r = await authFetch('api/v1/import/' + source + '?' + q, { method: 'POST', body: upload });
       const body = await r.json();
       if (!r.ok) throw new Error(body.message || 'HTTP ' + r.status);
       if (apply) {
@@ -330,12 +330,12 @@ function ExportCards() {
     try { await f(); } catch (e) { toastError(e); }
     setBusy('');
   };
-  const config = () => run('config', () => download(fetch('api/v1/backup?kind=config', { credentials: 'same-origin' })));
+  const config = () => run('config', () => download(authFetch('api/v1/backup?kind=config')));
   const everything = (e) => {
     e.preventDefault();
     if (pass.length < 8) return toast(t('ui.sys.backup_pass_short'), 'error');
-    return run('all', () => download(fetch('api/v1/backup', { method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-Unagikuma-CSRF': getCSRF() }, body: JSON.stringify({ passphrase: pass, history: true }) })));
+    return run('all', () => download(authFetch('api/v1/backup', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passphrase: pass, history: true }) })));
   };
   return html`<${Card} title=${t('ui.export.title')}>
     <div class="grid g2">

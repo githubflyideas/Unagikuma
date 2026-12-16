@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
       let body = fs.readFileSync('web/ui' + url.pathname,'utf8');
       if (url.pathname === '/js/views/config.js') {
         body = body.replace(/^import .* from '\.\.\/(i18n|api|ui)\.js';$/gm,'') +
-          '\nexport { ImportTab }; const t=x=>x, tip=t, me={}, useFetch=()=>({}), getCSRF=()=>"", get=async()=>({}), toast=()=>{}, toastError=console.error, PRODUCT="Test", Field=p=>p.children;';
+          '\nexport { ImportTab }; const t=x=>x, tip=t, me={}, useFetch=()=>({}), authFetch=(url,opt)=>fetch(url,opt), get=async()=>({}), toast=()=>{}, toastError=console.error, PRODUCT="Test", Field=p=>p.children;';
       }
       await route.fulfill({contentType:'text/javascript',body});
     });
