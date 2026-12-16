@@ -2,7 +2,7 @@
 // keyword catalogue lives in the command palette, not a settings tab.)
 import { html, useState, useEffect, useMemo } from '../lib.js';
 import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
-import { authFetch, get, post, put, del, setCSRF, getCSRF, me, listOf } from '../api.js';
+import { authFetch, get, post, put, del, setCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
 import { DELIVERY_KEYS } from './alerts.js';
