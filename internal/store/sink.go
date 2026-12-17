@@ -112,10 +112,20 @@ func (s *Store) SaveIntent(in *engine.Intent) error {
 }
 
 func (s *Store) saveIntent(in *engine.Intent, wait time.Duration) error {
+	return s.saveIntentGuarded(in, wait, nil)
+}
+
+// saveIntentGuarded writes the intent unless current, asked once the write
+// mutex is held, says it has been replaced; a kept copy that was written is
+// forgotten under the same mutex, so no older copy can follow a newer state.
+func (s *Store) saveIntentGuarded(in *engine.Intent, wait time.Duration, current func() bool) error {
 	if !s.lockWithin(wait) {
 		return ErrLocked
 	}
 	defer s.wmu.Unlock()
+	if current != nil && !current() {
+		return nil
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	covers, chain := "", ""
@@ -131,6 +141,9 @@ func (s *Store) saveIntent(in *engine.Intent, wait time.Duration) error {
 			updated_at=excluded.updated_at,message=excluded.message,attempts=excluded.attempts,covers=excluded.covers`,
 			in.ID, in.IncidentID, in.Seq, in.Kind, in.Policy, mustJSON(in.Message), mustJSON(in.Delivery), in.State,
 			ms(in.CreatedAt), ms(in.DueAt), ms(in.UpdatedAt), in.System, in.ForceFail, mustJSON(in.Attempts), covers, chain)
+		if err == nil {
+			s.pending.forget(in.ID)
+		}
 		return err
 	})
 }

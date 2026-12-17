@@ -128,6 +128,11 @@ func (s *Server) clusterPromote(w http.ResponseWriter, r *http.Request) (any, er
 			e.Extra = map[string]any{"master": alive.Master, "term": alive.Term}
 			return nil, e
 		}
+		var unverified *app.PeerUnverified
+		if errors.As(err, &unverified) {
+			lang := i18n.Normalize(firstLang(r.Header.Get("Accept-Language")))
+			return nil, Errorf(http.StatusConflict, CodeConflict, "%s", i18n.T(lang, "ui.ha.peer_unverified", "peer", unverified.Peer))
+		}
 		var refused *app.PromoteRefused
 		if errors.As(err, &refused) {
 			lang := i18n.Normalize(firstLang(r.Header.Get("Accept-Language")))

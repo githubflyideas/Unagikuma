@@ -136,11 +136,20 @@ func (s *Store) TwoFACheck(uid int64, kek []byte, code string) error {
 func (s *Store) TwoFADisable(uid int64) error {
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	if _, err := s.core.Exec(`DELETE FROM user_recovery WHERE user_id=?`, uid); err != nil {
+	// both or neither: a failure between the two must not leave a user with
+	// no second factor but recovery codes, or the reverse
+	tx, err := s.core.Begin()
+	if err != nil {
 		return err
 	}
-	_, err := s.core.Exec(`DELETE FROM user_2fa WHERE user_id=?`, uid)
-	return err
+	defer tx.Rollback()
+	if _, err := tx.Exec(`DELETE FROM user_recovery WHERE user_id=?`, uid); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM user_2fa WHERE user_id=?`, uid); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // TwoFAEnabled reports whether signing in needs a second factor.

@@ -74,8 +74,11 @@ func (a *App) siteLocalCapDiag(next *config.Config) *config.Diagnostic {
 	if now <= limit || now <= was {
 		return nil
 	}
-	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "monitor_limit",
-		Msg: fmt.Sprintf("this site's own configuration would raise the number of %s to %d, past this installation's limit of %d; to register, please contact the author (Settings › Registration)", what, now, limit)}
+	msg := fmt.Sprintf("this site's own configuration would raise the number of %s to %d, past this installation's limit of %d; to register, please contact the author (Settings › Registration)", what, now, limit)
+	if st.Registered {
+		msg = fmt.Sprintf("this site's own configuration would raise the number of %s to %d, past this licence's limit of %d; for a larger limit, please contact the author (Settings › Registration)", what, now, limit)
+	}
+	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "monitor_limit", Msg: msg}
 }
 
 // loadSiteLocal parses the zone; nil when there is none or it has errors

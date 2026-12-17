@@ -162,3 +162,66 @@ func TestEngineWritesGiveUpOnAnotherProcesssLock(t *testing.T) {
 		t.Fatalf("busy_timeout afterwards: %d %v", bt, err)
 	}
 }
+
+// A state kept in memory while the database was busy must never be written
+// back over a newer one that reached the database later: that is what made a
+// restart send every pending notification again.
+func TestKeptIntentNeverOverwritesANewerState(t *testing.T) {
+	s, c, dir := open(t)
+	ext, err := sql.Open("sqlite", "file:"+filepath.Join(dir, "core.db")+"?_pragma=busy_timeout(10000)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ext.Close()
+	tx, err := ext.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS lockme(x)`); err != nil {
+		t.Fatal(err)
+	}
+	pending := &engine.Intent{ID: "dup1", State: "pending", CreatedAt: c.now(), UpdatedAt: c.now()}
+	if err := s.SaveIntent(pending); !IsBusy(err) {
+		t.Fatalf("want busy, got %v", err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	// the database is free again: the next state is written directly
+	delivered := *pending
+	delivered.State = "delivered"
+	delivered.UpdatedAt = c.now().Add(time.Second)
+	if err := s.SaveIntent(&delivered); err != nil {
+		t.Fatal(err)
+	}
+	s.retryPending()
+	var st string
+	if err := s.core.QueryRow(`SELECT state FROM intents WHERE id='dup1'`).Scan(&st); err != nil || st != "delivered" {
+		t.Fatalf("state after the retry: %q %v, want delivered", st, err)
+	}
+	if pend, _ := s.PendingIntents(); len(pend) != 0 {
+		t.Fatalf("%d intents would be sent again after a restart", len(pend))
+	}
+}
+
+// The same when the newer state lands between the retry reading what it
+// kept and writing it.
+func TestRetryDoesNotWriteWhatWasReplacedMeanwhile(t *testing.T) {
+	s, c, _ := open(t)
+	old := &engine.Intent{ID: "dup2", State: "pending", CreatedAt: c.now(), UpdatedAt: c.now()}
+	s.pending.intent(old)
+	s.retryHook = func() {
+		s.retryHook = nil
+		d := *old
+		d.State = "delivered"
+		d.UpdatedAt = c.now().Add(time.Second)
+		if err := s.SaveIntent(&d); err != nil {
+			t.Error(err)
+		}
+	}
+	s.retryPending()
+	var st string
+	if err := s.core.QueryRow(`SELECT state FROM intents WHERE id='dup2'`).Scan(&st); err != nil || st != "delivered" {
+		t.Fatalf("state: %q %v, want delivered", st, err)
+	}
+}

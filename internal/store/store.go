@@ -33,16 +33,20 @@ type Store struct {
 	// limit); a new account is refused inside the same transaction that
 	// would add it, so requests at the same moment cannot both pass.
 	UserLimit func() int
-	dir       string
-	core      *sql.DB
-	hist      *sql.DB
-	log       *slog.Logger
-	now       func() time.Time
-	wmu       sync.Mutex    // serialises core writes
-	pending   pendingWrites // writes the database refused as busy
-	batch     *batcher
-	tool      bool
-	ids       monitorIDs
+	// UserLimitLicensed tells whether that limit is the one of a licence
+	// (it changes the words of the refusal, nothing else).
+	UserLimitLicensed func() bool
+	dir               string
+	core              *sql.DB
+	hist              *sql.DB
+	log               *slog.Logger
+	now               func() time.Time
+	wmu               sync.Mutex    // serialises core writes
+	pending           pendingWrites // writes the database refused as busy
+	retryHook         func()        // test hook: runs after retryPending read an intent, before it writes it
+	batch             *batcher
+	tool              bool
+	ids               monitorIDs
 
 	agg5mSince time.Time
 	ret        atomic.Pointer[Retention]

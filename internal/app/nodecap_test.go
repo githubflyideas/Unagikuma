@@ -359,3 +359,57 @@ func TestSiteViewAlwaysOn(t *testing.T) {
 		t.Fatalf("an alert carries no sites: %v %v", snap, err)
 	}
 }
+
+// A registered installation that reaches its licence's limit is told so;
+// it is not told to register, which it has done.
+func TestQuotaErrorLicensedWording(t *testing.T) {
+	err := allowAdd(license.State{Registered: true, MaxNodes: 4}, Usage{Nodes: 4}, "nodes")
+	if err == nil {
+		t.Fatal("expected node quota error")
+	}
+	if strings.Contains(err.Error(), "without a licence") {
+		t.Fatalf("licensed quota error misleadingly says without a licence: %v", err)
+	}
+	if !strings.Contains(err.Error(), "this licence allows up to 4 nodes") {
+		t.Fatalf("unexpected licensed quota error: %v", err)
+	}
+	freeErr := allowAdd(license.State{}, Usage{Nodes: 2}, "nodes")
+	if freeErr == nil || !strings.Contains(freeErr.Error(), "without a licence") {
+		t.Fatalf("unexpected unlicensed quota error: %v", freeErr)
+	}
+}
+
+// The same for the limits a configuration meets, and the account limit.
+func TestLimitMessagesOfALicensedInstallation(t *testing.T) {
+	a := newNodeApp(t, nodeConfig(0))
+	installNodeLicense(t, a, license.File{MaxMonitors: 400, MaxUsers: 6})
+	var b strings.Builder
+	b.WriteString(testConfig)
+	for i := 0; i < 450; i++ {
+		fmt.Fprintf(&b, "m%03d IN TCP 127.0.0.1:%d\n", i, 20000+i)
+	}
+	_, err := a.EditConfig("test", "too many", func(f *config.File) error { return f.AppendBlock(b.String()[len(testConfig):]) })
+	if err == nil {
+		t.Fatal("450 monitors past a licence of 400 were accepted")
+	}
+	if strings.Contains(err.Error(), "to register") {
+		t.Errorf("a registered installation is told to register: %v", err)
+	}
+	if !strings.Contains(err.Error(), "this licence's limit of 400") {
+		t.Errorf("the licence's limit is not named: %v", err)
+	}
+	// Accounts: the limit of the licence, in its own words.
+	for i := 0; ; i++ {
+		_, err := a.Store().CreateUserRole(fmt.Sprintf("user%d", i), "Passw0rd-long-enough", "viewer", nil)
+		if err == nil {
+			if i > 10 {
+				t.Fatal("no account limit")
+			}
+			continue
+		}
+		if strings.Contains(err.Error(), "register for more") || !strings.Contains(err.Error(), "this licence allows up to 6 accounts") {
+			t.Errorf("account limit of a licensed installation: %v", err)
+		}
+		break
+	}
+}

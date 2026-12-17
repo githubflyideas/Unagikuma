@@ -194,3 +194,40 @@ func serveReachView(w http.ResponseWriter, v cluster.ReachView) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(v)
 }
+
+// A peer that answers but refuses this node's proof may be a master this
+// node cannot see: a manual promote stops and says so, and only a forced
+// promote goes ahead.
+func TestPromoteStopsForAPeerThatRefusesTheProof(t *testing.T) {
+	prev := promoteDelayFn
+	promoteDelayFn = func() time.Duration { return 0 }
+	defer func() { promoteDelayFn = prev }()
+
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	meta := StandbyState{Term: 1, Key: "k", Fetched: time.Now()}
+	_ = os.MkdirAll(a.dataPath(standbyDir), 0o700)
+	b, _ := json.Marshal(meta)
+	_ = os.WriteFile(a.dataPath(standbyDir, stateMetaFile), b, 0o600)
+	_ = os.WriteFile(a.dataPath(standbyDir, stateFile), []byte("x"), 0o600)
+	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cluster.ServeReach(w, r, []byte("another-key-another-key-another!!"), a.now, func() cluster.ReachView {
+			return cluster.ReachView{Node: "hidden", Role: "master", Term: 7}
+		})
+	}))
+	defer srv.Close()
+	addr := srv.Listener.Addr().String()
+	_ = os.WriteFile(a.dataPath(peersFile), mustJSON([]string{addr}), 0o644)
+
+	_, err := a.Promote(context.Background(), 0, "tester")
+	var unv *PeerUnverified
+	if !errors.As(err, &unv) || unv.Peer != addr {
+		t.Fatalf("promote beside a peer that refuses the proof: %v", err)
+	}
+	if _, err := os.Stat(a.dataPath(promoteFile)); err == nil {
+		t.Fatal("a refused promote wrote its request")
+	}
+	if _, err := a.PromoteForce(context.Background(), 0, "tester", true); err != nil {
+		t.Fatalf("forced promote: %v", err)
+	}
+}

@@ -338,6 +338,16 @@ func (a *App) AcceptJoin(req cluster.JoinRequest) (cluster.JoinResponse, error) 
 	}
 	resp.Imported = names
 	if resp.Token, err = a.store.CreateAgentToken(req.Node); err != nil {
+		if !rejoin {
+			_, _ = a.EditConfig(author, "rollback failed join for "+req.Node, func(f *config.File) error {
+				_ = f.DeleteRecord(req.Node)
+				for _, nm := range names {
+					_ = f.DeleteRecord(nm)
+				}
+				return nil
+			})
+		}
+		a.store.ReleaseJoinCode(req.Code)
 		return resp, err
 	}
 	a.log.Info("node joined", "node", req.Node, "version", req.Version, "platform", req.Platform, "imported", len(names))

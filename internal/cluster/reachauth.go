@@ -21,6 +21,46 @@ const ReachHeader = "X-Unagikuma-Peer"
 // the clocks of nodes differ a little.
 const reachWindow = 2 * time.Minute
 
+// ReachTimeHeader is set on the refusal of a signature that is genuine but
+// too far from the verifier's clock: it carries the verifier's time, so a
+// member whose clock is off can sign for it. A signature that is not
+// genuine gets no such help.
+const ReachTimeHeader = "X-Unagikuma-Peer-Time"
+
+// ReachRefusalTime reads the verifier's time from a refusal that has it.
+func ReachRefusalTime(resp *http.Response) (time.Time, bool) {
+	if resp == nil || resp.StatusCode != http.StatusUnauthorized {
+		return time.Time{}, false
+	}
+	v := resp.Header.Get(ReachTimeHeader)
+	if len(v) == 0 || len(v) > 20 {
+		return time.Time{}, false
+	}
+	u, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || u <= 0 {
+		return time.Time{}, false
+	}
+	return time.Unix(u, 0), true
+}
+
+// genuineButSkewed reports a header whose signature is right and whose
+// time is outside the window.
+func genuineButSkewed(key []byte, header string, now time.Time) bool {
+	if len(key) == 0 || len(header) == 0 || len(header) > reachMaxHeader {
+		return false
+	}
+	parts := strings.Split(header, ";")
+	if len(parts) != 4 || parts[0] != "v1" || parts[1] == "" {
+		return false
+	}
+	u, err := strconv.ParseInt(parts[2], 10, 64)
+	if err != nil {
+		return false
+	}
+	mac, err := hex.DecodeString(parts[3])
+	return err == nil && hmac.Equal(mac, reachMAC(key, parts[1], u))
+}
+
 // reachMaxHeader bounds what is read of the header.
 const reachMaxHeader = 256
 
@@ -65,6 +105,9 @@ func VerifyReach(key []byte, header string, now time.Time) (string, bool) {
 func ServeReach(w http.ResponseWriter, r *http.Request, key []byte, now func() time.Time, view func() ReachView) {
 	if _, ok := VerifyReach(key, r.Header.Get(ReachHeader), now()); !ok {
 		w.Header().Set("Cache-Control", "no-store")
+		if genuineButSkewed(key, r.Header.Get(ReachHeader), now()) {
+			w.Header().Set(ReachTimeHeader, strconv.FormatInt(now().Unix(), 10))
+		}
 		http.Error(w, "not a member of this cluster", http.StatusUnauthorized)
 		return
 	}

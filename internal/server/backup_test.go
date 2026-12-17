@@ -50,6 +50,10 @@ func TestBackupDownloads(t *testing.T) {
 	if c := e.do("POST", "/api/v1/backup", map[string]any{"passphrase": "short"}, nil); c != 400 {
 		t.Fatalf("short passphrase: %d", c)
 	}
+	// characters, not bytes: three Chinese characters are nine bytes
+	if c := e.do("POST", "/api/v1/backup", map[string]any{"passphrase": "密码密码密码"}, nil); c != 400 {
+		t.Fatalf("a six-character passphrase of nine-plus bytes: %d", c)
+	}
 }
 
 // The configuration alone is monitors.conf as it is, and what it exports

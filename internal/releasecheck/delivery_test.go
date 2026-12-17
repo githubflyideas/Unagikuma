@@ -69,3 +69,16 @@ func TestCIRunsAShortFuzz(t *testing.T) {
 		t.Error("ci.yml does not run `make fuzz` with a short FUZZTIME")
 	}
 }
+
+// The amd64 archives must run on any x86-64 machine: the release script pins
+// the baseline instruction level and drops what the build host carries for
+// every other architecture.
+func TestReleaseBuildsPinTheBaselineAMD64Level(t *testing.T) {
+	d := readRepo(t, "scripts/dist.sh")
+	if !strings.Contains(d, "GOAMD64=v1") {
+		t.Error("scripts/dist.sh does not pin GOAMD64=v1 for the amd64 archives")
+	}
+	if !strings.Contains(d, "unset GOAMD64") {
+		t.Error("scripts/dist.sh lets the build host's GOAMD64 leak into the other architectures")
+	}
+}

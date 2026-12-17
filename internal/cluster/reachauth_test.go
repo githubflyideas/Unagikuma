@@ -92,3 +92,34 @@ func mustPKI(t *testing.T) *PKI {
 	}
 	return p
 }
+
+// A member whose clock differs by more than the window is refused, but a
+// genuine one is told the verifier's time so it can sign for it; a stranger
+// is told nothing, however it signs.
+func TestReachRefusalOfASkewedMemberSaysTheTime(t *testing.T) {
+	view := func() ReachView { return ReachView{Node: "a", Role: "master"} }
+	now := time.Now()
+	do := func(key []byte, header string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", ReachPath, nil)
+		r.Header.Set(ReachHeader, header)
+		w := httptest.NewRecorder()
+		ServeReach(w, r, key, func() time.Time { return now }, view)
+		return w
+	}
+	w := do(reachKey, SignReach(reachKey, "x", now.Add(-10*time.Minute)))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("a skewed member: %d", w.Code)
+	}
+	tm, ok := ReachRefusalTime(w.Result())
+	if !ok || tm.Unix() != now.Unix() {
+		t.Fatalf("the refusal said %v %v, want %v", tm, ok, now)
+	}
+	w = do(reachKey, SignReach([]byte("another-key-another-key-another!!"), "x", now.Add(-10*time.Minute)))
+	if _, ok := ReachRefusalTime(w.Result()); ok || w.Code != http.StatusUnauthorized {
+		t.Fatal("a stranger was told the time")
+	}
+	w = do(reachKey, SignReach([]byte("another-key-another-key-another!!"), "x", now))
+	if _, ok := ReachRefusalTime(w.Result()); ok {
+		t.Fatal("a wrong key was told the time")
+	}
+}
