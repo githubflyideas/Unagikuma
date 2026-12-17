@@ -64,8 +64,19 @@ type EventFilter struct {
 	Only     *[]string
 	Types    []string
 	Severity string
-	Before   int64 // cursor: id < Before
-	Limit    int
+	// Text keeps events whose monitor name or recorded text holds it,
+	// ASCII letters in either case; % and _ match only themselves.
+	Text string
+	// Since and Until, when set, keep the events recorded in that window
+	// (both ends included).
+	Since, Until time.Time
+	Before       int64 // cursor: id < Before
+	Limit        int
+}
+
+// likeEscape makes s a literal LIKE pattern (with ESCAPE '\').
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }
 
 func limitOf(n int) int {
@@ -98,6 +109,17 @@ func (s *Store) Events(f EventFilter) (Page[EventRow], error) {
 	}
 	if f.Severity != "" {
 		where, args = append(where, "severity=?"), append(args, f.Severity)
+	}
+	if f.Text != "" {
+		pat := "%" + likeEscape(f.Text) + "%"
+		where = append(where, `(monitor LIKE ? ESCAPE '\' OR message LIKE ? ESCAPE '\')`)
+		args = append(args, pat, pat)
+	}
+	if !f.Since.IsZero() {
+		where, args = append(where, "at>=?"), append(args, ms(f.Since))
+	}
+	if !f.Until.IsZero() {
+		where, args = append(where, "at<=?"), append(args, ms(f.Until))
 	}
 	if f.Before > 0 {
 		where, args = append(where, "id<?"), append(args, f.Before)

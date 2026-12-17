@@ -2,12 +2,13 @@
 // a glance, what needs attention and what was held back.
 import { Headline } from '../headline.js';
 import { html, useState } from '../lib.js';
-import { t, tn, dur, fmtNum, fmtTime } from '../i18n.js';
+import { t, tn, tip, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
-import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, useDocTitle, gwBad, Modal } from '../ui.js';
+import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, useDocTitle, gwBad, Modal, href } from '../ui.js';
 import { ObservationCell, observationSummary } from '../observations.js';
 import { IncidentList } from './problems.js';
+import { timeMachinePath } from './events.js';
 
 
 function uplinkStatus(u) {
@@ -422,8 +423,9 @@ function Saved({ week }) {
     ${soft > 0 && html`<p class="small muted" style=${{ margin: 'var(--sp-3) 0 0' }}><a href="#/" onClick=${(e) => { e.preventDefault(); setOpen(SOFT); }} title=${t('ui.value.soft_tip')}>${t('ui.value.soft_note', { n: fmtNum(soft) })}</a></p>`}
     ${open && html`<${Modal} title=${t('ui.value.' + open)} onClose=${() => setOpen(null)}>
       ${!items.length ? html`<p class="muted small">${t('ui.value.list_none')}</p>` : html`<table class="tbl small">
-        <thead><tr><th>${t('ui.time')}</th><th>${t('ui.value.monitor')}</th></tr></thead>
-        <tbody>${items.map(x => html`<tr><td class="nowrap">${fmtTime(x.at)}</td><td><a href=${'#/monitors/' + enc(x.monitor)}>${x.monitor}</a>${x.n > 1 ? ' ×' + x.n : ''}</td></tr>`)}</tbody></table>`}
+        <thead><tr><th>${t('ui.time')}</th><th>${t('ui.value.monitor')}</th><th></th></tr></thead>
+        <tbody>${items.map(x => html`<tr><td class="nowrap">${fmtTime(x.at)}</td><td><a href=${'#/monitors/' + enc(x.monitor)}>${x.monitor}</a>${x.n > 1 ? ' ×' + x.n : ''}</td>
+          <td class="nowrap"><a class="btn sm tm-open" href=${href(timeMachinePath(x.at, x.monitor, open))} title=${tip('ui.tm.open')}>${t('ui.tm.open')}</a></td></tr>`)}</tbody></table>`}
       <p class="small muted">${t('ui.value.hint.' + open)}</p>
     <//>`}`;
 }

@@ -27,6 +27,14 @@ import (
 // are past the free limit; the failover race needs three.
 func installTestLicence(t *testing.T, s *server) {
 	t.Helper()
+	if code := s.call("PUT", "/api/v1/license", testLicence(t), nil); code != 200 {
+		t.Fatalf("install test licence: %d", code)
+	}
+}
+
+// testLicence is a licence signed with the test key the e2e binary trusts.
+func testLicence(t *testing.T) license.File {
+	t.Helper()
 	sum := sha512.Sum512([]byte("unagikuma e2e test licence key"))
 	raw := make([]byte, 66)
 	copy(raw[len(raw)-len(sum):], sum[:])
@@ -34,11 +42,8 @@ func installTestLicence(t *testing.T, s *server) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := license.Sign(priv, license.File{Customer: "Test", Licensee: license.LicenseeOrganization,
+	return license.Sign(priv, license.File{Customer: "Test", Licensee: license.LicenseeOrganization,
 		Product: license.Product, License: license.TypePerpetual, MaxNodes: 10})
-	if code := s.call("PUT", "/api/v1/license", f, nil); code != 200 {
-		t.Fatalf("install test licence: %d", code)
-	}
 }
 
 // ensure signs in again when the session is gone (a restart, a promote).

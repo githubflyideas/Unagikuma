@@ -2760,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.18"
+    "version": "3.9.19"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9927,6 +9927,36 @@
             "name": "severity",
             "required": false,
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "A part of a monitor's name or of the event text (ASCII letters in either case), at most 64 characters.",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only events recorded at or after this time (RFC 3339).",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only events recorded at or before this time (RFC 3339); not before since.",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "format": "date-time",
               "type": "string"
             }
           },

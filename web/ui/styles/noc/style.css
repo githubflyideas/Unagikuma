@@ -25,7 +25,7 @@
 :root[data-style="noc"] .side { width: 68px; padding: var(--sp-3) var(--sp-2); background: color-mix(in srgb, var(--side) 92%, transparent); border-inline-end: 1px solid var(--border); backdrop-filter: blur(12px); z-index: 30; overflow: hidden; transition: width .18s ease, box-shadow .18s ease; }
 :root[data-style="noc"] .side:hover, :root[data-style="noc"] .side:focus-within { width: 240px; box-shadow: 18px 0 50px rgba(0, 0, 0, .55); border-inline-end-color: var(--border-strong); }
 :root[data-style="noc"] .brand { flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-1) var(--sp-3); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; font-family: var(--noc-mono); font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--text); }
-:root[data-style="noc"] .brand img { width: 44px; height: 44px; flex: none; transition: width .18s ease, height .18s ease; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 35%, transparent)); }
+:root[data-style="noc"] .brand img { width: auto; height: 48px; max-width: 100%; object-fit: contain; flex: none; transition: width .18s ease, height .18s ease; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 35%, transparent)); }
 :root[data-style="noc"] .brand .edition { font-family: var(--sans); letter-spacing: 0; text-transform: none; font-size: var(--fs-micro); }
 :root[data-style="noc"] .nav { display: flex; flex-direction: column; gap: var(--sp-1); }
 :root[data-style="noc"] .nav a { position: relative; white-space: nowrap; gap: var(--sp-4); padding: var(--sp-3) var(--sp-4); border-radius: 3px; color: var(--side-text); font-weight: 500; }
@@ -36,7 +36,11 @@
 :root[data-style="noc"] .nav .count { font-family: var(--noc-mono); border-radius: 3px; background: var(--critical); box-shadow: 0 0 12px color-mix(in srgb, var(--critical) 60%, transparent); }
 :root[data-style="noc"] .side:not(:hover):not(:focus-within) .nav .count { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; margin: 0; padding: 0 var(--sp-1); min-width: 0; }
 :root[data-style="noc"] .side:not(:hover):not(:focus-within) .nav .rdot { position: absolute; inset-block-start: 6px; inset-inline-end: 8px; }
-:root[data-style="noc"] .side:hover .brand img, :root[data-style="noc"] .side:focus-within .brand img { width: 76px; height: 76px; }
+:root[data-style="noc"] .side:hover .brand img, :root[data-style="noc"] .side:focus-within .brand img { width: auto; height: 76px; }
+/* In the top bar a wide logo keeps the brand row's height and takes the width it needs. */
+:root[data-style="noc"][data-chrome="top"] .top-brand img { height: 48px; max-width: 280px; }
+/* In the top bar the logo and the name share one line; the bar is wide. */
+:root[data-style="noc"][data-chrome="top"] .top-brand { flex-direction: row; align-items: center; gap: var(--sp-3); text-align: start; }
 :root[data-style="noc"] .side:not(:hover):not(:focus-within) .nav .lbl { opacity: 0; }
 :root[data-style="noc"] .side:not(:hover):not(:focus-within) .brand > div { opacity: 0; height: 0; overflow: hidden; margin: 0; }
 :root[data-style="noc"] .nav .lbl, :root[data-style="noc"] .brand > div { transition: opacity .12s; }

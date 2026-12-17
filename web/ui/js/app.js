@@ -95,7 +95,15 @@ function localZone() {
 function Logo() {
   const [, bump] = useState(0);
   useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
-  return html`<img src=${previewLogo() || 'logo.png'} alt="" />`;
+  // A wide logo (an uploaded word mark) is marked, so a style that sets the
+  // logo beside the name can give it a row of its own instead of shrinking
+  // it into a square (.brand:has(img.wide)).
+  const [wide, setWide] = useState(false);
+  const shape = (e) => {
+    const i = e.currentTarget;
+    setWide(i.naturalHeight > 0 && i.naturalWidth / i.naturalHeight >= 1.5);
+  };
+  return html`<img src=${previewLogo() || 'logo.png'} alt="" class=${wide ? 'wide' : ''} onLoad=${shape} />`;
 }
 
 function LangSelect({ onChange }) {
@@ -602,6 +610,16 @@ function Root() {
   useEffect(() => {
     onUnauthorized(() => { stopLive(); setSt((prev) => ({ phase: 'login', httpsAvailable: prev.httpsAvailable })); });
     check();
+    // Registering (or removing the licence) changes what may be kept: the
+    // colour themes, the registered styles, the brand and the edition.
+    const registered = async () => {
+      await loadBrand();
+      try { setMe(await get('/session')); } catch { /* the next page load reads it */ }
+      await loadMyStyle();
+      setSt((prev) => ({ ...prev }));
+    };
+    addEventListener('unagikuma:registration', registered);
+    return () => removeEventListener('unagikuma:registration', registered);
   }, []);
   const signedIn = async (r) => {
     setCSRF(r.csrf);

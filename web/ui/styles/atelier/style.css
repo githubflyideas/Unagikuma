@@ -80,7 +80,14 @@
 @media (max-width: 1360px) { :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; } }
 /* tighter head: the list gets the room */
 :root[data-style="atelier"] .brand { inset-block-start: 16px; }
-:root[data-style="atelier"] .brand img { width: 52px; height: 52px; padding: var(--sp-1); }
+:root[data-style="atelier"] .brand img { width: 52px; height: 52px; padding: calc(var(--sp-1) / 2); object-fit: contain; }
+/* A wide logo (a word mark) is not squeezed into the round stamp: it keeps
+   the stamp's height on a rounded plate and takes the width it needs, on
+   the same line as the name. The top bar's controls start that much further
+   along (--atelier-logo-extra), so the two never meet. */
+:root[data-style="atelier"] .brand:has(img.wide) img { width: auto; max-width: 184px; border-radius: 12px; padding: var(--sp-1) var(--sp-2); }
+:root[data-style="atelier"] .brand:has(img.wide) .brand-logo { flex: none; }
+:root[data-style="atelier"] .side:has(.brand img.wide) { --atelier-logo-extra: 144px; }
 :root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-2); min-height: 64px; }
 :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; }
 :root[data-style="atelier"] .page { padding-top: var(--sp-3); }
@@ -209,7 +216,7 @@
     height: 56px;
     box-sizing: border-box;
     margin: 0;
-    padding: 0 216px 0 calc(var(--sp-8) + 244px);
+    padding: 0 216px 0 calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px));
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -302,15 +309,15 @@
 }
 @media (min-width: 861px) and (max-width: 1279px) {
   :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
-  :root[data-style="atelier"] .side .foot { padding: 0 212px 0 calc(var(--sp-6) + 232px); gap: var(--sp-2); }
+  :root[data-style="atelier"] .side .foot { padding: 0 212px 0 calc(var(--sp-6) + 232px + var(--atelier-logo-extra, 0px)); gap: var(--sp-2); }
   :root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
 }
 @media (min-width: 861px) and (max-width: 1120px) {
-  :root[data-style="atelier"] .side .foot { padding: 0 64px 0 calc(var(--sp-6) + 224px); }
+  :root[data-style="atelier"] .side .foot { padding: 0 64px 0 calc(var(--sp-6) + 224px + var(--atelier-logo-extra, 0px)); }
   :root[data-style="atelier"] .side .foot select { max-width: 8rem; }
   :root[data-style="atelier"] .side .foot .acct-user { max-width: 8rem; }
 }
 @media (min-width: 1600px) {
   :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
-  :root[data-style="atelier"] .side .foot { padding-inline-start: calc(var(--sp-8) + 244px + max(0px, (100% - 1320px - 240px) / 2)); padding-inline-end: calc(216px + max(0px, (100% - 1320px - 240px) / 2)); }
+  :root[data-style="atelier"] .side .foot { padding-inline-start: calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px) + max(0px, (100% - 1320px - 240px) / 2)); padding-inline-end: calc(216px + max(0px, (100% - 1320px - 240px) / 2)); }
 }

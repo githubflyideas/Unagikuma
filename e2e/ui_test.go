@@ -3,7 +3,9 @@
 package e2e
 
 import (
+	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -108,5 +110,58 @@ func TestAPICSRFRetry(t *testing.T) {
 	t.Logf("\n%s", b)
 	if err != nil {
 		t.Fatalf("api csrf retry tests failed")
+	}
+}
+
+// TestUIRegistrationAndEvents runs registration-events.mjs: a colour kept
+// right after registering in the console, an uploaded wide logo drawn at
+// full height in every style, the event search, and the time machine from
+// an alert held back by the notification limit (max=1, so the failing
+// monitor "down" reaches it with its first notification).
+func TestUIRegistrationAndEvents(t *testing.T) {
+	need := os.Getenv("UNAGIKUMA_E2E_UI") == "1"
+	if err := exec.Command("node", "-e", "require.resolve('playwright')").Run(); err != nil {
+		if need {
+			t.Fatalf("node with playwright is required: %v", err)
+		}
+		t.Skip("node with playwright not found")
+	}
+	// "up" answers: a port this test listens on.
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	s := start(t, "reg", fmt.Sprintf(soa, "reg")+"$SET api.login-rate=100/s\n"+
+		"alerts IN CHANNEL log\ndefault IN POLICY chain=alerts max=1\n"+
+		"down IN TCP 127.0.0.1:1\n"+
+		fmt.Sprintf("up IN TCP %s\n", ln.Addr()))
+	dir := t.TempDir()
+	b, err := json.Marshal(testLicence(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lic := filepath.Join(dir, "test.lic")
+	if err := os.WriteFile(lic, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out := os.Getenv("UNAGIKUMA_E2E_OUT")
+	if out == "" {
+		out = dir
+	}
+	cmd := exec.Command("node", "registration-events.mjs", s.url(""), out, lic)
+	res, err := cmd.CombinedOutput()
+	t.Logf("\n%s", res)
+	if err != nil {
+		t.Fatalf("browser tests failed (screenshots in %s)", out)
 	}
 }

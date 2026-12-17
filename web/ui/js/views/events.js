@@ -1,8 +1,8 @@
 // Event log and notification log.
-import { html, useState } from '../lib.js';
+import { html, useState, useEffect } from '../lib.js';
 import { t, tip, fmtTime } from '../i18n.js';
 import { get, qs, me } from '../api.js';
-import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle } from '../ui.js';
+import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle, useRoute, go } from '../ui.js';
 
 import { HistorySite } from './history-site.js';
 
@@ -25,9 +25,9 @@ export function eventText(e) {
   return e.message;
 }
 
-export function EventRows({ items, hideMonitor }) {
+export function EventRows({ items, hideMonitor, mark = -1 }) {
   if (!items.length) return html`<${Empty}>${t('ui.events.none')}<//>`;
-  return html`<div class="tbl-wrap"><table class="tbl ev-rows"><tbody>${items.map(e => html`<tr>
+  return html`<div class="tbl-wrap"><table class="tbl ev-rows"><tbody>${items.map((e, i) => html`<tr class=${i === mark ? 'ev-mark' : ''}>
     <td style=${{ width: '18px' }}><${Dot} status=${SEV[e.severity] || 'pending'} /></td>
     <td class="nowrap small muted">${fmtTime(e.at)}</td>
     <td class="nowrap"><span class="tag">${e.type}</span></td>
@@ -36,37 +36,85 @@ export function EventRows({ items, hideMonitor }) {
   </tr>`)}</tbody></table></div>`;
 }
 
+// The time machine opens the log at a moment (#/events?at=…&monitor=…),
+// e.g. from an alert that was not sent: an hour either side of it, for that
+// monitor, and steps an hour at a time. The server caps the search text.
+const HOUR = 3600e3;
+const MAX_Q = 64;
+const WHY = ['outage_saved', 'outage_merged', 'cap_saved', 'soft_filtered'];
+export function timeMachinePath(at, monitor, why) {
+  const p = new URLSearchParams({ at: new Date(at).toISOString() });
+  if (monitor) p.set('monitor', monitor);
+  if (why) p.set('why', why);
+  return '/events/events?' + p.toString();
+}
+
+// nearest is the index of the event recorded closest to a time.
+function nearest(items, at) {
+  let best = -1, gap = Infinity;
+  items.forEach((e, i) => { const g = Math.abs(Date.parse(e.at) - at); if (g < gap) { gap = g; best = i; } });
+  return best;
+}
+
 function EventsTab() {
- const [site,setSite]=useState('');
+  const route = useRoute();
+  const monitor = route.query.get('monitor') || '';
+  const atRaw = Date.parse(route.query.get('at') || '');
+  const at = Number.isFinite(atRaw) ? atRaw : 0;
+  const why = WHY.includes(route.query.get('why')) ? route.query.get('why') : '';
+  const [shift, setShift] = useState(0);
+  const [site, setSite] = useState('');
   const [type, setType] = useState('');
   const [sev, setSev] = useState('');
-  const [monitor, setMonitor] = useState('');
+  const [draft, setDraft] = useState('');
+  const [text, setText] = useState('');
   const [pages, setPages] = useState([]);
-  const first = useFetch(() => get('/events' + qs({ site,type, severity: sev, monitor, limit: 100 })), [site,type, sev, monitor]);
+  // Typing searches as it goes, once the keys pause.
+  useEffect(() => {
+    const id = setTimeout(() => { setPages([]); setText(draft.trim()); }, 300);
+    return () => clearTimeout(id);
+  }, [draft]);
+  useEffect(() => { setShift(0); setPages([]); }, [at, monitor]);
+  const win = at ? { since: new Date(at + shift * HOUR - HOUR).toISOString(), until: new Date(at + shift * HOUR + HOUR).toISOString() } : {};
+  const params = { site, type, severity: sev, monitor, q: text, ...win, limit: 100 };
+  const first = useFetch(() => get('/events' + qs(params)), [site, type, sev, monitor, text, at, shift]);
   useLive(['event'], first.reload, 1000);
   const more = async () => {
     const last = pages.length ? pages[pages.length - 1] : first.data;
     if (!last || !last.next_cursor) return;
-    const p = await get('/events' + qs({ site,type, severity: sev, monitor, limit: 100, before: last.next_cursor }));
+    const p = await get('/events' + qs({ ...params, before: last.next_cursor }));
     setPages([...pages, p]);
   };
   const items = first.data ? [first.data, ...pages].flatMap(p => p.items) : [];
   const last = pages.length ? pages[pages.length - 1] : first.data;
+  const step = (n) => { setPages([]); setShift(shift + n); };
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+    ${at > 0 && html`<div class="banner info tmachine">
+      <div><b>${t('ui.tm.title')}</b> · <span class="ltr">${fmtTime(at + shift * HOUR - HOUR)} – ${fmtTime(at + shift * HOUR + HOUR)}</span>
+        ${why && html` <span class="tag warn">${t('ui.value.' + why)}</span>`}
+        ${why && html`<div class="small muted">${t('ui.value.hint.' + why)}</div>`}</div>
+      <div class="spacer"></div>
+      <div class="row" style=${{ gap: 'var(--sp-2)' }}>
+        <button class="btn sm" onClick=${() => step(-1)}>${t('ui.tm.earlier')}</button>
+        <button class="btn sm" onClick=${() => step(1)}>${t('ui.tm.later')}</button>
+        <button class="btn sm" onClick=${() => go('/events/events')}>${t('ui.tm.now')}</button>
+      </div>
+    </div>`}
     <div class="row">
-      <${HistorySite} value=${site} onChange=${s=>{setPages([]);setSite(s);}} />
- <select style=${{ width: 'auto' }} value=${type} onChange=${(e) => { setPages([]); setType(e.target.value); }} aria-label=${t('ui.type')}>
+      <${HistorySite} value=${site} onChange=${s => { setPages([]); setSite(s); }} />
+      <select style=${{ width: 'auto' }} value=${type} onChange=${(e) => { setPages([]); setType(e.target.value); }} aria-label=${t('ui.type')}>
         <option value="">${t('ui.events.all_types')}</option>${TYPES.map(x => html`<option value=${x}>${x}</option>`)}
       </select>
       <select style=${{ width: 'auto' }} value=${sev} onChange=${(e) => { setPages([]); setSev(e.target.value); }} aria-label=${t('ui.events.severity')}>
         <option value="">${t('ui.events.all_severities')}</option>
         ${['critical', 'warning', 'info'].map(x => html`<option value=${x}>${t('ui.sev.' + x)}</option>`)}
       </select>
-      <input type="search" style=${{ maxWidth: '240px' }} placeholder=${t('ui.monitor')} value=${monitor} onChange=${(e) => { setPages([]); setMonitor(e.target.value.trim()); }} />
+      <input type="search" class="ev-search" style=${{ maxWidth: '240px' }} maxlength=${MAX_Q} placeholder=${t('ui.events.search')} value=${draft} onInput=${(e) => setDraft(e.target.value)} aria-label=${t('ui.events.search')} />
+      ${monitor && html`<span class="tag">${monitor} <a href=${href('/events/events' + (at ? '?at=' + enc(new Date(at).toISOString()) : ''))} aria-label=${t('ui.remove')}>×</a></span>`}
     </div>
     <div class="card scroll"><div class="bd flush">
       <${ErrorBox} error=${first.error} retry=${first.reload} />
-      ${first.data ? html`<${EventRows} items=${items} />` : html`<${Loading} />`}
+      ${first.data ? html`<${EventRows} items=${items} mark=${at ? nearest(items, at) : -1} />` : html`<${Loading} />`}
     </div></div>
     ${last && last.next_cursor && html`<div class="row"><button class="btn" onClick=${more}>${t('ui.more')}</button></div>`}
   </div>`;
