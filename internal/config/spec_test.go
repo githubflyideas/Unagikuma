@@ -139,3 +139,18 @@ func specString(s RecordSpec) string {
 	}
 	return b.String()
 }
+
+// A name used by two records is ambiguous: writing a record under it must
+// say so and change nothing, not pick one and rewrite it (the fuzzer found
+// this with two lines named alike).
+func TestUpsertRefusesAnAmbiguousName(t *testing.T) {
+	src := []byte("@ IN SOA m. a.b. ( 1 1m 15s 5s 3 )\nbj-one IN HTTP https://a/\nbj-one IN HTTP https://b/\n")
+	g, _ := Parse("f", src)
+	err := g.UpsertRecord(RecordSpec{Name: "bj-one", Type: "HTTP", Target: "https://b/"})
+	if err == nil {
+		t.Fatalf("an ambiguous name was written:\n%s", g.Bytes())
+	}
+	if !bytes.Equal(g.Bytes(), src) {
+		t.Fatalf("a refused write changed the file:\n%s", g.Bytes())
+	}
+}

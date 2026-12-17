@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.26 — 2026-12-18
+
+**Fixed**
+
+- Writing a record under a name that two records of the file share is refused, naming the name, and changes nothing; before, one of the two was picked and rewritten. (A file with a repeated name does not load, so this only met a hand-edited file; the fuzz smoke of the release check found it by chance and failed a build.)
+
 ## v3.9.25 — 2026-12-17
 
 v3.9.24 was tagged but its release build failed before any file was published; this release carries everything in it and the fix below.
