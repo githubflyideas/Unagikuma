@@ -288,17 +288,6 @@ func (a *App) probeReachState(addr string) (cluster.ReachView, reachState) {
 	return rv, reachOK
 }
 
-// unverifiedPeer names a peer that answers but would not say whether it is
-// a master, because it refused this node's proof.
-func (a *App) unverifiedPeer() (string, bool) {
-	for _, addr := range a.peerListenAddrs() {
-		if _, st := a.probeReachState(addr); st == reachRefused {
-			return addr, true
-		}
-	}
-	return "", false
-}
-
 // answered says whether a failed Reach got as far as the peer: not a
 // timeout, and not a connection that could not be made (refused, no route;
 // the error codes differ between systems, the dial step does not).
@@ -360,6 +349,15 @@ func (a *App) persistPeerListens() {
 
 // competingMaster reports a reachable master whose term is >= wantTerm.
 func (a *App) competingMaster(wantTerm uint64) (peer string, term uint64, ok bool) {
+	peer, term, ok, _ = a.competingMasterOrUnverified(wantTerm)
+	return
+}
+
+// competingMasterOrUnverified is competingMaster that, in the same single
+// look at each peer (one more look would double the wait on a peer that
+// hangs), also names a peer that answered but refused this node's proof:
+// whether that one is a master cannot be told. A master found wins over it.
+func (a *App) competingMasterOrUnverified(wantTerm uint64) (peer string, term uint64, ok bool, unverified string) {
 	self := ""
 	a.am.mu.Lock()
 	if a.am.member != nil {
@@ -370,15 +368,18 @@ func (a *App) competingMaster(wantTerm uint64) (peer string, term uint64, ok boo
 		self = a.nodeName()
 	}
 	for _, addr := range a.peerListenAddrs() {
-		rv, reach := a.probeReach(addr)
-		if !reach || rv.Role != "master" || rv.Node == "" || rv.Node == self {
+		rv, st := a.probeReachState(addr)
+		if st == reachRefused && unverified == "" {
+			unverified = addr
+		}
+		if st != reachOK || rv.Role != "master" || rv.Node == "" || rv.Node == self {
 			continue
 		}
 		if rv.Term >= wantTerm {
-			return rv.Node, rv.Term, true
+			return rv.Node, rv.Term, true, ""
 		}
 	}
-	return "", 0, false
+	return "", 0, false, unverified
 }
 
 // competingPromote is competingMaster that also sees members still waiting

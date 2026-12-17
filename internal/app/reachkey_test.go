@@ -107,14 +107,14 @@ func TestPeerThatRefusesTheProofIsNotTakenForOffline(t *testing.T) {
 	if _, st := a.probeReachState(addr); st != reachRefused {
 		t.Fatalf("a peer that answered 401 reads as %v", st)
 	}
-	if got, ok := a.unverifiedPeer(); !ok || got != addr {
-		t.Fatalf("unverifiedPeer: %q %v", got, ok)
+	if _, _, ok, got := a.competingMasterOrUnverified(1); ok || got != addr {
+		t.Fatalf("the peer that refused the proof: %q %v", got, ok)
 	}
 	srv.Close()
 	if _, st := a.probeReachState(addr); st != reachDown {
 		t.Fatalf("a closed peer reads as %v", st)
 	}
-	if _, ok := a.unverifiedPeer(); ok {
+	if _, _, _, got := a.competingMasterOrUnverified(1); got != "" {
 		t.Fatal("a peer that is down is called unverified")
 	}
 }
