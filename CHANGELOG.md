@@ -2,6 +2,10 @@
 
 ## v3.9.21 — 2026-12-17
 
+**Changed**
+
+- The time machine goes straight to its moment: the event log scrolls the marked row to the middle of the view, lights it (a stronger fill, a bar at its start, a short glow) and labels it "This moment". Before, it was marked somewhere below the newer events and had to be found by scrolling.
+
 **Removed**
 
 - The Quiet style. An installation or account that chose it shows Classic.
@@ -24,6 +28,7 @@
 - The account window opens above everything in every style. It sat inside the side menu: its title row was under the top bar, and in Modern Dashboard it did not show at all. In Craftsman Workshop the search (Ctrl+K) and every dialog are above the top bar and the menus too.
 - Signing out leaves nothing of the account's colours on the sign-in page, neither its theme (also after a reload) nor one previewed in the tab.
 - Several changes sent at once after the session's security token changed (another tab signed in) are all sent again with the new token; only the first was. An upload or download that finds the session gone signs the page out like any other request.
+- The time machine no longer marks a row of the list it was opened from: right after the filters change, the previous answer is still on screen for a moment, and it was marked and scrolled to. A stray "0" under the event list (no next page) is gone.
 - The time machine does not reload while new events arrive: the moment it shows does not change.
 
 ## v3.9.20 — 2026-12-17

@@ -1424,7 +1424,13 @@ input[type=file]::file-selector-button {
 .ov-o2 .inc .acts .btn.sm { padding: var(--sp-1) var(--sp-2); }
 .tbl.ev-rows td, .page.list .tbl.ev-rows tbody td { padding-block: var(--sp-1); }
 /* The time machine marks the event closest to the moment it opened at. */
-.tbl.ev-rows tr.ev-mark td { background: var(--maint-soft); box-shadow: inset 0 1px 0 var(--maint), inset 0 -1px 0 var(--maint); }
+/* It is lit: a stronger fill, a bar at its start, a short glow when it is
+   reached, and a label saying it is the moment. */
+.tbl.ev-rows tr.ev-mark td { background: color-mix(in srgb, var(--maint) 22%, var(--panel)); box-shadow: inset 0 1px 0 var(--maint), inset 0 -1px 0 var(--maint); animation: tm-glow 1.2s ease-out 2; }
+.tbl.ev-rows tr.ev-mark td:first-child { box-shadow: inset 0 1px 0 var(--maint), inset 0 -1px 0 var(--maint), inset var(--sp-1) 0 0 var(--maint); }
+.tbl.ev-rows .tm-here { display: inline-block; margin-inline-end: var(--sp-1); padding: 0 var(--sp-2); border-radius: 999px; background: var(--maint); color: var(--panel); font-size: var(--fs-micro); font-weight: 600; white-space: nowrap; }
+@keyframes tm-glow { from { background: color-mix(in srgb, var(--maint) 55%, var(--panel)); } }
+@media (prefers-reduced-motion: reduce) { .tbl.ev-rows tr.ev-mark td { animation: none; } }
 .banner.tmachine { align-items: center; }
 .tbl.ev-rows .tag { padding-block: 0; }
 

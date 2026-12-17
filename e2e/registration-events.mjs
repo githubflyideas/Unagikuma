@@ -161,7 +161,14 @@ await step('the brand name takes 40 emoji, as the server counts them', async () 
   const r = await saved;
   if (r.status() !== 200) throw new Error('PUT /branding answered ' + r.status());
   if ((await api('/branding')).name !== '🐻'.repeat(40)) throw new Error('the name was not kept');
-  await page.evaluate(async () => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { name: '' }); });
+  // Put the name back the same way, so the rest of the run shows the usual one.
+  await box.fill('');
+  const back = page.waitForResponse((r) => r.url().endsWith('/api/v1/branding') && r.request().method() === 'PUT', { timeout: 5000 });
+  await box.blur();
+  await back;
+  await page.reload();
+  await page.waitForSelector('input[name=brand-name]');
+  if ((await api('/branding')).name !== '') throw new Error('the name was not put back');
 });
 
 await step('the failing monitor reaches its notification limit', async () => {
@@ -276,6 +283,23 @@ await step('the time machine marks the event at the moment, not the edge of a pa
     });
     const rows = await eventRows();
     if (new Set(rows).size !== rows.length) throw new Error('a row is shown twice');
+    // The marked row is brought into view (150 later events are above it),
+    // says it is the moment, and stands out from the rows around it.
+    await until('the moment in view', async () => page.$eval('.tbl.ev-rows tr.ev-mark', (r) => {
+      const b = r.getBoundingClientRect();
+      return b.top >= 0 && b.bottom <= innerHeight;
+    }), 5000).catch(async (e) => {
+      throw new Error(e.message + ': row at ' + await page.$eval('.tbl.ev-rows tr.ev-mark', (r) => Math.round(r.getBoundingClientRect().top)) + ' of ' + await page.evaluate(() => innerHeight));
+    });
+    const look = await page.$eval('.tbl.ev-rows tr.ev-mark', (r) => {
+      const bg = (row) => getComputedStyle(row.querySelector('td')).backgroundColor;
+      return { label: (r.querySelector('.tm-here') || {}).textContent || '', mark: bg(r), next: bg(r.nextElementSibling || r.previousElementSibling) };
+    });
+    if (!look.label.trim()) throw new Error('the marked row does not say it is the moment');
+    if (look.mark === look.next) throw new Error('the marked row looks like its neighbours: ' + look.mark);
+    // Nothing stray under the list once the last page is read (a 0 showed).
+    const after = await page.$eval('.card.scroll', (c) => (c.nextSibling && c.nextSibling.textContent || '').trim());
+    if (after === '0') throw new Error('a stray 0 under the list');
     // A moment in the past does not change with new events: the live stream
     // (here a new event every few hundred milliseconds) does not reload it.
     await page.route(/\/api\/v1\/stream/, (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'retry: 300\nevent: event\ndata: {}\n\n' }));
