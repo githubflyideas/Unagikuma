@@ -311,6 +311,25 @@ func (f *File) findRecord(name string) (*Stmt, *Record) {
 	return nil, nil
 }
 
+// ErrAmbiguousName means a record was to be written under a name that two
+// records of the file already have (a file like that does not load).
+var ErrAmbiguousName = errors.New("the name is ambiguous")
+
+// countRecords counts the records with this name.
+func (f *File) countRecords(name string) int {
+	n := 0
+	for i := range f.Stmts {
+		s := &f.Stmts[i]
+		if s.isDirective() {
+			continue
+		}
+		if r, d := s.record(); d == nil && r.Name == name && r.Type != "SOA" {
+			n++
+		}
+	}
+	return n
+}
+
 // ErrNameTaken means the name is used by a record of another kind. Names are
 // unique across all record types, and saving a channel or a policy
 // must never replace a monitor (or the other way round) of the same name.
@@ -322,6 +341,9 @@ var ErrNameTaken = errors.New("the name is already used by another kind of recor
 func (f *File) UpsertRecord(r RecordSpec) error {
 	if err := r.check(); err != nil {
 		return err
+	}
+	if f.countRecords(r.Name) > 1 {
+		return fmt.Errorf("%w: %s is used by more than one record; remove the duplicate first", ErrAmbiguousName, r.Name)
 	}
 	s, old := f.findRecord(r.Name)
 	if old != nil {
