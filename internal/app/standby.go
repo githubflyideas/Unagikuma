@@ -405,14 +405,15 @@ func (a *App) PromoteForce(ctx context.Context, term uint64, author string, forc
 		if ag != nil && ag.Status().Connected {
 			return 0, &ErrMasterAlive{Master: ag.Status().Server, Term: known}
 		}
-		if peer, t, ok := a.competingMaster(max(known, 1)); ok {
+		peer, t, ok, unverified := a.competingMasterOrUnverified(max(known, 1))
+		if ok {
 			if t >= term {
 				return 0, &PromoteRefused{Peer: peer, Term: t}
 			}
 			return 0, &ErrMasterAlive{Master: peer, Term: t}
 		}
-		if peer, ok := a.unverifiedPeer(); ok {
-			return 0, &PeerUnverified{Peer: peer}
+		if unverified != "" {
+			return 0, &PeerUnverified{Peer: unverified}
 		}
 	}
 	if manual {

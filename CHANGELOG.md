@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.25 — 2026-12-17
+
+v3.9.24 was tagged but its release build failed before any file was published; this release carries everything in it and the fix below.
+
+**Fixed**
+
+- A manual promote looks at each peer once to find a master and a peer that refuses the proof (v3.9.24 looked twice, which on a peer that hangs added three seconds and could outlast a client's wait).
+
 ## v3.9.24 — 2026-12-17
 
 Fixes from an outside review of v3.9.23, and a half-joined node that a failed join left behind.
