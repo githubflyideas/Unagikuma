@@ -51,7 +51,7 @@ func SendBytes(s Spec) int {
 		return len(tcpSend(o))
 	case "PING":
 		count, _ := o.intOpt("count", 3, 1, 20)
-		size, _ := o.intOpt("size", 32, 8, 1400)
+		size, _ := o.intOpt("size", 32, 0, 1400)
 		n := count * (size + headerBytes)
 		// A name with both families may be tried on the second one too.
 		if o.str("family", "") == "" {

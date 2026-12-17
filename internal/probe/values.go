@@ -69,6 +69,9 @@ func textAndNumber(o opts, text, num string) error {
 // ValueUnit is the unit of the number a spec reads: what its value rules
 // compare. "" when it reads none (or a plain number).
 func ValueUnit(s Spec) string {
+	if strings.EqualFold(s.Type, "PING") {
+		return pingUnit(opts(s.Opts))
+	}
 	if strings.EqualFold(s.Type, "SNMP") || strings.EqualFold(s.Type, "UDP") {
 		return snmpUnit(opts(s.Opts))
 	}

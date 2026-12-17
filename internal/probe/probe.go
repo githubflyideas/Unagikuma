@@ -68,6 +68,9 @@ func Validate(s Spec) error {
 	if err := validateType(s); err != nil {
 		return err
 	}
+	if v := s.Opts["value"]; pingValues[v] != "" && !strings.EqualFold(s.Type, "PING") {
+		return fmt.Errorf("value=%s is a ping's: this check has no %s", v, v)
+	}
 	if strings.ToUpper(s.Type) == "UDP" && strings.EqualFold(s.Opts["template"], "raw") {
 		if n := SendBytes(s) - headerBytes; n > MaxDatagram {
 			return fmt.Errorf("a UDP payload of %d bytes would fragment: at most %d", n, MaxDatagram)

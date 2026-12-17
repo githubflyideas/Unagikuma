@@ -115,8 +115,9 @@ const MaxTerms = 4
 // Rules are the options of one monitor.
 type Rules struct {
 	WarnCond, CritCond *Cond
-	// Value names the number judged: "" (the check's own value), or for a
-	// network port "in", "out" or "util".
+	// Value names the number judged: "" (the check's own value), for a
+	// network port "in", "out" or "util", for a ping "loss", "jitter" or
+	// "rtt" (the check puts that one in its "value" metric).
 	Value      string
 	Warn, Crit *Bound
 	Change     float64       // fraction (0.5 = 50%); 0 = off
@@ -145,10 +146,12 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 	case "":
 	case "in", "out":
 		r.Unit = "bps"
-	case "util":
+	case "util", "loss":
 		r.Unit = "%"
+	case "jitter", "rtt":
+		r.Unit = "s"
 	default:
-		return nil, fmt.Errorf("value must be in, out or util, got %q", r.Value)
+		return nil, fmt.Errorf("value must be in, out or util (a port), or loss, jitter or rtt (a ping), got %q", r.Value)
 	}
 	var err error
 	for _, k := range []string{"warn", "crit"} {
