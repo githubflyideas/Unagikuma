@@ -25,6 +25,14 @@ for p in $platforms; do
 	# terminal it attaches to that console and is the CLI as before.
 	ldflags="-s -w -X main.version=$version"
 	[ "$os" = windows ] && ldflags="$ldflags -H=windowsgui"
+	# Pin the amd64 baseline explicitly: the archives must run on any
+	# x86-64 machine, whatever GOAMD64 the build environment carries.
+	if [ "$arch" = amd64 ]; then
+		GOAMD64=v1
+		export GOAMD64
+	else
+		unset GOAMD64
+	fi
 	CGO_ENABLED=0 GOOS=$os GOARCH=$arch GOARM=7 go build -trimpath \
 		-ldflags "$ldflags" -o "$dir/$exe" ./cmd/unagikuma
 	cp LICENSE README*.md dist/THIRD_PARTY_LICENSES.txt "$dir/"

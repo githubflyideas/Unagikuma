@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.22 — 2026-12-17
+
+**Changed**
+
+- The amd64 release archives are built explicitly for the baseline x86-64 instruction set (`GOAMD64=v1` pinned in `scripts/dist.sh`), so they run on any x86-64 machine, including older CPUs and virtual machines without newer instruction sets, whatever the build environment is set to.
+
 ## v3.9.21 — 2026-12-17
 
 **Changed**
