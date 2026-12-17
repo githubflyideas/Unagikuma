@@ -10,6 +10,7 @@
 - `size=0` sends ping echo requests with no payload.
 - `cookies=yes` keeps cookies across the requests of one HTTP check, by the usual path, Secure and expiry rules.
 - DNS checks take `ttl-min=` and `ttl-max=` to bound the TTL of the answer, and `max-cname=` to limit how many aliases it may pass through.
+- DOCKER checks take `health=yes` (the container must have a health check and pass it, with `start-grace=` after it starts) and `job=yes` for one-shot containers, which must exit 0 within `max-runtime=` and not be killed for memory.
 - `if-index=` picks an SNMP port by its index when more than one port has its name; the check fails if that index is gone or has another name.
 
 **Fixed**

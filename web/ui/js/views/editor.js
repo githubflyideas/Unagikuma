@@ -567,7 +567,7 @@ const OPT_EXAMPLE = {
   tls: 'yes', servername: 'mail.example.com', count: '3', loss: '20%', rtt: '150ms', size: '64', query: 'www.example.com', qtype: 'AAAA',
   rcode: 'NOERROR', recurse: 'no', community: '${secret:snmp_ro}', version: '2c', oid: '1.3.6.1.2.1.1.3.0', 'expect-program': '100003',
   'accept-from': 'any', 'expect-all': '10.0.0.1,10.0.0.2', password: '${secret:db_pw}', user: 'monitor', role: 'master', database: 'app',
-  ssl: 'yes', service: 'grpc.health.v1.Health', socket: '/var/run/docker.sock', days: '30', 'critical-days': '7', rdap: 'https://rdap.example.net/',
+  ssl: 'yes', service: 'grpc.health.v1.Health', socket: '/var/run/docker.sock', health: 'yes', 'start-grace': '30s', job: 'yes', 'max-runtime': '60s', days: '30', 'critical-days': '7', rdap: 'https://rdap.example.net/',
   whois: 'whois.example.net', 'expect-num': '> 0', args: '-w 20% -c 10%', address: '10.0.0.21', period: '24h', grace: '2h',
   aa: 'yes', 'allow-metadata': 'yes', 'expect-len': '48', fallback: 'off', 'host-check': 'off', 'max-offset': '500ms', 'max-stratum': '4',
   'min-answers': '2', 'ttl-min': '60', 'ttl-max': '300', 'max-cname': '2', retransmit: '2', 'src-port': '1024', template: 'snmp',
