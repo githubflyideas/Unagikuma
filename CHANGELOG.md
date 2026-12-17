@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.9.27 — 2026-12-18
+
+**Fixed**
+
+- An HTTP check fails when the response body cannot be read to its end (a cut connection, a gzip stream or chunked body that stops short), even if the expected text had already arrived. The status, peer and certificate details are kept; a timeout is reported as a timeout.
+- A ping check no longer reports a loss above `loss=30%` when exactly 6 of 20 packets are lost: loss is the count of missing replies over the count sent, not `1` minus a rounded ratio.
+
 ## v3.9.26 — 2026-12-18
 
 **Fixed**
