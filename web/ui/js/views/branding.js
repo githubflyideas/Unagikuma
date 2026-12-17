@@ -4,7 +4,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct, capChars } from '../ui.js';
 import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, themeFree, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
 import { THEMES } from '../themes.js';
 
@@ -204,13 +204,13 @@ export function Branding() {
       <form class="form grid" onSubmit=${(e) => { e.preventDefault(); saveName(); saveFoot(); }}>
         ${!b.allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
-          <div class="row nowrap"><input type="text" maxlength="40" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
-            onInput=${(e) => setName(e.target.value)} onBlur=${saveName} /></div><//>
+          <div class="row nowrap"><input type="text" name="brand-name" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
+            onInput=${(e) => setName(capChars(e, 40))} onBlur=${saveName} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
         ${f.data && html`<${Field} label=${t('ui.notice.support_text')} hint=${t('ui.notice.support_hint')}>
-          <input type="text" maxlength="120" class="w-lg" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
-            placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(e.target.value)} onBlur=${saveFoot} /><//>`}
+          <input type="text" name="support-text" class="w-lg" value=${foot === null ? f.data.text : foot} disabled=${!f.data.allowed}
+            placeholder=${t('ui.pub.powered') + ' Unagikuma'} onInput=${(e) => setFoot(capChars(e, 120))} onBlur=${saveFoot} /><//>`}
       </form>
     <//>
   </div>`;

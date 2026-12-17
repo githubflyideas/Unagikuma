@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 // GET /events takes q (a part of a monitor's name or of the event text)
@@ -22,8 +23,15 @@ func TestEventsSearchAndWindow(t *testing.T) {
 			t.Errorf("%s: %d, want 400", bad, c)
 		}
 	}
-	if c := admin.do("GET", "/api/v1/events?q="+url.QueryEscape(strings.Repeat("é", 64)), nil, nil); c != 200 {
-		t.Errorf("64 characters: %d, want 200", c)
+	// 64 characters are code points, as the OpenAPI maxLength and the
+	// search box count them: an emoji is one; the spaces around are not.
+	for _, ok := range []string{strings.Repeat("é", 64), strings.Repeat("😀", 64), "  " + strings.Repeat("y", 64) + "  "} {
+		if c := admin.do("GET", "/api/v1/events?q="+url.QueryEscape(ok), nil, nil); c != 200 {
+			t.Errorf("%d characters %q…: %d, want 200", utf8.RuneCountInString(ok), ok[:8], c)
+		}
+	}
+	if c := admin.do("GET", "/api/v1/events?q="+url.QueryEscape(strings.Repeat("😀", 65)), nil, nil); c != 400 {
+		t.Errorf("65 emoji: %d, want 400", c)
 	}
 	// Events are written in batches: wait for the gateway's first ones.
 	for deadline := time.Now().Add(15 * time.Second); len(names(t, admin, "/api/v1/events?monitor=gw", "monitor")) == 0; {

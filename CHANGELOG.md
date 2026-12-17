@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.20 — 2026-12-17
+
+**Fixed**
+
+- The time machine marks the event at the moment it opened at. With more than 100 events in the hour after that moment, it marked the oldest row of the first page, up to an hour off; it now reads the next pages (newest first, up to ten) until the rows reach the moment. A window moved off the moment (two hours earlier or later) marks nothing, and a row read again when new events arrive is shown once.
+- The event search box counts its 64 characters as the server and the API document do: code points, without the spaces around the text. It stopped at 32 emoji, and counted surrounding spaces.
+- The same for the brand name (40), the status page footer (120) and an announcement's title (200): an emoji counts as one character, as on the server, instead of two.
+
 ## v3.9.19 — 2026-12-17
 
 **Fixed**

@@ -1,5 +1,5 @@
 // Event log and notification log.
-import { html, useState, useEffect } from '../lib.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
 import { t, tip, fmtTime } from '../i18n.js';
 import { get, qs, me } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle, useRoute, go } from '../ui.js';
@@ -38,7 +38,8 @@ export function EventRows({ items, hideMonitor, mark = -1 }) {
 
 // The time machine opens the log at a moment (#/events?at=…&monitor=…),
 // e.g. from an alert that was not sent: an hour either side of it, for that
-// monitor, and steps an hour at a time. The server caps the search text.
+// monitor, and steps an hour at a time. The server caps the search text
+// at MAX_Q characters; the box counts them the same way (capQ).
 const HOUR = 3600e3;
 const MAX_Q = 64;
 const WHY = ['outage_saved', 'outage_merged', 'cap_saved', 'soft_filtered'];
@@ -47,6 +48,19 @@ export function timeMachinePath(at, monitor, why) {
   if (monitor) p.set('monitor', monitor);
   if (why) p.set('why', why);
   return '/events/events?' + p.toString();
+}
+
+// The time machine loads pages until it reaches the moment, at most this
+// many (the first page holds the newest 100 of the window only).
+const MAX_PAGES = 10;
+
+// capQ keeps the search text to MAX_Q characters counted as the server and
+// the API document count them: code points (an emoji is one), without the
+// spaces around the text.
+export function capQ(v) {
+  if ([...v.trim()].length <= MAX_Q) return v;
+  const rest = v.trimStart();
+  return v.slice(0, v.length - rest.length) + [...rest].slice(0, MAX_Q).join('');
 }
 
 // nearest is the index of the event recorded closest to a time.
@@ -69,25 +83,46 @@ function EventsTab() {
   const [draft, setDraft] = useState('');
   const [text, setText] = useState('');
   const [pages, setPages] = useState([]);
+  // A page asked for before the filters or the window changed is dropped
+  // when it comes back.
+  const gen = useRef(0);
+  const busy = useRef(false);
+  const reset = () => { gen.current++; setPages([]); };
   // Typing searches as it goes, once the keys pause.
   useEffect(() => {
-    const id = setTimeout(() => { setPages([]); setText(draft.trim()); }, 300);
+    const id = setTimeout(() => { reset(); setText(draft.trim()); }, 300);
     return () => clearTimeout(id);
   }, [draft]);
-  useEffect(() => { setShift(0); setPages([]); }, [at, monitor]);
-  const win = at ? { since: new Date(at + shift * HOUR - HOUR).toISOString(), until: new Date(at + shift * HOUR + HOUR).toISOString() } : {};
+  useEffect(() => { setShift(0); reset(); }, [at, monitor]);
+  const from = at + shift * HOUR - HOUR, to = at + shift * HOUR + HOUR;
+  const win = at ? { since: new Date(from).toISOString(), until: new Date(to).toISOString() } : {};
   const params = { site, type, severity: sev, monitor, q: text, ...win, limit: 100 };
   const first = useFetch(() => get('/events' + qs(params)), [site, type, sev, monitor, text, at, shift]);
   useLive(['event'], first.reload, 1000);
   const more = async () => {
     const last = pages.length ? pages[pages.length - 1] : first.data;
-    if (!last || !last.next_cursor) return;
-    const p = await get('/events' + qs({ ...params, before: last.next_cursor }));
-    setPages([...pages, p]);
+    if (!last || !last.next_cursor || busy.current) return;
+    const g = gen.current;
+    busy.current = true;
+    try {
+      const p = await get('/events' + qs({ ...params, before: last.next_cursor }));
+      if (g === gen.current) setPages([...pages, p]);
+    } finally { busy.current = false; }
   };
-  const items = first.data ? [first.data, ...pages].flatMap(p => p.items) : [];
+  // The first page is read again as events arrive: a row already on a
+  // later page is shown once.
+  const seen = new Set();
+  const items = first.data ? [first.data, ...pages].flatMap(p => p.items).filter((e) => !seen.has(e.id) && seen.add(e.id)) : [];
   const last = pages.length ? pages[pages.length - 1] : first.data;
-  const step = (n) => { setPages([]); setShift(shift + n); };
+  const step = (n) => { reset(); setShift(shift + n); };
+  // The moment is marked only in a window that holds it, and only once the
+  // rows reach back to it; until then the next pages are read (newest first).
+  const inWindow = at > 0 && at >= from && at <= to;
+  const reached = !!first.data && (!last.next_cursor || items.some((e) => Date.parse(e.at) <= at));
+  useEffect(() => {
+    if (inWindow && !reached && !first.loading && pages.length < MAX_PAGES) more().catch(() => {});
+  });
+  const mark = inWindow && reached ? nearest(items, at) : -1;
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     ${at > 0 && html`<div class="banner info tmachine">
       <div><b>${t('ui.tm.title')}</b> · <span class="ltr">${fmtTime(at + shift * HOUR - HOUR)} – ${fmtTime(at + shift * HOUR + HOUR)}</span>
@@ -109,12 +144,12 @@ function EventsTab() {
         <option value="">${t('ui.events.all_severities')}</option>
         ${['critical', 'warning', 'info'].map(x => html`<option value=${x}>${t('ui.sev.' + x)}</option>`)}
       </select>
-      <input type="search" class="ev-search" style=${{ maxWidth: '240px' }} maxlength=${MAX_Q} placeholder=${t('ui.events.search')} value=${draft} onInput=${(e) => setDraft(e.target.value)} aria-label=${t('ui.events.search')} />
+      <input type="search" class="ev-search" style=${{ maxWidth: '240px' }} placeholder=${t('ui.events.search')} value=${draft} onInput=${(e) => { const v = capQ(e.target.value); if (v !== e.target.value) e.target.value = v; setDraft(v); }} aria-label=${t('ui.events.search')} />
       ${monitor && html`<span class="tag">${monitor} <a href=${href('/events/events' + (at ? '?at=' + enc(new Date(at).toISOString()) : ''))} aria-label=${t('ui.remove')}>×</a></span>`}
     </div>
     <div class="card scroll"><div class="bd flush">
       <${ErrorBox} error=${first.error} retry=${first.reload} />
-      ${first.data ? html`<${EventRows} items=${items} mark=${at ? nearest(items, at) : -1} />` : html`<${Loading} />`}
+      ${first.data ? html`<${EventRows} items=${items} mark=${mark} />` : html`<${Loading} />`}
     </div></div>
     ${last && last.next_cursor && html`<div class="row"><button class="btn" onClick=${more}>${t('ui.more')}</button></div>`}
   </div>`;

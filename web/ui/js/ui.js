@@ -44,6 +44,16 @@ export function monitorsPath(q, sort) {
 }
 export const MON_SORTS = ['status', 'name', 'last_change', 'latency', 'uptime'];
 export function href(path) { return '#' + path; }
+// capChars keeps a text box to n characters as the server counts them:
+// code points, so an emoji is one (maxlength would count it as two and
+// stop the box early). It returns the text kept.
+export function capChars(e, n) {
+  const v = e.target.value;
+  const cs = [...v];
+  if (cs.length <= n) return v;
+  e.target.value = cs.slice(0, n).join('');
+  return e.target.value;
+}
 export const enc = encodeURIComponent;
 
 // ---- data ----

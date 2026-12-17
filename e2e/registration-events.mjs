@@ -124,6 +124,22 @@ await step('an uploaded wide logo is shown at full height in every style', async
   if (bad.length) throw new Error('logo too small: ' + bad.join(', '));
 });
 
+// Text boxes count characters as the server does (code points): 40 emoji
+// make a brand name, not 20.
+await step('the brand name takes 40 emoji, as the server counts them', async () => {
+  await page.goto(base + '#/settings/branding');
+  const box = page.locator('input[name=brand-name]');
+  await box.waitFor();
+  await box.fill('🐻'.repeat(45));
+  if ([...(await box.inputValue())].length !== 40) throw new Error('the box holds ' + [...(await box.inputValue())].length + ' characters');
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/branding') && r.request().method() === 'PUT', { timeout: 5000 });
+  await box.blur();
+  const r = await saved;
+  if (r.status() !== 200) throw new Error('PUT /branding answered ' + r.status());
+  if ((await api('/branding')).name !== '🐻'.repeat(40)) throw new Error('the name was not kept');
+  await page.evaluate(async () => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { name: '' }); });
+});
+
 await step('the failing monitor reaches its notification limit', async () => {
   await until('a cap_saved alert', async () => ((await api('/saved_alerts')).items || []).some((x) => x.name === 'cap_saved' && x.monitor === 'down'), 90000);
   await until('events for down and up', async () => {
@@ -150,9 +166,23 @@ await step('the event search has no "Monitor" placeholder and filters while typi
   }, 5000);
   await box.fill('');
   await until('all rows back', async () => (await eventRows()).some((r) => r.includes('up')), 5000);
-  // The server refuses more than 64 characters; the box stops there.
-  await box.fill('x'.repeat(100));
-  if ((await box.inputValue()).length !== 64) throw new Error('the box took ' + (await box.inputValue()).length + ' characters');
+  // The box, the server and the API document count the same 64 characters
+  // (code points, after the spaces around them): an emoji is one character,
+  // as for the server, and the spaces around the text are not counted.
+  const sent = [];
+  const onReq = (r) => { const u = new URL(r.url()); if (u.pathname === '/api/v1/events' && u.searchParams.get('q')) sent.push(u.searchParams.get('q')); };
+  page.on('request', onReq);
+  const cases = [['x'.repeat(100), 'x'.repeat(64)], ['😀'.repeat(70), '😀'.repeat(64)], ['  ' + 'y'.repeat(64) + '  ', 'y'.repeat(64)]];
+  for (const [typed, want] of cases) {
+    sent.length = 0;
+    await box.fill(typed);
+    await until('the search for ' + [...want].length + ' characters', async () => sent.includes(want), 5000).catch((e) => {
+      throw new Error(e.message + ' (box holds ' + [...(sent.at(-1) || '')].length + ' characters: ' + JSON.stringify((sent.at(-1) || '').slice(0, 12)) + '…)');
+    });
+    await page.waitForTimeout(300);
+    if (await page.$('.banner.error')) throw new Error('the server refused ' + JSON.stringify(want.slice(0, 8)) + '…');
+  }
+  page.off('request', onReq);
   await box.fill('');
 });
 
@@ -182,6 +212,55 @@ await step('the time machine opens the log at a capped alert', async () => {
   await until('the moment again', async () => (await eventRows()).length > 0);
   await page.click('.banner.tmachine button:has-text("Back to now")');
   await until('the plain log', async () => !(await page.$('.banner.tmachine')) && !page.url().includes('at='));
+});
+
+// The marked row is the event at the moment, however many events follow it
+// in the window (the first page holds only the newest 100), and nothing is
+// marked once the window has moved off the moment. The log is served by a
+// stand-in here, so the numbers are exact.
+await step('the time machine marks the event at the moment, not the edge of a page', async () => {
+  const T = Date.parse('2026-06-01T12:00:00Z');
+  const evs = [];
+  const add = (ms, msg) => evs.push({ id: evs.length + 1, at: new Date(ms).toISOString(), type: 'STATE', severity: 'info', monitor: 'tm-stub', message: msg });
+  for (let i = 0; i < 20; i++) add(T - 3 * 3600e3 + i * 6e3, 'long before ' + i); // two to three hours before
+  for (let i = 0; i < 20; i++) add(T - 50 * 60e3 + i * 60e3, 'before ' + i);
+  add(T, 'ANCHOR');
+  for (let i = 0; i < 150; i++) add(T + 60e3 + i * 20e3, 'after ' + i);
+  let calls = 0;
+  await page.route(/\/api\/v1\/events\?/, (route) => {
+    const u = new URL(route.request().url());
+    if (u.searchParams.get('monitor') !== 'tm-stub') return route.continue();
+    calls++;
+    const since = Date.parse(u.searchParams.get('since') || '0');
+    const until = Date.parse(u.searchParams.get('until') || '9999-01-01');
+    const before = Number(u.searchParams.get('before') || 1e12);
+    const limit = Number(u.searchParams.get('limit') || 100);
+    const hit = evs.filter((e) => Date.parse(e.at) >= since && Date.parse(e.at) <= until && e.id < before).sort((a, b) => b.id - a.id);
+    const items = hit.slice(0, limit);
+    const body = { items, next_cursor: hit.length > limit ? items[items.length - 1].id : 0 };
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  try {
+    await page.goto(base + '#/events/events?' + new URLSearchParams({ at: new Date(T).toISOString(), monitor: 'tm-stub' }));
+    await page.waitForSelector('.banner.tmachine');
+    await until('the anchor marked', async () => {
+      const m = await page.$$eval('.tbl.ev-rows tr.ev-mark', (r) => r.map((x) => x.textContent));
+      return m.length === 1 && m[0].includes('ANCHOR');
+    }, 10000).catch(async (e) => {
+      const m = await page.$$eval('.tbl.ev-rows tr.ev-mark', (r) => r.map((x) => x.textContent.trim().slice(-30)));
+      throw new Error(e.message + '; marked: ' + JSON.stringify(m) + ' after ' + calls + ' requests');
+    });
+    const rows = await eventRows();
+    if (new Set(rows).size !== rows.length) throw new Error('a row is shown twice');
+    // Two hours earlier: the window ends an hour before the moment.
+    await page.click('.banner.tmachine button:has-text("earlier")');
+    await page.click('.banner.tmachine button:has-text("earlier")');
+    await until('the earlier window', async () => (await eventRows()).some((r) => r.includes('long before')), 10000);
+    const marked = await page.$$('.tbl.ev-rows tr.ev-mark');
+    if (marked.length) throw new Error('an event is marked in a window without the moment');
+  } finally {
+    await page.unroute(/\/api\/v1\/events\?/);
+  }
 });
 
 if (errors.length) {
