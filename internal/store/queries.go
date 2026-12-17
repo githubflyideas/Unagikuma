@@ -868,6 +868,10 @@ const (
 	pruneTarget     = 20 * time.Millisecond
 )
 
+// pruneObserve, set only by a test, is told how long each batch held the
+// write lock.
+var pruneObserve func(took time.Duration)
+
 // nextPruneBatch sizes the next batch from how long the last one took.
 func nextPruneBatch(cur int, took time.Duration) int {
 	switch {
@@ -906,6 +910,9 @@ func (s *Store) prune(st pruneStep) error {
 		took := time.Since(t0)
 		if st.core {
 			s.wmu.Unlock()
+			if pruneObserve != nil {
+				pruneObserve(took)
+			}
 		}
 		if err != nil {
 			return err

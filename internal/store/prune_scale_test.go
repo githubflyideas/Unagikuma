@@ -66,6 +66,18 @@ func TestPruneReleasesTheWriteLock(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
+	// How long the clean-up itself held the lock, batch by batch: a slow
+	// disk (a checkpoint, a virus scanner) stalls any writer for as long as
+	// one statement takes, and that is not the clean-up hoarding the lock.
+	var longest time.Duration
+	var batches int
+	pruneObserve = func(d time.Duration) {
+		batches++
+		if d > longest {
+			longest = d
+		}
+	}
+	defer func() { pruneObserve = nil }()
 	done := make(chan error, 1)
 	go func() {
 		done <- s.Prune(Retention{Raw: time.Hour, Agg5m: time.Hour, Agg1h: time.Hour, Events: time.Hour, Audit: time.Hour})
@@ -93,9 +105,15 @@ func TestPruneReleasesTheWriteLock(t *testing.T) {
 	if left != 0 {
 		t.Fatalf("%d old events left", left)
 	}
-	if worst > 150*time.Millisecond {
-		t.Errorf("a writer waited %v for the clean-up", worst)
+	// A writer waits for at most the statement that holds the lock, plus
+	// scheduling slack; and the clean-up came in many small pieces.
+	if worst > longest+150*time.Millisecond {
+		t.Errorf("a writer waited %v; the longest batch held the lock %v", worst, longest)
 	}
+	if batches < 40 {
+		t.Errorf("the clean-up of %d rows took %d batches: it holds the lock too long at a time", n, batches)
+	}
+	t.Logf("%d batches, longest %v, worst wait %v", batches, longest, worst)
 }
 
 // A database from before the indexes gets them when it is opened.

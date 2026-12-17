@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.9.22 — 2026-12-17
+## v3.9.23 — 2026-12-17
 
 A security and polish release: it closes the findings of an outside audit of v3.9.19 that v3.9.21 had left open. Upgrade the members of a cluster together (see the note under **Security**).
 
@@ -34,6 +34,12 @@ A security and polish release: it closes the findings of an outside audit of v3.
 - The systemd units reload with `systemctl reload` (`SIGHUP`), restart after 5 seconds, allow 65,536 open files and run with a read-only system, no home directories, no new privileges and only the two capabilities they need (`CAP_NET_RAW`, `CAP_NET_BIND_SERVICE`).
 - A multi-stage `Dockerfile` (unprivileged user, `/data` volume, health check) and `.dockerignore`.
 - CI runs `make fuzz` for 5 seconds per parser.
+
+## v3.9.22 — 2026-12-17
+
+**Changed**
+
+- The amd64 release archives are built explicitly for the baseline x86-64 instruction set (`GOAMD64=v1` pinned in `scripts/dist.sh`), so they run on any x86-64 machine, including older CPUs and virtual machines without newer instruction sets, whatever the build environment is set to.
 
 ## v3.9.21 — 2026-12-17
 
@@ -137,7 +143,7 @@ A security and polish release: it closes the findings of an outside audit of v3.
 - The monitor list's list/hive view switch sits in the title row beside the add buttons, instead of in the filter row.
 - With HTTPS redirect on, a plain-HTTP session API call now answers `426` with JSON code `https_required` and the HTTPS address in `Location`, instead of a redirect an API client would follow with its password or cookie. Browser pages still redirect. Bearer-token calls, the cluster protocol, push endpoints, the public status API and `/healthz` are neither redirected nor refused, so automation and nodes keep working. With redirect off, signing in over plain HTTP shows a banner pointing at the same console on HTTPS when HTTPS is active.
 - The sign-in and first-run pages are one centred box: language picker in the title row, full-width submit button.
-- The ACME contact email was prefilled with a default address (removed again in v3.9.22).
+- The ACME contact email was prefilled with a default address (removed again in v3.9.23).
 
 ## v3.9.11 — 2026-12-15
 
