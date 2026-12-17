@@ -44,10 +44,22 @@ Wants=network-online.target
 
 [Service]
 ExecStart=/usr/local/bin/unagikuma server --data /var/lib/unagikuma
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
 DynamicUser=yes
 StateDirectory=unagikuma
-AmbientCapabilities=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
 
 [Install]
 WantedBy=multi-user.target
@@ -63,7 +75,20 @@ systemctl enable --now unagikuma@ops     # data in /var/lib/unagikuma/ops
 
 The first installation takes port 8077; the next takes the next free port (see [Several installations on one machine](#command-line)). Pass `--listen` in `ExecStart` if you want a fixed address.
 
+`systemctl reload unagikuma` makes the server re-read `monitors.conf` (it sends `SIGHUP`). The unit keeps the process to what it needs: `CAP_NET_RAW` for ICMP and `CAP_NET_BIND_SERVICE` for ports below 1024 (an automatic certificate needs 80 or 443, a syslog listener 514), a read-only system and no home directories.
+
 `CAP_NET_RAW` is only needed for ICMP ping on systems where unprivileged ping sockets are disabled (`net.ipv4.ping_group_range`). Without either (as on a stock Debian or Ubuntu), a ping check knocks on TCP ports 443, 80 and 22 instead: a host that accepts or refuses the connection is up, and the result says it was checked over TCP. If all three ports stay silent, the check reports that this host lacks the privilege rather than marking the target down. `fallback=off` turns the TCP knock off.
+
+### In a container
+
+The [`Dockerfile`](../Dockerfile) builds the server from source in two stages and runs it as an unprivileged user; the data is the `/data` volume:
+
+```sh
+docker build -t unagikuma .
+docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data unagikuma
+```
+
+Add `--cap-add NET_RAW` for ICMP ping (without it a ping check knocks on TCP ports). The image checks `/healthz` itself.
 
 ### As a service (Windows)
 
@@ -597,7 +622,7 @@ Settings › Advanced › Buy me a coffee (Style and branding once registered) o
 
 - **Self-signed** (free, the fresh-install default): a one-year certificate, renewed automatically before it expires. Add the host names or IP addresses you open the console by; `localhost` and the machine's own name are always included. Browsers warn because no public authority signed it; download the certificate from the same page to trust it on your devices, or compare its fingerprint before accepting the warning.
 - **Upload** (free): your own certificate and private key in PEM form. Expired, not-yet-valid and weak (RSA under 2048 bits) certificates are refused with the reason.
-- **Automatic (Let's Encrypt / ACME)** (registered): certificates for public domain names, issued and renewed automatically. Let's Encrypt must reach this server from the public Internet, so forward public port 80 (HTTP-01) or 443 (TLS-ALPN-01) to this console's port first; without that forwarding, issuance fails. IP addresses and local names cannot get public certificates — use self-signed for those. The ACME contact email is prefilled with `route66traffic66@gmail.com`; change it in the form to your own address if you want expiry and account notices from Let's Encrypt to reach you.
+- **Automatic (Let's Encrypt / ACME)** (registered): certificates for public domain names, issued and renewed automatically. Let's Encrypt must reach this server from the public Internet, so forward public port 80 (HTTP-01) or 443 (TLS-ALPN-01) to this console's port first; without that forwarding, issuance fails. IP addresses and local names cannot get public certificates — use self-signed for those. The ACME contact email is optional and left empty; enter your own address if you want expiry and account notices from Let's Encrypt to reach you. If an older version saved a contact for you, check it in the form and change or clear it.
 
 Plain HTTP requests can redirect to HTTPS (on by default for uploaded and automatic certificates, which also send HSTS; off by default for self-signed, so the page that explains the browser warning stays reachable). With redirect on, browser pages redirect and a plain-HTTP session API call answers `426` with JSON code `https_required` (the HTTPS address is in `Location`) instead of a redirect; bearer-token calls (except signing in and the first-run setup, which carry a password), the cluster protocol, push endpoints, the public status API and `/healthz` are neither redirected nor refused. The redirect keeps the address the browser used (an IP address on the local network, a `.lan` name) and the port; a request whose `Host` is not a plain host name or address is refused with 400 rather than sent somewhere else. With redirect off, the sign-in page reached over plain HTTP points at the same console on HTTPS when HTTPS is active. Starting with `--tls-cert` / `--tls-key` locks this page to your certificate, and starting with `--http` locks it to plain HTTP: the command line wins until the flag is removed, and the saved choice then returns.
 
@@ -780,6 +805,10 @@ On each machine (the data directory is `/var/lib/unagikuma` in the examples):
 
 A single machine is steps 1 and 3 to 6.
 
+**Mixed releases while upgrading a cluster.** From 3.9.22 the members ask each other whether the master is still alive (the check that stops two machines from both becoming master) with a signature made from a key the master hands every member. A member that already runs 3.9.22 refuses a question from one that does not, so while the machines are on different releases that check shows less than it should: finish the upgrade promptly, and do not promote a standby by hand during it unless the master is really gone. Nothing else changes for them.
+
+The first start of 3.9.22 also binds each encrypted secret and each account's two-factor secret to its own name (the ciphertext now only opens under it), re-sealing the stored ones once; this takes a moment and is done in one transaction. A database restored from a backup made by an older release is bound the same way at its first start. If you must go back to an older release, restore the backup kept beside the data (`core.db.bak-<schema>`): the older release cannot read bound secrets.
+
 ## Data and backups
 
 The data directory holds `monitors.conf`, `core.db` (users, incidents, notification log, configuration history, encrypted secrets), `history.db` (check results and uptime) and `unagikuma.key`, the key that encrypts the secrets. A data directory created by a release before 3.0.1 cannot be opened; start with a fresh directory. `cluster-ca.*` and `cluster.*` are the certificate authority the other machines of a cluster pin; keep them with the key so they keep trusting a restored master.
@@ -800,6 +829,8 @@ unagikuma restore --passphrase-file pass.txt unagikuma-20261101-0300.ukbackup
 ```
 
 With a passphrase the archive is encrypted (argon2id, AES-256-GCM) and a restored master keeps its secrets and its cluster. Without one, keep `unagikuma.key` (or `UNAGIKUMA_SECRET_KEY`) separately. Restore into a stopped installation; `--force` replaces an existing one.
+
+The housekeeping that removes old rows (events, check results, audit entries, expired sessions) works in small batches (sized to the speed of the disk, about 20 milliseconds each) and lets the checks write in between, on indexes added at the first start of 3.9.22. After a very long time without housekeeping the first rounds take a while; the checks are not held up by them.
 
 ### Many monitors on a slow disk
 

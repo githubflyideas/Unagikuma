@@ -4,7 +4,7 @@
 import { html, useState, useEffect, useLayoutEffect, useRef } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, post, listOf } from '../api.js';
-import { Pill, openMonitor, enc, toast, toastError, checkNow } from '../ui.js';
+import { Pill, openMonitor, enc, toast, toastError, checkNow, useDialogFocus } from '../ui.js';
 
 export function openPalette() { dispatchEvent(new CustomEvent('unagikuma:palette')); }
 
@@ -36,6 +36,8 @@ function Palette({ onClose }) {
   const [rows, setRows] = useState([]);
   const [kws, setKws] = useState(null);
   const input = useRef(null);
+  const box = useRef(null);
+  useDialogFocus(box, { first: 'input' });
   // Focus before the next keystroke arrives, so nothing typed is lost.
   useLayoutEffect(() => { if (input.current) input.current.focus(); }, []);
   useEffect(() => { get('/monitors').then(d => setRows(d.items), () => {}); }, []);
@@ -108,9 +110,9 @@ function Palette({ onClose }) {
     else if (e.key === 'Enter') { const it = items[idx]; if (it && it.act) it.act(); e.preventDefault(); }
     else if (e.key === 'Escape') { onClose(); }
   };
-  const zh = currentLang() === 'zh';
+  const zh = currentLang().startsWith('zh');
   return html`<div class="scrim" onClick=${onClose}></div>
-    <div class="pal" role="dialog" aria-modal="true" aria-label=${t('ui.top.search')}>
+    <div ref=${box} class="pal" role="dialog" aria-modal="true" aria-label=${t('ui.top.search')}>
       <input ref=${input} class="ltr" value=${q} onInput=${(e) => setQ(e.target.value)} onKeyDown=${key}
         placeholder=${t('ui.pal.placeholder')} autocomplete="off" spellcheck="false" />
       <div class="res">

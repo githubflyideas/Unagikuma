@@ -68,7 +68,7 @@
 :root[data-style="retail"] .side .foot button.linkish { color: var(--side-text); font-weight: 700; } :root[data-style="retail"] .side .foot .btn { background: var(--accent); color: var(--accent-text); }
 :root[data-style="retail"] .top { position: sticky; top: 0; z-index: 20; margin: 0 auto; width: 100%; max-width: 1440px; padding: var(--sp-3) var(--sp-6) var(--sp-2); background: color-mix(in srgb, var(--bg) 92%, transparent); border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent); backdrop-filter: blur(10px); box-shadow: none; }
 :root[data-style="retail"] .top > .btn.sm:first-child { display: none; }
-:root[data-style="retail"] .top .crumbs { background: var(--accent); color: var(--accent-text); padding: var(--sp-2) var(--sp-8) var(--sp-2) var(--sp-6); font-weight: 800; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%); flex: none; }
+:root[data-style="retail"] .top .crumbs { background: var(--accent); color: var(--accent-text); padding-block: var(--sp-2); padding-inline: var(--sp-6) var(--sp-8); font-weight: 800; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%); flex: none; }
 :root[data-style="retail"] .main { margin-inline-start: 208px; }
 :root[data-style="retail"] .page { margin: 0 auto; width: 100%; max-width: 1440px; padding: var(--sp-4) var(--sp-6) 64px; gap: var(--sp-6); }
 :root[data-style="retail"] .card, :root[data-style="retail"] .modal { background-color: var(--panel); border: 1px solid var(--border); border-top: 6px solid var(--accent); border-radius: 18px; box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 12%, transparent);
@@ -119,3 +119,7 @@
   :root[data-style="retail"] .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; }
   :root[data-style="retail"] .page.list { padding-top: var(--sp-3); padding-bottom: var(--sp-4); gap: var(--sp-3); }
 }
+
+/* ---- right-to-left: the edge bar and the pennant point the other way ---- */
+:root[dir="rtl"][data-style="retail"] .tbl tbody tr.critical td:first-child { box-shadow: inset -5px 0 0 var(--critical); }
+:root[dir="rtl"][data-style="retail"] .top .crumbs { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%); }

@@ -44,10 +44,22 @@ Wants=network-online.target
 
 [Service]
 ExecStart=/usr/local/bin/unagikuma server --data /var/lib/unagikuma
+ExecReload=/bin/kill -HUP $MAINPID
 Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
 DynamicUser=yes
 StateDirectory=unagikuma
-AmbientCapabilities=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
 
 [Install]
 WantedBy=multi-user.target
@@ -63,7 +75,20 @@ systemctl enable --now unagikuma@ops     # data in /var/lib/unagikuma/ops
 
 第一個安裝使用連接埠 8077；下一個使用下一個空閒的連接埠（見[同一台機器上的多個安裝](#命令列)）。想要固定位址時，在 `ExecStart` 中傳入 `--listen`。
 
+`systemctl reload unagikuma` 會讓伺服器重新讀取 `monitors.conf`（送出 `SIGHUP`）。這個單元把程序限制在所需的範圍內：`CAP_NET_RAW` 用於 ICMP、`CAP_NET_BIND_SERVICE` 用於 1024 以下的連接埠（自動憑證需要 80 或 443，syslog 監聽需要 514），系統唯讀且沒有家目錄。
+
 只有在停用了非特權 ping socket 的系統（`net.ipv4.ping_group_range`）上，ICMP ping 才需要 `CAP_NET_RAW`。兩者都沒有時（例如原生的 Debian 或 Ubuntu），ping 檢查改為敲 TCP 連接埠 443、80 與 22：主機接受或拒絕連線就是上線，結果會說明這是透過 TCP 檢查的。如果三個連接埠都沒有回應，檢查會回報這台主機缺乏權限，而不是把目標標記為下線。`fallback=off` 可關閉 TCP 敲門。
+
+### 在容器中
+
+[`Dockerfile`](../Dockerfile) 以兩階段從原始碼建置，並以非特權使用者執行；資料放在 `/data` 磁碟區：
+
+```sh
+docker build -t unagikuma .
+docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data unagikuma
+```
+
+要使用 ICMP ping 請加上 `--cap-add NET_RAW`（否則 ping 檢查改為敲 TCP 連接埠）。映像會自行檢查 `/healthz`。
 
 ### 以服務執行（Windows）
 
@@ -594,7 +619,7 @@ $SCOPE *                               ; back to every site
 
 - **自簽**（免費，新安裝預設）：一年期憑證，到期前自動續期。填你開啟主控台用的主機名或 IP；`localhost` 和本機名稱永遠包含。瀏覽器會警告，因為沒有公開機構簽發；可在同一頁下載憑證並在你的裝置上信任它，或在接受警告前核對指紋。
 - **上傳**（免費）：自己的 PEM 憑證與私鑰。過期、尚未生效、弱金鑰（RSA 小於 2048 位）會被拒絕並說明原因。
-- **自動（Let's Encrypt / ACME）**（註冊）：公開域名的憑證，自動簽發與續期。Let's Encrypt 必須能從公網存取本伺服器，先把公網 80 連接埠（HTTP-01）或 443 連接埠（TLS-ALPN-01）轉發到主控台連接埠；沒有轉發，簽發會失敗。IP 和本機名稱拿不到公開憑證，請用自簽。ACME 聯絡信箱預填 `route66traffic66@gmail.com`；想收到 Let's Encrypt 的到期與帳號通知，請在表單中改成你自己的信箱。
+- **自動（Let's Encrypt / ACME）**（註冊）：公開域名的憑證，自動簽發與續期。Let's Encrypt 必須能從公網存取本伺服器，先把公網 80 連接埠（HTTP-01）或 443 連接埠（TLS-ALPN-01）轉發到主控台連接埠；沒有轉發，簽發會失敗。IP 和本機名稱拿不到公開憑證，請用自簽。ACME 聯絡信箱為選填，預設留空；想收到 Let's Encrypt 的到期與帳號通知，請填入你自己的信箱。若舊版本曾替你儲存過聯絡信箱，請在表單中檢查並更改或清除。
 
 明文 HTTP 可跳轉到 HTTPS（上傳與自動憑證預設開啟，並送 HSTS；自簽預設關閉，讓說明瀏覽器警告的頁面仍可開啟）。跳轉開啟時，瀏覽器頁面會跳轉，明文 HTTP 的工作階段 API 呼叫則回 `426` 與 JSON 代碼 `https_required`（HTTPS 位址在 `Location`），而不是跳轉；Bearer 權杖呼叫（登入與首次設定除外，它們帶著密碼）、叢集協定、push 端點、公開狀態 API 與 `/healthz` 既不跳轉也不拒絕。跳轉保留瀏覽器使用的位址（區域網路上的 IP 位址、`.lan` 名稱）與連接埠；`Host` 不是單純主機名稱或位址的請求會以 400 拒絕，而不是被送到別處。跳轉關閉時，經明文 HTTP 開啟的登入頁會在 HTTPS 啟用時指向同一主控台的 HTTPS 位址。用 `--tls-cert` / `--tls-key` 啟動會把此頁鎖定為你的憑證，用 `--http` 啟動則鎖定為明文 HTTP：命令列優先，直到移除參數，之後回到已儲存的選擇。
 

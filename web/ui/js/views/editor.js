@@ -631,7 +631,7 @@ function ProbeResult({ r, onPickMetric, onPickSelect }) {
 }
 
 // A profile field's name: in Chinese when the interface is.
-const fieldLabel = (x) => (currentLang() === 'zh' && x.label_zh ? x.label_zh : x.label);
+const fieldLabel = (x) => (currentLang().startsWith('zh') && x.label_zh ? x.label_zh : x.label);
 
 export function MonitorEditor({ name }) {
   useDocTitle(name ? t('ui.edit') + ' ' + name : t('ui.mon.add'));

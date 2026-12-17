@@ -299,11 +299,15 @@ export function Hive({ rows }) {
     const bad = list.filter(r => r.status === 'critical').length;
     return html`<div>
       <h4>${g || t('ui.ov.ungrouped')} <small>${list.length}${bad ? html` · <span class="err-text">${tn('ui.ov.n_down', bad)}</span>` : ''}</small></h4>
-      <svg width=${w} height=${h} viewBox=${`0 0 ${w} ${h}`}>${list.map((r, i) => {
+      <svg width=${w} height=${h} viewBox=${`0 0 ${w} ${h}`} role="group" aria-label=${g || t('ui.ov.ungrouped')}>${list.map((r, i) => {
         const row = Math.floor(i / PER), c = i % PER;
         const cx = 3 + HW / 2 + c * (HW + GAP) + (row % 2 ? (HW + GAP) / 2 : 0), cy = 3 + R + row * (R * 1.5 + GAP);
         const q = r.quorum, partial = r.flags.includes('partial') && q && q.n;
-        return html`<g class=${hexClass(r)} onClick=${() => { setTip(null); openMonitor(r.name); }}
+        const open = () => { setTip(null); openMonitor(r.name); };
+        const at = (el) => { const b = el.getBoundingClientRect(); return { r, x: Math.min(b.right + 8, innerWidth - 330), y: b.bottom + 8 }; };
+        return html`<g class=${hexClass(r)} role="link" tabindex="0" aria-label=${r.title + ', ' + t('status.' + r.status)} onClick=${open}
+          onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
+          onFocus=${(e) => setTip(at(e.currentTarget))} onBlur=${() => setTip(null)}
           onMouseMove=${(e) => setTip({ r, x: Math.min(e.clientX + 16, innerWidth - 330), y: e.clientY + 16 })} onMouseLeave=${() => setTip(null)}>
           <polygon class="body" points=${hexPts(cx, cy, R)} />
           ${partial && html`<clipPath id=${'cp-' + i + '-' + g}><polygon points=${hexPts(cx, cy, R - 1)} /></clipPath>

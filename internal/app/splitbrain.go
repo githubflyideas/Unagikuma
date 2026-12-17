@@ -3,7 +3,9 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +21,59 @@ import (
 )
 
 const peersFile = "cluster-peers.json"
+
+// reachKeySetting holds the cluster's reach key on the master: what the
+// nodes of a cluster sign their checks of each other with. It travels to
+// the nodes on their authenticated sessions, and with the state to a
+// standby, which keeps it when it takes over.
+const reachKeySetting = "cluster_reach_key"
+
+// ReachKey is the reach key this node holds: the master's own (made when
+// there is none), or the one the master gave a member. Nil when a member
+// has not received it yet.
+func (a *App) ReachKey() []byte {
+	if a.isMember() {
+		a.am.mu.Lock()
+		ag := a.am.agent
+		a.am.mu.Unlock()
+		if ag == nil {
+			return nil
+		}
+		return ag.ReachKey()
+	}
+	return a.masterReachKey()
+}
+
+func (a *App) masterReachKey() []byte {
+	if a.store == nil {
+		return nil
+	}
+	a.reachMu.Lock()
+	defer a.reachMu.Unlock()
+	if v, err := a.store.Setting(reachKeySetting); err == nil && v != "" {
+		if k, err := hex.DecodeString(v); err == nil && len(k) == cluster.ReachKeySize {
+			return k
+		}
+	}
+	k := make([]byte, cluster.ReachKeySize)
+	if _, err := rand.Read(k); err != nil {
+		return nil
+	}
+	if err := a.store.SetSetting(reachKeySetting, hex.EncodeToString(k)); err != nil {
+		return nil
+	}
+	return k
+}
+
+// reachHeader proves to a peer that this node belongs to the cluster
+// ("" when it holds no key yet: the peer then answers no view).
+func (a *App) reachHeader() string {
+	key := a.ReachKey()
+	if len(key) == 0 {
+		return ""
+	}
+	return cluster.SignReach(key, a.nodeName(), a.now())
+}
 
 // FullReachView is what this node answers on ReachPath: name, reach, term
 // and role, so peers can detect a concurrent promote.
@@ -153,7 +208,8 @@ func (a *App) peerListenAddrs() []string {
 
 func (a *App) probeReach(addr string) (cluster.ReachView, bool) {
 	pins, expected := a.peerTrust(addr)
-	rv, err := reach(addr, cluster.PinnedPeerTLSConfig(pins...))
+	hdr := a.reachHeader()
+	rv, err := reach(addr, cluster.PinnedPeerTLSConfig(pins...), hdr)
 	if err != nil && a.pki != nil && answered(err) {
 		// The peer's own identity may be unknown here (lost, never saved,
 		// or saved under another address). A master that took over this
@@ -161,7 +217,7 @@ func (a *App) probeReach(addr string) (cluster.ReachView, bool) {
 		// cluster CA alone recognises it. Only a peer that answered is
 		// asked again: one that is down or hangs would cost a second
 		// timeout on every look, and a promote waits for those.
-		rv, err = reach(addr, cluster.PinnedTLSConfig(a.pki.Fingerprint()))
+		rv, err = reach(addr, cluster.PinnedTLSConfig(a.pki.Fingerprint()), hdr)
 	}
 	if err != nil {
 		return cluster.ReachView{}, false
@@ -184,7 +240,7 @@ func answered(err error) bool {
 	return !errors.As(err, &op) || op.Op != "dial"
 }
 
-func reach(addr string, tc *tls.Config) (cluster.ReachView, error) {
+func reach(addr string, tc *tls.Config, header string) (cluster.ReachView, error) {
 	tr := &http.Transport{Proxy: nil, TLSClientConfig: tc}
 	defer tr.CloseIdleConnections()
 	client := &http.Client{Timeout: 3 * time.Second, Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -193,6 +249,9 @@ func reach(addr string, tc *tls.Config) (cluster.ReachView, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+addr+cluster.ReachPath, nil)
 	if err != nil {
 		return cluster.ReachView{}, err
+	}
+	if header != "" {
+		req.Header.Set(cluster.ReachHeader, header)
 	}
 	resp, err := client.Do(req)
 	if err != nil {

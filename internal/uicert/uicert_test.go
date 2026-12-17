@@ -11,6 +11,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -328,22 +330,56 @@ func TestPlainHTTPAPI426AndExemptions(t *testing.T) {
 	}
 }
 
-// The ACME contact defaults to DefaultACMEEmail and is prefilled in the
-// status, so the Settings form never shows a blank email.
-func TestACMEDefaultEmail(t *testing.T) {
+// The ACME contact is the installation's own: nothing is prefilled and
+// nothing is sent to the certificate authority unless the person gave an
+// address (it is optional there), so no one else's address receives the
+// expiry notices of other people's installations.
+func TestACMEContactIsOptionalAndNeverPrefilled(t *testing.T) {
 	m, _ := New(t.TempDir())
-	if st := m.Status(); st.Email != DefaultACMEEmail {
-		t.Fatalf("prefill email = %q, want %q", st.Email, DefaultACMEEmail)
+	if st := m.Status(); st.Email != "" {
+		t.Fatalf("a contact is prefilled: %q", st.Email)
 	}
 	st, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"mon.example.com"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Email != DefaultACMEEmail {
-		t.Fatalf("acme email = %q, want default %q", st.Email, DefaultACMEEmail)
+	if st.Email != "" {
+		t.Fatalf("acme email = %q, want none", st.Email)
 	}
 	st, err = m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"mon.example.com"}, Email: "ops@example.com"})
 	if err != nil || st.Email != "ops@example.com" {
 		t.Fatalf("custom acme email = %q, err=%v", st.Email, err)
+	}
+}
+
+// No maintainer's personal address is shipped inside the product, the
+// docs or the tests of another package: it would be a contact for every
+// installation's certificate account, a placeholder in a form, or an
+// address that gets mail meant for someone else.
+func TestNoPersonalAddressIsShipped(t *testing.T) {
+	local := "route66" + "traffic66" // split so this file does not hold it
+	root := "../.."
+	var found []string
+	_ = filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if d.IsDir() {
+			if n := d.Name(); n == ".git" || n == "node_modules" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if fi, err := d.Info(); err != nil || fi.Size() > 8<<20 {
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		if err == nil && strings.Contains(string(b), local) {
+			found = append(found, p)
+		}
+		return nil
+	})
+	if len(found) > 0 {
+		t.Errorf("a personal address is in: %v", found)
 	}
 }

@@ -24,6 +24,8 @@ import (
 
 // Store is the persistence layer. Safe for concurrent use.
 type Store struct {
+	strictOnce sync.Once   // sealStrict reads its setting once
+	strictV    atomic.Bool // every sealed value of the database is bound to its row
 	// ValueRetain is how long value samples are kept (values.retain);
 	// zero keeps a day.
 	ValueRetain time.Duration

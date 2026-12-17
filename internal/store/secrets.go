@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -127,7 +128,14 @@ func keyID(kek []byte) string {
 	return hex.EncodeToString(h[:4])
 }
 
-func seal(key, plain []byte) (string, error) {
+// sealV2 marks a value bound to the row that holds it: the row's own
+// name (the additional data of AES-GCM), so a sealed value moved to
+// another row, by someone who can write the database file, does not
+// open there. Values without it were sealed by earlier versions with no
+// additional data; they are read until the store has sealed them again.
+const sealV2 = "v2:"
+
+func seal(key, plain []byte, aad string) (string, error) {
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return "", err
@@ -140,10 +148,18 @@ func seal(key, plain []byte) (string, error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return "", err
 	}
-	return base64.StdEncoding.EncodeToString(gcm.Seal(nonce, nonce, plain, nil)), nil
+	return sealV2 + base64.StdEncoding.EncodeToString(gcm.Seal(nonce, nonce, plain, []byte(aad))), nil
 }
 
-func unseal(key []byte, sealed string) ([]byte, error) {
+// unseal opens a value of the row named by aad. A value with no binding
+// is taken only until the store has sealed all of its values again.
+func (s *Store) unseal(key []byte, sealed, aad string) ([]byte, error) {
+	var ad []byte
+	if rest, ok := strings.CutPrefix(sealed, sealV2); ok {
+		sealed, ad = rest, []byte(aad)
+	} else if s.sealStrict() {
+		return nil, errors.New("a sealed value without its binding")
+	}
 	b, err := base64.StdEncoding.DecodeString(sealed)
 	if err != nil {
 		return nil, err
@@ -159,7 +175,131 @@ func unseal(key []byte, sealed string) ([]byte, error) {
 	if len(b) < gcm.NonceSize() {
 		return nil, errors.New("corrupt secret")
 	}
-	return gcm.Open(nil, b[:gcm.NonceSize()], b[gcm.NonceSize():], nil)
+	return gcm.Open(nil, b[:gcm.NonceSize()], b[gcm.NonceSize():], ad)
+}
+
+// The rows' binding strings.
+func aadValue(name string) string { return "secret/value/" + name }
+func aadDEK(name string) string   { return "secret/dek/" + name }
+func aadTwoFA(uid int64) string   { return "2fa/" + strconv.FormatInt(uid, 10) }
+
+const sealStrictKey = "sealed_aad"
+
+// sealStrict reports whether every sealed value of this database is
+// bound (a setting written once they all are).
+func (s *Store) sealStrict() bool {
+	s.strictOnce.Do(func() {
+		var v string
+		if s.core.QueryRow(`SELECT value FROM settings WHERE key=?`, sealStrictKey).Scan(&v) == nil && v == "1" {
+			s.strictV.Store(true)
+		}
+	})
+	return s.strictV.Load()
+}
+
+// bindSealed seals the values an earlier version left unbound again, each
+// to its row, and then records that none is left. It does nothing for a
+// value sealed with another key (that one is the other key's to move).
+func (x *Secrets) bindSealed() {
+	s := x.s
+	if s.sealStrict() {
+		return
+	}
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	tx, err := s.core.Begin()
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
+	kid := keyID(x.kek)
+	complete := true
+	type srow struct{ name, dek, val string }
+	var srows []srow
+	rows, err := tx.Query(`SELECT name,key_id,dek,value FROM secrets`)
+	if err != nil {
+		return
+	}
+	for rows.Next() {
+		var r srow
+		var k string
+		if rows.Scan(&r.name, &k, &r.dek, &r.val) != nil {
+			rows.Close()
+			return
+		}
+		if k != kid {
+			complete = false
+			continue
+		}
+		srows = append(srows, r)
+	}
+	rows.Close()
+	for _, r := range srows {
+		if strings.HasPrefix(r.dek, sealV2) && strings.HasPrefix(r.val, sealV2) {
+			continue
+		}
+		d, e1 := s.unseal(x.kek, r.dek, aadDEK(r.name))
+		v, e2 := s.unseal(d, r.val, aadValue(r.name))
+		if e1 != nil || e2 != nil {
+			complete = false
+			continue
+		}
+		nd, e1 := seal(x.kek, d, aadDEK(r.name))
+		nv, e2 := seal(d, v, aadValue(r.name))
+		if e1 != nil || e2 != nil {
+			return
+		}
+		if _, err := tx.Exec(`UPDATE secrets SET dek=?, value=? WHERE name=?`, nd, nv, r.name); err != nil {
+			return
+		}
+	}
+	type trow struct {
+		uid int64
+		sec string
+	}
+	var trows []trow
+	rows, err = tx.Query(`SELECT user_id,key_id,secret FROM user_2fa`)
+	if err == nil {
+		for rows.Next() {
+			var r trow
+			var k string
+			if rows.Scan(&r.uid, &k, &r.sec) != nil {
+				rows.Close()
+				return
+			}
+			if k != kid {
+				complete = false
+				continue
+			}
+			trows = append(trows, r)
+		}
+		rows.Close()
+	}
+	for _, r := range trows {
+		if strings.HasPrefix(r.sec, sealV2) {
+			continue
+		}
+		plain, err := s.unseal(x.kek, r.sec, aadTwoFA(r.uid))
+		if err != nil {
+			complete = false
+			continue
+		}
+		n, err := seal(x.kek, plain, aadTwoFA(r.uid))
+		if err != nil {
+			return
+		}
+		if _, err := tx.Exec(`UPDATE user_2fa SET secret=? WHERE user_id=?`, n, r.uid); err != nil {
+			return
+		}
+	}
+	if complete {
+		if _, err := tx.Exec(`INSERT INTO settings(key,value) VALUES(?, '1') ON CONFLICT(key) DO UPDATE SET value='1'`, sealStrictKey); err != nil {
+			return
+		}
+	}
+	if tx.Commit() == nil && complete {
+		s.strictV.Store(true)
+	}
 }
 
 // SecretInfo describes a secret without its value.
@@ -176,7 +316,11 @@ type Secrets struct {
 }
 
 // Secrets binds the secret store to a KEK.
-func (s *Store) Secrets(kek []byte) *Secrets { return &Secrets{s: s, kek: kek} }
+func (s *Store) Secrets(kek []byte) *Secrets {
+	x := &Secrets{s: s, kek: kek}
+	x.bindSealed()
+	return x
+}
 
 // Put stores or replaces a secret.
 func (x *Secrets) Put(name, value string, scopes []string) error {
@@ -184,11 +328,11 @@ func (x *Secrets) Put(name, value string, scopes []string) error {
 	if _, err := rand.Read(dek); err != nil {
 		return err
 	}
-	val, err := seal(dek, []byte(value))
+	val, err := seal(dek, []byte(value), aadValue(name))
 	if err != nil {
 		return err
 	}
-	wrapped, err := seal(x.kek, dek)
+	wrapped, err := seal(x.kek, dek, aadDEK(name))
 	if err != nil {
 		return err
 	}
@@ -214,11 +358,11 @@ func (x *Secrets) Get(name string) (string, error) {
 	if kid != keyID(x.kek) {
 		return "", errors.New("secret was encrypted with a different key (unagikuma.key changed?)")
 	}
-	d, err := unseal(x.kek, dek)
+	d, err := x.s.unseal(x.kek, dek, aadDEK(name))
 	if err != nil {
 		return "", errors.New("cannot unwrap the secret's key")
 	}
-	v, err := unseal(d, val)
+	v, err := x.s.unseal(d, val, aadValue(name))
 	if err != nil {
 		return "", errors.New("cannot decrypt the secret")
 	}
@@ -299,11 +443,11 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 	}
 	rows.Close()
 	for _, r := range all {
-		d, err := unseal(x.kek, r.dek)
+		d, err := x.s.unseal(x.kek, r.dek, aadDEK(r.name))
 		if err != nil {
 			return fmt.Errorf("secret %s: cannot unwrap with the current key", r.name)
 		}
-		wrapped, err := seal(newKEK, d)
+		wrapped, err := seal(newKEK, d, aadDEK(r.name))
 		if err != nil {
 			return err
 		}
@@ -331,11 +475,11 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 	}
 	trows.Close()
 	for _, r := range tfs {
-		plain, err := unseal(x.kek, r.sealed)
+		plain, err := x.s.unseal(x.kek, r.sealed, aadTwoFA(r.uid))
 		if err != nil {
 			return fmt.Errorf("two-factor secret of user %d: cannot open with the current key", r.uid)
 		}
-		re, err := seal(newKEK, plain)
+		re, err := seal(newKEK, plain, aadTwoFA(r.uid))
 		if err != nil {
 			return err
 		}

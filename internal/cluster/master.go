@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"bufio"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -53,6 +54,9 @@ type MasterOptions struct {
 	// WriteState writes the state archive for a standby, encrypted with
 	// the passphrase it returns first.
 	WriteState func(w http.ResponseWriter) error
+	// ReachKey is the cluster's reach key, sent to every node with the
+	// peer list (nil: none yet).
+	ReachKey func() []byte
 	// Self is the master's own node name (for the peer lists).
 	Self            func() string
 	PeerFingerprint func() string
@@ -760,7 +764,11 @@ func (m *Master) sendPeers() {
 		if m.o.PeerFingerprint != nil {
 			pin = m.o.PeerFingerprint()
 		}
-		p.send(msgPeers, Peers{Master: self, MasterFingerprint: pin, Nodes: others})
+		rk := ""
+		if m.o.ReachKey != nil {
+			rk = hex.EncodeToString(m.o.ReachKey())
+		}
+		p.send(msgPeers, Peers{Master: self, MasterFingerprint: pin, Nodes: others, ReachKey: rk})
 	}
 }
 

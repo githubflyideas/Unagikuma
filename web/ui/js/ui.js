@@ -200,9 +200,79 @@ export function Card({ title, actions, children, flush, class: cls }) {
   </section>`;
 }
 
-export function Modal({ title, onClose, children, footer, wide }) {
+// ---- dialogs: the keyboard goes in, stays in, and comes back ----
+
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const dialogs = []; // the open windows, the last one on top
+
+function focusables(box) {
+  return [...box.querySelectorAll(FOCUSABLE)].filter((e) => e.getClientRects().length > 0);
+}
+
+// useDialogFocus makes a window of its container: the keyboard moves into
+// it when it opens (to its first field, else its first control, else the
+// window itself), Tab and Shift+Tab go round inside it, and the keyboard
+// returns to what had it before when it closes. With a window over a
+// window only the top one holds the keyboard.
+export function useDialogFocus(ref, { first } = {}) {
+  // What had the keyboard when the window was first drawn, before anything
+  // in it takes it.
+  const was = useRef(undefined);
+  if (was.current === undefined) was.current = document.activeElement;
   useEffect(() => {
-    const f = (e) => { if (e.key === 'Escape') onClose(); };
+    const box = ref.current;
+    if (!box) return undefined;
+    const opener = was.current;
+    dialogs.push(box);
+    if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '-1');
+    if (!box.contains(document.activeElement)) {
+      const into = (first && box.querySelector(first)) || focusables(box.querySelector('.bd') || box)[0] || focusables(box)[0] || box;
+      into.focus({ preventScroll: true });
+    }
+    const top = () => dialogs[dialogs.length - 1] === box;
+    const key = (e) => {
+      if (e.key !== 'Tab' || !top()) return;
+      const list = focusables(box);
+      if (!list.length) { e.preventDefault(); box.focus(); return; }
+      const a = document.activeElement;
+      const at = list.indexOf(a);
+      if (!box.contains(a) || (e.shiftKey && (at <= 0)) || (!e.shiftKey && at === list.length - 1)) {
+        e.preventDefault();
+        (e.shiftKey ? list[list.length - 1] : list[0]).focus();
+      }
+    };
+    const stray = (e) => {
+      if (!top() || box.contains(e.target)) return;
+      const list = focusables(box);
+      (list[0] || box).focus();
+    };
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('focusin', stray);
+    return () => {
+      document.removeEventListener('keydown', key, true);
+      document.removeEventListener('focusin', stray);
+      const i = dialogs.lastIndexOf(box);
+      if (i >= 0) dialogs.splice(i, 1);
+      const a = document.activeElement;
+      if (opener && opener !== document.body && document.contains(opener) && (!a || a === document.body || box.contains(a) || !document.contains(a))) {
+        try { opener.focus({ preventScroll: true }); } catch { /* it cannot take the keyboard now */ }
+      }
+    };
+  }, []);
+}
+
+// onlyTop reports whether box is the window on top (a key such as Escape
+// closes that one, not the ones under it).
+export function isTopDialog(box) { return !box || dialogs[dialogs.length - 1] === box; }
+
+let modalSeq = 0;
+export function Modal({ title, onClose, children, footer, wide }) {
+  const box = useRef(null);
+  const id = useRef('');
+  if (!id.current) id.current = 'mdl-' + (++modalSeq);
+  useDialogFocus(box);
+  useEffect(() => {
+    const f = (e) => { if (e.key === 'Escape' && isTopDialog(box.current)) onClose(); };
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [onClose]);
@@ -213,8 +283,8 @@ export function Modal({ title, onClose, children, footer, wide }) {
   const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zoom')) || 1;
   const pad = r && r.width < innerWidth / z - 100 ? { paddingLeft: r.left + 16 + 'px', paddingRight: Math.max(16, innerWidth / z - r.right + 16) + 'px' } : null;
   return html`<div class="modal-bg" style=${pad} onMouseDown=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div class=${'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true">
-      <div class="hd"><h2>${title}</h2><div class="spacer"></div><button class="btn ghost sm" onClick=${onClose} aria-label=${t('ui.close')}>✕</button></div>
+    <div ref=${box} class=${'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-labelledby=${id.current}>
+      <div class="hd"><h2 id=${id.current}>${title}</h2><div class="spacer"></div><button class="btn ghost sm" onClick=${onClose} aria-label=${t('ui.close')}>✕</button></div>
       <div class="bd">${children}</div>
       ${footer && html`<div class="ft">${footer}</div>`}
     </div>
@@ -314,7 +384,7 @@ export function reasonText(reason, detail) {
 }
 
 export function useDocTitle(title) {
-  useEffect(() => { document.title = title ? title + ' · ' + PRODUCT : PRODUCT; }, [title]);
+  useEffect(() => { document.title = title ? title + ' · ' + PRODUCT : PRODUCT; }, [title, PRODUCT]);
 }
 
 // quorumText says how a round was decided, in the UI language: failures

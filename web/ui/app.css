@@ -513,6 +513,9 @@ p a:not(.btn), .pub footer a { text-decoration: underline; text-underline-offset
 .hive h4 { margin: var(--sp-3) 0 var(--sp-1); font-size: var(--fs-meta); font-weight: 650; display: flex; align-items: center; gap: var(--sp-2); }
 .hive h4 small { color: var(--muted); font: var(--fs-micro) var(--mono); }
 .hive svg { max-width: 100%; height: auto; }
+.hive g.hex { cursor: pointer; }
+.hive g.hex:focus { outline: none; }
+.hive g.hex:focus-visible .body { stroke: var(--accent); stroke-width: 3; }
 .hex { cursor: pointer; transition: transform .18s; transform-box: fill-box; transform-origin: center; }
 .hex:hover { transform: scale(1.18); }
 .hex .body { stroke-width: 1.2; }

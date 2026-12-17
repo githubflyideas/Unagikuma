@@ -30,7 +30,7 @@ var (
 // authenticator app. It is not in force until TwoFAEnable confirms a code.
 func (s *Store) TwoFAStart(uid int64, kek []byte) (string, error) {
 	secret := totp.NewSecret()
-	sealed, err := seal(kek, []byte(secret))
+	sealed, err := seal(kek, []byte(secret), aadTwoFA(uid))
 	if err != nil {
 		return "", err
 	}
@@ -173,7 +173,7 @@ func (s *Store) twoFARow(uid int64, kek []byte) (secret string, last int64, on b
 	if kid != keyID(kek) {
 		return "", 0, false, 0, 0, ErrTwoFAKey
 	}
-	b, e := unseal(kek, sealed)
+	b, e := s.unseal(kek, sealed, aadTwoFA(uid))
 	if e != nil {
 		return "", 0, false, 0, 0, ErrTwoFAKey
 	}

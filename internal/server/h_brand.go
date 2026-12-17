@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -167,7 +169,24 @@ func (s *Server) brandPublic(w http.ResponseWriter, r *http.Request) {
 		list = append(list, e)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"name": s.app.BrandName(), "style": s.defaultStyle(), "theme": s.defaultTheme(),
-		"themes_allowed": s.app.License().State().Registered, "styles": list})
+		"themes_allowed": s.app.License().State().Registered, "styles": list, "rev": s.brandRev()})
+}
+
+// brandRev changes whenever what the public brand shows changes: the
+// name, the images, the default style and colour theme. The pages put it
+// on the address of the logo, so a new picture is fetched and not shown
+// from the browser's copy of the old one.
+func (s *Server) brandRev() string {
+	h := sha256.New()
+	st := s.app.Store()
+	for _, k := range []string{"brand.name", "brand.logo", "brand.icon", styleDefaultKey, themeDefaultKey} {
+		v, _ := st.Setting(k)
+		h.Write([]byte(k + "=" + v + "\x00"))
+	}
+	if s.app.License().State().Registered {
+		h.Write([]byte("registered"))
+	}
+	return hex.EncodeToString(h.Sum(nil)[:6])
 }
 
 func (s *Server) brandGet(w http.ResponseWriter, r *http.Request) (any, error) {
@@ -204,6 +223,7 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, err
 		}
 		auditOf(r).note("style", v)
+		defer s.app.EmitBrand()
 	}
 	if req.Theme != nil {
 		v := *req.Theme
@@ -217,6 +237,7 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 			return nil, err
 		}
 		auditOf(r).note("theme", v)
+		defer s.app.EmitBrand()
 	}
 	if req.Name != nil {
 		if err := s.app.SetBrandName(*req.Name); err != nil {
@@ -343,8 +364,13 @@ func (s *Server) brandImageDelete(w http.ResponseWriter, r *http.Request) (any, 
 // brandImagePreview shows a stored image on the settings page, also
 // before the installation is registered.
 func (s *Server) brandImagePreview(w http.ResponseWriter, r *http.Request) {
-	if _, err := s.authenticate(r); err != nil {
+	ai, err := s.authenticate(r)
+	if err != nil {
 		writeError(w, err)
+		return
+	}
+	if !ai.scopes["admin"] {
+		writeError(w, Errorf(http.StatusForbidden, CodeForbidden, "only administrators may preview the stored images"))
 		return
 	}
 	k, err := brandImageOf(r)

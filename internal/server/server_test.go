@@ -54,7 +54,7 @@ func TestDecodeJSON(t *testing.T) {
 }
 
 func TestSecurityHeadersAndRecover(t *testing.T) {
-	h := securityHeaders(recoverer(slog.New(slog.NewTextHandler(io.Discard, nil)), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	h := (&Server{}).securityHeaders(recoverer(slog.New(slog.NewTextHandler(io.Discard, nil)), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		panic("boom")
 	})))
 	rec := httptest.NewRecorder()

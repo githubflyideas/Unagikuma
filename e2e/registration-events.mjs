@@ -387,6 +387,98 @@ await step('every listener hears a style sheet load', async () => {
   if (heard !== 'ab') throw new Error('heard: ' + JSON.stringify(heard));
 });
 
+// A window takes the keyboard when it opens, keeps Tab inside it, and gives
+// the keyboard back to what opened it when it closes.
+await step('a dialog takes the keyboard, keeps it inside, and gives it back', async () => {
+  await page.goto(base + '#/');
+  await page.reload();
+  await page.waitForSelector('nav.nav');
+  const opener = page.locator('.acct-user').filter({ visible: true }).first();
+  await opener.focus();
+  await opener.evaluate((e) => { e.dataset.opener = '1'; });
+  await opener.click();
+  await page.waitForSelector('.modal-bg .modal');
+  const bad = [];
+  const inside = () => page.evaluate(() => !!(document.activeElement && document.activeElement.closest('.modal')));
+  if (!(await inside())) bad.push('the keyboard stayed outside when the window opened');
+  const named = await page.evaluate(() => {
+    const m = document.querySelector('.modal');
+    const id = m.getAttribute('aria-labelledby');
+    const h = id && document.getElementById(id);
+    return !!(h && h.textContent.trim());
+  });
+  if (!named) bad.push('the window has no name for a screen reader (aria-labelledby)');
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press(i % 5 === 4 ? 'Shift+Tab' : 'Tab');
+    if (!(await inside())) { bad.push('Tab left the window at press ' + (i + 1)); break; }
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const back = await page.evaluate(() => !!(document.activeElement && document.activeElement.dataset.opener));
+  if (!back) bad.push('the keyboard did not return to the button that opened the window');
+  // The monitor drawer does the same.
+  await page.evaluate(() => dispatchEvent(new CustomEvent('unagikuma:monitor', { detail: 'down' })));
+  await page.waitForSelector('aside.drawer');
+  await page.waitForTimeout(300);
+  if (!(await page.evaluate(() => !!(document.activeElement && document.activeElement.closest('aside.drawer'))))) bad.push('the keyboard stayed outside when the drawer opened');
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    if (!(await page.evaluate(() => !!(document.activeElement && document.activeElement.closest('aside.drawer'))))) { bad.push('Tab left the drawer at press ' + (i + 1)); break; }
+  }
+  await page.keyboard.press('Escape');
+  if (bad.length) throw new Error(bad.join('; '));
+});
+
+// The menu entry of the open page says so to a screen reader.
+await step('the open page is marked in the menu', async () => {
+  await page.goto(base + '#/monitors');
+  await page.waitForSelector('nav.nav a.on');
+  const marks = await page.$$eval('nav.nav a', (as) => as.map((a) => [a.classList.contains('on'), a.getAttribute('aria-current')]));
+  const bad = marks.filter(([on, cur]) => on !== (cur === 'page'));
+  if (!marks.some(([on]) => on) || bad.length) throw new Error('aria-current: ' + JSON.stringify(marks));
+});
+
+// The monitors of the overview can be reached and opened with the keyboard.
+await step('the hive can be used with the keyboard', async () => {
+  await page.goto(base + '#/');
+  await page.waitForSelector('.hive g.hex', { timeout: 8000 });
+  const cell = await page.$eval('.hive g.hex', (g) => ({ tab: g.getAttribute('tabindex'), role: g.getAttribute('role'), name: g.getAttribute('aria-label') }));
+  if (cell.tab !== '0' || !cell.role || !cell.name) throw new Error('a hive cell: ' + JSON.stringify(cell));
+  await page.locator('.hive g.hex').first().focus();
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('aside.drawer', { timeout: 4000 });
+  await page.keyboard.press('Escape');
+});
+
+// A brand change shows in a window that is already open, without a reload.
+await step('a new logo and name reach another open window', async () => {
+  await page.goto(base + '#/');
+  await page.waitForSelector('nav.nav');
+  const other = await ctx.newPage();
+  try {
+    await other.goto(base + '#/');
+    await other.waitForSelector('nav.nav');
+    const before = await other.$eval('.brand-logo img', (i) => i.getAttribute('src'));
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      c.getContext('2d').fillRect(0, 0, 96, 96);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const m = await import('/js/api.js');
+      await m.api('PUT', '/branding/logo', blob, { 'Content-Type': 'image/png' });
+      await m.api('PUT', '/branding', { name: 'Harbour Live' });
+    });
+    await other.waitForFunction(() => document.querySelector('.brand-name a') && document.querySelector('.brand-name a').textContent.includes('Harbour Live'), null, { timeout: 8000 });
+    const after = await other.$eval('.brand-logo img', (i) => i.getAttribute('src'));
+    if (after === before) throw new Error('the logo address did not change: ' + after);
+    await other.waitForFunction(() => { const i = document.querySelector('.brand-logo img'); return i && i.complete && i.naturalWidth === 96; }, null, { timeout: 8000 });
+    if (!(await other.title()).includes('Harbour Live') && !(await other.title()).includes('Unagikuma')) throw new Error('title: ' + (await other.title()));
+  } finally {
+    await page.evaluate(async () => { const m = await import('/js/api.js'); await m.api('DELETE', '/branding/logo'); await m.api('PUT', '/branding', { name: '' }); });
+    await other.close();
+  }
+});
+
 // Signing out leaves nothing of the account's colours on the sign-in page,
 // neither its own theme nor one previewed in this tab.
 await step('signing out drops the account theme and a previewed one', async () => {

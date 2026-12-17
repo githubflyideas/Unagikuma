@@ -69,6 +69,11 @@ type Options struct {
 
 // App is a running unagikuma instance.
 type App struct {
+	reachMu   sync.Mutex     // makes the reach key once
+	bgMu      sync.Mutex     // guards bgClosed and bg.Add against stopBackground
+	bgClosed  bool           // the app is ending: no delayed work starts
+	bgStop    chan struct{}  // closed when it ends
+	bg        sync.WaitGroup // delayed work (a handover's step-down)
 	rechecks  *peerRechecker // asks other sites to check a failing monitor at once
 	opts      Options
 	log       *slog.Logger
@@ -125,7 +130,7 @@ func New(o Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{opts: o, log: o.Log, started: o.Now(), publish: func(string, any) {}, restart: make(chan struct{})}
+	a := &App{opts: o, log: o.Log, started: o.Now(), publish: func(string, any) {}, restart: make(chan struct{}), bgStop: make(chan struct{})}
 	if promoted, err := applyPromote(o.DataDir, o.ConfigPath); err != nil {
 		return nil, fmt.Errorf("taking over as master: %w", err)
 	} else if promoted {
@@ -246,6 +251,7 @@ func (a *App) newMaster() error {
 		Standby:         a.isStandby,
 		WriteState:      a.writeState,
 		PeerFingerprint: func() string { return a.pki.PeerIdentity().Fingerprint() },
+		ReachKey:        a.masterReachKey,
 		Self: func() string {
 			if c := a.applied.Load(); c != nil {
 				return c.MName
@@ -604,6 +610,7 @@ func (a *App) Run(ctx context.Context) error {
 		}
 	})
 	<-ctx.Done()
+	a.stopBackground()
 	a.master.Close()
 	wg.Wait()
 	return a.store.Close()

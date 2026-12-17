@@ -39,7 +39,7 @@ function General({ part = 'general' }) {
   const ov = useFetch(() => get('/overview').catch(() => null), []);
   const systemDNS = (ov.data && ov.data.dns && !ov.data.dns.custom && ov.data.dns.servers) || [];
   if (!f) return s.error ? html`<${ErrorBox} error=${s.error} />` : html`<${Loading} />`;
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault();
     try {
@@ -178,7 +178,7 @@ function Tunables() {
   const [edits, setEdits] = useState({});
   const [unset, setUnset] = useState(new Set());
   const [busy, setBusy] = useState(false);
-  const zh = currentLang() === 'zh';
+  const zh = currentLang().startsWith('zh');
   const rows = useMemo(() => {
     if (!list.data) return [];
     const q = filter.toLowerCase();
@@ -693,7 +693,7 @@ function Audit() {
   if (err && err.code === 'registration_required') return html`<div class="card"><div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
     <b>${t('ui.audit.locked')}</b><p class="small muted" style=${{ margin: 0 }}>${t('ui.audit.locked_hint')} ${t('ui.reg.contact')}</p>
     <div><a class="btn primary" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div></div></div>`;
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <p class="muted small" style=${{ margin: 0 }}>${t('ui.audit.intro')}</p>
     ${limited > 0 && html`<div class="banner warning small">${t('ui.audit.limited', { days: limited })} <a href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
@@ -743,8 +743,8 @@ function Audit() {
   </div>`;
 }
 
-// Everyday settings, and the advanced ones that most installations set
-// once or never: they have their own place in the sidebar.
+// HTTPS for the console: off, self-signed, an uploaded certificate or one
+// the server asks for itself (ACME).
 function SSLSettings() {
   const s = useFetch(() => get('/ssl'), []);
   const [f, setF] = useState(null);
@@ -848,7 +848,7 @@ function SSLSettings() {
               <input type="text" class="ltr" value=${f.domains} onInput=${set('domains')} placeholder="monitor.example.com" required />
             </${Field}>
             <${Field} label=${t('ui.ssl.email')}>
-              <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="route66traffic66@gmail.com" />
+              <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="ops@example.com" />
             </${Field}>
             <div class="banner warning small">${t('ui.ssl.acme_note')}</div>
           </div>`}

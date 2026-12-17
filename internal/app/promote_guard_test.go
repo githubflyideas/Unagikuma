@@ -93,7 +93,7 @@ func TestReachRejectsForeignTLSAndWrongNode(t *testing.T) {
 	}
 	a := &App{opts: Options{DataDir: dir}, pki: pki}
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cluster.ServeReach(w, cluster.ReachView{Node: "forged", Role: "master", Term: 999})
+		serveReachView(w, cluster.ReachView{Node: "forged", Role: "master", Term: 999})
 	})
 	foreign := httptest.NewTLSServer(h)
 	defer foreign.Close()
@@ -123,7 +123,7 @@ func TestOfflinePromoteUsesAuthenticatedGuard(t *testing.T) {
 	}
 	a := &App{opts: Options{DataDir: dir}, pki: pki}
 	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cluster.ServeReach(w, cluster.ReachView{Node: "other", Role: "master", Term: 3})
+		serveReachView(w, cluster.ReachView{Node: "other", Role: "master", Term: 3})
 	}))
 	defer srv.Close()
 	if err := os.MkdirAll(a.dataPath(standbyDir), 0o700); err != nil {
@@ -186,4 +186,11 @@ func TestPromoteRefusedWhileMasterAlive(t *testing.T) {
 	default:
 		t.Fatal("a forced promote did not ask for the restart")
 	}
+}
+
+// serveReachView is a peer that answers anyone: the tests of the guards
+// look at what is done with an answer, not at who may ask.
+func serveReachView(w http.ResponseWriter, v cluster.ReachView) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
 }

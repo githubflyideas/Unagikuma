@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"io/fs"
-	"net"
 	"net/http"
 	"strings"
 )
@@ -20,15 +19,7 @@ import (
 
 // urlPrefix returns the honoured path prefix ("/uk"), or "".
 func (s *Server) urlPrefix(r *http.Request) string {
-	if s.opts.TrustedProxy == nil {
-		return ""
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
-	ip := net.ParseIP(host)
-	if ip == nil || !s.opts.TrustedProxy(ip) {
+	if !s.fromTrustedProxy(r) {
 		return ""
 	}
 	p := strings.TrimSpace(r.Header.Get("X-Forwarded-Prefix"))

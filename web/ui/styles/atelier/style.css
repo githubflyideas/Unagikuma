@@ -23,7 +23,7 @@
 :root[data-style="atelier"] .shell.mini .brand > div { display: revert; }
 /* index tabs on the right edge */
 :root[data-style="atelier"] .nav { position: fixed; z-index: 24; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
-:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 48px; height: 44px; padding: 0 0 0 var(--sp-3); justify-content: flex-start; flex-direction: row; gap: var(--sp-3); overflow: hidden; white-space: nowrap; border-radius: 12px 0 0 12px; margin: 0; clip-path: none; color: var(--side-text); font-family: var(--serif); letter-spacing: .06em; box-shadow: -3px 3px 8px rgba(70, 40, 10, .28); transition: width .16s ease; background: var(--tab, var(--accent)); }
+:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 48px; height: 44px; padding: 0; padding-inline-start: var(--sp-3); justify-content: flex-start; flex-direction: row; gap: var(--sp-3); overflow: hidden; white-space: nowrap; border-radius: 0; border-start-start-radius: 12px; border-end-start-radius: 12px; margin: 0; clip-path: none; color: var(--side-text); font-family: var(--serif); letter-spacing: .06em; box-shadow: -3px 3px 8px rgba(70, 40, 10, .28); transition: width .16s ease; background: var(--tab, var(--accent)); }
 :root[data-style="atelier"] .nav a:nth-child(5n+1) { --tab: var(--accent); } :root[data-style="atelier"] .nav a:nth-child(5n+2) { --tab: var(--ok); } :root[data-style="atelier"] .nav a:nth-child(5n+3) { --tab: var(--degraded); } :root[data-style="atelier"] .nav a:nth-child(5n+4) { --tab: var(--critical); } :root[data-style="atelier"] .nav a:nth-child(5n) { --tab: var(--maint); }
 :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 0; }
 :root[data-style="atelier"] .nav .ico { width: 20px; flex: none; font-size: var(--fs-title); opacity: 1; }
@@ -47,13 +47,13 @@
 :root[data-style="atelier"] .main { padding-inline: 112px 160px; }
 :root[data-style="atelier"] .page { margin: 0 auto; width: 100%; max-width: 1180px; padding: var(--sp-4) var(--sp-3) 80px; gap: var(--sp-6); }
 /* ledger pages */
-:root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { position: relative; outline: 0; border: 1px solid var(--border-strong); border-radius: 3px 10px 10px 3px; padding-inline-start: var(--sp-12); box-shadow: 0 2px 0 var(--panel) inset, 4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), 8px 12px 0 -4px var(--panel-2), 8px 12px 0 -3px var(--border-strong);
+:root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { position: relative; outline: 0; border: 1px solid var(--border-strong); border-radius: 0; border-start-start-radius: 3px; border-end-start-radius: 3px; border-start-end-radius: 10px; border-end-end-radius: 10px; padding-inline-start: var(--sp-12); box-shadow: 0 2px 0 var(--panel) inset, 4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), 8px 12px 0 -4px var(--panel-2), 8px 12px 0 -3px var(--border-strong);
   background-color: var(--panel); background-image: radial-gradient(circle, var(--bg) 0 4.5px, var(--border-strong) 5px 5.8px, transparent 6.4px), linear-gradient(to right, transparent 36px, color-mix(in srgb, var(--accent) 45%, transparent) 36px 37.5px, transparent 37.5px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--accent) 10%, transparent) 27px 28px);
   background-size: 22px 46px, 100% 100%, 100% 100%; background-position: 7px 14px, 0 0, 0 0; background-repeat: repeat-y, no-repeat, repeat; }
-:root[data-style="atelier"] .card > .hd { justify-content: flex-start; text-align: start; padding: var(--sp-4) var(--sp-6) var(--sp-2) var(--sp-3); }
+:root[data-style="atelier"] .card > .hd { justify-content: flex-start; text-align: start; padding-block: var(--sp-4) var(--sp-2); padding-inline: var(--sp-3) var(--sp-6); }
 :root[data-style="atelier"] .card > .hd h2::before, :root[data-style="atelier"] .card > .hd h3::before { content: ""; } :root[data-style="atelier"] .card > .hd h2::after, :root[data-style="atelier"] .card > .hd h3::after { content: ""; }
 :root[data-style="atelier"] .card > .hd h2, :root[data-style="atelier"] .card > .hd h3 { font-style: italic; font-variant: normal; font-weight: 500; letter-spacing: .01em; }
-:root[data-style="atelier"] .card > .bd { padding: var(--sp-2) var(--sp-6) var(--sp-6) var(--sp-3); }
+:root[data-style="atelier"] .card > .bd { padding-block: var(--sp-2) var(--sp-6); padding-inline: var(--sp-3) var(--sp-6); }
 :root[data-style="atelier"] .card.scroll { padding-inline-start: var(--sp-12); }
 :root[data-style="atelier"] .tile { border-radius: 6px 6px 18px 18px; }
 /* The sticky Edit column keeps its background: the columns scrolled under it must not show through. */
@@ -65,7 +65,7 @@
 [data-style="atelier"] .page.list { gap: var(--sp-4); }
 [data-style="atelier"] .page.list .card.scroll { padding-inline-start: var(--sp-8); }
 [data-style="atelier"] .page.list .tbl th { padding: var(--sp-2) var(--sp-3); } [data-style="atelier"] .page.list .tbl td { padding: var(--sp-1) var(--sp-3); }
-[data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 3px 8px 8px 3px; }
+[data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 0; border-start-start-radius: 3px; border-end-start-radius: 3px; border-start-end-radius: 8px; border-end-end-radius: 8px; }
 @media (max-width: 1360px) { :root[data-style="atelier"] .main { padding-inline: var(--sp-12) 80px; } :root[data-style="atelier"] .brand { inset-inline-start: 56px; } }
 
 /* ---- legibility and room (v3.2.4): dark tab stock with white lettering; the title shares the masthead's row ---- */
@@ -73,7 +73,7 @@
 :root[data-style="atelier"] .side .nav a.on { background: var(--panel); color: var(--text); }
 :root[data-style="atelier"] .side .nav a.on .ico { color: var(--accent); }
 :root[data-style="atelier"] .top { flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: var(--sp-3); padding: var(--sp-6) var(--sp-3) var(--sp-1); min-height: 84px; }
-:root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; order: 0; min-width: 0; margin: 0; padding: 0 0 0 272px; border: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+:root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; order: 0; min-width: 0; margin: 0; padding: 0; padding-inline-start: 272px; border: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 :root[data-style="atelier"] .side .foot { width: 184px; padding: var(--sp-2); gap: var(--sp-1); }
 :root[data-style="atelier"] .side .foot .account-dock { gap: var(--sp-2); }
 :root[data-style="atelier"] .side .foot .live { margin: 0 0 var(--sp-1); color: var(--muted); }
@@ -216,7 +216,8 @@
     height: 56px;
     box-sizing: border-box;
     margin: 0;
-    padding: 0 216px 0 calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px));
+    padding: 0;
+    padding-inline: calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px)) 216px;
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -309,11 +310,11 @@
 }
 @media (min-width: 861px) and (max-width: 1279px) {
   :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
-  :root[data-style="atelier"] .side .foot { padding: 0 212px 0 calc(var(--sp-6) + 232px + var(--atelier-logo-extra, 0px)); gap: var(--sp-2); }
+  :root[data-style="atelier"] .side .foot { padding: 0; padding-inline: calc(var(--sp-6) + 232px + var(--atelier-logo-extra, 0px)) 212px; gap: var(--sp-2); }
   :root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
 }
 @media (min-width: 861px) and (max-width: 1120px) {
-  :root[data-style="atelier"] .side .foot { padding: 0 64px 0 calc(var(--sp-6) + 224px + var(--atelier-logo-extra, 0px)); }
+  :root[data-style="atelier"] .side .foot { padding: 0; padding-inline: calc(var(--sp-6) + 224px + var(--atelier-logo-extra, 0px)) 64px; }
   :root[data-style="atelier"] .side .foot select { max-width: 8rem; }
   :root[data-style="atelier"] .side .foot .acct-user { max-width: 8rem; }
 }
@@ -321,3 +322,11 @@
   :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
   :root[data-style="atelier"] .side .foot { padding-inline-start: calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px) + max(0px, (100% - 1320px - 240px) / 2)); padding-inline-end: calc(216px + max(0px, (100% - 1320px - 240px) / 2)); }
 }
+
+/* ---- right-to-left: the tabs and the binding sit on the other side ---- */
+:root[dir="rtl"][data-style="atelier"] .side .nav a, :root[dir="rtl"][data-style="atelier"] .shell.mini .nav a { box-shadow: 3px 3px 8px rgba(70, 40, 10, .28); }
+:root[dir="rtl"][data-style="atelier"] .side .nav a.on { box-shadow: 4px 4px 10px rgba(70, 40, 10, .3), inset -4px 0 0 var(--tab, var(--accent)); }
+:root[dir="rtl"][data-style="atelier"] .card, :root[dir="rtl"][data-style="atelier"] .modal {
+  box-shadow: 0 2px 0 var(--panel) inset, -4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), -8px 12px 0 -4px var(--panel-2), -8px 12px 0 -3px var(--border-strong);
+  background-image: radial-gradient(circle, var(--bg) 0 4.5px, var(--border-strong) 5px 5.8px, transparent 6.4px), linear-gradient(to left, transparent 36px, color-mix(in srgb, var(--accent) 45%, transparent) 36px 37.5px, transparent 37.5px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--accent) 10%, transparent) 27px 28px);
+  background-position: calc(100% - 7px) 14px, 0 0, 0 0; }

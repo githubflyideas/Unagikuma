@@ -1105,6 +1105,11 @@ func (s *Server) monitorCheck(w http.ResponseWriter, r *http.Request) (any, erro
 	if !seesMonitor(r, s.monitorParam(r)) {
 		return nil, notFound("monitor")
 	}
+	// A check sends packets to the target: an account limited to sections
+	// starts one only for a monitor of its own, as it pauses or changes one.
+	if !s.allowsMonitor(authOf(r), s.monitorParam(r)) {
+		return nil, errOutsideAreas
+	}
 	var before time.Time
 	if row, ok := s.app.Engine().Row(s.monitorParam(r)); ok {
 		before = row.LastCheck
@@ -1347,7 +1352,11 @@ func (s *Server) quickadd(w http.ResponseWriter, r *http.Request) (any, error) {
 	cur := s.app.Config()
 	used := map[string]bool{}
 	for _, m := range cur.Config.Monitors {
-		used[m.Name] = true
+		// An account limited to groups is not told, by a name taken, that
+		// a monitor of another group exists.
+		if seesMonitor(r, m.Name) {
+			used[m.Name] = true
+		}
 	}
 	for i, line := range strings.Split(req.Text, "\n") {
 		line = strings.TrimSpace(line)
@@ -1370,6 +1379,11 @@ func (s *Server) quickadd(w http.ResponseWriter, r *http.Request) (any, error) {
 		for _, d := range diags {
 			if d.Pos.Line < strings.Count(text, "\n") {
 				continue // diagnostics of the existing file
+			}
+			if d.Code == "duplicate_name" && !seesMonitor(r, spec.Name) {
+				// A monitor of another group has the name: the answer is
+				// the same as if it were free; saving it is what refuses.
+				continue
 			}
 			if d.Severity == config.SevError {
 				out.Errors = append(out.Errors, lineErr{i + 1, d.Msg})
