@@ -9,12 +9,18 @@
 - PING checks take value rules: `value=loss`, `value=jitter` or `value=rtt` with `warn=` and `crit=`, so loss and jitter can warn before they fail.
 - `size=0` sends ping echo requests with no payload.
 - `cookies=yes` keeps cookies across the requests of one HTTP check, by the usual path, Secure and expiry rules.
+- DNS checks take `ttl-min=` and `ttl-max=` to bound the TTL of the answer, and `max-cname=` to limit how many aliases it may pass through.
+- `if-index=` picks an SNMP port by its index when more than one port has its name; the check fails if that index is gone or has another name.
 
 **Fixed**
 
 - Ping jitter is summed in whole nanoseconds, so a jitter of exactly a limit compares equal to it.
 - HTTP checks now report body read errors even when the expected text arrived before the connection closed.
 - Ping checks no longer report a loss above 30% when exactly 6 of 20 packets are lost.
+- A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
+- SNMP port rates are worked out on the whole 64-bit counter, so a rate stays exact above 2^53 bytes.
+- An SNMP port or sensor name that more than one row has is UNKNOWN instead of the first one found.
+- A value rule round with no rate to judge (a counter's first reading, a counter that went back, utilisation of a port with no speed) is UNKNOWN when `crit=` could fire, instead of passing the check.
 
 ## v3.9.25 — 2026-12-17
 
