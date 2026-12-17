@@ -219,7 +219,9 @@ export function useDialogFocus(ref, { first } = {}) {
   // in it takes it.
   const was = useRef(undefined);
   if (was.current === undefined) was.current = document.activeElement;
-  useEffect(() => {
+  // Layout time: the keyboard is in the window when it is first drawn, not
+  // a frame later (a busy or hidden page can hold that frame back).
+  useLayoutEffect(() => {
     const box = ref.current;
     if (!box) return undefined;
     const opener = was.current;

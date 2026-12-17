@@ -42,6 +42,9 @@ type AgentOptions struct {
 	Insecure bool
 	Version  string
 	Log      *slog.Logger
+	// OnReachKey is told the cluster's reach key whenever the master sends
+	// it, so the node can keep it for the day it becomes the master.
+	OnReachKey func([]byte)
 	// Probe runs a check (default probe.Run).
 	Probe func(context.Context, probe.Spec) probe.Result
 	// Engine adjusts the dependencies of the agent's local engine (tests).

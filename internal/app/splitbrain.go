@@ -44,6 +44,22 @@ func (a *App) ReachKey() []byte {
 	return a.masterReachKey()
 }
 
+// rememberReachKey keeps the key a member was given, so that the same key
+// is the cluster's when this node takes over as master (or restarts).
+func (a *App) rememberReachKey(k []byte) {
+	if a.store == nil || len(k) != cluster.ReachKeySize {
+		return
+	}
+	a.reachMu.Lock()
+	defer a.reachMu.Unlock()
+	if v, _ := a.store.Setting(reachKeySetting); v == hex.EncodeToString(k) {
+		return
+	}
+	if err := a.store.SetSetting(reachKeySetting, hex.EncodeToString(k)); err != nil {
+		a.log.Warn("could not keep the cluster's reach key", "err", err)
+	}
+}
+
 func (a *App) masterReachKey() []byte {
 	if a.store == nil {
 		return nil

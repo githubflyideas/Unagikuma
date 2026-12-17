@@ -400,6 +400,7 @@ await step('a dialog takes the keyboard, keeps it inside, and gives it back', as
   await page.waitForSelector('.modal-bg .modal');
   const bad = [];
   const inside = () => page.evaluate(() => !!(document.activeElement && document.activeElement.closest('.modal')));
+  await page.waitForFunction(() => !!(document.activeElement && document.activeElement.closest('.modal')), null, { timeout: 2000 }).catch(() => {});
   if (!(await inside())) bad.push('the keyboard stayed outside when the window opened');
   const named = await page.evaluate(() => {
     const m = document.querySelector('.modal');

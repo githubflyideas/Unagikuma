@@ -6,7 +6,7 @@ A security and polish release: it closes the findings of an outside audit of v3.
 
 **Security**
 
-- `GET /api/v1/agent/reach`, the question members ask each other before a standby may take over, answers only members: the request carries a signature made from a key the master hands every member over the cluster channel, and anyone else gets 401. It used to list the cluster's members to any caller who could reach the port. The key is made once by the master and kept in its settings. While a cluster runs different releases the check shows less than it should, so upgrade all its members promptly.
+- `GET /api/v1/agent/reach`, the question members ask each other before a standby may take over, answers only members: the request carries a signature made from a key the master hands every member over the cluster channel, and anyone else gets 401. It used to list the cluster's members to any caller who could reach the port. The key is made once by the master and kept in its settings; every member keeps the one it is given, so a standby that takes over uses the same key and a restarted old master is still understood. While a cluster runs different releases the check shows less than it should, so upgrade all its members promptly.
 - A check run by hand (**Check now**) stays inside the sections of the account that asks. An operator limited to some areas could run a monitor of another area.
 - Quick add no longer reveals monitors of other groups: its duplicate and name-clash answers only name monitors the account may see.
 - The brand image preview is for administrators; it fetched a picture from an address for any signed-in account.

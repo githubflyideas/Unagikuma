@@ -47,6 +47,14 @@ func (a *Agent) ReachKey() []byte {
 
 func (a *Agent) setPeers(p Peers) {
 	ps := &a.peers
+	// The key is handed on after the lock is released: keeping it is a
+	// database write, and nothing that asks for the key should wait for it.
+	var key []byte
+	defer func() {
+		if key != nil && a.o.OnReachKey != nil {
+			a.o.OnReachKey(key)
+		}
+	}()
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
 	if ps.views == nil {
@@ -56,6 +64,7 @@ func (a *Agent) setPeers(p Peers) {
 	ps.masterPin = p.MasterFingerprint
 	if k, err := hex.DecodeString(p.ReachKey); err == nil && len(k) == ReachKeySize {
 		ps.reachKey = k
+		key = k
 	}
 	keep := map[string]bool{}
 	for _, n := range p.Nodes {

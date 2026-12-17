@@ -79,12 +79,13 @@ func (a *App) startAgent() error {
 		Fingerprint: am.member.Fingerprint, Version: a.opts.Version, Log: a.log.With("component", "agent"),
 		Probe: a.opts.Probe, Servers: am.member.Servers, Term: am.member.Term, Replica: true,
 		InitialPeers: initialPeers, Listen: a.opts.Listen, PeerFingerprint: a.pki.PeerIdentity().Fingerprint(), Gateway: a.GatewayStates,
-		OnTerm:    func(t uint64) { a.updateMembership(func(m *Membership) { m.Term = t }) },
-		OnMasters: func(l []string) { a.updateMembership(func(m *Membership) { m.Server, m.Servers = l[0], l[1:] }) },
-		OnState:   a.onStateNotice,
-		Synced:    a.replicaSynced,
-		StateAge:  a.stateAge,
-		Local:     a.localReport,
+		OnTerm:     func(t uint64) { a.updateMembership(func(m *Membership) { m.Term = t }) },
+		OnMasters:  func(l []string) { a.updateMembership(func(m *Membership) { m.Server, m.Servers = l[0], l[1:] }) },
+		OnState:    a.onStateNotice,
+		OnReachKey: a.rememberReachKey,
+		Synced:     a.replicaSynced,
+		StateAge:   a.stateAge,
+		Local:      a.localReport,
 		OnPromote: func(t uint64) {
 			if _, err := a.Promote(context.Background(), t, "handover"); err != nil {
 				a.log.Error("handover from the master failed", "err", err)

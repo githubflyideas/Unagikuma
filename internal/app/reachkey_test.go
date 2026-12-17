@@ -47,3 +47,25 @@ func TestProbeReachIsSigned(t *testing.T) {
 		t.Fatalf("the check carried %q", seen)
 	}
 }
+
+// A member keeps the cluster's key it was given. When it takes over it is
+// the master with the same key, so a restarted old master, which still
+// signs with the key it made, is understood by the new one and finds it.
+func TestPromotedMemberKeepsTheClustersReachKey(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	given := make([]byte, cluster.ReachKeySize)
+	for i := range given {
+		given[i] = byte(i + 1)
+	}
+	a.rememberReachKey(given)
+	if got := a.masterReachKey(); string(got) != string(given) {
+		t.Fatal("the master made a new key instead of keeping the cluster's")
+	}
+	// A short or empty key is not taken.
+	a.rememberReachKey([]byte("short"))
+	a.rememberReachKey(nil)
+	if got := a.masterReachKey(); string(got) != string(given) {
+		t.Fatal("a bad key replaced the cluster's")
+	}
+}
