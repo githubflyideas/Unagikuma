@@ -1,0 +1,57 @@
+package server
+
+import (
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+)
+
+// GET /events takes q (a part of a monitor's name or of the event text)
+// and since/until (RFC 3339): a bad value is refused, never guessed at,
+// and a search never shows a group's member a monitor outside its groups.
+func TestEventsSearchAndWindow(t *testing.T) {
+	admin, _, bob, _ := isolationEnv(t)
+	for _, bad := range []string{
+		"q=" + strings.Repeat("x", 65),
+		"since=yesterday",
+		"until=2026-13-01T00:00:00Z",
+		"since=2026-12-02T00:00:00Z&until=2026-12-01T00:00:00Z",
+	} {
+		if c := admin.do("GET", "/api/v1/events?"+bad, nil, nil); c != 400 {
+			t.Errorf("%s: %d, want 400", bad, c)
+		}
+	}
+	if c := admin.do("GET", "/api/v1/events?q="+url.QueryEscape(strings.Repeat("é", 64)), nil, nil); c != 200 {
+		t.Errorf("64 characters: %d, want 200", c)
+	}
+	// Events are written in batches: wait for the gateway's first ones.
+	for deadline := time.Now().Add(15 * time.Second); len(names(t, admin, "/api/v1/events?monitor=gw", "monitor")) == 0; {
+		if time.Now().After(deadline) {
+			t.Fatal("no events for gw")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	var found struct {
+		Items []struct{ Monitor, Message string }
+	}
+	if c := admin.do("GET", "/api/v1/events?q=GW&limit=500", nil, &found); c != 200 || len(found.Items) == 0 {
+		t.Fatalf("q=GW: %d, %d events", c, len(found.Items))
+	}
+	for _, e := range found.Items {
+		if !strings.Contains(strings.ToLower(e.Monitor+" "+e.Message), "gw") {
+			t.Fatalf("q=GW found %+v", e)
+		}
+	}
+	// bob sees the db group only: searching for the gateway finds nothing.
+	if ms := names(t, bob, "/api/v1/events?q=gw&limit=500", "monitor"); len(ms) != 0 {
+		t.Fatalf("bob found %q", ms)
+	}
+	future := url.QueryEscape(time.Now().Add(time.Hour).UTC().Format(time.RFC3339))
+	if ms := names(t, admin, "/api/v1/events?monitor=gw&since="+future, "monitor"); len(ms) != 0 {
+		t.Fatalf("since in the future found %q", ms)
+	}
+	if ms := names(t, admin, "/api/v1/events?monitor=gw&until="+future, "monitor"); len(ms) == 0 {
+		t.Fatal("until in the future found nothing")
+	}
+}

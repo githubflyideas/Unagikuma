@@ -1006,7 +1006,7 @@ button.sbar:not(:disabled):hover span { text-decoration: underline; }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh / var(--zoom, 1)); }
 @media (min-width: 861px) { .main:has(> .page.list) { height: calc(100vh / var(--zoom, 1)); max-height: calc(100vh / var(--zoom, 1)); min-height: 0; overflow: hidden; } }
 .top-brand { display: inline-flex; align-items: center; gap: var(--sp-2); text-decoration: none; color: inherit; margin-inline-end: var(--sp-2); }
-.top-brand img { width: 36px; height: 36px; }
+.top-brand img { width: auto; height: 36px; max-width: 200px; object-fit: contain; }
 .top-brand .edition { font-size: var(--fs-micro); margin-inline-start: var(--sp-2); }
 .themes.styles { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 .themes.styles .style-swatch { white-space: nowrap; }
@@ -1423,6 +1423,9 @@ input[type=file]::file-selector-button {
 .ov-o2 .inc .acts { flex-direction: column; align-items: stretch; gap: var(--sp-1); }
 .ov-o2 .inc .acts .btn.sm { padding: var(--sp-1) var(--sp-2); }
 .tbl.ev-rows td, .page.list .tbl.ev-rows tbody td { padding-block: var(--sp-1); }
+/* The time machine marks the event closest to the moment it opened at. */
+.tbl.ev-rows tr.ev-mark td { background: var(--maint-soft); box-shadow: inset 0 1px 0 var(--maint), inset 0 -1px 0 var(--maint); }
+.banner.tmachine { align-items: center; }
 .tbl.ev-rows .tag { padding-block: 0; }
 
 /* The editor names the monitor it changes beside "Edit", in its own case. */

@@ -602,6 +602,11 @@ function CheckScripts() {
   </div>`;
 }
 
+// A licence put on or taken off changes what the console offers: the
+// colour themes and registered styles that may be kept, the brand and the
+// edition. The shell reads them again (app.js), so no reload is needed.
+const registrationChanged = () => dispatchEvent(new CustomEvent('unagikuma:registration'));
+
 function Registration() {
   const lic = useFetch(() => get('/license'), []);
   const [text, setText] = useState('');
@@ -614,13 +619,13 @@ function Registration() {
       const r = await authFetch('api/v1/license', { method: 'PUT', body });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || 'HTTP ' + r.status);
-      toast(t('ui.reg.installed')); setText(''); lic.reload();
+      toast(t('ui.reg.installed')); setText(''); lic.reload(); registrationChanged();
     } catch (e) { toastError(e); }
     setBusy(false);
   };
   const remove = async () => {
     if (!await confirmDialog(t('ui.reg.remove_confirm'))) return;
-    try { await del('/license'); lic.reload(); } catch (e) { toastError(e); }
+    try { await del('/license'); lic.reload(); registrationChanged(); } catch (e) { toastError(e); }
   };
   const row = (k, v) => v !== undefined && v !== '' && v !== null && html`<tr><th>${k}</th><td class="ltr">${v}</td></tr>`;
   // Over the limit only stops adding more; nothing is switched off.

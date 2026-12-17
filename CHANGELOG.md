@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.9.19 — 2026-12-17
+
+**Fixed**
+
+- After registering in the console, every colour theme can be kept for the account straight away: the account picker no longer offers them as previews only until the page is reloaded. The edition label and the registered styles refresh at the same time.
+- The search box on the Events page works: it searches monitor names and event text as one types (no Enter needed), up to 64 characters, and no longer shows "Monitor" as its placeholder.
+- An uploaded logo is drawn at full size in the Modern Dashboard, Chain Store, Craftsman Workshop and Quiet styles, not only in the classic one. A wide logo (a word mark) keeps its shape instead of being shrunk into a square or round box: in Modern Dashboard and Craftsman Workshop it sits on one line with the name, in the narrow sidebars of Chain Store and Quiet it has a row of its own.
+
+**Added**
+
+- Time machine: every alert listed under "Alerts not sent" on the overview (notification limit reached, held during a local network outage, grouped into a summary) has a Time machine button. It opens the event log at that moment for that monitor, an hour either side, marks the event closest to it, steps an hour earlier or later, and returns to now.
+- `GET /api/v1/events` takes `q` (monitor name or event text, at most 64 characters) and `since` / `until` (RFC 3339 times); a bad value is refused with 400 naming the parameter.
+
 ## v3.9.18 — 2026-12-16
 
 **Changed**

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
@@ -384,9 +385,32 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) (any, error) {
 	if t := q.Get("type"); t != "" {
 		types = strings.Split(strings.ToUpper(t), ",")
 	}
-	return s.app.Store().Events(store.EventFilter{Site: s.historySite(r), Monitor: q.Get("monitor"), Only: groupOf(r).list(), Types: types, Severity: q.Get("severity"),
-		Before: qInt64(r, "before"), Limit: qInt(r, "limit", 100)})
+	f := store.EventFilter{Site: s.historySite(r), Monitor: q.Get("monitor"), Only: groupOf(r).list(), Types: types, Severity: q.Get("severity"),
+		Text: strings.TrimSpace(q.Get("q")), Before: qInt64(r, "before"), Limit: qInt(r, "limit", 100)}
+	if utf8.RuneCountInString(f.Text) > maxEventSearch {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "q is longer than %d characters", maxEventSearch)
+	}
+	for _, p := range []struct {
+		name string
+		to   *time.Time
+	}{{"since", &f.Since}, {"until", &f.Until}} {
+		if v := q.Get(p.name); v != "" {
+			at, err := time.Parse(time.RFC3339, v)
+			if err != nil {
+				return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%s must be a time like 2026-12-01T08:00:00Z", p.name)
+			}
+			*p.to = at
+		}
+	}
+	if !f.Since.IsZero() && !f.Until.IsZero() && f.Until.Before(f.Since) {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "until is before since")
+	}
+	return s.app.Store().Events(f)
 }
+
+// maxEventSearch bounds the event log's search text: it is matched
+// against every event's name and text, so it stays a few words.
+const maxEventSearch = 64
 
 func (s *Server) notifications(w http.ResponseWriter, r *http.Request) (any, error) {
 	return s.app.Store().Deliveries(r.URL.Query().Get("filter"), qInt64(r, "before"), qInt(r, "limit", 100), s.historySite(r))
