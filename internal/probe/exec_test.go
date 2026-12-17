@@ -57,7 +57,7 @@ func TestExecPlugins(t *testing.T) {
 	}
 	start := time.Now()
 	r = Run(context.Background(), Spec{Name: "t", Type: "EXEC", Target: "check_hang", Timeout: 300 * time.Millisecond})
-	if r.Vote != VoteFail || r.Reason != ReasonPluginTimeout || time.Since(start) > 2*time.Second {
+	if r.Vote != VoteAbstain || r.Reason != ReasonPluginTimeout || time.Since(start) > 2*time.Second {
 		t.Fatalf("timeout: %+v after %s", r, time.Since(start))
 	}
 	for _, target := range []string{"../bin/sh", "/bin/sh", "check_missing", "not_exec"} {

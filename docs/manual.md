@@ -210,7 +210,7 @@ cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert
 
 > Experimental.
 
-`EXEC` runs a check script using the Nagios plugin conventions: exit status 0 is OK, 1 WARNING (shown as DEGRADED), 2 CRITICAL, 3 UNKNOWN; the first output line is the status text and performance data after `|` is kept as metrics. Existing plugins and in-house scripts work unchanged:
+`EXEC` runs a check script using the Nagios plugin conventions: exit status 0 is OK, 1 WARNING (shown as DEGRADED), 2 CRITICAL, 3 UNKNOWN; the first output line is the status text and performance data after `|` is kept as metrics, with each value shown in the evidence as written with its unit (`42 ms`, `80 %`, `1024 B`, `123 c`); a value of `U` is no value and is not recorded. Existing plugins and in-house scripts work unchanged:
 
 ```text
 disk-db1  IN EXEC check_disk args="-w 20% -c 10% -p /data" device=db1
@@ -220,7 +220,7 @@ nrpe-web  IN EXEC "check_nrpe -H $HOSTADDRESS$ -c check_users" address=10.0.0.21
 
 - Scripts are looked up only in the check-scripts directory of the machine that runs the check: `<data>/check-scripts`, or `--script-dir dir1,dir2`. The directory is created on first start with a README and an example (`check_example`). The configuration names a file there, never a path, and nothing goes through a shell.
 - In a cluster each machine runs its own copy, so copy scripts to every machine that runs the check (scp, Ansible…); Unagikuma does not upload them. New script checks start **paused**: enabling one checks that every node running it has the script, and refuses with the list of nodes that lack it. **Settings › Check scripts** shows each check's script on each node (present, missing, not executable, another version) and the sidebar shows a red count while an enabled script check cannot run somewhere.
-- Plugins get a minimal environment (`PATH`, `UNAGIKUMA_MONITOR`, `UNAGIKUMA_ADDRESS`, `UNAGIKUMA_TIMEOUT`), not the server's. `$HOSTADDRESS$`, `$SERVICEDESC$` and `$TIMEOUT$` are replaced in arguments. At the timeout the plugin and everything it started are killed and the check is CRITICAL.
+- Plugins get a minimal environment (`PATH`, `UNAGIKUMA_MONITOR`, `UNAGIKUMA_ADDRESS`, `UNAGIKUMA_TIMEOUT`), not the server's. `$HOSTADDRESS$`, `$SERVICEDESC$` and `$TIMEOUT$` are replaced in arguments. At the timeout the plugin and everything it started are killed and the check is UNKNOWN: its answer never came, so it is neither down nor what it said last time.
 - Only administrators can add EXEC checks or change what they run. `probe.exec-concurrency` limits plugins running at once per node.
 
 

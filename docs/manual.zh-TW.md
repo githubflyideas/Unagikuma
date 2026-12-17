@@ -209,7 +209,7 @@ cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert
 
 > 實驗性功能。
 
-`EXEC` 使用 Nagios plugin 慣例執行檢查指令碼：結束狀態 0 是 OK，1 是 WARNING（顯示為 DEGRADED），2 是 CRITICAL，3 是 UNKNOWN；第一行輸出是狀態文字，`|` 後的效能資料保留為指標。現有的 plugin 與內部指令碼不需修改即可運作：
+`EXEC` 使用 Nagios plugin 慣例執行檢查指令碼：結束狀態 0 是 OK，1 是 WARNING（顯示為 DEGRADED），2 是 CRITICAL，3 是 UNKNOWN；第一行輸出是狀態文字，`|` 後的效能資料保留為指標，證據中會照原樣連同單位顯示每個值（`42 ms`、`80 %`、`1024 B`、`123 c`）；值為 `U` 表示沒有值，不會記錄。現有的 plugin 與內部指令碼不需修改即可運作：
 
 ```text
 disk-db1  IN EXEC check_disk args="-w 20% -c 10% -p /data" device=db1
@@ -219,7 +219,7 @@ nrpe-web  IN EXEC "check_nrpe -H $HOSTADDRESS$ -c check_users" address=10.0.0.21
 
 - 指令碼只在執行檢查的機器的檢查指令碼目錄中尋找：`<data>/check-scripts`，或 `--script-dir dir1,dir2`。該目錄在第一次啟動時建立，附 README 與範例（`check_example`）。設定在那裡命名一個檔案，永遠不是路徑，任何東西都不經過 shell。
 - 在叢集中，每台機器執行自己的副本，所以把指令碼複製到每台執行檢查的機器（scp、Ansible…）；Unagikuma 不上傳它們。新的指令碼檢查以 **已暫停** 狀態開始：啟用一個時，會檢查每個執行它的節點都有該指令碼，並以缺乏它的節點清單拒絕。**設定 › 檢查指令碼** 顯示每個檢查的指令碼在每個節點上的狀態（存在、缺失、不可執行、另一個版本），當已啟用的指令碼檢查在某處無法執行時，側邊欄顯示紅色計數。
-- Plugin 取得最小的環境（`PATH`、`UNAGIKUMA_MONITOR`、`UNAGIKUMA_ADDRESS`、`UNAGIKUMA_TIMEOUT`），而不是伺服器的。`$HOSTADDRESS$`、`$SERVICEDESC$` 與 `$TIMEOUT$` 會在引數中被取代。逾時時，plugin 與它啟動的一切都被殺掉，檢查是 CRITICAL。
+- Plugin 取得最小的環境（`PATH`、`UNAGIKUMA_MONITOR`、`UNAGIKUMA_ADDRESS`、`UNAGIKUMA_TIMEOUT`），而不是伺服器的。`$HOSTADDRESS$`、`$SERVICEDESC$` 與 `$TIMEOUT$` 會在引數中被取代。逾時時，plugin 與它啟動的一切都被殺掉，檢查是 UNKNOWN：它的回答從未到來，所以既不是下線，也不是它上一次的結果。
 - 只有管理員可以新增 EXEC 檢查或變更它們執行的內容。`probe.exec-concurrency` 限制每個節點同時執行的 plugin 數量。
 
 
