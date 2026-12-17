@@ -6,7 +6,7 @@
 
 - After registering in the console, every colour theme can be kept for the account straight away: the account picker no longer offers them as previews only until the page is reloaded. The edition label and the registered styles refresh at the same time.
 - The search box on the Events page works: it searches monitor names and event text as one types (no Enter needed), up to 64 characters, and no longer shows "Monitor" as its placeholder.
-- An uploaded logo is drawn as large in the Modern Dashboard, Chain Store and Craftsman Workshop styles as in the classic one. A wide logo (a word mark) keeps its shape instead of being shrunk into a square or round box: in Modern Dashboard and Craftsman Workshop it sits on one line with the name, in Chain Store's narrow sidebar it has a row of its own.
+- An uploaded logo is drawn at full size in the Modern Dashboard, Chain Store, Craftsman Workshop and Quiet styles, not only in the classic one. A wide logo (a word mark) keeps its shape instead of being shrunk into a square or round box: in Modern Dashboard and Craftsman Workshop it sits on one line with the name, in the narrow sidebars of Chain Store and Quiet it has a row of its own.
 
 **Added**
 

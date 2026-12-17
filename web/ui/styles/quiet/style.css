@@ -44,7 +44,12 @@
 
 /* ---- brand: a compact row, not an 84px emblem ---- */
 :root[data-style="quiet"] .brand { flex-direction: row; align-items: center; text-align: start; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-4); font-size: var(--fs-body); font-weight: 650; letter-spacing: 0; }
-:root[data-style="quiet"] .brand img { width: 32px; height: 32px; }
+:root[data-style="quiet"] .brand img { width: 40px; height: 40px; object-fit: contain; }
+/* A wide logo (a word mark) is not squeezed into the square: it gets the
+   row to itself at the sidebar's width, the name under it. */
+:root[data-style="quiet"] .brand:has(img.wide) { flex-direction: column; align-items: flex-start; }
+:root[data-style="quiet"] .brand:has(img.wide) .brand-logo { max-width: 100%; }
+:root[data-style="quiet"] .brand img.wide { width: auto; height: 48px; max-width: 100%; }
 :root[data-style="quiet"] .brand .edition { margin-top: 0; }
 :root[data-style="quiet"] .shell.mini .brand { justify-content: center; padding-inline: 0; }
 

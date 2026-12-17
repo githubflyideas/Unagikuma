@@ -89,7 +89,7 @@ await step('an uploaded wide logo is shown at full height in every style', async
   });
   if (code !== 200) throw new Error('upload');
   const bad = [];
-  for (const style of ['classic', 'noc', 'retail', 'atelier']) {
+  for (const style of ['classic', 'noc', 'retail', 'atelier', 'quiet']) {
     await page.evaluate(async (s) => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { style: s }); }, style);
     await page.goto(base + '#/');
     await page.reload();
