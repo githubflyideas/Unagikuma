@@ -1,11 +1,17 @@
 # Changelog
 
-## Unreleased
+## v3.9.27 — 2026-12-18
 
 **Fixed**
 
-- HTTP checks now report body read errors even when the expected text arrived before the connection closed.
-- Ping checks no longer report a loss above 30% when exactly 6 of 20 packets are lost.
+- An HTTP check fails when the response body cannot be read to its end (a cut connection, a gzip stream or chunked body that stops short), even if the expected text had already arrived. The status, peer and certificate details are kept; a timeout is reported as a timeout.
+- A ping check no longer reports a loss above `loss=30%` when exactly 6 of 20 packets are lost: loss is the count of missing replies over the count sent, not `1` minus a rounded ratio.
+
+## v3.9.26 — 2026-12-18
+
+**Fixed**
+
+- Writing a record under a name that two records of the file share is refused, naming the name, and changes nothing; before, one of the two was picked and rewritten. (A file with a repeated name does not load, so this only met a hand-edited file; the fuzz smoke of the release check found it by chance and failed a build.)
 
 ## v3.9.25 — 2026-12-17
 
