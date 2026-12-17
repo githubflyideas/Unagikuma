@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/cluster"
 )
@@ -67,5 +68,53 @@ func TestPromotedMemberKeepsTheClustersReachKey(t *testing.T) {
 	a.rememberReachKey(nil)
 	if got := a.masterReachKey(); string(got) != string(given) {
 		t.Fatal("a bad key replaced the cluster's")
+	}
+}
+
+// A peer whose clock is minutes off still answers: the refusal it gets says
+// the peer's time, and the check is signed again for it once.
+func TestProbeReachSurvivesAClockDifference(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	ahead := func() time.Time { return a.now().Add(15 * time.Minute) }
+	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cluster.ServeReach(w, r, a.ReachKey(), ahead, func() cluster.ReachView {
+			return cluster.ReachView{Node: "peer", Role: "master", Term: 4}
+		})
+	}))
+	defer srv.Close()
+	rv, ok := a.probeReach(srv.Listener.Addr().String())
+	if !ok || rv.Role != "master" {
+		t.Fatalf("a master whose clock is 15 minutes ahead was not seen: %+v %v", rv, ok)
+	}
+}
+
+// A peer that answers but does not accept this node's proof (another key,
+// an older version) is not "offline": a promote must not go ahead as if no
+// master could be there.
+func TestPeerThatRefusesTheProofIsNotTakenForOffline(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	other := []byte("another-key-another-key-another!!")
+	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cluster.ServeReach(w, r, other, a.now, func() cluster.ReachView {
+			return cluster.ReachView{Node: "peer", Role: "master", Term: 9}
+		})
+	}))
+	defer srv.Close()
+	addr := srv.Listener.Addr().String()
+	_ = os.WriteFile(a.dataPath(peersFile), mustJSON([]string{addr}), 0o644)
+	if _, st := a.probeReachState(addr); st != reachRefused {
+		t.Fatalf("a peer that answered 401 reads as %v", st)
+	}
+	if got, ok := a.unverifiedPeer(); !ok || got != addr {
+		t.Fatalf("unverifiedPeer: %q %v", got, ok)
+	}
+	srv.Close()
+	if _, st := a.probeReachState(addr); st != reachDown {
+		t.Fatalf("a closed peer reads as %v", st)
+	}
+	if _, ok := a.unverifiedPeer(); ok {
+		t.Fatal("a peer that is down is called unverified")
 	}
 }

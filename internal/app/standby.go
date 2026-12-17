@@ -319,6 +319,16 @@ func (e *PromoteRefused) Error() string {
 
 func (e *PromoteRefused) Unwrap() error { return ErrPromoteRefused }
 
+// PeerUnverified means a manual promote found a peer that answers but did
+// not accept this node's proof of membership (another reach key, a clock it
+// could not be corrected for, a version that signs otherwise): whether it
+// is a master cannot be told, and "not online" would be a guess.
+type PeerUnverified struct{ Peer string }
+
+func (e *PeerUnverified) Error() string {
+	return fmt.Sprintf("%s answers but did not accept this node's proof of membership, so it cannot be told whether it is a master; promote only if you know it is not", e.Peer)
+}
+
 // promoteDelay returns how long a manual promote waits before checking
 // peers (random 1–10 s). Tests override promoteDelayFn.
 var promoteDelayFn = func() time.Duration {
@@ -400,6 +410,9 @@ func (a *App) PromoteForce(ctx context.Context, term uint64, author string, forc
 				return 0, &PromoteRefused{Peer: peer, Term: t}
 			}
 			return 0, &ErrMasterAlive{Master: peer, Term: t}
+		}
+		if peer, ok := a.unverifiedPeer(); ok {
+			return 0, &PeerUnverified{Peer: peer}
 		}
 	}
 	if manual {

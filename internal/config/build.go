@@ -1040,7 +1040,7 @@ func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
 	// An address form that cannot work, or that other systems read
 	// differently, is named here as a warning: a file that already
 	// holds one keeps loading. New input is refused at the door
-	// (quick-add, the monitor form, host-list import).
+	// (quick-add, the monitor form, the import of another tool's file).
 	if err := addrcheck.CheckTarget(r.Type, r.Target); err != nil {
 		b.warnf(p, "address_form", "%v", err)
 	}

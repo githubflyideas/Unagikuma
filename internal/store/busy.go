@@ -92,6 +92,7 @@ type pendingAudit struct {
 type pendingWrites struct {
 	mu      sync.Mutex
 	intents map[string]engine.Intent
+	vers    map[string]uint64 // which copy of an intent is kept, to tell a replaced one
 	order   []string
 	audits  []pendingAudit
 	nextSeq uint64
@@ -114,15 +115,45 @@ func (p *pendingWrites) intent(in *engine.Intent) {
 	defer p.mu.Unlock()
 	if p.intents == nil {
 		p.intents = map[string]engine.Intent{}
+		p.vers = map[string]uint64{}
 	}
 	if _, ok := p.intents[in.ID]; !ok {
 		if len(p.order) >= maxPending {
 			delete(p.intents, p.order[0])
+			delete(p.vers, p.order[0])
 			p.order = p.order[1:]
 		}
 		p.order = append(p.order, in.ID)
 	}
 	p.intents[in.ID] = *in // the newest state of it wins
+	p.nextSeq++
+	p.vers[in.ID] = p.nextSeq
+}
+
+// forget drops the kept copy of an intent; the caller holds the write mutex
+// and has just written a state at least as new.
+func (p *pendingWrites) forget(id string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if _, ok := p.intents[id]; !ok {
+		return
+	}
+	delete(p.intents, id)
+	delete(p.vers, id)
+	for i, o := range p.order {
+		if o == id {
+			p.order = append(p.order[:i:i], p.order[i+1:]...)
+			break
+		}
+	}
+}
+
+// current reports whether copy ver of the intent is still the one kept.
+func (p *pendingWrites) current(id string, ver uint64) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	v, ok := p.vers[id]
+	return ok && v == ver
 }
 
 // retryPending writes what the database refused earlier; it stops at the
@@ -135,22 +166,20 @@ func (s *Store) retryPending() {
 	for _, id := range order {
 		p.mu.Lock()
 		in, ok := p.intents[id]
+		ver := p.vers[id]
 		p.mu.Unlock()
 		if !ok {
 			continue
 		}
-		if err := s.saveIntent(&in, engineWait); IsBusy(err) {
+		if s.retryHook != nil {
+			s.retryHook()
+		}
+		// Under the write mutex, written only if this copy is still the
+		// one kept: a newer state saved meanwhile has replaced or dropped it.
+		err := s.saveIntentGuarded(&in, engineWait, func() bool { return p.current(id, ver) })
+		if IsBusy(err) {
 			return
 		}
-		p.mu.Lock()
-		delete(p.intents, id)
-		for i, o := range p.order {
-			if o == id {
-				p.order = append(p.order[:i:i], p.order[i+1:]...)
-				break
-			}
-		}
-		p.mu.Unlock()
 	}
 	for {
 		p.mu.Lock()

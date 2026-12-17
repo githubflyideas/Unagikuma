@@ -521,7 +521,7 @@ export function Account({ user, embedded }) {
   const [err, setErr] = useState('');
   const save = async (e) => {
     e.preventDefault();
-    if (f.new.length < 8) return setErr(t('ui.setup.short'));
+    if ([...f.new].length < 8) return setErr(t('ui.setup.short'));
     if (f.new !== f.confirm) return setErr(t('ui.setup.mismatch'));
     try {
       const r = await put('/session/password', { old: f.old, new: f.new });

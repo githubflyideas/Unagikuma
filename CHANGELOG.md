@@ -1,5 +1,24 @@
 # Changelog
 
+## v3.9.24 — 2026-12-17
+
+Fixes from an outside review of v3.9.23, and a half-joined node that a failed join left behind.
+
+**Fixed**
+
+- A notification that was kept in memory while the database was busy could be written back over its newer state: after the next flush every such notification was `pending` again, and a restart sent all of them a second time. The kept copy is now dropped when a newer state is saved, and a retry never writes a copy that was replaced meanwhile (both are checked under the write lock).
+- Passwords and backup passphrases are counted in characters, as the screens say ("at least 8 characters"): three Chinese characters or four emoji used to pass, because the length was counted in bytes. The forms count the same way.
+- The check that stops two machines from both becoming master no longer reads a peer that refuses it as "offline". A member whose clock is more than two minutes off is told the other side's time and signs once for it. A peer that answers but still refuses the proof (another key, another release) stops a manual promote with a message naming it; a forced promote still goes ahead.
+- Turning off two-factor sign-in removes the second factor and its recovery codes in one transaction, never one without the other.
+- A join that failed after the node was recorded (the token could not be made) leaves nothing behind: the node, its imported names and the code are released, and the same code works again.
+- Limits that come from a licence say so: "this licence allows up to N nodes / accounts / monitors" instead of the wording for the free edition.
+- The Nodes card counts every row it shows, as the top bar does ("5/5 online").
+- A comment in the configuration builder no longer names the removed host-list import.
+
+**Tests**
+
+- The release script's pin of the baseline amd64 level (`GOAMD64=v1`) is checked by a test.
+
 ## v3.9.23 — 2026-12-17
 
 A security and polish release: it closes the findings of an outside audit of v3.9.19 that v3.9.21 had left open. Upgrade the members of a cluster together (see the note under **Security**).

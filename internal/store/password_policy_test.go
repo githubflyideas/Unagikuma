@@ -50,3 +50,18 @@ func TestSetPasswordRefusesUserName(t *testing.T) {
 		t.Error("SetPassword of an unknown account reported success")
 	}
 }
+
+// The rule counts characters, as the screens say: three Chinese characters or
+// four emoji are not eight characters however many bytes they take.
+func TestPasswordLengthCountsCharactersNotBytes(t *testing.T) {
+	for _, pw := range []string{"密码密码密码", "😀😀😀😀", "你好你好你好你"} {
+		if err := ValidatePassword("admin", pw); err == nil {
+			t.Errorf("%q accepted", pw)
+		}
+	}
+	for _, pw := range []string{"密码密码密码密码", "😀😁😂🤣😃😄😅😆"} {
+		if err := ValidatePassword("admin", pw); err != nil {
+			t.Errorf("%q refused: %v", pw, err)
+		}
+	}
+}

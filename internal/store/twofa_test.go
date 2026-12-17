@@ -222,3 +222,30 @@ func TestTwoFAKeyRotationAndDelete(t *testing.T) {
 		t.Errorf("%d rows left after deleting the account", n)
 	}
 }
+
+// Turning the second factor off removes it and its recovery codes together:
+// when the second delete fails, the first is undone.
+func TestTwoFADisableIsAllOrNothing(t *testing.T) {
+	s, _, _ := open(t)
+	uid, err := s.CreateUserRole("dora-ops", "x7Gq-2mZp", "viewer", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.core.Exec(`INSERT INTO user_recovery(user_id,hash) VALUES(?,?)`, uid, "h"); err != nil {
+		t.Skipf("recovery table shape: %v", err)
+	}
+	// a trigger makes the delete of user_2fa fail
+	if _, err := s.core.Exec(`CREATE TRIGGER no2fa BEFORE DELETE ON user_2fa BEGIN SELECT RAISE(ABORT,'blocked'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.core.Exec(`INSERT INTO user_2fa(user_id,secret,key_id,enabled_at) VALUES(?,?,?,?)`, uid, "x", "k", 1); err != nil {
+		t.Skipf("2fa table shape: %v", err)
+	}
+	if err := s.TwoFADisable(uid); err == nil {
+		t.Fatal("the blocked delete reported success")
+	}
+	var n int
+	if err := s.core.QueryRow(`SELECT COUNT(*) FROM user_recovery WHERE user_id=?`, uid).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("the recovery codes were removed alone: %d %v", n, err)
+	}
+}

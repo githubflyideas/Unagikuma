@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/backup"
@@ -909,7 +910,7 @@ func (s *Server) backup(w http.ResponseWriter, r *http.Request) (any, error) {
 		if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 			return nil, err
 		}
-		if len(req.Passphrase) < 8 {
+		if utf8.RuneCountInString(req.Passphrase) < 8 {
 			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "the passphrase must have at least 8 characters")
 		}
 	} else {

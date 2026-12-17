@@ -333,7 +333,7 @@ function ExportCards() {
   const config = () => run('config', () => download(authFetch('api/v1/backup?kind=config')));
   const everything = (e) => {
     e.preventDefault();
-    if (pass.length < 8) return toast(t('ui.sys.backup_pass_short'), 'error');
+    if ([...pass].length < 8) return toast(t('ui.sys.backup_pass_short'), 'error');
     return run('all', () => download(authFetch('api/v1/backup', { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ passphrase: pass, history: true }) })));
   };

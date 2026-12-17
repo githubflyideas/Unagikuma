@@ -43,6 +43,7 @@ type Store struct {
 	now               func() time.Time
 	wmu               sync.Mutex    // serialises core writes
 	pending           pendingWrites // writes the database refused as busy
+	retryHook         func()        // test hook: runs after retryPending read an intent, before it writes it
 	batch             *batcher
 	tool              bool
 	ids               monitorIDs

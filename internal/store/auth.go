@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/bcrypt"
@@ -959,7 +960,7 @@ func allSame(p string) bool {
 // the user's name, not a password every guessing list starts with, not one
 // character repeated.
 func ValidatePassword(username, password string) error {
-	if len(password) < 8 {
+	if utf8.RuneCountInString(password) < 8 { // characters, not bytes: three Chinese characters are not eight
 		return errors.New("password must be at least 8 characters")
 	}
 	if strings.EqualFold(password, username) {

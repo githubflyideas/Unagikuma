@@ -83,12 +83,20 @@ func (a *App) masterReachKey() []byte {
 
 // reachHeader proves to a peer that this node belongs to the cluster
 // ("" when it holds no key yet: the peer then answers no view).
-func (a *App) reachHeader() string {
+func (a *App) reachHeader() string { return a.reachHeaderAt(nil) }
+
+// reachHeaderAt signs for the time at, a peer's own clock when it is not
+// ours (nil: this node's own).
+func (a *App) reachHeaderAt(at *time.Time) string {
 	key := a.ReachKey()
 	if len(key) == 0 {
 		return ""
 	}
-	return cluster.SignReach(key, a.nodeName(), a.now())
+	if at == nil {
+		n := a.now()
+		at = &n
+	}
+	return cluster.SignReach(key, a.nodeName(), *at)
 }
 
 // FullReachView is what this node answers on ReachPath: name, reach, term
@@ -222,10 +230,42 @@ func (a *App) peerListenAddrs() []string {
 	return out
 }
 
+// reachState says how a look at a peer ended.
+type reachState int
+
+const (
+	reachDown    reachState = iota // no answer: down, unreachable, or not a cluster node
+	reachOK                        // answered with its view
+	reachRefused                   // answered, but did not accept this node's proof
+)
+
+// refusedProof is a peer's 401: it is there, and it did not take the proof.
+type refusedProof struct{ peerTime time.Time }
+
+func (e *refusedProof) Error() string { return "reach: the peer did not accept this node's proof" }
+
 func (a *App) probeReach(addr string) (cluster.ReachView, bool) {
+	rv, st := a.probeReachState(addr)
+	return rv, st == reachOK
+}
+
+// probeReachState is probeReach that also tells a peer that is not there
+// from one that is there and refuses the proof (another key, a clock far
+// off that it could not be corrected for, a version that signs otherwise).
+// The second is not "no master": the caller decides what to do about it.
+func (a *App) probeReachState(addr string) (cluster.ReachView, reachState) {
 	pins, expected := a.peerTrust(addr)
 	hdr := a.reachHeader()
-	rv, err := reach(addr, cluster.PinnedPeerTLSConfig(pins...), hdr)
+	try := func(tc *tls.Config) (cluster.ReachView, error) {
+		rv, err := reach(addr, tc, hdr)
+		var ref *refusedProof
+		if errors.As(err, &ref) && !ref.peerTime.IsZero() {
+			// the peer's clock differs: sign once for its time
+			rv, err = reach(addr, tc, a.reachHeaderAt(&ref.peerTime))
+		}
+		return rv, err
+	}
+	rv, err := try(cluster.PinnedPeerTLSConfig(pins...))
 	if err != nil && a.pki != nil && answered(err) {
 		// The peer's own identity may be unknown here (lost, never saved,
 		// or saved under another address). A master that took over this
@@ -233,15 +273,30 @@ func (a *App) probeReach(addr string) (cluster.ReachView, bool) {
 		// cluster CA alone recognises it. Only a peer that answered is
 		// asked again: one that is down or hangs would cost a second
 		// timeout on every look, and a promote waits for those.
-		rv, err = reach(addr, cluster.PinnedTLSConfig(a.pki.Fingerprint()), hdr)
+		rv, err = try(cluster.PinnedTLSConfig(a.pki.Fingerprint()))
 	}
 	if err != nil {
-		return cluster.ReachView{}, false
+		var ref *refusedProof
+		if errors.As(err, &ref) {
+			return cluster.ReachView{}, reachRefused
+		}
+		return cluster.ReachView{}, reachDown
 	}
 	if expected != "" && rv.Node != expected {
-		return cluster.ReachView{}, false
+		return cluster.ReachView{}, reachDown
 	}
-	return rv, true
+	return rv, reachOK
+}
+
+// unverifiedPeer names a peer that answers but would not say whether it is
+// a master, because it refused this node's proof.
+func (a *App) unverifiedPeer() (string, bool) {
+	for _, addr := range a.peerListenAddrs() {
+		if _, st := a.probeReachState(addr); st == reachRefused {
+			return addr, true
+		}
+	}
+	return "", false
 }
 
 // answered says whether a failed Reach got as far as the peer: not a
@@ -274,6 +329,10 @@ func reach(addr string, tc *tls.Config, header string) (cluster.ReachView, error
 		return cluster.ReachView{}, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized {
+		t, _ := cluster.ReachRefusalTime(resp)
+		return cluster.ReachView{}, &refusedProof{peerTime: t}
+	}
 	if resp.StatusCode != http.StatusOK {
 		return cluster.ReachView{}, fmt.Errorf("reach: %s", resp.Status)
 	}

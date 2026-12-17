@@ -132,7 +132,7 @@ function Setup({ local, httpsAvailable, onDone, onLang }) {
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
-    if (f.password.length < 8) return setErr(t('ui.setup.short'));
+    if ([...f.password].length < 8) return setErr(t('ui.setup.short'));
     if (f.password !== f.confirm) return setErr(t('ui.setup.mismatch'));
     setBusy(true);
     try {
