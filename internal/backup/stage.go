@@ -238,7 +238,7 @@ func ApplyPending(dataDir, configPath string, now time.Time, historyFits func(cu
 // expects it.
 func moveFile(from, to string) error {
 	err := rename(from, to)
-	if err == nil || !errors.Is(err, syscall.EXDEV) {
+	if err == nil || !crossDevice(err) {
 		return err
 	}
 	fi, err := os.Lstat(from)
@@ -248,6 +248,28 @@ func moveFile(from, to string) error {
 	if !fi.Mode().IsRegular() {
 		return fmt.Errorf("moving %s across file systems: not a regular file", from)
 	}
+	if err := copyBeside(from, to, fi.Mode().Perm()); err != nil {
+		return fmt.Errorf("moving %s across file systems: %w", from, err)
+	}
+	if err := os.Remove(from); err != nil {
+		// Two copies would leave the rollback unsure which is real: take
+		// the new one back out and report the move as not done.
+		os.Remove(to)
+		return fmt.Errorf("moving %s across file systems: removing the original: %w", from, err)
+	}
+	return nil
+}
+
+// crossDevice reports a rename that failed only because from and to are on
+// different file systems (EXDEV; ERROR_NOT_SAME_DEVICE on Windows).
+func crossDevice(err error) bool {
+	return errors.Is(err, syscall.EXDEV) || (errNotSameDevice != nil && errors.Is(err, errNotSameDevice))
+}
+
+// copyBeside copies from into a temporary file next to to, puts it on the
+// disk and renames it into to's place. from is closed again before it
+// returns: Windows does not remove a file that is still open.
+func copyBeside(from, to string, perm os.FileMode) error {
 	in, err := os.Open(from)
 	if err != nil {
 		return err
@@ -258,7 +280,7 @@ func moveFile(from, to string) error {
 		return err
 	}
 	tmp := out.Name()
-	err = out.Chmod(fi.Mode().Perm())
+	err = out.Chmod(perm)
 	if err == nil {
 		_, err = io.Copy(out, in)
 	}
@@ -273,13 +295,6 @@ func moveFile(from, to string) error {
 	}
 	if err != nil {
 		os.Remove(tmp)
-		return fmt.Errorf("moving %s across file systems: %w", from, err)
 	}
-	if err := os.Remove(from); err != nil {
-		// Two copies would leave the rollback unsure which is real: take
-		// the new one back out and report the move as not done.
-		os.Remove(to)
-		return fmt.Errorf("moving %s across file systems: removing the original: %w", from, err)
-	}
-	return nil
+	return err
 }
