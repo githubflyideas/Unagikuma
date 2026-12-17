@@ -562,7 +562,7 @@ const OPT_EXAMPLE = {
   'on-filtered': 'abstain', parent: 'core-gw', 'cert-days': '30', 'cert-critical-days': '7', handler: 'restart-web $SERVICESTATE$',
   method: 'POST', expect: '200-299', keyword: 'OK', 'keyword-regex': 'version [0-9.]+', absent: 'Maintenance', 'json-path': '$.status',
   'json-expect': 'up', 'json-expect-num': '< 500', body: '{"ping":1}', host: 'www.example.com', basic: 'user:${secret:web_pw}',
-  bearer: '${secret:api_token}', proxy: 'http://10.0.0.8:3128', 'no-follow': 'yes', insecure: 'yes', 'user-agent': 'unagikuma',
+  bearer: '${secret:api_token}', proxy: 'http://10.0.0.8:3128', 'no-follow': 'yes', 'max-redirects': '2', cookies: 'yes', insecure: 'yes', 'user-agent': 'unagikuma',
   'header.Authorization': 'Bearer ${secret:api_token}', send: 'PING\\r\\n', 'send-hex': '0a0b0c', 'expect-hex': '0d0e', 'expect-regex': '^\\+OK',
   tls: 'yes', servername: 'mail.example.com', count: '3', loss: '20%', rtt: '150ms', size: '64', query: 'www.example.com', qtype: 'AAAA',
   rcode: 'NOERROR', recurse: 'no', community: '${secret:snmp_ro}', version: '2c', oid: '1.3.6.1.2.1.1.3.0', 'expect-program': '100003',

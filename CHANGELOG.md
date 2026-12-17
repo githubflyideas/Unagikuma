@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+**Added**
+
+- HTTP checks decode deflate bodies (zlib and raw) before matching, and gzip bodies the transport did not decode; a body that does not decode fails the check.
+- `max-redirects=` (0 to 10) sets how many redirects an HTTP check follows; one more fails it, and the check records how many it followed and where it ended.
+- `cookies=yes` keeps cookies across the requests of one HTTP check, by the usual path, Secure and expiry rules.
+
 **Fixed**
 
 - HTTP checks now report body read errors even when the expected text arrived before the connection closed.

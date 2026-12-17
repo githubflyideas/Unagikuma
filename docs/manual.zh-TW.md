@@ -156,6 +156,7 @@ main     IN STATUSPAGE "Service status" select="group:public"
 
   `select=` 接受只取決於設定的欄位：`name`、`title`、`type`、`svc`、`port`、`host`、`cidr`、`tag`、`group`、`policy`、`node`、`area`，加上自由文字；條件之間是 AND，逗號表示「任一」，`-` 表示否定，`/…/` 是正規表示式。
 - HTTPS 檢查與帶 `tls=yes` 的 TCP 檢查會監看它們的憑證：在 `probe.cert-warn-days`（62）內降級，在 `probe.cert-critical-days`（7）內失敗，過期的憑證永遠失敗 — 帶 `insecure=yes` 時也是。監控項目上的 `cert-days=` 與 `cert-critical-days=` 設定它自己的門檻（0 關閉其中一個）。
+- HTTP 檢查依 `Content-Encoding` 解碼（gzip，以及 zlib 與原始兩種形式的 deflate）後讀取回應主體的前 1 MiB；斷言只看這些位元組，其餘的不讀。主體比宣告的長度短、分塊傳輸缺少最後一塊，或無法解碼時，檢查失敗，即使預期的文字已經收到。轉址最多跟隨 `max-redirects=` 次（0 到 10，預設 10）；再多一次或形成迴圈就失敗，檢查會顯示跟隨了幾次、最後停在哪裡（不含查詢字串）。`no-follow=yes` 則改為判斷轉址本身。`cookies=yes` 讓回應設定的 Cookie 在同一次檢查的下一個請求中帶上，例如登入後轉址到頁面；每次執行都從沒有 Cookie 開始，監控項目之間從不共用，也從不顯示在證據中。
 - 說 TLS 的檢查（HTTPS、帶 `tls=yes` 的 TCP、帶 `ssl=yes` 的 PostgreSQL 或 MySQL）也會顯示它交握協商出的內容 — TLS 版本、cipher suite、金鑰交換，以及憑證的簽章與金鑰 — 在監控項目頁面與檢查證據中，不需開啟任何設定。弱設定（舊的 TLS 版本、SHA1 或 MD5 憑證簽章、2048 位元以下的 RSA 金鑰）在清單中標記為 *弱 TLS*；協商出後量子金鑰交換時會註明。這只回報檢查已經完成的交握：它不做額外連線，也不自己發送告警。只說 TLS 1.1 或更舊版本的伺服器，交握會失敗，和以前一樣。
 - PING 檢查送出 3 個 echo request，超過 `probe.ping-loss`（50%）沒有回應時失敗；遺失較少時標記為降級。監控項目上的 `loss=` 設定它自己的門檻（`loss=0` 只有在每個 request 都遺失時才失敗）。
 - 只顯示連接埠未關閉的 UDP 檢查（L1，標記為 *弱*：`SYSLOG`、`snmptrap`、未知連接埠），只有在主機本身回應 ping（或 TCP 敲門）時，才把沉默算作「可能開啟」。如果主機也不回應，檢查是 UNKNOWN 而不是 OK；如果它被回報為不可達，檢查就失敗。`host-check=off` 接受單靠沉默，適用於什麼都不回應的主機。
