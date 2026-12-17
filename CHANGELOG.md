@@ -12,6 +12,7 @@
 - DNS checks take `ttl-min=` and `ttl-max=` to bound the TTL of the answer, and `max-cname=` to limit how many aliases it may pass through.
 - DOCKER checks take `health=yes` (the container must have a health check and pass it, with `start-grace=` after it starts) and `job=yes` for one-shot containers, which must exit 0 within `max-runtime=` and not be killed for memory.
 - Plugin performance data is shown in the evidence with its unit as written (`ms`, `%`, `B`, `c`); `U` is shown as no value.
+- `select=` on a metrics page takes several labels separated by commas, all of which must match: `select=vhost=/,queue=orders` reads one RabbitMQ queue.
 - `if-index=` picks an SNMP port by its index when more than one port has its name; the check fails if that index is gone or has another name.
 
 **Fixed**
@@ -22,6 +23,7 @@
 - A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
 - A database `query=` must return exactly one row with a finite number (a boolean counts as 1 or 0). No row, several rows, NULL, text, NaN, a query the account may not run, or one naming a table, column, function or variable the server does not have is UNKNOWN instead of failing the check.
 - A plugin killed at its timeout is UNKNOWN instead of CRITICAL.
+- A metrics-page check whose `select=` matches series in more than one RabbitMQ vhost, matches nothing on the page, or names a field the page does not have is UNKNOWN instead of a sum or a failure.
 - SNMP port rates are worked out on the whole 64-bit counter, so a rate stays exact above 2^53 bytes.
 - An SNMP port or sensor name that more than one row has is UNKNOWN instead of the first one found.
 - A value rule round with no rate to judge (a counter's first reading, a counter that went back, utilisation of a port with no speed) is UNKNOWN when `crit=` could fire, instead of passing the check.

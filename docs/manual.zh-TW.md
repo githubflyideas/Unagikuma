@@ -285,7 +285,7 @@ hold  IN MANUAL  status=down message="database move until 18:00"
 site  IN COMPOSITE members=web1,web2,web3 need=2
 ```
 
-只對監控主機開放該頁面。`select=label=value` 將指標頁面縮小到單一代理、主題或類似項目。設定檔是資料檔案（`internal/appprofile/profiles/`）。每個設定檔都說明它最後針對哪個應用程式版本執行（顯示在監控項目表單中）；`scripts/live/start.sh` 會啟動那些應用程式，`go test -tags live ./internal/probe` 會針對它們執行每個設定檔。如要新增應用程式，請參閱 [value-types](value-types.md)，了解欄位可有的類型。
+只對監控主機開放該頁面。`select=label=value` 將指標頁面縮小到單一代理、主題或類似項目；多個標籤以逗號分隔，必須全部符合（`select=vhost=/,queue=orders` 表示單一 RabbitMQ 佇列，從 `/metrics/detailed` 或 `/metrics/per-object` 讀取）。符合多個 RabbitMQ 虛擬主機中序列的 select（只給兩個 vhost 都有的佇列名稱）為 UNKNOWN，絕不是它們的總和；頁面上沒有任何序列帶有的 select、頁面沒有的欄位也一樣：數字是缺少，不是零。設定檔是資料檔案（`internal/appprofile/profiles/`）。每個設定檔都說明它最後針對哪個應用程式版本執行（顯示在監控項目表單中）；`scripts/live/start.sh` 會啟動那些應用程式，`go test -tags live ./internal/probe` 會針對它們執行每個設定檔。如要新增應用程式，請參閱 [value-types](value-types.md)，了解欄位可有的類型。
 ## 告警
 
 通知透過**通道**傳送（訊息傳送到的地方）。**告警通道**是它們的有序清單，每個告警都會傳送到那裡，在**告警 › 通道**下設定（`monitors.conf` 中 `default` 政策的 `chain=`）；通道是 `monitors.conf` 中的記錄，在**告警**下有表單。監控項目可以用 `policy=` 指定另一個清單。
