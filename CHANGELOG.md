@@ -2,8 +2,13 @@
 
 ## v3.9.21 — 2026-12-17
 
+**Removed**
+
+- The Quiet style. An installation or account that chose it shows Classic.
+
 **Fixed**
 
+- Picking the installation's colour theme under Style and branding shows it. When the administrator's account had a colour of its own (one click of the palette button keeps one), the pick was saved but the page did not change, so registered colours looked impossible to switch. The pick now drops the account's own colour.
 - Stopping or restarting the server with console pages open takes milliseconds: the live update streams are closed first. Each open page held the stop for the full 10 seconds.
 - Writes from the checking loop (monitor states, incidents, their audit entries) give up after about a second when another program holds the database (a backup tool, an `sqlite3` shell) and keep the data to write later. They waited up to 10 seconds, and the checks with them.
 - Changing `engine.concurrency` while checks are running no longer leaves the engine unable to stop: a check returns its slot to the limit it started under.
@@ -17,7 +22,6 @@
 - Restoring a backup when `monitors.conf` is on another disk than the data directory: it is copied instead of renamed, which failed.
 - Restoring a backup taken without history keeps the current `history.db` only when it belongs to the restored database (an older backup of this server). The history of another server, or of monitors added since the backup, is moved to `restore-before-<date>` with the other replaced files instead of showing under other monitors.
 - The account window opens above everything in every style. It sat inside the side menu: its title row was under the top bar, and in Modern Dashboard it did not show at all. In Craftsman Workshop the search (Ctrl+K) and every dialog are above the top bar and the menus too.
-- In Quiet, every click of the palette button changes the colours: it switches between light and dark, since Quiet draws Country like light.
 - Signing out leaves nothing of the account's colours on the sign-in page, neither its theme (also after a reload) nor one previewed in the tab.
 - Several changes sent at once after the session's security token changed (another tab signed in) are all sent again with the new token; only the first was. An upload or download that finds the session gone signs the page out like any other request.
 - The time machine does not reload while new events arrive: the moment it shows does not change.

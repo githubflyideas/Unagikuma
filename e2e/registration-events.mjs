@@ -74,6 +74,30 @@ await step('registering in the console lets the account keep any colour, without
   if (!String(prefs.skin || '').includes('sakura')) throw new Error('the account did not keep sakura: ' + JSON.stringify(prefs).slice(0, 200));
 });
 
+// The colour an administrator picks for the installation is what the page
+// then shows, also when the account had a colour of its own (from the
+// step above, or from one click of the palette button): it showed nothing.
+await step('picking the installation colour shows it, over the account\'s own colour', async () => {
+  try {
+    if (!String((await api('/preferences')).skin || '')) throw new Error('the account has no colour of its own to start from');
+    await page.goto(base + '#/settings/branding');
+    await page.waitForSelector('.theme-grid .skin-cell');
+    for (const [name, bg] of [['Ocean', '#f4f8f8'], ['Lavender', '#f8f6fd']]) {
+      await page.click(`.theme-grid .skin-cell:has-text("${name}")`);
+      await until(name + ' worn', async () => page.evaluate((want) => document.documentElement.style.getPropertyValue('--bg') === want, bg), 5000)
+        .catch(async (e) => { throw new Error(e.message + ': --bg is ' + await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg'))); });
+    }
+    if ((await api('/preferences')).skin) throw new Error('the account still has a colour of its own');
+    // A reload keeps it.
+    await page.reload();
+    await page.waitForSelector('.theme-grid .skin-cell');
+    const bg = await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg'));
+    if (bg !== '#f8f6fd') throw new Error('after a reload --bg is ' + bg);
+  } finally {
+    await page.evaluate(async () => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { theme: '' }); });
+  }
+});
+
 // An uploaded word mark (4:1) was squeezed into the square or round box of
 // every style but classic: 44 or 52 pixels wide, a dozen tall.
 await step('an uploaded wide logo is shown at full height in every style', async () => {
@@ -89,7 +113,7 @@ await step('an uploaded wide logo is shown at full height in every style', async
   });
   if (code !== 200) throw new Error('upload');
   const bad = [];
-  for (const style of ['classic', 'noc', 'retail', 'atelier', 'quiet']) {
+  for (const style of ['classic', 'noc', 'retail', 'atelier']) {
     await page.evaluate(async (s) => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { style: s }); }, style);
     await page.goto(base + '#/');
     await page.reload();
@@ -294,7 +318,7 @@ const coveredPoints = (sel) => page.evaluate((sel) => {
 await step('dialogs are drawn above the menus in every style', async () => {
   const bad = [];
   try {
-    for (const style of ['classic', 'noc', 'retail', 'atelier', 'quiet']) {
+    for (const style of ['classic', 'noc', 'retail', 'atelier']) {
       await setStyle(style);
       await page.goto(base + '#/');
       await page.reload();
@@ -337,40 +361,6 @@ await step('every listener hears a style sheet load', async () => {
     return got.join('');
   });
   if (heard !== 'ab') throw new Error('heard: ' + JSON.stringify(heard));
-});
-
-// Quiet draws every light palette in the same neutral colours, so the
-// palette button's light → Country step changed nothing on screen.
-await step('in Quiet every click of the palette button changes the colours', async () => {
-  try {
-    await page.evaluate(async () => {
-      const m = await import('/js/api.js');
-      await m.api('PUT', '/branding', { style: 'quiet', theme: '' });
-      const p = await m.get('/preferences').catch(() => ({}));
-      delete p.user; delete p.skin;
-      await m.api('PUT', '/preferences', p);
-    });
-    await page.goto(base + '#/');
-    await page.reload();
-    await page.waitForSelector('nav.nav');
-    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    let last = await bg();
-    for (let i = 1; i <= 2; i++) {
-      await page.locator('.palette-btn').filter({ visible: true }).first().click();
-      await page.waitForTimeout(500);
-      const now = await bg();
-      if (now === last) throw new Error(`click ${i} left the page ${now}`);
-      last = now;
-    }
-  } finally {
-    await page.evaluate(async () => {
-      const m = await import('/js/api.js');
-      await m.api('PUT', '/branding', { style: 'classic' });
-      const p = await m.get('/preferences').catch(() => ({}));
-      delete p.user; delete p.skin;
-      await m.api('PUT', '/preferences', p);
-    });
-  }
 });
 
 // Signing out leaves nothing of the account's colours on the sign-in page,

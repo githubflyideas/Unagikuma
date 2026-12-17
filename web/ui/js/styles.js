@@ -282,9 +282,6 @@ export function nextTheme() {
   const cur = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme) || { id: BRAND_THEME, mode: '' };
   if (cur.id === BRAND_THEME || cur.id === 'country') {
     const dark = cur.mode ? cur.mode === 'dark' : !!(systemDark && systemDark.matches);
-    // Quiet draws Country in the same neutral colours as light: there the
-    // button goes straight between light and dark.
-    if (currentStyle() === 'quiet') return dark ? 'brand.light' : 'brand.dark';
     const word = cur.id === 'country' ? 'country' : (dark ? 'brand.dark' : 'brand.light');
     return DEFAULT_CYCLE[(DEFAULT_CYCLE.indexOf(word) + 1) % DEFAULT_CYCLE.length];
   }
