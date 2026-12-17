@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -56,7 +57,7 @@ func TestStageThenApplyAtStart(t *testing.T) {
 		}
 	}
 
-	applied, _, before, err := ApplyPending(dst, conf, time.Now())
+	applied, _, before, err := ApplyPending(dst, conf, time.Now(), nil)
 	if err != nil || !applied || before == "" {
 		t.Fatalf("apply: %v %v %q", err, applied, before)
 	}
@@ -84,7 +85,7 @@ func TestStageThenApplyAtStart(t *testing.T) {
 	if _, ok := Pending(dst); ok {
 		t.Fatal("still pending after it was applied")
 	}
-	if again, _, _, err := ApplyPending(dst, conf, time.Now()); again || err != nil {
+	if again, _, _, err := ApplyPending(dst, conf, time.Now(), nil); again || err != nil {
 		t.Fatalf("applied twice: %v %v", again, err)
 	}
 }
@@ -161,7 +162,7 @@ func TestApplyFailureRestoresEverything(t *testing.T) {
 	if _, err := Stage(bytes.NewReader(archive), dst, "long enough pass", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	applied, _, _, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now())
+	applied, _, _, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now(), nil)
 	if err == nil || applied {
 		t.Fatalf("expected a failure: %v %v", err, applied)
 	}
@@ -230,8 +231,129 @@ func TestApplyRollbackFailureIsReported(t *testing.T) {
 		}
 		return real(from, to)
 	}
-	_, _, _, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now())
+	_, _, _, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now(), nil)
 	if err == nil || !strings.Contains(err.Error(), "disk said no") || !strings.Contains(err.Error(), beforePrefix) {
 		t.Fatalf("rollback failure not reported with where the file is: %v", err)
+	}
+}
+
+// A configuration file on another file system than the data directory
+// (/etc and /var/lib on separate mounts) cannot be renamed across; the
+// restore copies it instead, keeps the original, and leaves no copy behind.
+func TestApplyAcrossFileSystems(t *testing.T) {
+	src, db := setup(t)
+	archive := write(t, src, db, Options{Passphrase: "long enough pass"})
+	dst := installation(t, "OLD")
+	etc := t.TempDir()
+	conf := filepath.Join(etc, "monitors.conf")
+	if err := os.WriteFile(conf, []byte("OLD monitors.conf"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Stage(bytes.NewReader(archive), dst, "long enough pass", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	real := rename
+	t.Cleanup(func() { rename = real })
+	rename = func(from, to string) error {
+		if strings.HasPrefix(from, etc) != strings.HasPrefix(to, etc) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: syscall.EXDEV}
+		}
+		return real(from, to)
+	}
+	applied, _, before, err := ApplyPending(dst, conf, time.Now(), nil)
+	if err != nil || !applied {
+		t.Fatalf("apply: %v %v", err, applied)
+	}
+	if got := readFile(t, conf); !strings.Contains(got, "SOA") {
+		t.Fatalf("configuration not restored: %q", got)
+	}
+	if got := readFile(t, filepath.Join(before, "monitors.conf")); got != "OLD monitors.conf" {
+		t.Fatalf("kept configuration: %q", got)
+	}
+	for _, d := range []string{etc, dst} {
+		es, _ := os.ReadDir(d)
+		for _, e := range es {
+			if strings.HasPrefix(e.Name(), ".move-") {
+				t.Errorf("copy left behind in %s: %s", d, e.Name())
+			}
+		}
+	}
+}
+
+// When the copy cannot finish, the source stays where it was and the
+// half-made copy goes, so the rollback finds everything where it expects.
+func TestMoveAcrossFileSystemsFailsWhole(t *testing.T) {
+	dir := t.TempDir()
+	from := filepath.Join(dir, "a")
+	if err := os.WriteFile(from, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	real := rename
+	t.Cleanup(func() { rename = real })
+	rename = func(f, to string) error {
+		return &os.LinkError{Op: "rename", Old: f, New: to, Err: syscall.EXDEV}
+	}
+	// The destination directory does not exist: the copy cannot start.
+	if err := moveFile(from, filepath.Join(dir, "missing", "b")); err == nil {
+		t.Fatal("move into a missing directory succeeded")
+	}
+	if got := readFile(t, from); got != "data" {
+		t.Fatalf("source changed: %q", got)
+	}
+}
+
+// A backup without history leaves the current history.db in place only when
+// it belongs to the restored core.db (the same monitors under the same ids);
+// otherwise its rounds would be shown under other monitors, so it is set
+// aside with what else the restore replaced.
+func TestApplyKeepsHistoryOnlyWhenItFits(t *testing.T) {
+	for _, fits := range []bool{true, false} {
+		src, db := setup(t)
+		archive := write(t, src, db, Options{Passphrase: "long enough pass"})
+		dst := installation(t, "OLD")
+		if _, err := Stage(bytes.NewReader(archive), dst, "long enough pass", time.Now()); err != nil {
+			t.Fatal(err)
+		}
+		var asked [2]string
+		applied, _, before, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now(), func(cur, restored string) bool {
+			asked = [2]string{cur, restored}
+			return fits
+		})
+		if err != nil || !applied {
+			t.Fatalf("apply: %v %v", err, applied)
+		}
+		if filepath.Base(asked[0]) != "core.db" || filepath.Base(asked[1]) != "core.db" || asked[0] == asked[1] {
+			t.Fatalf("asked about %q", asked)
+		}
+		_, err = os.Stat(filepath.Join(dst, "history.db"))
+		if fits {
+			if got := readFile(t, filepath.Join(dst, "history.db")); got != "OLD history.db" {
+				t.Fatalf("fitting history replaced: %q", got)
+			}
+			continue
+		}
+		if err == nil {
+			t.Fatal("history of another core.db was left in place")
+		}
+		if got := readFile(t, filepath.Join(before, "history.db")); got != "OLD history.db" {
+			t.Fatalf("history not kept aside: %q", got)
+		}
+	}
+}
+
+// With no way to tell, the history is set aside (kept, not lost).
+func TestApplyWithoutHistoryCheckSetsHistoryAside(t *testing.T) {
+	src, db := setup(t)
+	archive := write(t, src, db, Options{Passphrase: "long enough pass"})
+	dst := installation(t, "OLD")
+	if _, err := Stage(bytes.NewReader(archive), dst, "long enough pass", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	_, _, before, err := ApplyPending(dst, filepath.Join(dst, "monitors.conf"), time.Now(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(before, "history.db")); got != "OLD history.db" {
+		t.Fatalf("history not kept aside: %q", got)
 	}
 }

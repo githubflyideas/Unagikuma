@@ -204,12 +204,18 @@ func CheckTarget(typ, target string) error {
 	return Check(host)
 }
 
-// metadataAddrs are the cloud metadata addresses a check may reach only
-// when its record lifts the guard (allow-metadata=yes).
+// metadataAddrs are the cloud metadata and credential addresses a check
+// may reach only when its record lifts the guard (allow-metadata=yes): the
+// instance metadata services, and the container credential endpoints of
+// ECS task roles (169.254.170.2) and EKS Pod Identity (169.254.170.23,
+// fd00:ec2::23). The rest of link-local is the user's network to check.
 var metadataAddrs = []netip.Addr{
 	netip.MustParseAddr("169.254.169.254"),
+	netip.MustParseAddr("169.254.170.2"),
+	netip.MustParseAddr("169.254.170.23"),
 	netip.MustParseAddr("100.100.100.200"),
 	netip.MustParseAddr("fd00:ec2::254"),
+	netip.MustParseAddr("fd00:ec2::23"),
 }
 
 // LocalHost reports a host written as this machine itself or as a cloud

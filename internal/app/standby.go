@@ -90,7 +90,7 @@ func (a *App) supersede(term uint64, by string) {
 	}
 	s := Superseded{Term: term, At: a.now(), By: by}
 	b, _ := json.Marshal(s)
-	if err := os.WriteFile(a.dataPath(supersededFile), b, 0o644); err != nil {
+	if err := writeFileAtomic(a.dataPath(supersededFile), b, 0o600); err != nil {
 		a.log.Error("cannot record the handover", "err", err)
 	}
 	a.log.Warn("configuration authority was transferred; local checks continue", "term", term, "by", by)
@@ -222,7 +222,7 @@ func (a *App) fetchState(ctx context.Context, ag *cluster.Agent) (StandbyState, 
 
 func (a *App) saveStandby(m StandbyState) {
 	b, _ := json.Marshal(m)
-	_ = os.WriteFile(a.dataPath(standbyDir, stateMetaFile), b, 0o600)
+	_ = writeFileAtomic(a.dataPath(standbyDir, stateMetaFile), b, 0o600)
 }
 
 // Standby is the state copy this server holds (zero when none).
@@ -665,7 +665,7 @@ func (a *App) retirePrevious(ctx context.Context) {
 		return
 	}
 	b, _ = json.Marshal(left)
-	_ = os.WriteFile(a.dataPath(previousFile), b, 0o644)
+	_ = writeFileAtomic(a.dataPath(previousFile), b, 0o600)
 }
 
 // AcceptRetire handles a notice from the master that replaced this one.

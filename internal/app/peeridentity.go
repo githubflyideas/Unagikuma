@@ -82,17 +82,41 @@ func (a *App) persistPeerIdentities() {
 }
 
 func writePeerAtomic(path string, b []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".peer-*")
+	return writeFileAtomic(path, b, 0o600)
+}
+
+// writeFileAtomic replaces path with b as one step: the bytes go to a
+// temporary file in the same directory, reach the disk, and only then take
+// the old file's place, so a crash or a full disk part-way leaves the
+// previous copy rather than half of the new one.
+func writeFileAtomic(path string, b []byte, mode os.FileMode) error {
+	dir := filepath.Dir(path)
+	f, err := os.CreateTemp(dir, ".tmp-"+filepath.Base(path)+"-*")
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
-	if _, err := f.Write(b); err != nil {
-		f.Close()
+	tmp := f.Name()
+	err = f.Chmod(mode)
+	if err == nil {
+		_, err = f.Write(b)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		os.Remove(tmp)
 		return err
 	}
-	if err := f.Close(); err != nil {
-		return err
+	// The rename itself reaches the disk with the directory.
+	if d, err := os.Open(dir); err == nil {
+		_ = d.Sync()
+		d.Close()
 	}
-	return os.Rename(f.Name(), path)
+	return nil
 }

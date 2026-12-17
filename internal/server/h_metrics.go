@@ -12,12 +12,14 @@ import (
 // healthz answers load balancers and container health checks without a
 // login: 200 while the engine runs, 503 when it is stuck.
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
-	ok := make(chan struct{})
-	go func() { s.app.Engine().Overview(); close(ok) }()
 	code, state := http.StatusOK, "ok"
+	t := time.NewTimer(s.healthWait)
+	defer t.Stop()
 	select {
-	case <-ok:
-	case <-time.After(5 * time.Second):
+	case <-s.askEngine():
+	case <-r.Context().Done():
+		return
+	case <-t.C:
 		code, state = http.StatusServiceUnavailable, "engine not responding"
 	}
 	// A replaced master that has joined its successor is a healthy member
@@ -40,6 +42,26 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 		out["storage"] = wh
 	}
 	writeJSON(w, code, out)
+}
+
+// askEngine returns a channel closed once the engine has answered a
+// question. Callers share the question in flight: a stuck engine keeps one
+// goroutine waiting, however many health checks arrive meanwhile.
+func (s *Server) askEngine() <-chan struct{} {
+	s.health.mu.Lock()
+	defer s.health.mu.Unlock()
+	if s.health.ch == nil {
+		ch := make(chan struct{})
+		s.health.ch = ch
+		go func() {
+			s.engineProbe()
+			s.health.mu.Lock()
+			s.health.ch = nil
+			s.health.mu.Unlock()
+			close(ch)
+		}()
+	}
+	return s.health.ch
 }
 
 // metrics serves the Prometheus text format. Scrapers authenticate with
@@ -76,11 +98,11 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 
 	help("unagikuma_build_info", "gauge", "Build version.")
 	fmt.Fprintf(&b, "unagikuma_build_info%s 1\n", lbl("version", s.app.Version()))
-	help("unagikuma_monitor_up", "gauge", "1 when the monitor is OK or degraded, 0 when critical or unreachable, -1 otherwise (pending, unknown, paused, maintenance).")
-	help("unagikuma_monitor_latency_seconds", "gauge", "Latency of the last check.")
-	help("unagikuma_monitor_status", "gauge", "1 for the monitor's current status.")
+	// Each family is one block (the exposition format requires it): the
+	// rows are written to three buffers and the blocks joined after.
 	statuses := []string{"ok", "degraded", "critical", "unreachable", "unknown", "pending", "paused", "maintenance"}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Name < rows[j].Name })
+	var upB, latB, stB strings.Builder
 	for _, row := range rows {
 		area, group := "", row.Group
 		if m := cfg.FindMonitor(row.Name); m != nil {
@@ -94,16 +116,22 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 		case "critical", "unreachable":
 			up = 0
 		}
-		fmt.Fprintf(&b, "unagikuma_monitor_up%s %d\n", l, up)
-		fmt.Fprintf(&b, "unagikuma_monitor_latency_seconds%s %g\n", l, row.LatencyMS/1000)
+		fmt.Fprintf(&upB, "unagikuma_monitor_up%s %d\n", l, up)
+		fmt.Fprintf(&latB, "unagikuma_monitor_latency_seconds%s %g\n", l, row.LatencyMS/1000)
 		for _, st := range statuses {
 			v := 0
 			if row.Status == st {
 				v = 1
 			}
-			fmt.Fprintf(&b, "unagikuma_monitor_status%s %d\n", lbl("monitor", row.Name, "status", st), v)
+			fmt.Fprintf(&stB, "unagikuma_monitor_status%s %d\n", lbl("monitor", row.Name, "status", st), v)
 		}
 	}
+	help("unagikuma_monitor_up", "gauge", "1 when the monitor is OK or degraded, 0 when critical or unreachable, -1 otherwise (pending, unknown, paused, maintenance).")
+	b.WriteString(upB.String())
+	help("unagikuma_monitor_latency_seconds", "gauge", "Latency of the last check.")
+	b.WriteString(latB.String())
+	help("unagikuma_monitor_status", "gauge", "1 for the monitor's current status.")
+	b.WriteString(stB.String())
 	ov := s.app.Engine().Overview()
 	help("unagikuma_unhandled_problems", "gauge", "Problems not acknowledged or silenced.")
 	fmt.Fprintf(&b, "unagikuma_unhandled_problems %d\n", ov.Unhandled)

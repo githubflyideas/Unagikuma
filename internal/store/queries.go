@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -88,6 +89,12 @@ func limitOf(n int) int {
 
 // Events lists events, newest first.
 func (s *Store) Events(f EventFilter) (Page[EventRow], error) {
+	return s.EventsContext(context.Background(), f)
+}
+
+// EventsContext is Events for a caller that may leave: the query stops
+// when ctx ends (a search over a large log is not finished for nobody).
+func (s *Store) EventsContext(ctx context.Context, f EventFilter) (Page[EventRow], error) {
 	var where []string
 	var args []any
 	if f.Site != "*" {
@@ -130,7 +137,7 @@ func (s *Store) Events(f EventFilter) (Page[EventRow], error) {
 	}
 	lim := limitOf(f.Limit)
 	q += fmt.Sprintf(" ORDER BY id DESC LIMIT %d", lim+1)
-	rows, err := s.core.Query(q, args...)
+	rows, err := s.core.QueryContext(ctx, q, args...)
 	if err != nil {
 		return Page[EventRow]{}, err
 	}

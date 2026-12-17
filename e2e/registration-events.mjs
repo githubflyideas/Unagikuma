@@ -252,6 +252,16 @@ await step('the time machine marks the event at the moment, not the edge of a pa
     });
     const rows = await eventRows();
     if (new Set(rows).size !== rows.length) throw new Error('a row is shown twice');
+    // A moment in the past does not change with new events: the live stream
+    // (here a new event every few hundred milliseconds) does not reload it.
+    await page.route(/\/api\/v1\/stream/, (route) => route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'retry: 300\nevent: event\ndata: {}\n\n' }));
+    await page.reload();
+    await until('the anchor marked again', async () => (await page.$$('.tbl.ev-rows tr.ev-mark')).length === 1, 10000);
+    await page.waitForTimeout(1500);
+    const settled = calls;
+    await page.waitForTimeout(4000);
+    await page.unroute(/\/api\/v1\/stream/);
+    if (calls !== settled) throw new Error(`the moment was fetched ${calls - settled} more times while events streamed in`);
     // Two hours earlier: the window ends an hour before the moment.
     await page.click('.banner.tmachine button:has-text("earlier")');
     await page.click('.banner.tmachine button:has-text("earlier")');
@@ -260,7 +270,134 @@ await step('the time machine marks the event at the moment, not the edge of a pa
     if (marked.length) throw new Error('an event is marked in a window without the moment');
   } finally {
     await page.unroute(/\/api\/v1\/events\?/);
+    await page.unroute(/\/api\/v1\/stream/).catch(() => {});
   }
+});
+
+// A dialog is drawn above every menu and bar of every style: its title, its
+// middle and its close button are what a click there reaches. In Modern
+// Dashboard the account window sat inside the hidden side menu; in
+// Craftsman Workshop the top bar covered the title and the search.
+const setStyle = (s) => page.evaluate(async (x) => { const m = await import('/js/api.js'); await m.api('PUT', '/branding', { style: x }); }, s);
+const coveredPoints = (sel) => page.evaluate((sel) => {
+  const box = [...document.querySelectorAll(sel)].find((e) => e.getBoundingClientRect().width > 0);
+  if (!box) return ['no ' + sel];
+  const r = box.getBoundingClientRect();
+  const pts = { 'top left': [r.left + 12, r.top + 12], middle: [r.left + r.width / 2, r.top + r.height / 2], 'top right': [r.right - 12, r.top + 12] };
+  const bad = [];
+  for (const [name, [x, y]] of Object.entries(pts)) {
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || !box.contains(hit)) bad.push(name + ' under ' + (hit ? hit.tagName.toLowerCase() + '.' + String(hit.className).split(' ')[0] : 'nothing'));
+  }
+  return bad;
+}, sel);
+await step('dialogs are drawn above the menus in every style', async () => {
+  const bad = [];
+  try {
+    for (const style of ['classic', 'noc', 'retail', 'atelier', 'quiet']) {
+      await setStyle(style);
+      await page.goto(base + '#/');
+      await page.reload();
+      await page.waitForSelector('.main', { timeout: 8000 });
+      await page.waitForTimeout(400);
+      const who = page.locator('.acct-user').filter({ visible: true }).first();
+      if (!(await who.count())) { bad.push(`${style}: no account button`); continue; }
+      await who.click({ timeout: 4000 });
+      await page.waitForSelector('.modal-bg .modal', { timeout: 4000 }).catch(() => {});
+      const shown = await page.evaluate(() => {
+        const m = document.querySelector('.modal-bg .modal');
+        return m ? m.getBoundingClientRect().width : 0;
+      });
+      if (shown < 100) bad.push(`${style}: the account window is not shown`);
+      else for (const b of await coveredPoints('.modal-bg .modal')) bad.push(`${style} account window: ${b}`);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      await page.keyboard.press('Control+k');
+      if (!(await page.waitForSelector('.pal', { timeout: 4000 }).catch(() => null))) { bad.push(`${style}: the search did not open`); continue; }
+      for (const b of await coveredPoints('.pal')) bad.push(`${style} search: ${b}`);
+      await page.keyboard.press('Escape');
+    }
+  } finally {
+    await setStyle('classic');
+  }
+  if (bad.length) throw new Error(bad.join('; '));
+});
+
+// Every part of the page that waits for a style sheet hears it load (the
+// console's own listener used to replace the one that rescales the layout).
+await step('every listener hears a style sheet load', async () => {
+  const heard = await page.evaluate(async () => {
+    const s = await import('/js/styles.js');
+    const got = [];
+    const a = s.onStyleLoaded(() => got.push('a'));
+    const b = s.onStyleLoaded(() => got.push('b'));
+    s.applyStyle('classic');
+    await new Promise((r) => setTimeout(r, 50));
+    a(); b();
+    return got.join('');
+  });
+  if (heard !== 'ab') throw new Error('heard: ' + JSON.stringify(heard));
+});
+
+// Quiet draws every light palette in the same neutral colours, so the
+// palette button's light → Country step changed nothing on screen.
+await step('in Quiet every click of the palette button changes the colours', async () => {
+  try {
+    await page.evaluate(async () => {
+      const m = await import('/js/api.js');
+      await m.api('PUT', '/branding', { style: 'quiet', theme: '' });
+      const p = await m.get('/preferences').catch(() => ({}));
+      delete p.user; delete p.skin;
+      await m.api('PUT', '/preferences', p);
+    });
+    await page.goto(base + '#/');
+    await page.reload();
+    await page.waitForSelector('nav.nav');
+    const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    let last = await bg();
+    for (let i = 1; i <= 2; i++) {
+      await page.locator('.palette-btn').filter({ visible: true }).first().click();
+      await page.waitForTimeout(500);
+      const now = await bg();
+      if (now === last) throw new Error(`click ${i} left the page ${now}`);
+      last = now;
+    }
+  } finally {
+    await page.evaluate(async () => {
+      const m = await import('/js/api.js');
+      await m.api('PUT', '/branding', { style: 'classic' });
+      const p = await m.get('/preferences').catch(() => ({}));
+      delete p.user; delete p.skin;
+      await m.api('PUT', '/preferences', p);
+    });
+  }
+});
+
+// Signing out leaves nothing of the account's colours on the sign-in page,
+// neither its own theme nor one previewed in this tab.
+await step('signing out drops the account theme and a previewed one', async () => {
+  await page.goto(base + '#/');
+  await page.reload();
+  await page.waitForSelector('nav.nav');
+  await page.evaluate(async () => {
+    const s = await import('/js/styles.js');
+    s.applySkin('sakura');
+    s.setPreviewTheme('ocean.dark');
+  });
+  if (await page.evaluate(() => document.documentElement.dataset.theme) !== 'industrial') throw new Error('the preview was not worn');
+  await page.locator('.acct-out').filter({ visible: true }).first().click();
+  await page.waitForSelector('input[autocomplete=username]');
+  const left = await page.evaluate(() => ({
+    preview: sessionStorage.getItem('unagikuma.preview.theme') || '',
+    theme: document.documentElement.dataset.theme || '',
+    bg: document.documentElement.style.getPropertyValue('--bg'),
+  }));
+  if (left.preview || left.theme === 'industrial' || left.bg) throw new Error('left on the sign-in page: ' + JSON.stringify(left));
+  // A reload must not bring the account's theme back either.
+  await page.reload();
+  await page.waitForSelector('input[autocomplete=username]');
+  const bg = await page.evaluate(() => document.documentElement.style.getPropertyValue('--bg'));
+  if (bg) throw new Error('the account theme came back after a reload: --bg ' + bg);
 });
 
 if (errors.length) {

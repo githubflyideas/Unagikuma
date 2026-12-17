@@ -384,6 +384,9 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) (any, error) {
 	var types []string
 	if t := q.Get("type"); t != "" {
 		types = strings.Split(strings.ToUpper(t), ",")
+		if len(types) > maxEventTypes {
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "type lists at most %d event types", maxEventTypes)
+		}
 	}
 	f := store.EventFilter{Site: s.historySite(r), Monitor: q.Get("monitor"), Only: groupOf(r).list(), Types: types, Severity: q.Get("severity"),
 		Text: strings.TrimSpace(q.Get("q")), Before: qInt64(r, "before"), Limit: qInt(r, "limit", 100)}
@@ -405,8 +408,12 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) (any, error) {
 	if !f.Since.IsZero() && !f.Until.IsZero() && f.Until.Before(f.Since) {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "until is before since")
 	}
-	return s.app.Store().Events(f)
+	return s.app.Store().EventsContext(r.Context(), f)
 }
+
+// maxEventTypes bounds the type list of GET /events: there are nine event
+// types, and each listed one becomes a query placeholder.
+const maxEventTypes = 20
 
 // maxEventSearch bounds the event log's search text: it is matched
 // against every event's name and text, so it stays a few words.

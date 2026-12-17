@@ -16,13 +16,13 @@
 :root[data-style="atelier"] .side::before { display: none; }
 
 /* masthead: a stamp at the top left */
-:root[data-style="atelier"] .brand { position: absolute; z-index: 60; inset-block-start: 18px; inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); flex-direction: row; gap: var(--sp-3); padding: 0; align-items: center; text-align: start; font-family: var(--serif); font-style: italic; letter-spacing: .04em; color: var(--accent); }
+:root[data-style="atelier"] .brand { position: absolute; z-index: 25; inset-block-start: 18px; inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); flex-direction: row; gap: var(--sp-3); padding: 0; align-items: center; text-align: start; font-family: var(--serif); font-style: italic; letter-spacing: .04em; color: var(--accent); }
 :root[data-style="atelier"] .brand img { width: 52px; height: 52px; border-radius: 50%; padding: var(--sp-1); background: var(--panel); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--panel), 0 0 0 5.5px var(--accent); }
 :root[data-style="atelier"] .brand .edition { font-style: normal; font-size: var(--fs-micro); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 :root[data-style="atelier"] .brand .edition-ver { letter-spacing: 0.04em; }
 :root[data-style="atelier"] .shell.mini .brand > div { display: revert; }
 /* index tabs on the right edge */
-:root[data-style="atelier"] .nav { position: fixed; z-index: 60; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
+:root[data-style="atelier"] .nav { position: fixed; z-index: 24; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
 :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 48px; height: 44px; padding: 0 0 0 var(--sp-3); justify-content: flex-start; flex-direction: row; gap: var(--sp-3); overflow: hidden; white-space: nowrap; border-radius: 12px 0 0 12px; margin: 0; clip-path: none; color: var(--side-text); font-family: var(--serif); letter-spacing: .06em; box-shadow: -3px 3px 8px rgba(70, 40, 10, .28); transition: width .16s ease; background: var(--tab, var(--accent)); }
 :root[data-style="atelier"] .nav a:nth-child(5n+1) { --tab: var(--accent); } :root[data-style="atelier"] .nav a:nth-child(5n+2) { --tab: var(--ok); } :root[data-style="atelier"] .nav a:nth-child(5n+3) { --tab: var(--degraded); } :root[data-style="atelier"] .nav a:nth-child(5n+4) { --tab: var(--critical); } :root[data-style="atelier"] .nav a:nth-child(5n) { --tab: var(--maint); }
 :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 0; }
@@ -34,7 +34,7 @@
 :root[data-style="atelier"] .nav .rdot { margin: 0 var(--sp-3) 0 auto !important; }
 /* the style chips: a small row at the top right, next to the tabs */
 /* the account stamp at the bottom left */
-:root[data-style="atelier"] .side .foot { position: fixed; z-index: 60; inset-block-end: 10px; inset-inline-end: 6px; width: 150px; margin: 0; padding: var(--sp-2) var(--sp-2); flex-direction: column; align-items: stretch; gap: var(--sp-1); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text); text-align: center; }
+:root[data-style="atelier"] .side .foot { position: fixed; z-index: 23; inset-block-end: 10px; inset-inline-end: 6px; width: 150px; margin: 0; padding: var(--sp-2) var(--sp-2); flex-direction: column; align-items: stretch; gap: var(--sp-1); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text); text-align: center; }
 :root[data-style="atelier"] .side .foot .host { display: none; }
 :root[data-style="atelier"] .side .foot .row { flex-wrap: wrap; justify-content: center; gap: var(--sp-1); } :root[data-style="atelier"] .side .foot .lang-zoom { flex-direction: column; }
 :root[data-style="atelier"] .side .foot select { width: 100%; max-width: none; }
@@ -200,7 +200,7 @@
 @media (min-width: 861px) {
   :root[data-style="atelier"] .brand {
     position: fixed;
-    z-index: 65;
+    z-index: 25;
     inset-block-start: 2px;
     inset-inline-start: var(--sp-8);
     height: 52px;
@@ -208,7 +208,7 @@
   }
   :root[data-style="atelier"] .side .foot {
     position: fixed;
-    z-index: 60;
+    z-index: 23;
     inset-block-start: 0;
     inset-block-end: auto;
     inset-inline: 0;
@@ -280,7 +280,7 @@
   :root[data-style="atelier"] .top {
     position: sticky;
     top: 56px;
-    z-index: 50;
+    z-index: 20;
     max-width: 1320px;
     margin: 0 auto;
     padding: var(--sp-4) var(--sp-4) var(--sp-3);

@@ -105,3 +105,20 @@ func TestLocalHost(t *testing.T) {
 		t.Error("metadata is not this machine; loopback is")
 	}
 }
+
+// The container credential endpoints hand out cloud credentials just as
+// the instance metadata service does: ECS task roles at 169.254.170.2 and
+// EKS Pod Identity at 169.254.170.23 (fd00:ec2::23 over IPv6). The rest of
+// link-local stays the user's to check.
+func TestContainerCredentialEndpointsAreMetadata(t *testing.T) {
+	for _, h := range []string{"169.254.170.2", "169.254.170.23", "fd00:ec2::23", "::ffff:169.254.170.2", "[169.254.170.23]"} {
+		if !LocalHost(h) || ThisMachineHost(h) {
+			t.Errorf("%s: LocalHost=%v ThisMachineHost=%v, want a metadata address", h, LocalHost(h), ThisMachineHost(h))
+		}
+	}
+	for _, h := range []string{"169.254.170.3", "169.254.1.1", "fe80::1"} {
+		if LocalHost(h) {
+			t.Errorf("%s counted as metadata or this machine", h)
+		}
+	}
+}

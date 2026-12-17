@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -120,7 +121,13 @@ var rename = os.Rename
 // is put back, the staged restore is set aside as restore-failed-<time>
 // (so the next start does not try it again) and the error is returned.
 // It returns the folder holding the replaced files.
-func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st Staged, before string, err error) {
+//
+// A backup taken without history replaces core.db but not history.db. The
+// history stays only when historyFits says it belongs to the restored
+// core.db (given the current and the restored core.db); otherwise, or when
+// historyFits is nil, it is set aside with the replaced files, because its
+// rounds would be shown under whatever monitors now hold those ids.
+func ApplyPending(dataDir, configPath string, now time.Time, historyFits func(current, restored string) bool) (applied bool, st Staged, before string, err error) {
 	st, ok := Pending(dataDir)
 	if !ok {
 		return false, st, "", nil
@@ -136,12 +143,12 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 		// A step of the way back that fails too is reported, with where
 		// the file now is, so nobody takes the installation for restored.
 		for i := len(placed) - 1; i >= 0; i-- { // what was put in place goes back to the staging folder
-			if e := rename(placed[i].to, placed[i].from); e != nil {
+			if e := moveFile(placed[i].to, placed[i].from); e != nil {
 				err = errors.Join(err, fmt.Errorf("taking the restored %s back out failed: %w", placed[i].to, e))
 			}
 		}
 		for i := len(aside) - 1; i >= 0; i-- { // and the originals come back
-			if e := rename(aside[i].to, aside[i].from); e != nil {
+			if e := moveFile(aside[i].to, aside[i].from); e != nil {
 				err = errors.Join(err, fmt.Errorf("putting the original %s back failed; it is kept at %s: %w", aside[i].from, aside[i].to, e))
 			}
 		}
@@ -174,10 +181,17 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 	if err = os.MkdirAll(before, 0o700); err != nil {
 		return false, st, "", err
 	}
+	out := files
+	if contains(files, "core.db") && !contains(files, "history.db") {
+		cur, restored := filepath.Join(dataDir, "core.db"), filepath.Join(src, "core.db")
+		if _, e := os.Lstat(filepath.Join(dataDir, "history.db")); e == nil && (historyFits == nil || !historyFits(cur, restored)) {
+			out = append(append([]string(nil), files...), "history.db")
+		}
+	}
 	// Move what is there out of the way: the replaced files, and the
 	// write-ahead logs of replaced databases, which would otherwise be
 	// replayed into the restored one.
-	for _, rel := range files {
+	for _, rel := range out {
 		d := dest(rel)
 		olds := []string{d}
 		if strings.HasSuffix(rel, ".db") {
@@ -191,7 +205,7 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 			if err = os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 				return false, st, "", err
 			}
-			if err = rename(o, to); err != nil {
+			if err = moveFile(o, to); err != nil {
 				return false, st, "", fmt.Errorf("moving %s aside: %w", o, err)
 			}
 			aside = append(aside, move{o, to})
@@ -202,7 +216,7 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 		if err = os.MkdirAll(filepath.Dir(to), 0o700); err != nil {
 			return false, st, "", err
 		}
-		if err = rename(from, to); err != nil {
+		if err = moveFile(from, to); err != nil {
 			return false, st, "", fmt.Errorf("putting %s in place: %w", to, err)
 		}
 		placed = append(placed, move{from, to})
@@ -214,4 +228,58 @@ func ApplyPending(dataDir, configPath string, now time.Time) (applied bool, st S
 		before = ""
 	}
 	return true, st, before, nil
+}
+
+// moveFile renames from to to. Across file systems (the configuration under
+// /etc, the data directory on another mount) a rename cannot work, so the
+// file is copied to a temporary name next to to, reaches the disk, takes
+// to's place, and only then is from removed. If any step fails, from stays
+// where it was and the copy goes, so a rollback finds everything where it
+// expects it.
+func moveFile(from, to string) error {
+	err := rename(from, to)
+	if err == nil || !errors.Is(err, syscall.EXDEV) {
+		return err
+	}
+	fi, err := os.Lstat(from)
+	if err != nil {
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return fmt.Errorf("moving %s across file systems: not a regular file", from)
+	}
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.CreateTemp(filepath.Dir(to), ".move-"+filepath.Base(to)+"-*")
+	if err != nil {
+		return err
+	}
+	tmp := out.Name()
+	err = out.Chmod(fi.Mode().Perm())
+	if err == nil {
+		_, err = io.Copy(out, in)
+	}
+	if err == nil {
+		err = out.Sync()
+	}
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp, to)
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("moving %s across file systems: %w", from, err)
+	}
+	if err := os.Remove(from); err != nil {
+		// Two copies would leave the rollback unsure which is real: take
+		// the new one back out and report the move as not done.
+		os.Remove(to)
+		return fmt.Errorf("moving %s across file systems: removing the original: %w", from, err)
+	}
+	return nil
 }

@@ -98,7 +98,7 @@ function EventsTab() {
   const win = at ? { since: new Date(from).toISOString(), until: new Date(to).toISOString() } : {};
   const params = { site, type, severity: sev, monitor, q: text, ...win, limit: 100 };
   const first = useFetch(() => get('/events' + qs(params)), [site, type, sev, monitor, text, at, shift]);
-  useLive(['event'], first.reload, 1000);
+  useLive(at > 0 ? [] : ['event'], first.reload, 1000);
   const more = async () => {
     const last = pages.length ? pages[pages.length - 1] : first.data;
     if (!last || !last.next_cursor || busy.current) return;

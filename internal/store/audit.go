@@ -111,22 +111,35 @@ func (s *Store) auditWithin(e AuditEntry, wait time.Duration) error {
 		s.wmu.Lock()
 	}
 	defer s.wmu.Unlock()
+	write := func(tx *sql.Tx) error {
+		defer tx.Rollback()
+		prev, err := auditHead(tx)
+		if err != nil {
+			return err
+		}
+		at := ms(e.At)
+		hash := auditHash(prev, at, e.Actor, e.Action, e.Target, e.Area, detail, e.Addr, e.Risk)
+		if _, err := tx.Exec(`INSERT INTO audit(at,actor,action,target,area,detail,addr,risk,prev,hash) VALUES(?,?,?,?,?,?,?,?,?,?)`,
+			at, e.Actor, e.Action, e.Target, e.Area, detail, e.Addr, e.Risk, prev, hash); err != nil {
+			return err
+		}
+		return tx.Commit()
+	}
+	if wait > 0 {
+		// From the engine: give up in about wait, as every engine write does.
+		return s.withShortBusy(ctx, wait, func(conn *sql.Conn) error {
+			tx, err := conn.BeginTx(ctx, nil)
+			if err != nil {
+				return err
+			}
+			return write(tx)
+		})
+	}
 	tx, err := s.core.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
-	prev, err := auditHead(tx)
-	if err != nil {
-		return err
-	}
-	at := ms(e.At)
-	hash := auditHash(prev, at, e.Actor, e.Action, e.Target, e.Area, detail, e.Addr, e.Risk)
-	if _, err := tx.Exec(`INSERT INTO audit(at,actor,action,target,area,detail,addr,risk,prev,hash) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-		at, e.Actor, e.Action, e.Target, e.Area, detail, e.Addr, e.Risk, prev, hash); err != nil {
-		return err
-	}
-	return tx.Commit()
+	return write(tx)
 }
 
 type queryer interface {

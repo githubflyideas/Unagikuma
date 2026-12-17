@@ -1,6 +1,8 @@
 package store
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -62,4 +64,20 @@ func TestEventsTextAndWindow(t *testing.T) {
 	// A team member's search stays within the monitors they may see.
 	only := []string{"db-main"}
 	eq("search within a group", got(EventFilter{Text: "web", Only: &only}))
+}
+
+// A search whose caller has gone away stops: the request's context reaches
+// the query, so a cancelled search does not go on scanning the log.
+func TestEventsStopWhenTheCallerLeaves(t *testing.T) {
+	s, _, _ := open(t)
+	s.Event(engine.Event{At: t0, Type: engine.EventState, Severity: "critical", Monitor: "web", Message: "down"})
+	s.Flush()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := s.EventsContext(ctx, EventFilter{Text: "down"}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled search: %v, want context.Canceled", err)
+	}
+	if p, err := s.EventsContext(context.Background(), EventFilter{Text: "down"}); err != nil || len(p.Items) != 1 {
+		t.Fatalf("search: %v %v", p, err)
+	}
 }

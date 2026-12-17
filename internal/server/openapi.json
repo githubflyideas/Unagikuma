@@ -2760,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.20"
+    "version": "3.9.21"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9907,6 +9907,7 @@
         "operationId": "events",
         "parameters": [
           {
+            "description": "Event types separated by commas, at most 20; a longer list is refused with 400.",
             "in": "query",
             "name": "type",
             "required": false,

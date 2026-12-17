@@ -320,7 +320,7 @@ function Shell({ user, onLogout, onLang }) {
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
   const edition = html`<div class="edition small muted" title=${editionText}><span class="edition-label">${editionLabel}</span>${editionVer ? html`<span class="edition-ver"> · ${editionVer}</span>` : ''}</div>`;
-  const brandBlock = (cls) => html`<div class=${cls}><a class="brand-logo" href="#/"><${Logo} /></a><div class="brand-name">${paletteBtn}<a href="#/">${PRODUCT}${edition}</a></div></div>`;
+  const brandBlock = (cls) => html`<div class=${cls}><a class="brand-logo" href="#/" aria-label=${PRODUCT}><${Logo} /></a><div class="brand-name">${paletteBtn}<a href="#/">${PRODUCT}${edition}</a></div></div>`;
   const nodeName = ov.data && ov.data.instance ? html`<div class="host ellipsis" title=${ov.data.instance}>${ov.data.instance}</div>` : null;
   const runMode = html`<${RunMode} ov=${ov.data} live=${live} />`;
   const accountDock = html`<div class="account-dock">
@@ -392,7 +392,6 @@ function Shell({ user, onLogout, onLang }) {
         <div class="foot-more" id="side-more">${nodeName}${runMode}</div>
         ${chrome === 'side' && accountDock}
       </div>
-      ${acct && html`<${Modal} title=${t('ui.acc.title')} onClose=${() => setAcct(false)}><${Account} user=${user} embedded /><//>`}
     </aside>
     <div class="main">
       <header class="top">
@@ -418,6 +417,7 @@ function Shell({ user, onLogout, onLang }) {
       ${view}
       ${chrome === 'top' && html`<footer class="page-foot">${accountDock}</footer>`}
     </div>
+    ${acct && html`<${Modal} title=${t('ui.acc.title')} onClose=${() => setAcct(false)}><${Account} user=${user} embedded /><//>`}
   </div>`;
 }
 
