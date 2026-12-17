@@ -150,7 +150,13 @@ type Peers struct {
 	MasterFingerprint string     `json:"master_fingerprint,omitempty"`
 	Master            string     `json:"master"` // the master's node name
 	Nodes             []PeerAddr `json:"nodes"`
+	// ReachKey (hex) lets the nodes prove to each other that they belong
+	// to the cluster when they check each other (ReachPath).
+	ReachKey string `json:"reach_key,omitempty"`
 }
+
+// ReachKeySize is the length of the reach key in bytes.
+const ReachKeySize = 32
 
 // PeerAddr is one node and where it listens.
 type PeerAddr struct {

@@ -438,7 +438,7 @@ function DeliveryRules() {
   const [busy, setBusy] = useState(false);
   if (!tun.data) return null;
   const defs = DELIVERY_KEYS.map(k => tun.data.find(x => x.key === k)).filter(Boolean);
-  const zh = currentLang() === 'zh';
+  const zh = currentLang().startsWith('zh');
   const summary = defs.map(d => t('ui.dr.short.' + d.key.replace('notify.', '')) + ' ' + d.value).join(' · ');
   const start = () => { setVals(Object.fromEntries(defs.map(d => [d.key, d.overridden ? d.value : '']))); setOpen(true); };
   const save = async (e) => {

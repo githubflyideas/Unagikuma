@@ -276,7 +276,7 @@ func (s *Server) SetupToken() string {
 
 // Handler returns the root handler with the common middleware.
 func (s *Server) Handler() http.Handler {
-	return bodyDeadline(securityHeaders(recoverer(s.log, s.domainOnly(s.methodGuard(s.mux)))))
+	return bodyDeadline(s.securityHeaders(recoverer(s.log, s.domainOnly(s.methodGuard(s.mux)))))
 }
 
 // apiFunc is a handler returning a value to encode or an error.

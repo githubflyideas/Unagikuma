@@ -301,3 +301,70 @@ func vague(c *specChecker, s map[string]any, depth int) bool {
 	_, typed := s["type"]
 	return !typed && len(props) == 0
 }
+
+// Three contracts a client has to get right and used to have to guess:
+// the SSL settings take a body and, like every session write, a CSRF
+// token; signing in over plain HTTP is refused with 426 once the console
+// redirects to HTTPS; and the import takes a raw body or a multipart
+// upload, with an optional target.
+func TestOpenAPIDocumentsSSLLoginAndImportContracts(t *testing.T) {
+	d := loadOpenAPI(t)
+	op := func(path, method string) map[string]any {
+		t.Helper()
+		raw, ok := d.Paths[path][method]
+		if !ok {
+			t.Fatalf("%s %s is not in the spec", method, path)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	hasParam := func(o map[string]any, name string) bool {
+		ps, _ := o["parameters"].([]any)
+		for _, p := range ps {
+			if m, _ := p.(map[string]any); m != nil && m["name"] == name {
+				return true
+			}
+		}
+		return false
+	}
+	body := func(o map[string]any) map[string]any {
+		rb, _ := o["requestBody"].(map[string]any)
+		c, _ := rb["content"].(map[string]any)
+		return c
+	}
+
+	put := op("/api/v1/ssl", "put")
+	if !hasParam(put, "X-Unagikuma-CSRF") {
+		t.Error("PUT /ssl does not declare the CSRF header")
+	}
+	c := body(put)
+	js, _ := c["application/json"].(map[string]any)
+	schema, _ := js["schema"].(map[string]any)
+	props, _ := schema["properties"].(map[string]any)
+	for _, k := range []string{"mode", "redirect", "sans", "domains", "email", "cert_pem", "key_pem"} {
+		if _, ok := props[k]; !ok {
+			t.Errorf("PUT /ssl body does not describe %q", k)
+		}
+	}
+	for _, p := range []struct{ path, method string }{{"/api/v1/session", "post"}, {"/api/v1/setup", "post"}, {"/api/v1/ssl", "put"}} {
+		o := op(p.path, p.method)
+		rs, _ := o["responses"].(map[string]any)
+		if _, ok := rs["426"]; !ok {
+			t.Errorf("%s %s does not document 426 https_required", strings.ToUpper(p.method), p.path)
+		}
+	}
+
+	imp := op("/api/v1/import/{source}", "post")
+	if !hasParam(imp, "target") {
+		t.Error("the import does not document its target parameter")
+	}
+	ic := body(imp)
+	for _, ct := range []string{"application/octet-stream", "multipart/form-data"} {
+		if _, ok := ic[ct]; !ok {
+			t.Errorf("the import does not describe a %s body", ct)
+		}
+	}
+}

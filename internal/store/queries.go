@@ -819,48 +819,110 @@ func (s *Store) LowDisk(r *Retention, ts tunables.Set) bool {
 // Prune deletes expired history and closed incidents.
 func (s *Store) Prune(r Retention) error {
 	now := s.now()
-	err1 := s.pruneRounds(ms(now.Add(-r.Raw)))
-	_, err2 := s.hist.Exec(`DELETE FROM agg5m WHERE t<?`, now.Add(-r.Agg5m).Unix())
-	if err2 == nil {
-		_, err2 = s.hist.Exec(`DELETE FROM hourly WHERE t<?`, now.Add(-r.Agg1h).Unix())
+	cut := ms(now.Add(-r.Events))
+	audit := s.AuditRetention(r.Audit)
+	steps := []pruneStep{
+		{s.hist, false, "rounds", "rowid", "at<?", []any{ms(now.Add(-r.Raw))}},
+		{s.hist, false, "agg5m", "mid,t", "t<?", []any{now.Add(-r.Agg5m).Unix()}},
+		{s.hist, false, "hourly", "mid,t", "t<?", []any{now.Add(-r.Agg1h).Unix()}},
+		{s.core, true, "events", "rowid", "at<?", []any{cut}},
+		{s.core, true, "deliveries", "rowid", "at<?", []any{cut}},
+		{s.core, true, "incidents", "rowid", "closed=1 AND updated_at<?", []any{cut}},
+		{s.core, true, "decisions", "rowid", "at<?", []any{cut}},
+		{s.core, true, "intents", "rowid", "state!='pending' AND updated_at<?", []any{cut}},
+		{s.core, true, "saved_alerts", "rowid", "at<?", []any{ms(now.Add(-8 * 24 * time.Hour))}},
+		{s.core, true, "value_samples", "rowid", "at<?", []any{ms(now.Add(-max(s.ValueRetain, 24*time.Hour)))}},
+		{s.core, true, "evidence", "rowid", "at<?", []any{ms(now.Add(-r.Raw))}},
+		{s.core, true, "acks", "rowid", "at<? AND incident_id NOT IN(SELECT id FROM incidents)", []any{now.Add(-r.Events).Unix()}},
+		{s.core, true, "sessions", "rowid", "expires_at<?", []any{ms(now)}},
+	}
+	// Every step is tried; the first error is the answer.
+	var first error
+	for _, st := range steps {
+		if err := s.prune(st); err != nil && first == nil {
+			first = err
+		}
 	}
 	s.wmu.Lock()
-	cut := ms(now.Add(-r.Events))
-	_, err3 := s.core.Exec(`DELETE FROM events WHERE at<?`, cut)
-	_, err4 := s.core.Exec(`DELETE FROM deliveries WHERE at<?`, cut)
-	_, err5 := s.core.Exec(`DELETE FROM incidents WHERE closed=1 AND updated_at<?`, cut)
-	if _, err := s.core.Exec(`DELETE FROM decisions WHERE at<?`, cut); err != nil && err3 == nil {
-		err3 = err
+	if _, err := s.core.Exec(`DELETE FROM merged WHERE tbl='incidents' AND local_id NOT IN(SELECT id FROM incidents)`); err != nil && first == nil {
+		first = err
 	}
-	_, err6 := s.core.Exec(`DELETE FROM intents WHERE state!='pending' AND updated_at<?`, cut)
-	if _, err := s.core.Exec(`DELETE FROM saved_alerts WHERE at<?`, ms(now.Add(-8*24*time.Hour))); err != nil && err3 == nil {
-		err3 = err
-	}
-	if _, err := s.core.Exec(`DELETE FROM value_samples WHERE at<?`, ms(now.Add(-max(s.ValueRetain, 24*time.Hour)))); err != nil && err3 == nil {
-		err3 = err
-	}
-	if _, err := s.core.Exec(`DELETE FROM evidence WHERE at<?`, ms(now.Add(-r.Raw))); err != nil && err3 == nil {
-		err3 = err
-	}
-	if _, err := s.core.Exec(`DELETE FROM acks WHERE at<? AND incident_id NOT IN(SELECT id FROM incidents)`, now.Add(-r.Events).Unix()); err != nil && err3 == nil {
-		err3 = err
-	}
-	if _, err := s.core.Exec(`DELETE FROM merged WHERE tbl='incidents' AND local_id NOT IN(SELECT id FROM incidents)`); err != nil && err3 == nil {
-		err3 = err
-	}
-	_, err7 := s.core.Exec(`DELETE FROM sessions WHERE expires_at<?`, ms(now))
-	audit := s.AuditRetention(r.Audit)
-	err8 := s.pruneAudit(ms(now.Add(-audit)))
-	if err8 == nil {
-		_, err8 = s.core.Exec(`DELETE FROM site_audit AS old WHERE origin_id<COALESCE((SELECT min(origin_id) FROM site_audit AS kept WHERE kept.site=old.site AND kept.at>=?),(SELECT max(origin_id) FROM site_audit AS tip WHERE tip.site=old.site))`, ms(now.Add(-audit)))
+	err := s.pruneAudit(ms(now.Add(-audit)))
+	if err == nil {
+		_, err = s.core.Exec(`DELETE FROM site_audit AS old WHERE origin_id<COALESCE((SELECT min(origin_id) FROM site_audit AS kept WHERE kept.site=old.site AND kept.at>=?),(SELECT max(origin_id) FROM site_audit AS tip WHERE tip.site=old.site))`, ms(now.Add(-audit)))
 	}
 	s.wmu.Unlock()
-	for _, err := range []error{err1, err2, err3, err4, err5, err6, err7, err8} {
+	if err != nil && first == nil {
+		first = err
+	}
+	return first
+}
+
+// The clean-up deletes in batches whose size follows the speed of the
+// disk: a batch should take about pruneTarget, so a writer never waits for
+// more than that and more, however slow the machine is.
+const (
+	pruneBatchMin   = 50
+	pruneBatchStart = 200
+	pruneBatchMax   = 5000
+	pruneTarget     = 20 * time.Millisecond
+)
+
+// pruneObserve, set only by a test, is told how long each batch held the
+// write lock.
+var pruneObserve func(took time.Duration)
+
+// nextPruneBatch sizes the next batch from how long the last one took.
+func nextPruneBatch(cur int, took time.Duration) int {
+	switch {
+	case took > 2*pruneTarget:
+		cur /= 2
+	case took < pruneTarget/2:
+		cur *= 2
+	}
+	return min(max(cur, pruneBatchMin), pruneBatchMax)
+}
+
+// pruneStep is one age cut: delete the rows of table that match where,
+// which is indexed by age, in small batches. key names what identifies a
+// row (rowid, or the primary key of a table without one).
+type pruneStep struct {
+	db    *sql.DB
+	core  bool // under the write lock of core.db, taken per batch
+	table string
+	key   string
+	where string
+	args  []any
+}
+
+// prune runs a step. The write lock of core.db is held for one batch at a
+// time, so the monitoring loop and the API never wait for a whole
+// clean-up of months of rows.
+func (s *Store) prune(st pruneStep) error {
+	size := pruneBatchStart
+	for {
+		q := fmt.Sprintf(`DELETE FROM %[1]s WHERE (%[2]s) IN (SELECT %[2]s FROM %[1]s WHERE %[3]s LIMIT %[4]d)`, st.table, st.key, st.where, size)
+		if st.core {
+			s.wmu.Lock()
+		}
+		t0 := time.Now()
+		res, err := st.db.Exec(q, st.args...)
+		took := time.Since(t0)
+		if st.core {
+			s.wmu.Unlock()
+			if pruneObserve != nil {
+				pruneObserve(took)
+			}
+		}
 		if err != nil {
 			return err
 		}
+		if n, _ := res.RowsAffected(); int(n) < size {
+			return nil
+		}
+		size = nextPruneBatch(size, took)
+		time.Sleep(time.Millisecond) // a waiting writer takes the lock now
 	}
-	return nil
 }
 
 // IncidentCounts counts the incidents opened per monitor in [from, to).
@@ -880,20 +942,6 @@ func (s *Store) IncidentCounts(from, to time.Time) (map[string]int, error) {
 		out[m] = n
 	}
 	return out, rows.Err()
-}
-
-// pruneRounds deletes expired rounds in batches, so writers are not held
-// up by one long delete.
-func (s *Store) pruneRounds(before int64) error {
-	for {
-		res, err := s.hist.Exec(`DELETE FROM rounds WHERE rowid IN (SELECT rowid FROM rounds WHERE at<? LIMIT 20000)`, before)
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n < 20000 {
-			return nil
-		}
-	}
 }
 
 // SnapshotsAt returns the newest configuration version written under a

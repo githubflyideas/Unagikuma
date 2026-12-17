@@ -168,11 +168,45 @@ func (a *App) HandOver(node, author string) (uint64, error) {
 	_ = a.store.Audit(auditEntry("cluster.handover", author, map[string]any{"node": node, "term": term}))
 	// Step down once the standby had time to fetch the state; until then
 	// this master keeps serving it.
-	go func() {
-		time.Sleep(a.handoverWait())
-		a.supersede(term, node)
-	}()
+	a.scheduleSupersede(term, node)
 	return term, nil
+}
+
+// scheduleSupersede steps down after the handover wait. The wait is part
+// of the app's life: it ends with it (and does not start once it ended),
+// so a late step-down never meets a closed database.
+func (a *App) scheduleSupersede(term uint64, node string) {
+	a.bgMu.Lock()
+	if a.bgClosed {
+		a.bgMu.Unlock()
+		return
+	}
+	a.bg.Add(1)
+	a.bgMu.Unlock()
+	go func() {
+		defer a.bg.Done()
+		t := time.NewTimer(a.handoverWait())
+		defer t.Stop()
+		select {
+		case <-t.C:
+			a.supersede(term, node)
+		case <-a.bgStop:
+		}
+	}()
+}
+
+// stopBackground ends the delayed work started outside Run's loops and
+// waits for it.
+func (a *App) stopBackground() {
+	a.bgMu.Lock()
+	if !a.bgClosed {
+		a.bgClosed = true
+		if a.bgStop != nil {
+			close(a.bgStop)
+		}
+	}
+	a.bgMu.Unlock()
+	a.bg.Wait()
 }
 
 func (a *App) handoverWait() time.Duration {

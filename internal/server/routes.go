@@ -264,7 +264,7 @@ func (s *Server) publicRoutes() {
 	s.mux.HandleFunc("POST "+cluster.MergePath, s.agentMerge)
 	s.mux.HandleFunc("POST "+cluster.DivergedPath, s.agentDiverged)
 	s.mux.HandleFunc("GET "+cluster.ReachPath, func(w http.ResponseWriter, r *http.Request) {
-		cluster.ServeReach(w, s.app.FullReachView())
+		cluster.ServeReach(w, r, s.app.ReachKey(), s.now, s.app.FullReachView)
 	})
 	s.mux.HandleFunc("POST "+cluster.RetirePath, s.agentRetire)
 	s.mux.HandleFunc("POST "+cluster.RejoinOfferPath, s.agentRejoinOffer)

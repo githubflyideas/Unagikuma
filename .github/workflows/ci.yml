@@ -28,6 +28,8 @@ jobs:
         run: go test -race ./...
       - name: smoke test of the binary
         run: make build && scripts/smoke.sh bin/unagikuma
+      - name: fuzz smoke (every parser of outside input, a few seconds each)
+        run: make fuzz FUZZTIME=5s
   lint:
     runs-on: ubuntu-latest
     steps:

@@ -1,9 +1,9 @@
 // Drawer: a monitor at a glance beside the page it was opened from — how
 // the last round was decided, its path, what happened and its record.
-import { html, useState, useEffect } from '../lib.js';
+import { html, useState, useEffect, useRef } from '../lib.js';
 import { t, fmtTime } from '../i18n.js';
 import { get, post } from '../api.js';
-import { useFetch, useLive, Loading, ErrorBox, Pill, msText, reasonText, quorumText, enc, toast, toastError, checkNow } from '../ui.js';
+import { useFetch, useLive, Loading, ErrorBox, Pill, msText, reasonText, quorumText, enc, toast, toastError, checkNow, useDialogFocus } from '../ui.js';
 import { EventRows } from './events.js';
 import { Path } from './monitor.js';
 
@@ -62,6 +62,8 @@ function whyLines(row, events) {
 }
 
 function Drawer({ name, onClose }) {
+  const box = useRef(null);
+  useDialogFocus(box);
   const d = useFetch(() => get('/monitors/' + enc(name)), [name]);
   const tl = useFetch(() => get(`/monitors/${enc(name)}/timeline?limit=12`), [name]);
   useLive(['state', 'incident'], d.reload, 600);
@@ -96,7 +98,7 @@ function Drawer({ name, onClose }) {
       ${record && html`<div class="sec"><h4>${t('ui.drawer.record', { line: record.line })}</h4><pre class="code" tabindex="0">${record.text}</pre></div>`}`;
   };
   return html`<div class="scrim" onClick=${onClose}></div>
-    <aside class="drawer" role="dialog" aria-modal="true" aria-label=${name}>${body()}</aside>`;
+    <aside ref=${box} class="drawer" role="dialog" aria-modal="true" aria-label=${name}>${body()}</aside>`;
 }
 
 // DrawerHost opens the drawer for openMonitor() calls and closes it on

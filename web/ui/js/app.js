@@ -19,7 +19,7 @@ import { Nodes } from './views/nodes.js';
 import { IncidentReport } from './views/incident.js';
 import { DrawerHost } from './views/drawer.js';
 import { PaletteHost, openPalette } from './views/palette.js';
-import { loadBrand, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, cycleThemeMode, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
+import { loadBrand, logoSrc, onBrandChange, loadMyStyle, applyCachedStyle, onStyleLoaded, signedOut, currentStyle, chromeOf, setPhone, cycleThemeMode, applyCachedSkin, onPaletteRestore, onPreviewChange, previewLogo } from './styles.js';
 import { storageGet, storageSet } from './storage.js';
 
 // Layouts are chosen in Settings, Style and branding.
@@ -95,6 +95,7 @@ function localZone() {
 function Logo() {
   const [, bump] = useState(0);
   useEffect(() => onPreviewChange(() => bump(n => n + 1)), []);
+  useEffect(() => onBrandChange(() => bump(n => n + 1)), []);
   // A wide logo (an uploaded word mark) is marked, so a style that sets the
   // logo beside the name can give it a row of its own instead of shrinking
   // it into a square (.brand:has(img.wide)).
@@ -103,7 +104,7 @@ function Logo() {
     const i = e.currentTarget;
     setWide(i.naturalHeight > 0 && i.naturalWidth / i.naturalHeight >= 1.5);
   };
-  return html`<img src=${previewLogo() || 'logo.png'} alt="" class=${wide ? 'wide' : ''} onLoad=${shape} />`;
+  return html`<img src=${previewLogo() || logoSrc()} alt="" class=${wide ? 'wide' : ''} onLoad=${shape} />`;
 }
 
 function LangSelect({ onChange }) {
@@ -298,6 +299,10 @@ function Shell({ user, onLogout, onLang }) {
     if (v && paletteOf(v) && v !== paletteOf(v)) storage('unagikuma.palette', paletteOf(v));
   }, []);
   useEffect(() => onStyleLoaded(() => setStyleRev(n => n + 1)), []);
+  // The name, the images or the default look were changed (here or in
+  // another window): show them without a reload.
+  useEffect(() => onBrandChange(() => setStyleRev(n => n + 1)), []);
+  useLive(['brand'], loadBrand, 200);
   const [mini, setMini] = useState(storage('unagikuma.side') === 'mini');
   const [acct, setAcct] = useState(false);
   const ov = useFetch(() => get('/overview'), []);
@@ -377,7 +382,7 @@ function Shell({ user, onLogout, onLang }) {
   // An account limited to groups works with their monitors only.
   // Everyone has Settings for their own account (password).
   const nav = NAV.filter(([path]) => (!phone || PHONE_NAV.has(path)) && (!me.groups || LIMITED_NAV.has(path)) && ((path !== '/advanced' && path !== '/settings' && path !== '/config') || me.role === 'admin'));
-  const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''}>
+  const navLinks = nav.map(([path, key, ico]) => html`<a href=${href(path)} class=${first === path ? 'on' : ''} aria-current=${first === path ? 'page' : null}>
           <span class="ico" title=${mini ? tip(key) : ''}>${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}
@@ -495,7 +500,7 @@ function TopNav({ items, first, setup, unhandled, scriptProblems, contactIssues 
     return () => { removeEventListener('click', close); removeEventListener('keydown', key); };
   }, [open]);
 
-  const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} onClick=${() => setOpen(false)}>
+  const linkOf = ([path, key, ico], i) => html`<a href=${href(path)} class=${(first === path ? 'on' : '') + (i >= cut ? ' is-overflow' : '')} aria-current=${first === path ? 'page' : null} onClick=${() => setOpen(false)}>
           <span class="ico">${navIcon(ico)}</span><span class="lbl" title=${tip(key)}>${t(key)}</span>
           ${path === '/problems' && setup.length > 0 && html`<span class="rdot setup" style=${{ marginTop: 0, marginInlineStart: 'auto' }} title=${setup.map(x => x.n ? tn(x.key, x.n) : t(x.key)).join('\n')}></span>`}
           ${path === '/problems' && unhandled > 0 && html`<span class="count">${unhandled}</span>`}

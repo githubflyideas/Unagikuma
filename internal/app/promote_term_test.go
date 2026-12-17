@@ -73,7 +73,7 @@ func TestConcurrentPromotesLeaveOneMaster(t *testing.T) {
 		standbyCopy(t, a, 1)
 		view := cluster.ReachView{Node: tc.peer, Role: "replica", Promoting: tc.term}
 		srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			cluster.ServeReach(w, view)
+			serveReachView(w, view)
 		}))
 		_ = os.WriteFile(a.dataPath(peersFile), mustJSON([]string{srv.Listener.Addr().String()}), 0o644)
 
@@ -133,7 +133,7 @@ func TestReachFallbackOnlyForAPeerThatAnswered(t *testing.T) {
 	}
 	closed := ln.Addr().String()
 	ln.Close()
-	_, err = reach(closed, cluster.PinnedTLSConfig("sha256:00"))
+	_, err = reach(closed, cluster.PinnedTLSConfig("sha256:00"), "")
 	if err == nil || answered(err) {
 		t.Fatalf("refused connection counted as an answer: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestReachFallbackOnlyForAPeerThatAnswered(t *testing.T) {
 	}
 	defer hang.Close() // accepts in the kernel, never speaks TLS
 	t0 := time.Now()
-	_, err = reach(hang.Addr().String(), cluster.PinnedTLSConfig("sha256:00"))
+	_, err = reach(hang.Addr().String(), cluster.PinnedTLSConfig("sha256:00"), "")
 	if err == nil || answered(err) {
 		t.Fatalf("a peer that hangs counted as an answer after %s: %v", time.Since(t0), err)
 	}

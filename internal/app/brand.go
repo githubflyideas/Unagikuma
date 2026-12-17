@@ -86,18 +86,32 @@ func (a *App) SetBrandName(name string) error {
 	if utf8.RuneCountInString(name) > 40 || strings.ContainsAny(name, "\r\n<>") {
 		return errors.Join(ErrBrand, errors.New("the name is one line of at most 40 characters, without < or >"))
 	}
+	var err error
 	if name == "" {
-		return a.store.DeleteSetting(brandNameKey)
+		err = a.store.DeleteSetting(brandNameKey)
+	} else {
+		err = a.store.SetSetting(brandNameKey, name)
 	}
-	return a.store.SetSetting(brandNameKey, name)
+	if err == nil {
+		a.EmitBrand()
+	}
+	return err
 }
+
+// EmitBrand tells the pages that are open the brand changed (its name,
+// images or default look), so they show it without a reload.
+func (a *App) EmitBrand() { a.emit("brand", nil) }
 
 // SetBrandImage stores a PNG, JPEG or GIF image; nil removes it. Other
 // formats, SVG among them, are refused: a picture shown on public pages
 // must not carry scripts.
 func (a *App) SetBrandImage(k BrandImage, b []byte) error {
 	if b == nil {
-		return a.store.DeleteSetting(k.key())
+		err := a.store.DeleteSetting(k.key())
+		if err == nil {
+			a.EmitBrand()
+		}
+		return err
 	}
 	if len(b) > brandImageMax[k] {
 		return errors.Join(ErrBrand, errors.New("the image is too large"))
@@ -109,7 +123,11 @@ func (a *App) SetBrandImage(k BrandImage, b []byte) error {
 	if cfg.Width < 16 || cfg.Height < 16 || cfg.Width > 2048 || cfg.Height > 2048 {
 		return errors.Join(ErrBrand, errors.New("the image must be between 16 and 2048 pixels wide and high"))
 	}
-	return a.store.SetSetting(k.key(), base64.StdEncoding.EncodeToString(b))
+	err = a.store.SetSetting(k.key(), base64.StdEncoding.EncodeToString(b))
+	if err == nil {
+		a.EmitBrand()
+	}
+	return err
 }
 
 // BrandImageData returns the image in use, if the installation is

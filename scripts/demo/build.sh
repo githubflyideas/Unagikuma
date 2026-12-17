@@ -20,7 +20,7 @@ json.dump(d, open(sys.argv[3], 'w'), ensure_ascii=False)
 PY
 for page in index.html wall.html summary.html; do
   [ -f "$out/$page" ] || continue
-  sed -i.bak 's#<link rel="stylesheet" href="app.css">#<link rel="stylesheet" href="app.css">\n<script src="demo/demo.js"></script>\n<style>.demo-ribbon{position:sticky;top:0;z-index:100;height:28px;box-sizing:border-box;padding:6px 12px;line-height:16px;white-space:nowrap;overflow:hidden;text-align:center;font:13px system-ui,sans-serif;background:\#1f7a4d;color:\#fff}.demo-ribbon a{color:\#fff;text-decoration:underline}:root[data-style="retail"] .side{top:28px!important;height:calc(100vh - 28px)!important}</style>#' "$out/$page"
+  sed -i.bak 's#<link rel="stylesheet" href="app.css">#<link rel="stylesheet" href="app.css">\n<script src="demo/demo.js"></script>\n<style>.demo-ribbon{position:fixed;z-index:100;inset-block-end:12px;inset-inline:12px;margin-inline:auto;width:fit-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 14px;line-height:18px;display:flex;gap:12px;align-items:center;font:13px system-ui,sans-serif;background:\#1f7a4d;color:\#fff;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3)}.demo-ribbon span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.demo-ribbon a{color:\#fff;text-decoration:underline}.demo-ribbon button{all:unset;cursor:pointer;padding:0 4px;font-size:16px;line-height:18px}.demo-ribbon button:focus-visible{outline:2px solid \#fff;outline-offset:2px}.toasts{inset-block-end:64px!important}</style>#' "$out/$page"
   rm -f "$out/$page.bak"
 done
 touch "$out/.nojekyll"

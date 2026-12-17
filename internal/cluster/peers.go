@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -33,10 +34,27 @@ type peerSet struct {
 	masterPin   string
 	views       map[string]*PeerView
 	masterReach map[string]bool // the master's own view, as last fetched
+	reachKey    []byte          // the cluster's reach key, as the master last sent it
+}
+
+// ReachKey is the key peers prove membership with when they check each
+// other; nil until the master has sent it.
+func (a *Agent) ReachKey() []byte {
+	a.peers.mu.Lock()
+	defer a.peers.mu.Unlock()
+	return a.peers.reachKey
 }
 
 func (a *Agent) setPeers(p Peers) {
 	ps := &a.peers
+	// The key is handed on after the lock is released: keeping it is a
+	// database write, and nothing that asks for the key should wait for it.
+	var key []byte
+	defer func() {
+		if key != nil && a.o.OnReachKey != nil {
+			a.o.OnReachKey(key)
+		}
+	}()
 	ps.mu.Lock()
 	defer ps.mu.Unlock()
 	if ps.views == nil {
@@ -44,6 +62,10 @@ func (a *Agent) setPeers(p Peers) {
 	}
 	ps.master = p.Master
 	ps.masterPin = p.MasterFingerprint
+	if k, err := hex.DecodeString(p.ReachKey); err == nil && len(k) == ReachKeySize {
+		ps.reachKey = k
+		key = k
+	}
 	keep := map[string]bool{}
 	for _, n := range p.Nodes {
 		if n.Name == a.o.Node {
@@ -184,6 +206,9 @@ func (a *Agent) checkPeer(ctx context.Context, c *http.Client, addr string) Peer
 		v.Error = err.Error()
 		return v
 	}
+	if key := a.ReachKey(); len(key) > 0 {
+		req.Header.Set(ReachHeader, SignReach(key, a.o.Node, time.Now()))
+	}
 	resp, err := c.Do(req)
 	if err != nil {
 		v.Error = err.Error()
@@ -204,13 +229,6 @@ func (a *Agent) checkPeer(ctx context.Context, c *http.Client, addr string) Peer
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 	v.OK = true
 	return v
-}
-
-// ServeReach answers a peer's check with this node's name, view and role.
-func ServeReach(w http.ResponseWriter, v ReachView) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = json.NewEncoder(w).Encode(v)
 }
 
 // followPeerMaster switches to a peer that answered Reach as a master with

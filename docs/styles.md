@@ -62,3 +62,13 @@ themes: the base palettes and three themes are free, and the other
 sixteen colour themes are kept only on a registered installation
 (previewed in the tab otherwise), like the three registered styles. A stored choice naming
 any other style falls back to "classic".
+
+## Right-to-left languages
+
+The page's `dir` attribute is `rtl` for Arabic and Urdu. Write sizes and
+positions with logical properties (`padding-inline-start`,
+`inset-inline-end`, `border-start-start-radius`) so they follow it. A
+decoration that has no logical form (a shadow with a sideways offset, a
+gradient that runs to the right, an edge bar drawn with a left border or a
+clip-path) needs a mirrored rule under `:root[dir="rtl"][data-style="<id>"]`:
+`go test ./web` fails a style that has one without the other.

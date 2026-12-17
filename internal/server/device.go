@@ -32,7 +32,7 @@ func (s *Server) setDeviceCookie(w http.ResponseWriter, r *http.Request, usernam
 	path := s.urlPrefix(r) + "/"
 	http.SetCookie(w, &http.Cookie{
 		Name: s.deviceCookie(), Value: val, Path: path, HttpOnly: true,
-		SameSite: http.SameSiteStrictMode, Secure: s.opts.SecureCookies || viaHTTPS(r),
+		SameSite: http.SameSiteStrictMode, Secure: s.opts.SecureCookies || s.viaHTTPS(r),
 		MaxAge: int(deviceTTL.Seconds()),
 	})
 }

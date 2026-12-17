@@ -140,6 +140,14 @@ var coreMigrations = []string{
 		pre_serial INTEGER NOT NULL DEFAULT 0, pre_hash TEXT NOT NULL DEFAULT '',
 		local INTEGER NOT NULL DEFAULT 0, secrets TEXT NOT NULL DEFAULT '[]',
 		users TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL);`,
+	// 1006: the hourly clean-up cuts these tables by age; each gets an
+	// index on it, so a thousand monitors for months are not scanned.
+	`CREATE INDEX intents_updated ON intents(updated_at);
+	CREATE INDEX evidence_at ON evidence(at);
+	CREATE INDEX value_samples_at ON value_samples(at);
+	CREATE INDEX acks_at ON acks(at);
+	CREATE INDEX sessions_expires ON sessions(expires_at);
+	CREATE INDEX incidents_closed_updated ON incidents(closed, updated_at);`,
 }
 
 // historyMigrations is the history.db schema. The first entry is the
@@ -155,6 +163,9 @@ var historyMigrations = []string{
 	CREATE TABLE hourly (mid INTEGER NOT NULL, t INTEGER NOT NULL, up_s REAL NOT NULL, down_s REAL NOT NULL, ex_s REAL NOT NULL,
 		deg_s REAL NOT NULL, lat_sum REAL NOT NULL, lat_n INTEGER NOT NULL, lat_max REAL NOT NULL, PRIMARY KEY (mid, t)) WITHOUT ROWID;
 	CREATE TABLE merge_marks (site TEXT NOT NULL, tbl TEXT NOT NULL, last_id INTEGER NOT NULL, PRIMARY KEY (site, tbl));`,
+	// 1002: the aggregates are cut by time alone.
+	`CREATE INDEX agg5m_t ON agg5m(t);
+	CREATE INDEX hourly_t ON hourly(t);`,
 }
 
 func (s *Store) migrate() error {

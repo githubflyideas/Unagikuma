@@ -4,6 +4,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -313,14 +314,33 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
 	path := s.urlPrefix(r) + "/"
 	http.SetCookie(w, &http.Cookie{Name: s.sessionCookie(), Value: value, Path: path, HttpOnly: true, SameSite: http.SameSiteStrictMode,
-		Secure: s.opts.SecureCookies || viaHTTPS(r), MaxAge: maxAge})
+		Secure: s.opts.SecureCookies || s.viaHTTPS(r), MaxAge: maxAge})
 }
 
-// viaHTTPS reports whether the browser used HTTPS (TLS, or X-Forwarded-Proto from a proxy).
-func viaHTTPS(r *http.Request) bool {
+// viaHTTPS reports whether the browser used HTTPS: the connection is TLS,
+// or a proxy this installation trusts says so in X-Forwarded-Proto. From
+// anyone else the header is only a claim.
+func (s *Server) viaHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
+	if !s.fromTrustedProxy(r) {
+		return false
+	}
 	proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
 	return strings.EqualFold(strings.TrimSpace(proto), "https")
+}
+
+// fromTrustedProxy reports whether the peer of the request is a proxy
+// whose forwarding headers are honoured.
+func (s *Server) fromTrustedProxy(r *http.Request) bool {
+	if s.opts.TrustedProxy == nil {
+		return false
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && s.opts.TrustedProxy(ip)
 }

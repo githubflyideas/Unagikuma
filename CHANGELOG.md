@@ -1,5 +1,40 @@
 # Changelog
 
+## v3.9.23 — 2026-12-17
+
+A security and polish release: it closes the findings of an outside audit of v3.9.19 that v3.9.21 had left open. Upgrade the members of a cluster together (see the note under **Security**).
+
+**Security**
+
+- `GET /api/v1/agent/reach`, the question members ask each other before a standby may take over, answers only members: the request carries a signature made from a key the master hands every member over the cluster channel, and anyone else gets 401. It used to list the cluster's members to any caller who could reach the port. The key is made once by the master and kept in its settings; every member keeps the one it is given, so a standby that takes over uses the same key and a restarted old master is still understood. While a cluster runs different releases the check shows less than it should, so upgrade all its members promptly.
+- A check run by hand (**Check now**) stays inside the sections of the account that asks. An operator limited to some areas could run a monitor of another area.
+- Quick add no longer reveals monitors of other groups: its duplicate and name-clash answers only name monitors the account may see.
+- The brand image preview is for administrators; it fetched a picture from an address for any signed-in account.
+- `X-Forwarded-Proto` is believed only from the reverse proxy named by `--trusted-proxy`; before, any client could make the server treat a plain connection as HTTPS (secure cookies, HSTS). HSTS is sent only on a connection that really is HTTPS.
+- Encrypted secrets and two-factor secrets are bound to their own name: AES-GCM now authenticates the name (`secret/value/<name>`, `2fa/<account>`) with the ciphertext, so a sealed value copied onto another row no longer opens. Stored values are re-sealed once at the first start; the backup kept beside the data (`core.db.bak-<schema>`) is the way back to an older release.
+- The ACME contact address is no longer prefilled with a default: nothing is sent to the certificate authority unless you enter one. An address an older release stored for you stays until you change or clear it in Settings › HTTPS. A test now fails the build if a personal address is shipped anywhere in the repository.
+
+**Fixed**
+
+- Housekeeping of old rows (events, check results, audit entries, sessions, acknowledgements) runs on new indexes in small batches, sized to the speed of the disk so that one takes about 20 milliseconds, and lets the checks write in between. On a large database it held the write lock for seconds.
+- A standby's hand-over timer no longer outlives the program: stopping the server stops it, and nothing starts it after the stop.
+- A change of the brand (name, logo, icon, default style or colour) reaches the other open windows at once; the browser tab icon and the logo no longer need a reload, and a replaced picture is not served from the browser's cache.
+- Dialogs, the monitor drawer and the search palette (Ctrl+K) take the keyboard: focus goes into them, Tab stays inside, Escape closes only the top one and focus returns to where it was. The dialog is named for screen readers. The menu marks the page you are on (`aria-current`), and the honeycomb on the overview can be reached and opened with the keyboard.
+- Right-to-left languages: the three registered styles mirror their side decorations (shadows, edge bars, index tabs, rounded corners, gradients); a test keeps new styles honest. The tuning descriptions in Settings, the search palette and the editor's field labels use their Chinese texts for Traditional Chinese too (they only did for Simplified).
+- The static demo reports its live feed as connected, and its notice sits at the bottom instead of covering the top bar of Craftsman Workshop.
+- Settings: leftover HTTPS-form code in the general and audit tabs is gone.
+
+**API**
+
+- OpenAPI: `PUT /api/v1/ssl` documents its body and the CSRF header; `POST /api/v1/session`, `POST /api/v1/setup` and `PUT /api/v1/ssl` document the `426 https_required` answer; `POST /api/v1/import/{source}` documents `target`, the raw and multipart bodies and their size limits.
+- `GET /api/v1/brand` returns `rev`, a short fingerprint of the brand that changes when it does.
+
+**Delivery**
+
+- The systemd units reload with `systemctl reload` (`SIGHUP`), restart after 5 seconds, allow 65,536 open files and run with a read-only system, no home directories, no new privileges and only the two capabilities they need (`CAP_NET_RAW`, `CAP_NET_BIND_SERVICE`).
+- A multi-stage `Dockerfile` (unprivileged user, `/data` volume, health check) and `.dockerignore`.
+- CI runs `make fuzz` for 5 seconds per parser.
+
 ## v3.9.22 — 2026-12-17
 
 **Changed**
@@ -108,7 +143,7 @@
 - The monitor list's list/hive view switch sits in the title row beside the add buttons, instead of in the filter row.
 - With HTTPS redirect on, a plain-HTTP session API call now answers `426` with JSON code `https_required` and the HTTPS address in `Location`, instead of a redirect an API client would follow with its password or cookie. Browser pages still redirect. Bearer-token calls, the cluster protocol, push endpoints, the public status API and `/healthz` are neither redirected nor refused, so automation and nodes keep working. With redirect off, signing in over plain HTTP shows a banner pointing at the same console on HTTPS when HTTPS is active.
 - The sign-in and first-run pages are one centred box: language picker in the title row, full-width submit button.
-- The ACME contact email is prefilled with `route66traffic66@gmail.com` and can be changed in Settings › HTTPS.
+- The ACME contact email was prefilled with a default address (removed again in v3.9.23).
 
 ## v3.9.11 — 2026-12-15
 

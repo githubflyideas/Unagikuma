@@ -5,7 +5,7 @@ import { html, useState, useEffect } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, put, del, api } from '../api.js';
 import { useFetch, Loading, ErrorBox, Field, Card, toast, toastError, setProduct, capChars } from '../ui.js';
-import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, themeFree, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord } from '../styles.js';
+import { brand, myStyle, setMyStyle, defaultChanged, currentSkin, onSkinChange, setMySkin, parseTheme, installThemeOf, setInstallTheme, previewStyle, setPreviewStyle, previewLogo, previewTheme, setPreviewTheme, BRAND_THEME, themeFree, setPreviewLogo, onPreviewChange, PREVIEW_LOGO_MAX, themeWord, loadBrand } from '../styles.js';
 import { THEMES } from '../themes.js';
 
 // A style is named by its theme pack (theme.json) in the console's
@@ -77,12 +77,13 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
     try {
       await api('PUT', '/branding/' + kind, f, { 'Content-Type': f.type || 'application/octet-stream' });
       toast(t('ui.saved'));
+      loadBrand();
       onDone();
     } catch (err) { toastError(err); }
     setBusy(false);
   };
   const remove = async () => {
-    try { await del('/branding/' + kind); toast(t('ui.saved')); onDone(); } catch (err) { toastError(err); }
+    try { await del('/branding/' + kind); toast(t('ui.saved')); loadBrand(); onDone(); } catch (err) { toastError(err); }
   };
   return html`<${Field} label=${label} hint=${hint}>
     <div class="row brand-img">
@@ -187,6 +188,7 @@ export function Branding() {
     try {
       const r = await put('/branding', { name });
       if (r.allowed) setProduct(r.name || r.product);
+      loadBrand();
       setName(null); d.reload(); toast(t('ui.saved'));
     } catch (err) { toastError(err); }
   };

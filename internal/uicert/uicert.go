@@ -45,10 +45,6 @@ const (
 	SelfLife  = 365 * 24 * time.Hour
 	SelfRenew = 30 * 24 * time.Hour
 
-	// DefaultACMEEmail is prefilled as the ACME account contact when the
-	// person has not given one; it can be changed in Settings › HTTPS.
-	DefaultACMEEmail = "route66traffic66@gmail.com"
-
 	sslDirName = "ssl"
 	configFile = "config.json"
 	certFile   = "tls.crt"
@@ -379,11 +375,10 @@ func (m *Manager) applyLocked(req ApplyRequest) (Status, error) {
 				return Status{}, err
 			}
 		}
+		// The contact is optional with the certificate authority; none is
+		// made up for the installation.
 		email := strings.TrimSpace(req.Email)
-		if email == "" {
-			email = DefaultACMEEmail
-		}
-		if !emailRe.MatchString(email) {
+		if email != "" && !emailRe.MatchString(email) {
 			return Status{}, fmt.Errorf("invalid email address %q", email)
 		}
 		m.warnings = nil
@@ -414,10 +409,6 @@ func (m *Manager) statusUnlocked() Status {
 		CLIHTTP:   m.cliHTTP,
 		Error:     m.lastErr,
 		Warnings:  slices.Clone(m.warnings),
-	}
-	if st.Email == "" {
-		// Prefill the ACME contact so the field is never blank.
-		st.Email = DefaultACMEEmail
 	}
 	if m.cliLocked || m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
 		st.Active = m.cert != nil

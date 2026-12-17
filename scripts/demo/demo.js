@@ -48,16 +48,28 @@
     if (path === '/quickadd/parse' || path.endsWith('/preview') || path === '/channels/request_preview') return json(200, data['POST ' + path] || { records: [], errors: [] });
     return json(403, NOT_SAVED);
   };
-  // No live stream: the page refreshes from the recording.
-  window.EventSource = class { constructor() { this.readyState = 1; } addEventListener() {} removeEventListener() {} close() {} };
-  // A banner across the top.
+  // No live stream: the page refreshes from the recording. The stand-in
+  // reports itself open, so the console does not say the live feed is off.
+  window.EventSource = class {
+    constructor() { this.readyState = 1; setTimeout(() => { if (this.onopen) this.onopen({ type: 'open' }); }, 0); }
+    addEventListener() {} removeEventListener() {} close() { this.readyState = 2; }
+  };
+  // A notice at the bottom, out of the way of the bars the styles pin to
+  // the top; it can be dismissed.
   addEventListener('DOMContentLoaded', () => {
     const zh = (navigator.language || '').startsWith('zh');
     const b = document.createElement('div');
     b.className = 'demo-ribbon';
-    b.innerHTML = zh
+    b.setAttribute('role', 'note');
+    b.innerHTML = '<span>' + (zh
       ? '这是 Unagikuma 的在线演示（只读，数据为示例）。 <a href="https://github.com/githubflyideas/Unagikuma/releases/latest">下载安装</a> · <a href="https://github.com/githubflyideas/Unagikuma">GitHub</a>'
-      : 'This is the Unagikuma demo (read-only, sample data). <a href="https://github.com/githubflyideas/Unagikuma/releases/latest">Download</a> · <a href="https://github.com/githubflyideas/Unagikuma">GitHub</a>';
-    document.body.prepend(b);
+      : 'This is the Unagikuma demo (read-only, sample data). <a href="https://github.com/githubflyideas/Unagikuma/releases/latest">Download</a> · <a href="https://github.com/githubflyideas/Unagikuma">GitHub</a>') + '</span>';
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '×';
+    x.setAttribute('aria-label', zh ? '关闭' : 'Close');
+    x.onclick = () => b.remove();
+    b.append(x);
+    document.body.append(b);
   });
 })();

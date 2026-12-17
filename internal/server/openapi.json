@@ -2760,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.22"
+    "version": "3.9.23"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5343,6 +5343,10 @@
                     "themes_allowed": {
                       "type": "boolean"
                     },
+                    "rev": {
+                      "description": "Changes whenever the name, the images or the default look change; the pages put it on the address of the logo.",
+                      "type": "string"
+                    },
                     "styles": {
                       "items": {
                         "additionalProperties": false,
@@ -6098,6 +6102,16 @@
               }
             },
             "description": "Invalid request (invalid, or too_large when the body exceeds the limit)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Only administrators may preview the stored images."
           },
           "404": {
             "content": {
@@ -10700,7 +10714,20 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "1 imports; anything else only previews and changes nothing."
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "local"
+              ]
+            },
+            "description": "local: put the imported monitors on this machine instead of leaving the choice to the configuration."
           },
           {
             "description": "Required only when authenticating with the session cookie: the session's CSRF token. Bearer-token requests do not need it.",
@@ -10973,7 +11000,44 @@
         "tags": [
           "import"
         ],
-        "x-token-scope": "admin"
+        "x-token-scope": "admin",
+        "requestBody": {
+          "required": true,
+          "description": "The file to import, sent as the raw request body (limit by source: kuma and nagios 32 MiB, unagikuma 8 MiB, gatus and checkmate 1 MiB). For nagios the body may instead be a multipart/form-data upload of the object configuration files, as the console sends them.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/incidents": {
@@ -25763,6 +25827,24 @@
               }
             },
             "description": "Internal error (internal)."
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "https_required: this console redirects to HTTPS, and a call that signs in or changes settings with the session cookie is refused on plain HTTP. The Location header names the HTTPS address; use it, do not follow it blindly with a password.",
+            "headers": {
+              "Location": {
+                "description": "The same address on HTTPS.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "security": [],
@@ -27802,6 +27884,24 @@
               }
             },
             "description": "Internal error (internal)."
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "https_required: this console redirects to HTTPS, and a call that signs in or changes settings with the session cookie is refused on plain HTTP. The Location header names the HTTPS address; use it, do not follow it blindly with a password.",
+            "headers": {
+              "Location": {
+                "description": "The same address on HTTPS.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           }
         },
         "security": [],
@@ -31996,6 +32096,91 @@
                 "schema": {
                   "$ref": "#/components/schemas/Error"
                 }
+              }
+            }
+          },
+          "426": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "https_required: this console redirects to HTTPS, and a call that signs in or changes settings with the session cookie is refused on plain HTTP. The Location header names the HTTPS address; use it, do not follow it blindly with a password.",
+            "headers": {
+              "Location": {
+                "description": "The same address on HTTPS.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "description": "Required only when authenticating with the session cookie: the session's CSRF token. Bearer-token requests do not need it.",
+            "in": "header",
+            "name": "X-Unagikuma-CSRF",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "self",
+                      "upload",
+                      "acme"
+                    ],
+                    "description": "off: plain HTTP; self: a self-signed certificate made here; upload: the certificate in cert_pem and key_pem; acme: a certificate requested automatically for domains (a registered feature)."
+                  },
+                  "redirect": {
+                    "type": "boolean",
+                    "description": "Send plain-HTTP browser requests to HTTPS (and refuse session API calls with 426)."
+                  },
+                  "sans": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Extra names and addresses for the self-signed certificate."
+                  },
+                  "domains": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Domain names the automatic certificate is for."
+                  },
+                  "email": {
+                    "type": "string",
+                    "description": "Contact address the certificate authority may write to (automatic certificates only). Optional; nothing is prefilled."
+                  },
+                  "cert_pem": {
+                    "type": "string",
+                    "description": "The certificate chain, PEM (mode upload)."
+                  },
+                  "key_pem": {
+                    "type": "string",
+                    "description": "The private key, PEM (mode upload). Never returned by any call."
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
               }
             }
           }

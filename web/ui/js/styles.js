@@ -95,15 +95,31 @@ export function applyCachedStyle() {
   }
 }
 
+// The brand's revision (it changes with the name, the images and the
+// default look) is on the address of the logo and the icon, so a new
+// picture is fetched, not shown from the browser's copy of the old one.
+let brandRevision = '';
+const brandListeners = new Set();
+export function logoSrc() { return 'logo.png' + (brandRevision ? '?v=' + brandRevision : ''); }
+export function onBrandChange(f) { brandListeners.add(f); return () => brandListeners.delete(f); }
+
 // loadBrand reads the name and the default style; no account is needed.
 export async function loadBrand() {
+  let changed = false;
   try {
     const b = await get('/brand');
     Object.assign(brand, b);
     setProduct(b.name);
     setInstallTheme(b.theme);
+    changed = typeof b.rev === 'string' && b.rev !== brandRevision;
+    if (typeof b.rev === 'string') brandRevision = b.rev;
   } catch { /* keep the defaults */ }
   applyStyle(currentStyle());
+  if (changed) {
+    const icon = document.querySelector('link[rel~="icon"]');
+    if (icon) icon.setAttribute('href', 'favicon.png?v=' + brandRevision);
+    for (const f of brandListeners) f();
+  }
 }
 
 // loadMyStyle reads the signed-in account's own choice.

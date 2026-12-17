@@ -36,7 +36,7 @@ export function startLive() {
   es = new EventSource('api/v1/stream');
   es.onopen = () => setConnected(true);
   es.onerror = () => setConnected(false);
-  for (const type of ['state', 'incident', 'event', 'heartbeat', 'reset', 'serial', 'banner']) {
+  for (const type of ['state', 'incident', 'event', 'heartbeat', 'reset', 'serial', 'banner', 'brand']) {
     es.addEventListener(type, (ev) => {
       let data = null;
       try { data = JSON.parse(ev.data); } catch { /* ignore */ }

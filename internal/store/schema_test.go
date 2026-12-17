@@ -61,7 +61,7 @@ var wantHistoryCols = map[string][]string{
 func TestFreshSchema(t *testing.T) {
 	s, _, _ := open(t)
 	assertVersion(t, s.core, schemaEpoch+len(coreMigrations)-1)
-	assertVersion(t, s.hist, schemaEpoch)
+	assertVersion(t, s.hist, schemaEpoch+len(historyMigrations)-1)
 	assertCols(t, s.core, "core", wantCoreCols)
 	assertCols(t, s.hist, "history", wantHistoryCols)
 	if !tablesHave(t, s.core, "audit_append_only") {
