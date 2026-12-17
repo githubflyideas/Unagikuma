@@ -285,9 +285,10 @@ func (l *myLogin) ping(r Result) Result {
 type myResult struct {
 	first string // the first column of the first row
 	null  bool
-	rows  int  // 1 when there is a first row (the rest is not read)
+	rows  int  // 0, 1, or 2 for more than one (the rest is not read)
 	ok    bool // an OK packet: no result set
 	err   string
+	code  int // the error number with err
 }
 
 // exec sends COM_QUERY and reads the answer: an error, an OK, or a result
@@ -312,7 +313,7 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 		return res, nil
 	case 0xff:
 		code, msg := myError(p)
-		res.err = fmt.Sprintf("%s (%d)", msg, code)
+		res.err, res.code = fmt.Sprintf("%s (%d)", msg, code), code
 		return res, nil
 	}
 	cols, _, ok := myLenEnc(p)
@@ -338,7 +339,7 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 	switch {
 	case len(p) > 0 && p[0] == 0xff:
 		code, msg := myError(p)
-		res.err = fmt.Sprintf("%s (%d)", msg, code)
+		res.err, res.code = fmt.Sprintf("%s (%d)", msg, code), code
 	case len(p) > 0 && p[0] == 0xfe && len(p) < 9: // no rows
 	default:
 		res.rows = 1
@@ -348,6 +349,15 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 			res.first = string(rest[:n])
 		} else {
 			return res, errors.New("malformed row")
+		}
+		// One more packet tells one row from several; the rest is not read
+		// (the connection closes after the check).
+		p, err = m.read()
+		if err != nil {
+			return res, err
+		}
+		if len(p) == 0 || p[0] != 0xfe || len(p) >= 9 {
+			res.rows = 2
 		}
 	}
 	return res, nil
@@ -394,6 +404,9 @@ func (l *myLogin) query(r Result) Result {
 	res, err = l.exec(statement(l.o.str("query", "")))
 	if err != nil {
 		return protoFail(r, "query", err)
+	}
+	if res.err != "" && myNoData(res.code) {
+		return noData(r, "the query cannot read its value: %s", res.err)
 	}
 	if res.err != "" {
 		return failKeep(r, ReasonAssertFailed, "the query failed: %s", res.err)

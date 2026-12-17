@@ -259,7 +259,7 @@ REDIS 監控項目以相同方式讀取 Redis：`field=` 指定 `INFO` 中的一
 cache IN REDIS 10.0.0.20 password=${secret:redis} field=used_memory warn=1GB crit=2GB
 ```
 
-POSTGRES 或 MYSQL 監控項目可以判斷查詢傳回的數字：`query=` 是一個 `SELECT`，其第一列的第一欄就是該數字，並由 `warn=`、`crit=` 和其他規則判斷它。檢查會以 `user=` 登入來執行它。它旨在不改變任何東西，也盡力做到：陳述式必須是單一 `SELECT`（其中不能有 `;`、不能有 `INTO`、不能有像 `FOR UPDATE` 這樣的鎖定讀取，因此包含 `;` 或 `INTO` 的字面值也會被拒絕），執行前工作階段會設為唯讀（PostgreSQL 使用啟動參數，MySQL 使用 `SET SESSION TRANSACTION READ ONLY`），檢查放棄時會請伺服器停止該陳述式（PostgreSQL 使用 `statement_timeout`，MySQL 和 MariaDB 使用 `max_execution_time` 或 `max_statement_time`），而且帳號應該是只能讀取的帳號：唯讀工作階段無法阻止每個有副作用的函式（`pg_terminate_backend()`、`dblink_exec()`、`GET_LOCK()`），沒有那些權限的帳號就無法呼叫它們。只有管理員可以新增執行查詢的檢查。
+POSTGRES 或 MYSQL 監控項目可以判斷查詢傳回的數字：`query=` 是一個 `SELECT`，必須恰好傳回一列，其第一欄就是該數字（像 `pg_is_in_recovery()` 這樣的布林值算作 1 或 0），並由 `warn=`、`crit=` 和其他規則判斷它。沒有列、多於一列、NULL、文字、NaN 或無限大都不是值；帳號無權執行的查詢，或指名此伺服器沒有的資料表、欄、函式或變數的查詢也不是：此時檢查為 UNKNOWN 而不是下線，也不記錄任何東西。其他錯誤（連線過多、語法錯誤）會使它失敗。檢查會以 `user=` 登入來執行它。它旨在不改變任何東西，也盡力做到：陳述式必須是單一 `SELECT`（其中不能有 `;`、不能有 `INTO`、不能有像 `FOR UPDATE` 這樣的鎖定讀取，因此包含 `;` 或 `INTO` 的字面值也會被拒絕），執行前工作階段會設為唯讀（PostgreSQL 使用啟動參數，MySQL 使用 `SET SESSION TRANSACTION READ ONLY`），檢查放棄時會請伺服器停止該陳述式（PostgreSQL 使用 `statement_timeout`，MySQL 和 MariaDB 使用 `max_execution_time` 或 `max_statement_time`），而且帳號應該是只能讀取的帳號：唯讀工作階段無法阻止每個有副作用的函式（`pg_terminate_backend()`、`dblink_exec()`、`GET_LOCK()`），沒有那些權限的帳號就無法呼叫它們。只有管理員可以新增執行查詢的檢查。
 
 ```
 orders IN POSTGRES db1 user=monitor password=${secret:pg} database=shop query="SELECT count(*) FROM orders WHERE created_at > now() - interval '5 minutes'" crit=<1

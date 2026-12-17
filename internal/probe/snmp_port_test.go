@@ -28,7 +28,7 @@ func TestSNMPPortDuplicateName(t *testing.T) {
 		return udpSpec(addr, "snmp", o)
 	}
 	r := run(t, spec())
-	want(t, r, VoteAbstain, ReasonInconclusive)
+	want(t, r, VoteAbstain, ReasonNoData)
 	if !strings.Contains(r.Detail, "ifIndex 5, 6") || !strings.Contains(r.Detail, "if-index=") {
 		t.Fatalf("detail %q", r.Detail)
 	}
@@ -46,7 +46,7 @@ func TestSNMPPortDuplicateName(t *testing.T) {
 	want(t, run(t, spec("if-index", "9")), VoteFail, ReasonAssertFailed)
 	// Several partial matches are as ambiguous as two equal names.
 	r = run(t, udpSpec(addr, "snmp", map[string]string{"community": "ro", "port": "Gi0"}))
-	want(t, r, VoteAbstain, ReasonInconclusive)
+	want(t, r, VoteAbstain, ReasonNoData)
 	for _, bad := range []string{"0", "-1", "2147483648", "x"} {
 		if err := Validate(spec("if-index", bad)); err == nil {
 			t.Errorf("if-index=%s accepted", bad)

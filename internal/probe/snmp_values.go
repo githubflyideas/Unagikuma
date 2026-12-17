@@ -287,7 +287,7 @@ func (s snmpSameName) Error() string { return "the name is on more than one row"
 
 // snmpAmbiguous is the result for a name more than one port answers to.
 func snmpAmbiguous(name string, idx []string) Result {
-	return Result{Vote: VoteAbstain, Reason: ReasonInconclusive, Detail: fmt.Sprintf(
+	return Result{Vote: VoteAbstain, Reason: ReasonNoData, Detail: fmt.Sprintf(
 		"%q matches more than one port (ifIndex %s): set if-index= to the one to watch", name, shortList(idx))}
 }
 
@@ -453,7 +453,7 @@ func snmpSensor(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 			return snmpFail(c, err, o)
 		}
 		if len(dup) > 1 {
-			return Result{Vote: VoteAbstain, Reason: ReasonInconclusive, Detail: fmt.Sprintf(
+			return Result{Vote: VoteAbstain, Reason: ReasonNoData, Detail: fmt.Sprintf(
 				"%q matches more than one sensor (index %s): give its full name", name, shortList(dup))}
 		}
 		if idx = found; idx == "" {

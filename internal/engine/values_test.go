@@ -152,7 +152,7 @@ func TestValueRateUnknown(t *testing.T) {
 		valuerule.SetCounter(met, "if.out_octets", 0)
 		return e.applyValues(m, probe.Result{Vote: probe.VoteOK, Detail: "Gi0/1 (ifIndex 1) is up", Metrics: met}, at.Add(time.Duration(i)*8*time.Second))
 	}
-	if r := read(0, 1<<53); r.Vote != probe.VoteAbstain || r.Reason != probe.ReasonInconclusive || !strings.Contains(r.Detail, "first reading") {
+	if r := read(0, 1<<53); r.Vote != probe.VoteAbstain || r.Reason != probe.ReasonNoData || !strings.Contains(r.Detail, "first reading") {
 		t.Fatalf("first reading: %+v", r)
 	}
 	if r := read(1, 1<<53+3); r.Vote != probe.VoteOK || r.Metrics["value.current"] != 3 {

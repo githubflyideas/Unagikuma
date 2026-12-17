@@ -83,7 +83,7 @@ func (e *Engine) applyValues(m *MonitorSpec, res probe.Result, at time.Time) pro
 	case valuerule.Skip:
 		// The rules have no number this round (a counter's first reading,
 		// or one that went back): unknown, neither up nor down.
-		res.Vote, res.Reason = probe.VoteAbstain, probe.ReasonInconclusive
+		res.Vote, res.Reason = probe.VoteAbstain, probe.ReasonNoData
 		if out.Detail != "" {
 			res.Detail += " · " + out.Detail
 		}

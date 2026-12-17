@@ -18,6 +18,7 @@
 - HTTP checks now report body read errors even when the expected text arrived before the connection closed.
 - Ping checks no longer report a loss above 30% when exactly 6 of 20 packets are lost.
 - A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
+- A database `query=` must return exactly one row with a finite number (a boolean counts as 1 or 0). No row, several rows, NULL, text, NaN, a query the account may not run, or one naming a table, column, function or variable the server does not have is UNKNOWN instead of failing the check.
 - SNMP port rates are worked out on the whole 64-bit counter, so a rate stays exact above 2^53 bytes.
 - An SNMP port or sensor name that more than one row has is UNKNOWN instead of the first one found.
 - A value rule round with no rate to judge (a counter's first reading, a counter that went back, utilisation of a port with no speed) is UNKNOWN when `crit=` could fire, instead of passing the check.
