@@ -113,7 +113,7 @@ func (a *App) keepReplicaCopy(archive, key string) error {
 		a.log.Warn("could not read silences and changes from the master's state", "err", err)
 	} else if cb, err := json.Marshal(c); err == nil {
 		_ = os.MkdirAll(a.dataPath(replicaDir), 0o700)
-		_ = os.WriteFile(a.dataPath(replicaDir, replicaCarryFile), cb, 0o600)
+		_ = writeFileAtomic(a.dataPath(replicaDir, replicaCarryFile), cb, 0o600)
 	}
 	b, err := os.ReadFile(cfgPath)
 	if err != nil {

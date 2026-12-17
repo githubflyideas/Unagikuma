@@ -105,8 +105,11 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 		if e.heldBack(name, key, packets, now) {
 			continue
 		}
+		// The slot goes back to the limit it was taken from: a change of
+		// probe.max-concurrency replaces e.sem while checks still run.
+		sem := e.sem
 		select {
-		case e.sem <- struct{}{}:
+		case sem <- struct{}{}:
 		default:
 			e.workersBusy(name, m, rt, now)
 			continue
@@ -119,7 +122,7 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			defer func() { <-e.sem }()
+			defer func() { <-sem }()
 			e.runRound(ctx, job)
 		}()
 	}

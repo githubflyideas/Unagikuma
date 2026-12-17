@@ -63,3 +63,20 @@ func TestEventsSearchAndWindow(t *testing.T) {
 		t.Fatal("until in the future found nothing")
 	}
 }
+
+// type is a comma-separated list; there are nine event types, so a list of
+// more than 20 is refused rather than turned into a query with thousands
+// of placeholders.
+func TestEventsTypeListIsBounded(t *testing.T) {
+	admin, _, _, _ := isolationEnv(t)
+	twenty := strings.TrimSuffix(strings.Repeat("STATE,", 20), ",")
+	if c := admin.do("GET", "/api/v1/events?type="+twenty, nil, nil); c != 200 {
+		t.Errorf("20 types: %d, want 200", c)
+	}
+	for _, n := range []int{21, 5000} {
+		list := strings.TrimSuffix(strings.Repeat("STATE,", n), ",")
+		if c := admin.do("GET", "/api/v1/events?type="+list, nil, nil); c != 400 {
+			t.Errorf("%d types: %d, want 400", n, c)
+		}
+	}
+}

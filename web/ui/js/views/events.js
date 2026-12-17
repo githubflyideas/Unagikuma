@@ -32,7 +32,7 @@ export function EventRows({ items, hideMonitor, mark = -1 }) {
     <td class="nowrap small muted">${fmtTime(e.at)}</td>
     <td class="nowrap"><span class="tag">${e.type}</span></td>
     ${!hideMonitor && html`<td class="nowrap">${e.monitor ? html`<a href=${href('/monitors/' + enc(e.monitor))}>${e.monitor}</a>` : ''}</td>`}
-    <td>${e.site && html`<span class="tag">${e.site}</span>`} ${eventText(e)}</td>
+    <td>${i === mark && html`<span class="tm-here">${t('ui.tm.here')}</span> `}${e.site && html`<span class="tag">${e.site}</span>`} ${eventText(e)}</td>
   </tr>`)}</tbody></table></div>`;
 }
 
@@ -97,8 +97,13 @@ function EventsTab() {
   const from = at + shift * HOUR - HOUR, to = at + shift * HOUR + HOUR;
   const win = at ? { since: new Date(from).toISOString(), until: new Date(to).toISOString() } : {};
   const params = { site, type, severity: sev, monitor, q: text, ...win, limit: 100 };
-  const first = useFetch(() => get('/events' + qs(params)), [site, type, sev, monitor, text, at, shift]);
-  useLive(['event'], first.reload, 1000);
+  // Each answer remembers the query it is for: right after the filters or
+  // the window change, the previous answer is still on screen for a moment
+  // and must not be marked (or scrolled to) as the moment.
+  const query = qs(params);
+  const first = useFetch(() => get('/events' + query).then((d) => ({ ...d, query })), [site, type, sev, monitor, text, at, shift]);
+  const current = !!first.data && first.data.query === query;
+  useLive(at > 0 ? [] : ['event'], first.reload, 1000);
   const more = async () => {
     const last = pages.length ? pages[pages.length - 1] : first.data;
     if (!last || !last.next_cursor || busy.current) return;
@@ -122,7 +127,20 @@ function EventsTab() {
   useEffect(() => {
     if (inWindow && !reached && !first.loading && pages.length < MAX_PAGES) more().catch(() => {});
   });
-  const mark = inWindow && reached ? nearest(items, at) : -1;
+  const mark = inWindow && reached && current ? nearest(items, at) : -1;
+  // The marked row is brought to the middle of the view once per moment and
+  // window; scrolling away afterwards is left alone.
+  const box = useRef(null);
+  const shown = useRef('');
+  useEffect(() => {
+    const key = at + '|' + shift + '|' + monitor;
+    if (mark < 0 || shown.current === key || !box.current) return;
+    const row = box.current.querySelector('tr.ev-mark');
+    if (!row) return;
+    shown.current = key;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+  });
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     ${at > 0 && html`<div class="banner info tmachine">
       <div><b>${t('ui.tm.title')}</b> · <span class="ltr">${fmtTime(at + shift * HOUR - HOUR)} – ${fmtTime(at + shift * HOUR + HOUR)}</span>
@@ -147,11 +165,11 @@ function EventsTab() {
       <input type="search" class="ev-search" style=${{ maxWidth: '240px' }} placeholder=${t('ui.events.search')} value=${draft} onInput=${(e) => { const v = capQ(e.target.value); if (v !== e.target.value) e.target.value = v; setDraft(v); }} aria-label=${t('ui.events.search')} />
       ${monitor && html`<span class="tag">${monitor} <a href=${href('/events/events' + (at ? '?at=' + enc(new Date(at).toISOString()) : ''))} aria-label=${t('ui.remove')}>×</a></span>`}
     </div>
-    <div class="card scroll"><div class="bd flush">
+    <div class="card scroll" ref=${box}><div class="bd flush">
       <${ErrorBox} error=${first.error} retry=${first.reload} />
       ${first.data ? html`<${EventRows} items=${items} mark=${mark} />` : html`<${Loading} />`}
     </div></div>
-    ${last && last.next_cursor && html`<div class="row"><button class="btn" onClick=${more}>${t('ui.more')}</button></div>`}
+    ${last && last.next_cursor ? html`<div class="row"><button class="btn" onClick=${more}>${t('ui.more')}</button></div>` : null}
   </div>`;
 }
 

@@ -39,17 +39,31 @@ export class ApiError extends Error {
 // may be sent once more with the fresh token. Any other 403 (role,
 // group, licence) is never retried: replaying a non-idempotent request
 // on a guess could apply it twice.
-async function refreshCSRF() {
-  try {
-    const r = await fetch('api/v1/session', { credentials: 'same-origin' });
-    if (!r.ok) return false;
-    const s = await r.json();
-    if (s && s.csrf && s.csrf !== csrf) { csrf = s.csrf; return true; }
-  } catch { /* keep the old token; the original error stands */ }
-  return false;
+//
+// refreshCSRF(used) says whether a request sent with the token used may go
+// again: yes when the token has changed since (another request already
+// fetched it), or when a fresh one fetched now differs. Requests refused
+// at the same time share one fetch.
+let csrfRefresh = null;
+async function refreshCSRF(used) {
+  if (csrf && csrf !== used) return true;
+  if (!csrfRefresh) {
+    csrfRefresh = (async () => {
+      try {
+        const r = await fetch('api/v1/session', { credentials: 'same-origin' });
+        if (!r.ok) return;
+        const s = await r.json();
+        if (s && s.csrf) csrf = s.csrf;
+      } catch { /* keep the old token; the original error stands */ }
+    })().finally(() => { csrfRefresh = null; });
+  }
+  await csrfRefresh;
+  return !!csrf && csrf !== used;
 }
 
 const isWrite = (method) => method !== 'GET' && method !== 'HEAD';
+// Signing in has no session yet, so no token to refresh.
+const isSignIn = (method, path) => method === 'POST' && (path === '/session' || path === '/session/2fa');
 
 // authFetch is fetch with the session's CSRF header and the one
 // csrf_invalid retry, for the calls that move files (import, backup,
@@ -61,10 +75,15 @@ export async function authFetch(url, opt = {}) {
     if (isWrite(method) && csrf) headers['X-Unagikuma-CSRF'] = csrf;
     return { ...opt, method, credentials: 'same-origin', headers };
   };
+  const used = csrf;
   let r = await fetch(url, build());
   if (r.status === 403 && isWrite(method)) {
     const code = await r.clone().json().then((b) => b && b.code, () => '');
-    if (code === 'csrf_invalid' && await refreshCSRF()) r = await fetch(url, build());
+    if (code === 'csrf_invalid' && await refreshCSRF(used)) r = await fetch(url, build());
+  }
+  if (r.status === 401 && onAuthLost) {
+    const b = await r.clone().json().catch(() => ({}));
+    onAuthLost(new ApiError(401, b));
   }
   return r;
 }
@@ -79,7 +98,8 @@ export async function api(method, path, body, headers, retried) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);
   }
-  if (isWrite(method) && csrf) opt.headers['X-Unagikuma-CSRF'] = csrf;
+  const used = csrf;
+  if (isWrite(method) && used) opt.headers['X-Unagikuma-CSRF'] = used;
   let r;
   try {
     r = await fetch('api/v1' + path, opt);
@@ -90,8 +110,8 @@ export async function api(method, path, body, headers, retried) {
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.text();
   if (!r.ok) {
-    if (!retried && r.status === 403 && isWrite(method) && !path.startsWith('/session') &&
-        typeof data === 'object' && data.code === 'csrf_invalid' && await refreshCSRF()) {
+    if (!retried && r.status === 403 && isWrite(method) && !isSignIn(method, path) &&
+        typeof data === 'object' && data.code === 'csrf_invalid' && await refreshCSRF(used)) {
       return api(method, path, body, headers, true);
     }
     const err = new ApiError(r.status, typeof data === 'object' ? data : { message: String(data).slice(0, 200) });

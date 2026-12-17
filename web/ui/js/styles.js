@@ -9,7 +9,8 @@ import { THEMES } from './themes.js';
 const CACHE = 'unagikuma.style';
 export const brand = { name: 'Unagikuma', style: 'classic', styles: [{ id: 'classic', allowed: true }] };
 let mine = ''; // the account's choice; '' follows the default
-let loaded = () => {};
+const loadedListeners = new Set();
+const notifyLoaded = () => { for (const f of loadedListeners) f(); };
 let phone = false; // a phone always shows Classic
 
 // A preview is a registered style or a logo looked at without being kept:
@@ -43,7 +44,7 @@ function storage(v) {
 
 // onStyleLoaded runs f once a style sheet has loaded (the layout's
 // breakpoints may need adjusting to it).
-export function onStyleLoaded(f) { loaded = f; }
+export function onStyleLoaded(f) { loadedListeners.add(f); return () => loadedListeners.delete(f); }
 
 // Where a style puts the menu (side, top or bottom) is in its theme pack's
 // theme.json, which /brand passes on. The last one used is remembered with
@@ -66,7 +67,7 @@ export function applyStyle(id) {
   let link = document.getElementById('ui-style');
   if (id === 'classic') {
     if (link) link.remove();
-    setTimeout(() => loaded(), 0);
+    setTimeout(notifyLoaded, 0);
   } else {
     const href = 'styles/' + id + '/style.css';
     if (!link) {
@@ -76,7 +77,7 @@ export function applyStyle(id) {
       document.head.appendChild(link);
     }
     if (link.getAttribute('href') !== href) {
-      link.onload = () => loaded();
+      link.onload = notifyLoaded;
       link.setAttribute('href', href);
     }
   }
@@ -141,11 +142,16 @@ export function defaultChanged(id) {
   applyStyle(currentStyle());
 }
 
+// signedOut leaves nothing of the account on the sign-in page: its style,
+// its colour theme (also the cached one a reload would wear) and what was
+// previewed in this tab.
 export function signedOut() {
   mine = '';
   sessionSet(PREVIEW_STYLE, '');
   sessionSet(PREVIEW_LOGO, '');
+  sessionSet(PREVIEW_THEME, '');
   applyStyle(currentStyle());
+  applySkin('');
 }
 
 // setPhone switches the phone view on or off: on a phone the console is

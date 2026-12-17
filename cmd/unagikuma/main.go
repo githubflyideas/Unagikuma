@@ -271,7 +271,7 @@ func runServer(args []string) error {
 	if cfgForRestore == "" {
 		cfgForRestore = filepath.Join(*data, "monitors.conf")
 	}
-	if applied, st, before, err := backup.ApplyPending(*data, cfgForRestore, time.Now()); err != nil {
+	if applied, st, before, err := backup.ApplyPending(*data, cfgForRestore, time.Now(), store.HistoryFits); err != nil {
 		log.Error("the staged restore could not be applied; the installation is as it was", "err", err)
 		fmt.Fprintf(os.Stderr, "\n  The restore staged from the web UI could not be applied (%v).\n  Nothing was changed; the staged restore was set aside in the data directory.\n\n", err)
 	} else if applied {
@@ -383,12 +383,18 @@ func runServer(args []string) error {
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- hs.Serve(ln) }()
+	// The application (engine, store) has a context of its own: it stops
+	// only after the HTTP server has, so no request meets a closed store.
+	appCtx, appStop := context.WithCancel(context.Background())
+	defer appStop()
 	runDone := make(chan error, 1)
-	go func() { runDone <- a.Run(ctx) }()
+	go func() { runDone <- a.Run(appCtx) }()
 	restart := false
 	select {
 	case err := <-errc:
 		stop()
+		srv.Close()
+		appStop()
 		<-runDone
 		return err
 	case <-ctx.Done():
@@ -397,12 +403,15 @@ func runServer(args []string) error {
 		stop()
 	}
 	log.Info("shutting down")
+	// Open live streams end first; then the HTTP server drains the other
+	// requests; then the application and its databases stop.
+	srv.Close()
 	sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = hs.Shutdown(sctx)
+	appStop()
 	err = <-runDone
 	if restart {
-		srv.Close()
 		log.Info("restarting")
 		return reexec()
 	}

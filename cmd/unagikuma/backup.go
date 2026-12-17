@@ -134,7 +134,7 @@ func runRestore(args []string) error {
 	if err != nil {
 		return err
 	}
-	applied, _, before, err := backup.ApplyPending(*data, *cfgPath, now)
+	applied, _, before, err := backup.ApplyPending(*data, *cfgPath, now, store.HistoryFits)
 	if err != nil {
 		return fmt.Errorf("the backup could not be put in place, so the installation is as it was: %w", err)
 	}

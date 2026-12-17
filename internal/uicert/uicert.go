@@ -23,10 +23,12 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -495,10 +497,19 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 		}
 		// X-Forwarded-Proto is never trusted: any client can send it.
 		if active && redirect && r.TLS == nil && !plainHTTPExempt(r) {
+			// The visitor's own address is kept (a LAN address or name the
+			// certificate does not list still reaches this console), but
+			// only a real host name or address: anything else in the Host
+			// header is refused rather than echoed into a Location. No
+			// redirect is cached, so a forged one cannot stick either.
+			if !redirectHostOK(r.Host) {
+				http.Error(w, "invalid Host header", http.StatusBadRequest)
+				return
+			}
 			target := "https://" + r.Host + r.URL.RequestURI()
+			w.Header().Set("Cache-Control", "no-store")
 			if strings.HasPrefix(r.URL.Path, "/api/v1/") {
 				w.Header().Set("Content-Type", "application/json; charset=utf-8")
-				w.Header().Set("Cache-Control", "no-store")
 				w.Header().Set("Location", target)
 				w.WriteHeader(http.StatusUpgradeRequired)
 				body, _ := json.Marshal(map[string]string{"code": "https_required", "message": "this console requires HTTPS: use " + target})
@@ -515,14 +526,59 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 	})
 }
 
+// redirectHostOK reports a Host header that is a host name or an IP
+// address, with an optional port: what a browser sends for an address
+// typed in its bar. Slashes, @, spaces, empty labels and the like are not.
+func redirectHostOK(hostport string) bool {
+	host := hostport
+	switch {
+	case strings.HasPrefix(hostport, "[") && strings.HasSuffix(hostport, "]"):
+		host = hostport[1 : len(hostport)-1]
+	case strings.Contains(hostport, ":"):
+		h, port, err := net.SplitHostPort(hostport)
+		if err != nil {
+			return false
+		}
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port {
+			return false
+		}
+		host = h
+	}
+	if host == "" || len(host) > 253 {
+		return false
+	}
+	if strings.HasPrefix(hostport, "[") {
+		a, err := netip.ParseAddr(host)
+		return err == nil && a.Is6() && a.Zone() == ""
+	}
+	if _, err := netip.ParseAddr(host); err == nil {
+		return !strings.Contains(host, ":") // IPv6 only in brackets
+	}
+	for _, l := range strings.Split(strings.TrimSuffix(host, "."), ".") {
+		if l == "" || len(l) > 63 || l[0] == '-' || l[len(l)-1] == '-' {
+			return false
+		}
+		for _, c := range l {
+			if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // plainHTTPExempt reports the plain-HTTP calls the redirect and the 426
 // never touch: bearer-token API calls, the cluster protocol, push
-// endpoints, and the public status API.
+// endpoints, and the public status API. Signing in and the first-run
+// setup take a password, never a token, so a bearer header does not
+// exempt them (a session is only read with GET).
 func plainHTTPExempt(r *http.Request) bool {
-	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
-		return true
-	}
 	p := r.URL.Path
+	if strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+		signIn := (p == "/api/v1/session" || strings.HasPrefix(p, "/api/v1/session/")) && r.Method != http.MethodGet && r.Method != http.MethodHead
+		setup := p == "/api/v1/setup" || strings.HasPrefix(p, "/api/v1/setup/")
+		return !signIn && !setup
+	}
 	return p == "/healthz" ||
 		strings.HasPrefix(p, "/api/v1/agent/") ||
 		strings.HasPrefix(p, "/api/v1/status/") ||

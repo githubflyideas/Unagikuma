@@ -53,7 +53,7 @@ func (a *App) loadPromoted() (promoted, bool) {
 
 func (a *App) savePromoted(p promoted) {
 	b, _ := json.Marshal(p)
-	_ = os.WriteFile(a.dataPath(promotedFile), b, 0o600)
+	_ = writeFileAtomic(a.dataPath(promotedFile), b, 0o600)
 }
 
 // afterPromote runs at start right after the store opens.
@@ -217,7 +217,7 @@ func (a *App) demote(n cluster.RetireNotice) {
 		// Changed here after the copy the new master took over with.
 		d := store.DivergedConfig{At: a.now(), Term: a.Term(), Serial: cur.Serial, BaseSerial: n.Version, SHA256: cur.SHA, Text: cur.Text}
 		b, _ := json.Marshal(d)
-		_ = os.WriteFile(a.dataPath(divergedPending), b, 0o600)
+		_ = writeFileAtomic(a.dataPath(divergedPending), b, 0o600)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()

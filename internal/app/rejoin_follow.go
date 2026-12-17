@@ -62,7 +62,7 @@ const pendingRejoinFile = "cluster-rejoin-pending.json"
 func (a *App) savePendingRejoin(n cluster.RetireNotice) {
 	b, err := json.Marshal(n)
 	if err == nil {
-		_ = os.WriteFile(a.dataPath(pendingRejoinFile), b, 0o600)
+		_ = writeFileAtomic(a.dataPath(pendingRejoinFile), b, 0o600)
 	}
 }
 

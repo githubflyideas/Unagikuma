@@ -1,5 +1,36 @@
 # Changelog
 
+## v3.9.21 — 2026-12-17
+
+**Changed**
+
+- The time machine goes straight to its moment: the event log scrolls the marked row to the middle of the view, lights it (a stronger fill, a bar at its start, a short glow) and labels it "This moment". Before, it was marked somewhere below the newer events and had to be found by scrolling.
+
+**Removed**
+
+- The Quiet style. An installation or account that chose it shows Classic.
+
+**Fixed**
+
+- Picking the installation's colour theme under Style and branding shows it. When the administrator's account had a colour of its own (one click of the palette button keeps one), the pick was saved but the page did not change, so registered colours looked impossible to switch. The pick now drops the account's own colour.
+- Stopping or restarting the server with console pages open takes milliseconds: the live update streams are closed first. Each open page held the stop for the full 10 seconds.
+- Writes from the checking loop (monitor states, incidents, their audit entries) give up after about a second when another program holds the database (a backup tool, an `sqlite3` shell) and keep the data to write later. They waited up to 10 seconds, and the checks with them.
+- Changing `engine.concurrency` while checks are running no longer leaves the engine unable to stop: a check returns its slot to the limit it started under.
+- `/healthz` while the engine does not answer: requests at the same time share one question to the engine instead of leaving one waiting goroutine each, and a client that hangs up stops waiting.
+- `/metrics` lists each metric family's samples together, as the text format requires; the monitor gauges were interleaved by monitor.
+- `GET /api/v1/events` refuses a `type` list of more than 20 types with 400, and stops its query when the client goes away.
+- Maintenance windows: an operator limited to some areas or groups can no longer overwrite or delete a window that selects no monitor yet (for example a tag nobody uses); only an unrestricted account can. Their own windows work as before.
+- The cloud metadata guard also covers the container credential addresses: `169.254.170.2` (ECS), `169.254.170.23` and `fd00:ec2::23` (EKS Pod Identity). The rest of the link-local range stays checkable.
+- Redirect to HTTPS: the redirect keeps the address the browser used and its port, and is not cached; a request whose `Host` is not a plain host name or address is refused with 400 instead of being sent there. Signing in and the first-run setup over plain HTTP are no longer let through because they carry a bearer token.
+- The files a cluster hands authority over with (handover, promotion, standby state, peer list, agent membership) are written whole: to a temporary file that reaches the disk, then renamed. A crash or a full disk part-way left them half written. They are readable only by the server's user.
+- Restoring a backup when `monitors.conf` is on another disk than the data directory: it is copied instead of renamed, which failed. On Windows too (another volume), where the original is closed before it is removed.
+- Restoring a backup taken without history keeps the current `history.db` only when it belongs to the restored database (an older backup of this server). The history of another server, or of monitors added since the backup, is moved to `restore-before-<date>` with the other replaced files instead of showing under other monitors.
+- The account window opens above everything in every style. It sat inside the side menu: its title row was under the top bar, and in Modern Dashboard it did not show at all. In Craftsman Workshop the search (Ctrl+K) and every dialog are above the top bar and the menus too.
+- Signing out leaves nothing of the account's colours on the sign-in page, neither its theme (also after a reload) nor one previewed in the tab.
+- Several changes sent at once after the session's security token changed (another tab signed in) are all sent again with the new token; only the first was. An upload or download that finds the session gone signs the page out like any other request.
+- The time machine no longer marks a row of the list it was opened from: right after the filters change, the previous answer is still on screen for a moment, and it was marked and scrolled to. A stray "0" under the event list (no next page) is gone.
+- The time machine does not reload while new events arrive: the moment it shows does not change.
+
 ## v3.9.20 — 2026-12-17
 
 **Fixed**

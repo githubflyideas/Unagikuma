@@ -82,21 +82,23 @@ func (s *Store) SaveIncident(inc *engine.Incident) error {
 	st := inc.State
 	args := []any{inc.Monitor, inc.Kind, inc.System, inc.Policy, inc.Reason, inc.Detail, inc.Title, inc.AckComment, inc.Summary,
 		mustJSON(st), ms(st.OpenedAt), ms(st.ResolvedAt), st.Closed, st.Acked, st.Drill, ms(s.now()), inc.SourceNode, inc.SourceEpoch, inc.OriginalID}
-	if inc.ID == 0 {
-		res, err := s.core.ExecContext(ctx, `INSERT INTO incidents(monitor,kind,system,policy,reason,detail,title,ack_comment,summary,state,opened_at,resolved_at,closed,acked,drill,updated_at,source_node,source_epoch,source_id)
+	return s.withShortBusy(ctx, engineWait, func(conn *sql.Conn) error {
+		if inc.ID == 0 {
+			res, err := conn.ExecContext(ctx, `INSERT INTO incidents(monitor,kind,system,policy,reason,detail,title,ack_comment,summary,state,opened_at,resolved_at,closed,acked,drill,updated_at,source_node,source_epoch,source_id)
 			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, args...)
-		if err != nil {
+			if err != nil {
+				return err
+			}
+			inc.ID, err = res.LastInsertId()
+			inc.OriginalID = inc.ID
+			inc.GlobalID = engine.IncidentKey(inc.SourceNode, inc.SourceEpoch, inc.OriginalID)
 			return err
 		}
-		inc.ID, err = res.LastInsertId()
-		inc.OriginalID = inc.ID
+		_, err := conn.ExecContext(ctx, `UPDATE incidents SET monitor=?,kind=?,system=?,policy=?,reason=?,detail=?,title=?,ack_comment=?,summary=?,state=?,
+		opened_at=?,resolved_at=?,closed=?,acked=?,drill=?,updated_at=?,source_node=?,source_epoch=?,source_id=? WHERE id=?`, append(args, inc.ID)...)
 		inc.GlobalID = engine.IncidentKey(inc.SourceNode, inc.SourceEpoch, inc.OriginalID)
 		return err
-	}
-	_, err := s.core.ExecContext(ctx, `UPDATE incidents SET monitor=?,kind=?,system=?,policy=?,reason=?,detail=?,title=?,ack_comment=?,summary=?,state=?,
-		opened_at=?,resolved_at=?,closed=?,acked=?,drill=?,updated_at=?,source_node=?,source_epoch=?,source_id=? WHERE id=?`, append(args, inc.ID)...)
-	inc.GlobalID = engine.IncidentKey(inc.SourceNode, inc.SourceEpoch, inc.OriginalID)
-	return err
+	})
 }
 
 // SaveIntent creates or updates a notification intent.
@@ -123,12 +125,14 @@ func (s *Store) saveIntent(in *engine.Intent, wait time.Duration) error {
 	if len(in.Chain) > 0 {
 		chain = mustJSON(in.Chain)
 	}
-	_, err := s.core.ExecContext(ctx, `INSERT INTO intents(id,incident_id,seq,kind,policy,message,delivery,state,created_at,due_at,updated_at,system,force_fail,attempts,covers,chain)
-		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET delivery=excluded.delivery,state=excluded.state,
-		updated_at=excluded.updated_at,message=excluded.message,attempts=excluded.attempts,covers=excluded.covers`,
-		in.ID, in.IncidentID, in.Seq, in.Kind, in.Policy, mustJSON(in.Message), mustJSON(in.Delivery), in.State,
-		ms(in.CreatedAt), ms(in.DueAt), ms(in.UpdatedAt), in.System, in.ForceFail, mustJSON(in.Attempts), covers, chain)
-	return err
+	return s.withShortBusy(ctx, wait, func(conn *sql.Conn) error {
+		_, err := conn.ExecContext(ctx, `INSERT INTO intents(id,incident_id,seq,kind,policy,message,delivery,state,created_at,due_at,updated_at,system,force_fail,attempts,covers,chain)
+			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET delivery=excluded.delivery,state=excluded.state,
+			updated_at=excluded.updated_at,message=excluded.message,attempts=excluded.attempts,covers=excluded.covers`,
+			in.ID, in.IncidentID, in.Seq, in.Kind, in.Policy, mustJSON(in.Message), mustJSON(in.Delivery), in.State,
+			ms(in.CreatedAt), ms(in.DueAt), ms(in.UpdatedAt), in.System, in.ForceFail, mustJSON(in.Attempts), covers, chain)
+		return err
+	})
 }
 
 // OpenIncidents loads incidents that are not closed (for engine.Restore).

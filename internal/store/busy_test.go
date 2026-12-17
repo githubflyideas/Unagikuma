@@ -112,3 +112,53 @@ func TestRetryPendingConcurrentAuditEvictionAndIntents(t *testing.T) {
 		t.Fatalf("expected all 20 concurrent audit entries to be persisted, got %d (%v)", n, err)
 	}
 }
+
+// The same, when nothing else in this process holds the write mutex: the
+// engine's write takes it at once and then meets SQLite's lock, held by
+// another process. SQLite's own busy wait (ten seconds for everything
+// else) must not hold the engine: the write gives up in about a second,
+// and the data is kept for later.
+func TestEngineWritesGiveUpOnAnotherProcesssLock(t *testing.T) {
+	s, c, dir := open(t)
+	ext, err := sql.Open("sqlite", "file:"+filepath.Join(dir, "core.db")+"?_pragma=busy_timeout(10000)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ext.Close()
+	tx, err := ext.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS lockme(x)`); err != nil {
+		t.Fatal(err)
+	}
+	for name, f := range map[string]func() error{
+		"SaveIntent": func() error { return s.SaveIntent(&engine.Intent{ID: "i2", State: "pending", CreatedAt: c.now()}) },
+		"SaveIncident": func() error {
+			return s.SaveIncident(&engine.Incident{Monitor: "web", SourceEpoch: "e", SourceNode: "n"})
+		},
+		"audit": func() error {
+			return s.auditWithin(AuditEntry{At: c.now(), Actor: "system", Action: "system.test"}, engineWait)
+		},
+	} {
+		start := time.Now()
+		err := f()
+		if d := time.Since(start); d > 2500*time.Millisecond {
+			t.Errorf("%s took %v while another process held the database", name, d)
+		}
+		if !IsBusy(err) {
+			t.Errorf("%s: %v, want a busy error", name, err)
+		}
+	}
+	tx.Commit()
+	s.Flush()
+	var n int
+	if err := s.core.QueryRow(`SELECT COUNT(*) FROM intents WHERE id='i2'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("the intent was not kept for later: %d %v", n, err)
+	}
+	// Other writers keep their usual patience afterwards.
+	var bt int
+	if err := s.core.QueryRow(`PRAGMA busy_timeout`).Scan(&bt); err != nil || bt != 10000 {
+		t.Fatalf("busy_timeout afterwards: %d %v", bt, err)
+	}
+}

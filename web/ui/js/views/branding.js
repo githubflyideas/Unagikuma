@@ -130,7 +130,8 @@ export function MyTheme() {
 // button cycles brand.light, country and brand.dark (a colour theme
 // toggles light/dark), and a pick here keeps the mode already worn.
 // The base palettes and three themes are free; a colour of the other
-// sixteen is kept only where registered.
+// sixteen is kept only where registered. A pick here also drops the
+// account's own colour, so the page shows what was picked.
 // Status colours do not change with the theme.
 function ThemePicker({ allowed }) {
   const [cur, setCur] = useState(installThemeOf());
@@ -149,6 +150,10 @@ function ThemePicker({ allowed }) {
     try {
       await put('/branding', { theme: word });
       setInstallTheme(word);
+      // The administrator picks the colour everyone sees, and sees it:
+      // a colour of the account's own (one click of the palette button
+      // keeps one) would hide it, so the account follows it again.
+      if (currentSkin()) await setMySkin('');
     } catch (err) { toastError(err); }
   };
   const shown = prev || cur;

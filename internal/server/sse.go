@@ -26,7 +26,14 @@ type Hub struct {
 	// recheck is closed (and replaced) when an account may have changed, so
 	// every open stream asks at once whether its caller is still allowed.
 	recheck chan struct{}
+	// closed ends every open stream when the server stops, so a graceful
+	// shutdown does not wait its whole timeout for an open browser tab.
+	closed    chan struct{}
+	closeOnce sync.Once
 }
+
+// Close ends every open stream (and any opened after it at once).
+func (h *Hub) Close() { h.closeOnce.Do(func() { close(h.closed) }) }
 
 // Recheck makes every open stream check its caller now.
 func (h *Hub) Recheck() {
@@ -69,7 +76,7 @@ const subBuffer = 256
 
 // NewHub creates a hub. boot must differ between process runs.
 func NewHub(boot string, ringSize int, maxSubs func() int) *Hub {
-	return &Hub{boot: boot, ring: make([]sseEvent, max(1, ringSize)), subs: map[*sseSub]struct{}{}, maxSubs: maxSubs, ping: 15 * time.Second}
+	return &Hub{boot: boot, ring: make([]sseEvent, max(1, ringSize)), subs: map[*sseSub]struct{}{}, maxSubs: maxSubs, ping: 15 * time.Second, closed: make(chan struct{})}
 }
 
 // Publish sends an event of type typ to every client.
@@ -219,6 +226,8 @@ func (h *Hub) ServeFiltered(w http.ResponseWriter, r *http.Request, filter sseFi
 	for {
 		select {
 		case <-r.Context().Done():
+			return
+		case <-h.closed:
 			return
 		case <-rc:
 			rc = h.recheckChan()

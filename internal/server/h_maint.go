@@ -94,7 +94,7 @@ func (s *Server) maintSave(w http.ResponseWriter, r *http.Request) (any, error) 
 	existing := false
 	for _, mt := range cfg.Maints {
 		existing = existing || mt.Name == req.Name
-		if mt.Name == req.Name && !s.allowsMonitors(authOf(r), mt.Monitors) {
+		if mt.Name == req.Name && !s.allowsWindow(authOf(r), mt.Monitors) {
 			return nil, errOutsideAreas
 		}
 	}
@@ -142,7 +142,7 @@ func (s *Server) maintDelete(w http.ResponseWriter, r *http.Request) (any, error
 	for _, mt := range s.app.EffectiveConfig().Maints {
 		if mt.Name == name {
 			found = true
-			if !s.allowsMonitors(authOf(r), mt.Monitors) {
+			if !s.allowsWindow(authOf(r), mt.Monitors) {
 				return nil, errOutsideAreas
 			}
 		}
@@ -216,4 +216,14 @@ func importReport(res *importer.Result) string {
 		md += "\n## Added to monitors.conf\n\n```text\n" + res.Text + "```\n"
 	}
 	return md
+}
+
+// allowsWindow reports whether the caller may change or delete an existing
+// maintenance window. A window that selects no monitor (yet) lies in
+// nobody's sections, so only an account without limits may touch it.
+func (s *Server) allowsWindow(ai *authInfo, monitors []string) bool {
+	if len(monitors) == 0 {
+		return !ai.restricted()
+	}
+	return s.allowsMonitors(ai, monitors)
 }

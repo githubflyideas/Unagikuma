@@ -37,3 +37,36 @@ func TestMaintenanceAPI(t *testing.T) {
 		t.Fatal("delete")
 	}
 }
+
+// A window an administrator made that selects no monitor yet (its
+// selector waits for monitors to come) belongs to nobody's sections: an
+// account limited to some sections may neither take it over nor delete it.
+func TestRestrictedAccountCannotTakeAnEmptyWindow(t *testing.T) {
+	admin := newEnv(t, usersBind, nil)
+	admin.setup()
+	start := time.Now().Add(time.Hour).Format("2006-01-02 15:04")
+	if c := admin.do("POST", "/api/v1/maintenance", map[string]any{"name": "later", "select": "tag:future", "at": start, "duration": "1h"}, nil); c != 200 {
+		t.Fatalf("admin creates an empty window: %d", c)
+	}
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "bjops", "password": "secret123", "role": "operator", "areas": []string{"region:north"}, "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("create operator: %d", c)
+	}
+	ops := admin.loginAs("bjops", "secret123")
+	before := admin.app.Config().Text
+	if c := ops.do("POST", "/api/v1/maintenance", map[string]any{"name": "later", "select": "name:bj-core", "at": start, "duration": "1h"}, nil); c != 403 {
+		t.Errorf("restricted operator rewrites an empty window: %d, want 403", c)
+	}
+	if c := ops.do("DELETE", "/api/v1/maintenance/later", nil, nil); c != 403 {
+		t.Errorf("restricted operator deletes an empty window: %d, want 403", c)
+	}
+	if admin.app.Config().Text != before {
+		t.Fatal("the configuration changed")
+	}
+	// Their own windows still work.
+	if c := ops.do("POST", "/api/v1/maintenance", map[string]any{"name": "mine", "select": "name:bj-core", "at": start, "duration": "1h"}, nil); c != 200 {
+		t.Errorf("restricted operator creates a window over their monitor: %d", c)
+	}
+	if c := ops.do("DELETE", "/api/v1/maintenance/mine", nil, nil); c != 200 && c != 204 {
+		t.Errorf("restricted operator deletes their window: %d", c)
+	}
+}

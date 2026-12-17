@@ -78,6 +78,15 @@ type Server struct {
 	pubLost   atomic.Bool
 	done      chan struct{}
 	closeOnce sync.Once
+	// engineProbe asks the engine a question; /healthz waits healthWait for
+	// the answer. health holds the one question in flight, so a stuck
+	// engine and a busy load balancer leave a single goroutine waiting.
+	engineProbe func()
+	healthWait  time.Duration
+	health      struct {
+		mu sync.Mutex
+		ch chan struct{}
+	}
 }
 
 type pubEvent struct {
@@ -130,7 +139,8 @@ func New(a *app.App, o Options) *Server {
 	}
 	boot := make([]byte, 4)
 	_, _ = rand.Read(boot)
-	s := &Server{app: a, opts: o, log: o.Log, mux: http.NewServeMux(), now: time.Now}
+	s := &Server{app: a, opts: o, log: o.Log, mux: http.NewServeMux(), now: time.Now, healthWait: 5 * time.Second}
+	s.engineProbe = func() { a.Engine().Overview() }
 	s.hub = NewHub(hex.EncodeToString(boot), 1024, func() int { return a.EffectiveConfig().Tunables.Int("api.max-sse") })
 	// Failed sign-ins per source net and per account, counted in front
 	// of the password check (see allowLogin): the shape vyos-sflow uses.
@@ -207,8 +217,8 @@ func (s *Server) SetupTokenFile() string {
 	return filepath.Join(s.app.DataDir(), setupTokenFile)
 }
 
-// Close stops the live event worker.
-func (s *Server) Close() { s.closeOnce.Do(func() { close(s.done) }) }
+// Close stops the live event worker and ends the open live streams.
+func (s *Server) Close() { s.closeOnce.Do(func() { close(s.done); s.hub.Close() }) }
 
 func (s *Server) publishLoop() {
 	for {

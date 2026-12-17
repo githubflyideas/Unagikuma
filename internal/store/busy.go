@@ -2,7 +2,10 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"database/sql/driver"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -29,6 +32,33 @@ func IsBusy(err error) bool {
 	}
 	m := err.Error()
 	return strings.Contains(m, "SQLITE_BUSY") || strings.Contains(m, "database is locked")
+}
+
+// withShortBusy runs fn on one connection whose SQLite busy wait is cut
+// to wait, then put back. The driver sleeps through SQLite's busy wait
+// without looking at ctx, so a deadline alone does not stop a write that
+// meets another process's lock: the busy wait itself must be short.
+func (s *Store) withShortBusy(ctx context.Context, wait time.Duration, fn func(*sql.Conn) error) error {
+	conn, err := s.core.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	var old int
+	if err := conn.QueryRowContext(ctx, `PRAGMA busy_timeout`).Scan(&old); err != nil {
+		return err
+	}
+	if _, err := conn.ExecContext(ctx, fmt.Sprintf(`PRAGMA busy_timeout=%d`, max(1, wait.Milliseconds()))); err != nil {
+		return err
+	}
+	defer func() {
+		if _, err := conn.ExecContext(context.Background(), fmt.Sprintf(`PRAGMA busy_timeout=%d`, old)); err != nil {
+			// Not put back: the connection leaves the pool rather than
+			// give a later writer the short wait.
+			_ = conn.Raw(func(any) error { return driver.ErrBadConn })
+		}
+	}()
+	return fn(conn)
 }
 
 // lockWithin takes the write mutex, or gives up after d.

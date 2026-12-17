@@ -54,12 +54,10 @@ web/ui/styles/<id>/
    rule is scoped.
 
 "classic" is the base stylesheet itself and has no file of its own.
-The shipped styles are Classic (sidebar) and the four registered
-styles: quiet (Quiet, sidebar; neutral surfaces and an ink accent so
-colour only means status — it supplies its own surfaces over the default
-palette, and a colour theme still wins), retail (Chain Store, tiles at
-the side), noc (Modern Dashboard, top menu) and atelier (Craftsman
-Workshop, index tabs down the right edge). All four styles wear the same colour
+The shipped styles are Classic (sidebar) and the three registered
+styles: retail (Chain Store, tiles at the side), noc (Modern Dashboard,
+top menu) and atelier (Craftsman Workshop, index tabs down the right
+edge). All four styles wear the same colour
 themes: the base palettes and three themes are free, and the other
 sixteen colour themes are kept only on a registered installation
 (previewed in the tab otherwise), like the three registered styles. A stored choice naming

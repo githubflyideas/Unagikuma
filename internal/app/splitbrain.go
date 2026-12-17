@@ -221,7 +221,7 @@ func (a *App) persistPeerListens() {
 	if old, _ := os.ReadFile(a.dataPath(peersFile)); bytes.Equal(old, b) {
 		return
 	}
-	_ = os.WriteFile(a.dataPath(peersFile), b, 0o644)
+	_ = writeFileAtomic(a.dataPath(peersFile), b, 0o600)
 }
 
 // competingMaster reports a reachable master whose term is >= wantTerm.

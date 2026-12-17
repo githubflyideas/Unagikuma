@@ -393,7 +393,7 @@ func (a *App) updateMembership(f func(*Membership)) {
 	f(&m)
 	a.am.member = &m
 	b, _ := json.MarshalIndent(&m, "", "  ")
-	if err := os.WriteFile(filepath.Join(a.opts.DataDir, agentFile), b, 0o600); err != nil {
+	if err := writeFileAtomic(filepath.Join(a.opts.DataDir, agentFile), b, 0o600); err != nil {
 		a.log.Warn("save membership", "err", err)
 	}
 }
