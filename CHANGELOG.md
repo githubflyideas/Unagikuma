@@ -12,7 +12,7 @@ A security and polish release: it closes the findings of an outside audit of v3.
 - The brand image preview is for administrators; it fetched a picture from an address for any signed-in account.
 - `X-Forwarded-Proto` is believed only from the reverse proxy named by `--trusted-proxy`; before, any client could make the server treat a plain connection as HTTPS (secure cookies, HSTS). HSTS is sent only on a connection that really is HTTPS.
 - Encrypted secrets and two-factor secrets are bound to their own name: AES-GCM now authenticates the name (`secret/value/<name>`, `2fa/<account>`) with the ciphertext, so a sealed value copied onto another row no longer opens. Stored values are re-sealed once at the first start; the backup kept beside the data (`core.db.bak-<schema>`) is the way back to an older release.
-- The ACME contact address is no longer prefilled with a default: nothing is sent to the certificate authority unless you enter one. An address an older release stored for you stays until you change or clear it in Settings › HTTPS. A test now fails the build if a personal address is shipped anywhere in the repository.
+- The ACME contact address is no longer prefilled with a default: nothing is sent to the certificate authority unless you enter one. An address an older release stored for you is removed from the saved settings at the first start (only that one; an address you entered stays). A test now fails the build if a personal address is shipped anywhere in the repository.
 
 **Fixed**
 
