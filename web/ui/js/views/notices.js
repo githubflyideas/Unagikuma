@@ -4,7 +4,7 @@
 import { html, useState, useMemo } from '../lib.js';
 import { t, fmtTime } from '../i18n.js';
 import { get, post, del, put, me, listOf } from '../api.js';
-import { useFetch, Loading, ErrorBox, Empty, Field, Modal, toast, toastError, errText, confirmDialog, Copy } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Empty, Field, Modal, toast, toastError, errText, confirmDialog, Copy, capChars } from '../ui.js';
 
 const SEVERITIES = ['info', 'minor', 'major', 'maintenance'];
 
@@ -102,7 +102,7 @@ function NoticeForm({ initial, onClose, onSaved }) {
   return html`<${Modal} title=${a.id ? t('ui.notice.edit') : t('ui.notice.add')} onClose=${onClose} wide>
     <form class="form notice-editor" onSubmit=${save}>
       <div class="two">
-        <${Field} label=${t('ui.notice.title')}><input type="text" value=${f.title} maxlength="200" required onInput=${set('title')} /><//>
+        <${Field} label=${t('ui.notice.title')}><input type="text" value=${f.title} required onInput=${(e) => { capChars(e, 200); set('title')(e); }} /><//>
         <${Field} label=${t('ui.notice.severity')}><select value=${f.severity} onChange=${set('severity')}>
           ${SEVERITIES.map(s => html`<option value=${s}>${t('ui.pub.sev.' + s)}</option>`)}</select><//>
       </div>
