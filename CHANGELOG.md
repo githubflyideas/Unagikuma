@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- HTTP checks now report body read errors even when the expected text arrived before the connection closed.
+- Ping checks no longer report a loss above 30% when exactly 6 of 20 packets are lost.
+
 ## v3.9.25 — 2026-12-17
 
 v3.9.24 was tagged but its release build failed before any file was published; this release carries everything in it and the fix below.

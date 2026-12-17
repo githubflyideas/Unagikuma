@@ -283,7 +283,7 @@ func pingVerdict(rtts []time.Duration, count int, unreachable string, o opts) Re
 	lossMax, _ := o.percent("loss", 0)
 	rttMax, _ := o.durOpt("rtt", 0)
 	received := len(rtts)
-	loss := 1 - float64(received)/float64(count)
+	loss := float64(count-received) / float64(count)
 	r := Result{Metrics: map[string]float64{"ping.loss": loss}}
 	if received > 0 {
 		r.Metrics["ping.jitter_ms"] = jitter(rtts) // arrival order

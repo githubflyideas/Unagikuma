@@ -190,7 +190,7 @@ func runHTTP(ctx context.Context, s Spec) Result {
 		return r
 	}
 	defer resp.Body.Close()
-	data, _ := io.ReadAll(io.LimitReader(resp.Body, httpBodyCap))
+	data, readErr := io.ReadAll(io.LimitReader(resp.Body, httpBodyCap))
 
 	r := ok("HTTP %d", resp.StatusCode)
 	r.Latency = latency
@@ -204,6 +204,13 @@ func runHTTP(ctx context.Context, s Spec) Result {
 			return res
 		}
 		r = certAnnotate(r, o, resp.TLS.PeerCertificates[0], start)
+	}
+	// A partial body can already contain the expected keyword.
+	if readErr != nil {
+		if isTimeout(readErr) {
+			return failKeep(r, ReasonTimeout, "timed out reading the HTTP response body")
+		}
+		return failKeep(r, ReasonProtoError, "could not read the HTTP response body")
 	}
 	return httpAssertions(r, o, resp.StatusCode, data)
 }
