@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -381,5 +382,43 @@ func TestNoPersonalAddressIsShipped(t *testing.T) {
 	})
 	if len(found) > 0 {
 		t.Errorf("a personal address is in: %v", found)
+	}
+}
+
+// An older release prefilled the ACME contact with the maintainer's own
+// address and stored it when the form was saved. Starting this release
+// removes that address from the saved settings, and only that one: any
+// address the person entered stays.
+func TestStartRemovesTheOldDefaultACMEContact(t *testing.T) {
+	old := "route66" + "traffic66" + "@" + "gmail" + ".com"
+	for _, c := range []struct {
+		name, saved, want string
+	}{
+		{"the old default", old, ""},
+		{"written in capitals, with spaces", "  " + strings.ToUpper(old) + " ", ""},
+		{"their own", "ops@example.com", "ops@example.com"},
+		{"none", "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(dir, "ssl"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			cfg := `{"mode":"off","domains":["mon.example.com"],"email":` + strconv.Quote(c.saved) + `}`
+			if err := os.WriteFile(filepath.Join(dir, "ssl", "config.json"), []byte(cfg), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			m, err := New(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := m.Status().Email; got != c.want {
+				t.Fatalf("email after start = %q, want %q", got, c.want)
+			}
+			b, _ := os.ReadFile(filepath.Join(dir, "ssl", "config.json"))
+			if strings.Contains(strings.ToLower(string(b)), strings.ToLower(old)) {
+				t.Fatal("the old address is still in the saved settings")
+			}
+		})
 	}
 }
