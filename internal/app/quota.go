@@ -23,14 +23,21 @@ var ErrQuota = errors.New("licence quota")
 
 // QuotaError says which quota and its limit.
 type QuotaError struct {
-	Kind  string // nodes | users
-	Used  int
-	Limit int
+	Kind     string // nodes | users
+	Used     int
+	Limit    int
+	Licensed bool // the limit is the one of a licence the installation has
 }
 
 func (e *QuotaError) Error() string {
 	if e.Kind == "nodes" {
+		if e.Licensed {
+			return fmt.Sprintf("this licence allows up to %d nodes, the master included, and %d are in use; a larger licence is needed for more (Settings › Registration)", e.Limit, e.Used)
+		}
 		return fmt.Sprintf("a cluster may have %d nodes without a licence, the master included, and %d are in use; a licence is needed for more (Settings › Registration)", e.Limit, e.Used)
+	}
+	if e.Licensed {
+		return fmt.Sprintf("this licence allows up to %d %s and %d are in use; a larger licence is needed for more (Settings › Registration)", e.Limit, e.Kind, e.Used)
 	}
 	return fmt.Sprintf("an installation may have %d %s and %d are in use; register for more (Settings › Registration)", e.Limit, e.Kind, e.Used)
 }
@@ -64,11 +71,11 @@ func allowAdd(st license.State, u Usage, kind string) error {
 	switch kind {
 	case "users":
 		if limit := UserLimit(st); limit > 0 && u.Users+1 > limit {
-			return &QuotaError{Kind: "accounts", Used: u.Users, Limit: limit}
+			return &QuotaError{Kind: "accounts", Used: u.Users, Limit: limit, Licensed: st.Registered}
 		}
 	case "nodes":
 		if limit := NodeLimit(st); limit > 0 && u.Nodes+1 > limit {
-			return &QuotaError{Kind: "nodes", Used: u.Nodes, Limit: limit}
+			return &QuotaError{Kind: "nodes", Used: u.Nodes, Limit: limit, Licensed: st.Registered}
 		}
 	}
 	return nil
@@ -115,7 +122,8 @@ func (a *App) nodeCapDiag(new *config.Config) *config.Diagnostic {
 	if _, err := os.Stat(a.dataPath(agentFile)); err == nil {
 		return nil
 	}
-	limit := NodeLimit(a.License().State())
+	st := a.License().State()
+	limit := NodeLimit(st)
 	if limit == 0 {
 		return nil
 	}
@@ -123,8 +131,11 @@ func (a *App) nodeCapDiag(new *config.Config) *config.Diagnostic {
 	if nn <= limit {
 		return nil
 	}
-	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "node_limit",
-		Msg: fmt.Sprintf("this configuration has %d nodes, past this installation's limit of %d without a licence (the master counts); a licence is needed for more, please contact the author (Settings › Registration)", nn, limit)}
+	msg := fmt.Sprintf("this configuration has %d nodes, past this installation's limit of %d without a licence (the master counts); a licence is needed for more, please contact the author (Settings › Registration)", nn, limit)
+	if st.Registered {
+		msg = fmt.Sprintf("this configuration has %d nodes, past this licence's limit of %d (the master counts); a larger licence is needed for more, please contact the author (Settings › Registration)", nn, limit)
+	}
+	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "node_limit", Msg: msg}
 }
 
 // capDiag is the licence ceiling a configuration change meets: the

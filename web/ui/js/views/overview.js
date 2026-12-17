@@ -22,9 +22,8 @@ function uplinkStatus(u) {
 // NodesCard lists the probe nodes, like a DNS secondary list: connected,
 // and running the current configuration serial.
 function NodesCard({ nodes, class: cls }) {
-  const remote = nodes.filter(n => !n.self);
-  const online = remote.filter(n => n.online).length;
-  return html`<${Card} class=${cls} title=${t('ui.ov.nodes')} flush actions=${html`<span class="small muted">${t('ui.ov.nodes_online', { online, n: remote.length })}</span>`}>
+  const online = nodes.filter(n => n.online).length;
+  return html`<${Card} class=${cls} title=${t('ui.ov.nodes')} flush actions=${html`<span class="small muted">${t('ui.ov.nodes_online', { online, n: nodes.length })}</span>`}>
     <table class="tbl"><tbody>${nodes.map(n => html`<tr class="click" onClick=${() => { location.hash = '#/nodes'; }}>
       <td class="nowrap"><${Dot} status=${n.online ? 'ok' : (n.last_seen ? 'critical' : 'unknown')} /> <span class="name">${n.name}</span>
         ${n.self && html` <span class="tag">${t('ui.node.self')}</span>`}</td>

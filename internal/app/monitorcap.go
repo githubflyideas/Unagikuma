@@ -149,7 +149,8 @@ func (a *App) MonitorCap() MonitorCap {
 // refused, never the status quo, and never a change that holds or
 // lowers the count. Both are counted the way new is judged.
 func (a *App) monitorCapDiag(old, new *config.Config) *config.Diagnostic {
-	limit := LimitFor(a.License().State(), new)
+	st := a.License().State()
+	limit := LimitFor(st, new)
 	if limit == 0 {
 		return nil
 	}
@@ -165,8 +166,11 @@ func (a *App) monitorCapDiag(old, new *config.Config) *config.Diagnostic {
 	if IsCluster(new) {
 		what = "shared monitors"
 	}
-	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "monitor_limit",
-		Msg: fmt.Sprintf("this change would raise the number of %s to %d, past this installation's limit of %d; to register, please contact the author (Settings › Registration)", what, nn, limit)}
+	msg := fmt.Sprintf("this change would raise the number of %s to %d, past this installation's limit of %d; to register, please contact the author (Settings › Registration)", what, nn, limit)
+	if st.Registered {
+		msg = fmt.Sprintf("this change would raise the number of %s to %d, past this licence's limit of %d; for a larger limit, please contact the author (Settings › Registration)", what, nn, limit)
+	}
+	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "monitor_limit", Msg: msg}
 }
 
 // ImportSHAKey is the store setting the import command uses to mark

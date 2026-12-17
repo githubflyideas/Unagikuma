@@ -74,3 +74,24 @@ func TestControlsHaveOneHierarchyAndEveryState(t *testing.T) {
 		}
 	}
 }
+
+// The Nodes card counts the rows it lists, this machine included, as the
+// top bar does ("5/5 online"): a header of "4 of 4" over five rows, one of
+// them "this machine", reads as a node missing.
+func TestNodesCardCountsEveryRowItShows(t *testing.T) {
+	s := readUI(t, "js/views/overview.js")
+	i := strings.Index(s, "function NodesCard")
+	if i < 0 {
+		t.Fatal("no NodesCard")
+	}
+	card := s[i:]
+	if j := strings.Index(card, "\n}\n"); j > 0 {
+		card = card[:j]
+	}
+	if strings.Contains(card, "const remote") || strings.Contains(card, "nodes.filter(n => !n.self)") {
+		t.Error("the Nodes card leaves this machine out of the count it shows above its own row")
+	}
+	if !strings.Contains(card, "n: nodes.length") {
+		t.Error("the Nodes card does not count every row it lists")
+	}
+}

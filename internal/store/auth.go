@@ -386,9 +386,15 @@ func (s *Store) CreateUser(username, password string) (int64, error) {
 var ErrUserExists = errors.New("a user with this name exists")
 
 // UserLimitError means the account limit is reached.
-type UserLimitError struct{ Used, Limit int }
+type UserLimitError struct {
+	Used, Limit int
+	Licensed    bool // the limit is the one of a licence the installation has
+}
 
 func (e *UserLimitError) Error() string {
+	if e.Licensed {
+		return fmt.Sprintf("this licence allows up to %d accounts and %d are in use; a larger licence is needed for more (Settings › Registration)", e.Limit, e.Used)
+	}
 	return fmt.Sprintf("an installation may have %d accounts and %d are in use; register for more (Settings › Registration)", e.Limit, e.Used)
 }
 
@@ -444,7 +450,7 @@ func (s *Store) insertUser(username, hash, role string, areas []string) (int64, 
 				return 0, err
 			}
 			if n >= limit {
-				return 0, &UserLimitError{Used: n, Limit: limit}
+				return 0, &UserLimitError{Used: n, Limit: limit, Licensed: s.UserLimitLicensed != nil && s.UserLimitLicensed()}
 			}
 		}
 		res, err := tx.Exec(`INSERT INTO users(username,password,created_at,role,areas) VALUES(?,?,?,?,?)`,
