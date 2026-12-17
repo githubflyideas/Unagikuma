@@ -143,9 +143,16 @@ func outage(t *testing.T, c outageCase) {
 		// One target still answers for a moment: the self-check rightly
 		// finds the network working, and the others turn CRITICAL before
 		// the outage can be recognised.
+		// CRITICAL is only a moment: recognising the outage takes the
+		// failure back, and a poll between two rounds can miss it on a
+		// slow machine. The problem notice made for it stays on record.
 		waitCond(t, "a monitor to fail before the outage is recognised", 20*time.Second, func() bool {
-			r, _ := e.Row("site0")
-			return r.Status == StatusCritical
+			if r, _ := e.Row("site0"); r.Status == StatusCritical {
+				return true
+			}
+			sink.tmu.Lock()
+			defer sink.tmu.Unlock()
+			return slices.ContainsFunc(sink.trace, func(s string) bool { return strings.Contains(s, "/site0/") })
 		})
 		lastStanding.Store(false)
 	}
