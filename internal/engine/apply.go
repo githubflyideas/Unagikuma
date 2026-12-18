@@ -10,11 +10,7 @@ import (
 // rescheduled or removed; policies, channels and tunables are replaced.
 // It is safe to call before Run (startup) and while running (hot reload).
 func (e *Engine) Apply(cfg Config) {
-	if !e.started.Load() {
-		e.apply(cfg)
-		return
-	}
-	e.do(func() { e.apply(cfg) })
+	e.doOrInline(func() { e.apply(cfg) })
 }
 
 func (e *Engine) apply(cfg Config) {
@@ -161,11 +157,7 @@ func (e *Engine) RenameMonitor(oldName, newName string) {
 		e.deps.Sink.DeleteState(oldName)
 		e.saveState(newName, rt)
 	}
-	if !e.started.Load() {
-		f()
-		return
-	}
-	e.do(f)
+	e.doOrInline(f)
 }
 
 func (e *Engine) applyAnchors(anchors []AnchorSpec) {

@@ -291,11 +291,7 @@ func (e *Engine) ClearClusterRoleIncidents() {
 			}
 		}
 	}
-	if !e.started.Load() {
-		f()
-		return
-	}
-	e.do(f)
+	e.doOrInline(f)
 }
 
 // Nodes returns the configured agents with their latest state.

@@ -286,6 +286,7 @@ type Engine struct {
 	nextReport       time.Time
 	booted           time.Time
 	started          atomic.Bool
+	startMu          sync.Mutex // held while started is set, and by doOrInline before it is
 	applied          bool
 	anchors          map[string]AnchorSpec
 	exit             exitState // last ping of localnet.exit-target
@@ -440,13 +441,29 @@ func (e *Engine) do(f func()) bool {
 	}
 }
 
+// doOrInline runs f through the loop once Run has started, and here
+// before that; Run cannot start while f runs here, so f never runs at
+// the same time as the loop.
+func (e *Engine) doOrInline(f func()) {
+	e.startMu.Lock()
+	if !e.started.Load() {
+		defer e.startMu.Unlock()
+		f()
+		return
+	}
+	e.startMu.Unlock()
+	e.do(f)
+}
+
 // Running reports whether the engine loop has started. Before it has,
 // calls that go through the loop would wait for it.
 func (e *Engine) Running() bool { return e.started.Load() }
 
 // Run is the engine loop; it returns when ctx is done.
 func (e *Engine) Run(ctx context.Context) {
+	e.startMu.Lock()
 	e.started.Store(true)
+	e.startMu.Unlock()
 	ctx, cancel := context.WithCancel(ctx)
 	e.runCtx = ctx
 	var wg sync.WaitGroup

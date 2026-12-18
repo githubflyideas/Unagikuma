@@ -18,6 +18,7 @@
 
 **Fixed**
 
+- A configuration saved, or a system notice raised, at the moment the engine starts is applied before the engine reads its configuration or through the engine, never at the same time.
 - Ping jitter is summed in whole nanoseconds, so a jitter of exactly a limit compares equal to it.
 - A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
 - A database `query=` must return exactly one row with a finite number (a boolean counts as 1 or 0). No row, several rows, NULL, text, NaN, a query the account may not run, or one naming a table, column, function or variable the server does not have is UNKNOWN instead of failing the check.
