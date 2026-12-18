@@ -53,6 +53,10 @@ func (s *Server) agentMerge(w http.ResponseWriter, r *http.Request) {
 // agentDiverged keeps the configuration a replaced master kept changing.
 func (s *Server) agentDiverged(w http.ResponseWriter, r *http.Request) {
 	m := s.app.Cluster()
+	if m == nil {
+		writeError(w, Errorf(http.StatusConflict, CodeConflict, "this server is not a master"))
+		return
+	}
 	node, err := m.AuthAgent(r)
 	if err != nil {
 		if ok, wait := s.joins.Allow(clientNet(s.ip(r)), s.now()); !ok {

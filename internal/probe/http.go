@@ -224,13 +224,28 @@ func runHTTP(ctx context.Context, s Spec) Result {
 				return tooManyRedirects(maxRedirects)
 			}
 			redirects = len(via)
-			// Headers the monitor was given are for its own host: a redirect elsewhere does not get them.
-			if r.URL.Host != via[0].URL.Host {
+			// Credentials and the headers the monitor was given are for its
+			// own origin: a redirect to another host or port (a subdomain
+			// included), or from HTTPS down to HTTP, does not get them.
+			first := via[0].URL
+			sameOrigin := r.URL.Host == first.Host && !(first.Scheme == "https" && r.URL.Scheme != "https")
+			if !sameOrigin {
+				r.Header.Del("Authorization")
 				for k := range o {
 					if name, ok := strings.CutPrefix(k, "header."); ok {
 						r.Header.Del(name)
 					}
 				}
+			}
+			// Through a proxy the transport names the TLS server itself:
+			// host= is for the first target, any other is verified against
+			// its own name. Each hop dials afresh (no keep-alives) after this.
+			if hostSNI != "" && proxyURL != "" {
+				cfg := tlsCfg.Clone()
+				if r.URL.Host != first.Host {
+					cfg.ServerName = ""
+				}
+				tr.TLSClientConfig = cfg
 			}
 			return nil
 		}

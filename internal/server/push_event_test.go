@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -444,5 +445,56 @@ backup  IN PUSH period=1h attempts=1
 	}
 	if limited == 0 {
 		t.Fatal("40 made-up tokens from one address in a row were all looked up")
+	}
+}
+
+// ping= is a number of milliseconds a sender reports: one that is not a
+// finite, non-negative, sane number is refused, not turned into a latency.
+func TestPushPingIsBounded(t *testing.T) {
+	_, anon, p := pushEnv(t, "")
+	for _, bad := range []string{"NaN", "Inf", "-Inf", "-5", "1e300", "abc"} {
+		if code, r := anon.push(p["backup"], v("status", "up", "ping", bad)); code != http.StatusBadRequest {
+			t.Errorf("ping=%s: %d %+v, want 400", bad, code, r)
+		}
+	}
+	if code, r := anon.push(p["backup"], v("status", "up", "ping", "12.5")); code != 200 || !r.OK {
+		t.Fatalf("ping=12.5: %d %+v", code, r)
+	}
+	if code, r := anon.push(p["backup"], v("status", "up")); code != 200 || !r.OK {
+		t.Fatalf("no ping: %d %+v", code, r)
+	}
+}
+
+// A long message is cut to 200 bytes at a character boundary.
+func TestPushMsgCutAtCharacter(t *testing.T) {
+	long := strings.Repeat("监", 100) // 300 bytes
+	got := pushMsg(long)
+	if len(got) > 200 || !utf8.ValidString(got) || got != strings.Repeat("监", 66) {
+		t.Fatalf("pushMsg cut %q (%d bytes)", got, len(got))
+	}
+	if got := pushMsg("a\xffb"); !utf8.ValidString(got) {
+		t.Fatalf("invalid UTF-8 kept: %q", got)
+	}
+}
+
+// Recording refused pushes never waits on the database while holding
+// the counter: a write that hangs does not hold up the next refusal.
+func TestPushRejectsDoNotWaitOnWrites(t *testing.T) {
+	block := make(chan struct{})
+	defer close(block)
+	p := &pushRejects{window: 20 * time.Millisecond, write: func(store.AuditEntry) { <-block }}
+	defer p.close()
+	done := make(chan struct{})
+	go func() {
+		for i := 0; i < 50; i++ {
+			p.add(pushRejectKey{reason: "unknown_token", token: fmt.Sprint(i)})
+			time.Sleep(2 * time.Millisecond)
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("refusing a push waited on a write that hangs")
 	}
 }

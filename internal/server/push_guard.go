@@ -263,7 +263,9 @@ func (p *pushRejects) add(k pushRejectKey) {
 	if !p.open {
 		p.open = true
 		p.timer = time.AfterFunc(p.window, p.flush)
-		p.write(pushRejectEntry(map[pushRejectKey]int{k: 1}, 0))
+		// Written apart from the request and the lock: a busy database
+		// must not hold up refusing the next push. One per window.
+		go p.write(pushRejectEntry(map[pushRejectKey]int{k: 1}, 0))
 		return
 	}
 	if p.counts == nil {
@@ -280,17 +282,21 @@ func (p *pushRejects) add(k pushRejectKey) {
 // closes the window when it gathered nothing.
 func (p *pushRejects) flush() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if p.closed {
+		p.mu.Unlock()
 		return
 	}
 	if len(p.counts) == 0 && p.dropped == 0 {
 		p.open = false
+		p.mu.Unlock()
 		return
 	}
-	p.write(pushRejectEntry(p.counts, p.dropped))
+	e := pushRejectEntry(p.counts, p.dropped)
 	p.counts, p.dropped = nil, 0
 	p.timer = time.AfterFunc(p.window, p.flush)
+	p.mu.Unlock()
+	// Outside the lock: pushes refused meanwhile are counted, not held up.
+	p.write(e)
 }
 
 func (p *pushRejects) close() {

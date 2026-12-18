@@ -4,11 +4,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
@@ -308,11 +310,12 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	up := q.Get("status") != "down"
-	ping, _ := strconv.ParseFloat(q.Get("ping"), 64)
-	msg := q.Get("msg")
-	if len(msg) > 200 {
-		msg = msg[:200]
+	ping, err := parsePushPing(q.Get("ping"))
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "msg": err.Error()})
+		return
 	}
+	msg := pushMsg(q.Get("msg"))
 	res := probe.Result{Vote: probe.VoteOK, Reason: probe.ReasonOK, Detail: msg, Latency: time.Duration(ping * float64(time.Millisecond))}
 	if !up {
 		res = probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonAssertFailed, Detail: msg}
@@ -351,6 +354,38 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 		s.log.Error("push: keep seq and id (tried again with the next event)", "monitor", name, "err", err)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// pushMsg is the sender's message as kept: at most 200 bytes, cut at a
+// character boundary, and valid UTF-8.
+func pushMsg(msg string) string {
+	msg = strings.ToValidUTF8(msg, "\uFFFD")
+	if len(msg) > 200 {
+		i := 200
+		for i > 0 && !utf8.RuneStart(msg[i]) {
+			i--
+		}
+		msg = msg[:i]
+	}
+	return msg
+}
+
+// maxPushPing is the largest round trip a sender may report, in
+// milliseconds: an hour, far past any check's timeout.
+const maxPushPing = 3600_000
+
+// parsePushPing reads ping=, the sender's round trip in milliseconds; none
+// is 0. A value that is not a finite number from 0 to an hour is refused:
+// it would become a latency no check can have.
+func parsePushPing(v string) (float64, error) {
+	if v == "" {
+		return 0, nil
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil || math.IsNaN(f) || f < 0 || f > maxPushPing {
+		return 0, fmt.Errorf("ping= is a round trip in milliseconds, from 0 to %d, not %q", maxPushPing, v)
+	}
+	return f, nil
 }
 
 // pushDetail puts the receiver's note before the sender's message.
