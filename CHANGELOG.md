@@ -31,6 +31,7 @@ The code that carried installations of old releases forward is gone; nothing in 
 
 **Fixed**
 
+- A configuration saved, or a system notice raised, at the moment the engine starts is applied before the engine reads its configuration or through the engine, never at the same time.
 - Lowering `probe.max-concurrency` or `probe.exec-concurrency` while checks run no longer lets more checks run than the new limit: no new check starts until fewer than the new limit are running.
 - When several accounts are created at once, those past the account limit are refused before their passwords are hashed, so they are answered at once.
 - Ping jitter is summed in whole nanoseconds, so a jitter of exactly a limit compares equal to it.

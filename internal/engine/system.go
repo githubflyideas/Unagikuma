@@ -43,11 +43,7 @@ func (e *Engine) TwoMasters(peer string, term uint64) {
 		detail := e.text("two_masters", peer, term)
 		e.openSystemAs(SystemTwoMasters, "system", e.text("two_masters_title"), detail, now)
 	}
-	if !e.started.Load() {
-		f()
-		return
-	}
-	e.do(f)
+	e.doOrInline(f)
 }
 
 // MasterUnreachable opens the replica's "checking on its own" incident
@@ -429,11 +425,7 @@ func (e *Engine) StartupNotice(clean bool, lastBeat time.Time) {
 		e.event(Event{Type: EventSystem, Severity: "critical", Message: msg, Data: data})
 		e.systemNotice(now, msg)
 	}
-	if !e.started.Load() {
-		f()
-		return
-	}
-	e.do(f)
+	e.doOrInline(f)
 }
 
 // onOverload opens or resolves the "host overloaded" system incident.
