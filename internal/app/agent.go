@@ -339,13 +339,10 @@ func (a *App) AcceptJoin(req cluster.JoinRequest) (cluster.JoinResponse, error) 
 	resp.Imported = names
 	if resp.Token, err = a.store.CreateAgentToken(req.Node); err != nil {
 		if !rejoin {
-			_, _ = a.EditConfig(author, "rollback failed join for "+req.Node, func(f *config.File) error {
-				_ = f.DeleteRecord(req.Node)
-				for _, nm := range names {
-					_ = f.DeleteRecord(nm)
-				}
-				return nil
-			})
+			if rerr := joinRollback(a, author, req.Node, names); rerr != nil {
+				a.log.Error("a failed join could not be undone: remove the node from monitors.conf", "node", req.Node, "err", rerr)
+				err = fmt.Errorf("%w; undoing the join of %s also failed, remove it from monitors.conf: %v", err, req.Node, rerr)
+			}
 		}
 		a.store.ReleaseJoinCode(req.Code)
 		return resp, err
@@ -432,4 +429,23 @@ func (a *App) onStateNotice() {
 	}
 	a.stateRetries.Store(0)
 	ag.PushStatus() // the master counts a new member online once it has the state
+}
+
+// joinRollback removes what a join that failed at its last step wrote: the
+// node's record and the monitors it brought. A variable so a test can make
+// it fail.
+var joinRollback = func(a *App, author, node string, monitors []string) error {
+	_, err := a.EditConfig(author, "rollback failed join for "+node, func(f *config.File) error {
+		var errs []error
+		for _, nm := range append([]string{node}, monitors...) {
+			if _, ok := f.Record(nm); !ok {
+				continue // never written, or already gone
+			}
+			if err := f.DeleteRecord(nm); err != nil {
+				errs = append(errs, err)
+			}
+		}
+		return errors.Join(errs...)
+	})
+	return err
 }

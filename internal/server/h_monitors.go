@@ -700,11 +700,14 @@ func (s *Server) monitorPushRotate(w http.ResponseWriter, r *http.Request) (any,
 	if !s.allowsMonitor(authOf(r), name) {
 		return nil, errOutsideAreas
 	}
-	tok, err := s.app.Store().RotatePushToken(name)
+	var tok string
+	err := s.pushSeen.rotate(name, func() (err error) {
+		tok, err = s.app.Store().RotatePushToken(name)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
-	s.pushSeen.forget(name)
 	return map[string]any{"token": tok, "path": "/api/push/" + tok}, nil
 }
 

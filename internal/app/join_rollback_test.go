@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -47,5 +48,30 @@ func TestFailedJoinLeavesNothingBehind(t *testing.T) {
 	}
 	if n := strings.Count(a.Config().Text, "$SCOPE n9"); n != 1 {
 		t.Errorf("%d section markers for n9 after the retry:\n%s", n, a.Config().Text)
+	}
+}
+
+// When the rollback itself cannot be written, the join's error says so:
+// the half-joined node left in monitors.conf is named, not hidden.
+func TestFailedJoinRollbackErrorIsReported(t *testing.T) {
+	a := newNodeApp(t, nodeConfig(0))
+	code, _, err := a.Store().CreateJoinCode(time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite", filepath.Join(a.opts.DataDir, "core.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`ALTER TABLE agent_tokens RENAME TO agent_tokens_gone`); err != nil {
+		t.Skip("cannot break the token table here:", err)
+	}
+	old := joinRollback
+	joinRollback = func(*App, string, string, []string) error { return errors.New("disk full") }
+	defer func() { joinRollback = old }()
+	_, err = a.AcceptJoin(cluster.JoinRequest{Code: code, Node: "n9"})
+	if err == nil || !strings.Contains(err.Error(), "disk full") || !strings.Contains(err.Error(), "n9") {
+		t.Fatalf("AcceptJoin = %v, want the token error and the failed rollback of n9", err)
 	}
 }

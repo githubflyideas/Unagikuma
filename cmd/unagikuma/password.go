@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -139,7 +140,7 @@ func askPassword(in *os.File, out io.Writer) (string, error) {
 		if len(a) == 0 {
 			return "", errors.New("no password given: nothing was changed")
 		}
-		if len(a) < 8 {
+		if tooShort(string(a)) {
 			fmt.Fprintln(out, "That is too short; use at least 8 characters.")
 			continue
 		}
@@ -156,6 +157,11 @@ func askPassword(in *os.File, out io.Writer) (string, error) {
 		return string(a), nil
 	}
 }
+
+// tooShort is the length rule of passwords and passphrases: 8 characters,
+// counted as characters (as the server and the web page count them), not
+// as bytes.
+func tooShort(s string) bool { return utf8.RuneCountInString(s) < 8 }
 
 // randomPassword is 20 characters from an alphabet without look-alikes
 // (about 115 bits).

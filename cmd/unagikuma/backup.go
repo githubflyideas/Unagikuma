@@ -40,8 +40,8 @@ func runBackup(args []string) error {
 	if err != nil {
 		return err
 	}
-	if pass != "" && len(pass) < 8 {
-		return errors.New("the passphrase must have at least 8 characters")
+	if err := checkBackupPassphrase(pass); err != nil {
+		return err
 	}
 	if *cfgPath == "" {
 		*cfgPath = config.PathIn(*data)
@@ -166,4 +166,13 @@ func markRestored(dir string, made time.Time, ver string) {
 	_ = st.SetSetting("clean_shutdown", "1")
 	_ = st.SetSetting("last_beat", "")
 	cliAudit(st, "backup.restore", "", map[string]any{"made": made, "version": ver})
+}
+
+// checkBackupPassphrase refuses a passphrase shorter than the web page
+// allows; none at all means an archive without the key.
+func checkBackupPassphrase(pass string) error {
+	if pass != "" && tooShort(pass) {
+		return errors.New("the passphrase must have at least 8 characters")
+	}
+	return nil
 }

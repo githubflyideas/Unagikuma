@@ -340,3 +340,88 @@ func TestPushLegacy(t *testing.T) {
 	}
 	e.statusAfter("backup", "ok")
 }
+
+// A push of the old URL that is still being handled when the URL is
+// rotated cannot write its seq and id back after the rotation deleted
+// them: the new URL starts empty, also after a restart.
+func TestPushRotateWaitsForAPushInFlight(t *testing.T) {
+	e, _, _ := pushEnv(t, "")
+	st := e.app.Store()
+	set := &e.srv.pushSeen
+	inFlight := set.of(st, "backup") // a request past its check, not yet written
+	rotated := make(chan error, 1)
+	go func() {
+		rotated <- set.rotate("backup", func() error { _, err := st.RotatePushToken("backup"); return err })
+	}()
+	select {
+	case err := <-rotated:
+		t.Fatalf("the rotation ran while a push of the old URL held its record (err %v)", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	ev := pushEvent{source: "", seq: 9, hasSeq: true, id: "late"}
+	if err := inFlight.save(st, "backup", inFlight.take(ev)); err != nil {
+		t.Fatal(err)
+	}
+	inFlight.mu.Unlock()
+	if err := <-rotated; err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := st.Setting(pushSeenKey("backup")); v != "" {
+		t.Fatalf("the old URL's seq and id survived the rotation: %s", v)
+	}
+	fresh := set.of(st, "backup")
+	ignored, _ := fresh.check(ev)
+	fresh.mu.Unlock()
+	if ignored != "" {
+		t.Fatalf("the new URL refuses an event of the old one: %s", ignored)
+	}
+}
+
+// A request that waited for the record while the URL was rotated is
+// either handled before the rotation (and its write is then deleted with
+// the old URL) or after it, on the new record: never a write of the old
+// record after the rotation.
+func TestPushWaitingThroughRotation(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		e, _, _ := pushEnv(t, "")
+		st := e.app.Store()
+		set := &e.srv.pushSeen
+		old := set.of(st, "backup")
+		got := make(chan *pushSeen, 1)
+		go func() {
+			s := set.of(st, "backup")
+			_ = s.save(st, "backup", s.take(pushEvent{seq: 7, hasSeq: true}))
+			got <- s
+			s.mu.Unlock()
+		}()
+		done := make(chan error, 1)
+		go func() {
+			done <- set.rotate("backup", func() error { _, err := st.RotatePushToken("backup"); return err })
+		}()
+		time.Sleep(20 * time.Millisecond)
+		old.mu.Unlock()
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		s := <-got
+		v, _ := st.Setting(pushSeenKey("backup"))
+		if s == old && v != "" {
+			t.Fatalf("the old record was written after the rotation: %s", v)
+		}
+		if s != old && v == "" {
+			t.Fatal("the new record's write was lost")
+		}
+	}
+}
+
+// A write that fails is tried again with the next event of the URL.
+func TestPushSeenWriteRetried(t *testing.T) {
+	s := &pushSeen{loaded: true, ids: map[string]bool{}, dirty: true}
+	e, _, _ := pushEnv(t, "")
+	if err := s.save(e.app.Store(), "backup", false); err != nil || s.dirty {
+		t.Fatalf("save after a failed write: err %v, dirty %v", err, s.dirty)
+	}
+	if v, _ := e.app.Store().Setting(pushSeenKey("backup")); v == "" {
+		t.Fatal("nothing written")
+	}
+}

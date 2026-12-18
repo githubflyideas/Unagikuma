@@ -338,12 +338,8 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
 		return
 	}
-	if seen.take(ev) {
-		if b, err := json.Marshal(seen); err == nil {
-			if err := s.app.Store().SetSetting(pushSeenKey(name), string(b)); err != nil {
-				s.log.Error("push: keep seq and id", "monitor", name, "err", err)
-			}
-		}
+	if err := seen.save(s.app.Store(), name, seen.take(ev)); err != nil {
+		s.log.Error("push: keep seq and id (tried again with the next event)", "monitor", name, "err", err)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
