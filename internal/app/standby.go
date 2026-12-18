@@ -17,6 +17,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/backup"
 	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/license"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
@@ -549,6 +550,24 @@ func applyPromote(dir, configPath string) (bool, error) {
 			return false, err
 		}
 	}
+	// The licence is the cluster's, issued for the master's installation
+	// number: without it the new master falls back to the free limits and
+	// refuses the cluster's own monitors.conf. A master without one leaves
+	// this machine's own licence.
+	if lic, err := os.ReadFile(filepath.Join(tmp, license.FileName)); err == nil {
+		inst, err := os.ReadFile(filepath.Join(tmp, license.InstallationFile))
+		if err != nil {
+			return false, fmt.Errorf("the master's licence came without its installation number: %w", err)
+		}
+		if err := writeFileAtomic(filepath.Join(dir, license.InstallationFile), inst, 0o644); err != nil {
+			return false, err
+		}
+		if err := writeFileAtomic(filepath.Join(dir, license.FileName), lic, 0o644); err != nil {
+			return false, err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
 	cfg, err := os.ReadFile(tmpConfig)
 	if err != nil {
 		return false, err
@@ -725,11 +744,13 @@ func (a *App) AcceptRetire(n cluster.RetireNotice) error {
 		return fmt.Errorf("term %d is not newer than this master's %d", n.Term, a.Term())
 	}
 	a.supersede(n.Term, "the new master")
-	if n.Join != "" {
+	// The new master tells every address it knows, but its one-time code
+	// is for the node it replaced. Another node that hears it asks the new
+	// master for an offer of its own below.
+	if n.Join != "" && n.Node == a.nodeName() {
 		go a.demote(n)
 		return nil
 	}
-	// Older masters omitted Join when Listen had no host; still self-heal.
 	// Only dial peers that answer Reach as master (never unverified listens).
 	go func() {
 		for _, addr := range a.peerListenAddrs() {

@@ -80,6 +80,8 @@ var plainTexts = map[string]struct {
 	"minority_title":         {"sys.minority_title", nil},
 	"two_masters_title":      {"sys.two_masters_title", nil},
 	"two_masters":            {"sys.two_masters", []string{"peer", "term"}},
+	"peer_unverified_title":  {"sys.peer_unverified_title", nil},
+	"peer_unverified":        {"sys.peer_unverified", []string{"addrs"}},
 	"minority":               {"sys.minority", []string{"reach", "total", "nodes"}},
 	"node_back":              {"sys.node_back", []string{"node"}},
 	"standby_stale_title":    {"sys.standby_stale_title", []string{"node"}},

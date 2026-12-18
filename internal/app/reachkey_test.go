@@ -1,8 +1,11 @@
 package app
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,5 +119,90 @@ func TestPeerThatRefusesTheProofIsNotTakenForOffline(t *testing.T) {
 	}
 	if _, _, _, got := a.competingMasterOrUnverified(1); got != "" {
 		t.Fatal("a peer that is down is called unverified")
+	}
+}
+
+// A peer known by its own identity (not this node's cluster CA) that
+// answers 401 has refused the proof. The second look with the cluster CA
+// fails at TLS there, and must not turn that answer into "down": a
+// standby cut off from the cluster would otherwise take a live master's
+// place.
+func TestRefusalIsKeptWhenTheCARetryFails(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	peer, err := cluster.LoadOrCreatePKI(t.TempDir(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := []byte("another-key-another-key-another!!")
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cluster.ServeReach(w, r, other, a.now, func() cluster.ReachView {
+			return cluster.ReachView{Node: "peer", Role: "master", Term: 9}
+		})
+	}))
+	srv.TLS = peer.TLSConfig(nil)
+	srv.StartTLS()
+	defer srv.Close()
+	addr := srv.Listener.Addr().String()
+	b, _ := json.Marshal([]cluster.PeerAddr{{Name: "peer", Addr: addr, Fingerprint: peer.Fingerprint()}})
+	if err := os.WriteFile(a.dataPath(peerIdentityFile), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, st := a.probeReachState(addr); st != reachRefused {
+		t.Fatalf("a peer of its own identity that answered 401 reads as %v, want refused", st)
+	}
+}
+
+// A master that finds a cluster node answering but refusing its proof
+// (another cluster key) cannot tell whether that node is a second master.
+// It does not step down on an answer it cannot verify, but the split is
+// not silent: a system incident says so, and resolves once the node is
+// verified again.
+func TestMasterReportsAPeerItCannotVerify(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	key := []byte("another-key-another-key-another!!")
+	var verified bool
+	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		k := key
+		if verified {
+			k = a.ReachKey()
+		}
+		cluster.ServeReach(w, r, k, a.now, func() cluster.ReachView {
+			return cluster.ReachView{Node: "peer", Role: "replica", Term: 0}
+		})
+	}))
+	defer srv.Close()
+	addr := srv.Listener.Addr().String()
+	_ = os.WriteFile(a.dataPath(peersFile), mustJSON([]string{addr}), 0o644)
+	isOpen := func() bool {
+		incs, _ := a.Store().OpenIncidents()
+		for _, inc := range incs {
+			if strings.Contains(inc.Title, "cannot be verified") && inc.State.Open() {
+				return true
+			}
+		}
+		return false
+	}
+	// Incidents reach the database through the write batcher.
+	open := func(want bool) bool {
+		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			if isOpen() == want {
+				return want
+			}
+		}
+		return !want
+	}
+	a.watchForeignMasters()
+	if a.SupersededBy() != nil {
+		t.Fatal("the master stepped down on an answer it could not verify")
+	}
+	if !open(true) {
+		t.Fatal("no incident for a peer that refuses the proof")
+	}
+	verified = true
+	a.watchForeignMasters()
+	if open(false) {
+		t.Fatal("the incident stayed open once the peer was verified")
 	}
 }

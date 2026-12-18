@@ -268,6 +268,26 @@ func TestRetestConcurrentPromote(t *testing.T) {
 			if masters != 1 {
 				t.Fatalf("masters after 30 s: %d", masters)
 			}
+			// The licence was installed on the master only. The one that
+			// took over carries it on: the cluster's nodes and monitors
+			// stay, and the other standby follows it.
+			winner, loser, loserNode := b, c, "ck"
+			if c.isMaster() {
+				winner, loser, loserNode = c, b, "bk"
+			}
+			var lic struct{ Registered bool }
+			winner.call("GET", "/api/v1/license", nil, &lic)
+			if !lic.Registered {
+				t.Fatal("the new master lost the cluster's licence")
+			}
+			var cfg struct{ Text string }
+			winner.call("GET", "/api/v1/config", nil, &cfg)
+			for _, n := range []string{"bk", "ck"} {
+				if !strings.Contains(cfg.Text, n+" ") {
+					t.Errorf("node %s is gone from the new master's configuration:\n%s", n, cfg.Text)
+				}
+			}
+			waitLong(t, loser.name+" to follow the new master", 90*time.Second, func() bool { return loser.joined(winner, loserNode) })
 		})
 	}
 }
