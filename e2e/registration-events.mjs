@@ -414,7 +414,9 @@ await step('a dialog takes the keyboard, keeps it inside, and gives it back', as
     if (!(await inside())) { bad.push('Tab left the window at press ' + (i + 1)); break; }
   }
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
+  // The keyboard goes back when the window is taken down, which a busy page
+  // may do a little later: wait for it, not a fixed time.
+  await page.waitForFunction(() => !!(document.activeElement && document.activeElement.dataset.opener), null, { timeout: 3000 }).catch(() => {});
   const back = await page.evaluate(() => !!(document.activeElement && document.activeElement.dataset.opener));
   if (!back) bad.push('the keyboard did not return to the button that opened the window');
   // The monitor drawer does the same.
