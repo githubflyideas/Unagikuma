@@ -425,3 +425,24 @@ func TestPushSeenWriteRetried(t *testing.T) {
 		t.Fatal("nothing written")
 	}
 }
+
+// Random push tokens from one network are priced as failures of that
+// network: each costs a database lookup, so after the burst the network
+// is refused before the lookup, whatever token it makes up next.
+func TestPushUnknownTokensLimitedPerNetwork(t *testing.T) {
+	e := newEnv(t, `@ IN SOA unagikuma. admin.localhost. ( 2026102301 1s 500ms 300ms 2 )
+backup  IN PUSH period=1h attempts=1
+`, nil)
+	e.setup()
+	anon := &env{t: t, ts: e.ts, c: &http.Client{Timeout: 10 * time.Second}}
+	limited := 0
+	for i := 0; i < 40; i++ {
+		code, _ := anon.push(fmt.Sprintf("/api/push/made-up-token-%d", i), v("status", "up"))
+		if code == http.StatusTooManyRequests {
+			limited++
+		}
+	}
+	if limited == 0 {
+		t.Fatal("40 made-up tokens from one address in a row were all looked up")
+	}
+}

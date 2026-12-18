@@ -263,11 +263,20 @@ func (s *Server) badge(w http.ResponseWriter, r *http.Request) {
 func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 	tok := r.PathValue("token")
 	now := s.now()
+	// A network that keeps making up tokens is refused before the token is
+	// looked up (or given a bucket of its own): each guess costs a database
+	// read, and only guesses are counted against it.
+	srcNet := clientNet(s.ip(r))
+	if ok, wait := s.pushMiss.Peek(srcNet, now); !ok {
+		writeError(w, rateLimited(wait))
+		return
+	}
 	if ok, wait := s.push.Allow(tok, now); !ok {
 		writeError(w, rateLimited(wait))
 		return
 	}
 	notFound := func(reason, monitor string) {
+		s.pushMiss.Allow(srcNet, now)
 		s.pushRej.add(pushRejectKey{reason: reason, token: pushTag(tok), addr: s.ip(r), monitor: monitor})
 		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
 	}

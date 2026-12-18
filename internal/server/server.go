@@ -61,7 +61,8 @@ type Server struct {
 	loginAcct   *ratelimit.Failures // failed sign-ins per account
 	loginDevice *ratelimit.Failures // failed sign-ins per device cookie
 	joins       *ratelimit.Keyed    // cluster requests not yet authenticated
-	push        *ratelimit.Keyed
+	push        *ratelimit.Keyed    // per push token
+	pushMiss    *ratelimit.Keyed    // made-up push tokens, per client network
 	pushSeen    pushSeenSet
 	pushRej     *pushRejects
 	subs        *ratelimit.Keyed // public status page subscriptions, per IP
@@ -152,6 +153,7 @@ func New(a *app.App, o Options) *Server {
 	// The other limits take their rates from the tunables in applyRates.
 	s.api, s.login = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
 	s.joins, s.push, s.subs = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
+	s.pushMiss = ratelimit.NewKeyed(1, 1, 0)
 	s.applyRates()
 	s.pushRej = &pushRejects{window: time.Minute, write: func(e store.AuditEntry) {
 		s.log.Warn("push refused", "count", e.Detail["count"], "target", e.Target, "addr", e.Addr)
@@ -191,6 +193,7 @@ func (s *Server) applyRates() {
 	s.login.SetRate(lr, 3)
 	s.joins.SetRate(jr, 10)
 	s.push.SetRate(pr, pb)
+	s.pushMiss.SetRate(pr, pb)
 	s.subs.SetRate(sr, 3)
 }
 

@@ -55,8 +55,47 @@ func snmpView(o opts) string {
 	return o.str("version", "2c") + "/" + o.str("community", "") + "/" + o.str("user", "") + "/" + o.str("context", "")
 }
 
-// snmpIndexes remembers where a port or sensor was found, per device.
-var snmpIndexes sync.Map // key string -> string (the index)
+// snmpIndexes remembers where a port or sensor was found, per device. It
+// is a cache: targets and names change over a long run, so it is bounded,
+// and a dropped entry only means the next check looks the index up again.
+var snmpIndexes = indexCache{max: 4096}
+
+type indexCache struct {
+	mu  sync.Mutex
+	max int
+	m   map[string]string
+}
+
+func (c *indexCache) Load(key string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	v, ok := c.m[key]
+	return v, ok
+}
+
+func (c *indexCache) Store(key, idx string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.m == nil {
+		c.m = map[string]string{}
+	}
+	if _, ok := c.m[key]; !ok && len(c.m) >= c.max {
+		clear(c.m)
+	}
+	c.m[key] = idx
+}
+
+func (c *indexCache) Delete(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.m, key)
+}
+
+func (c *indexCache) Len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.m)
+}
 
 func validateSNMPValues(o opts) error {
 	v := o.str("version", "2c")
@@ -305,7 +344,7 @@ func snmpPort(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 	idx, cached := "", false
 	fixed := o.str("if-index", "") // set by hand: read there, never looked up
 	if v, ok := snmpIndexes.Load(key); ok && fixed == "" {
-		idx, cached = v.(string), true
+		idx, cached = v, true
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		if fixed != "" {
@@ -444,7 +483,7 @@ func snmpSensor(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 	key := "sensor|" + profile + "|" + snmpView(o) + "|" + p.host + "|" + strconv.Itoa(p.port) + "|" + name
 	idx := ""
 	if v, ok := snmpIndexes.Load(key); ok {
-		idx = v.(string)
+		idx = v
 	} else {
 		found, dup, err := snmpLookup(ctx, c, nameCol, name)
 		if same, ok := err.(snmpSameName); ok {

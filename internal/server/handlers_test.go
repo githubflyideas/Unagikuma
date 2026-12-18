@@ -6,7 +6,9 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/sha512"
+	"crypto/tls"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -22,6 +24,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/app"
+	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/license"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
@@ -482,5 +485,29 @@ func (e *env) register() {
 	b, _ := json.Marshal(f)
 	if _, err := e.app.License().Install(b, time.Now()); err != nil {
 		e.t.Fatal(err)
+	}
+}
+
+// Cluster requests without a valid token are limited per network, as
+// sign-ins are: a client with a /64 cannot get a fresh allowance by
+// changing the last bits of its address.
+func TestJoinLimitCoversTheWholeIPv6Net(t *testing.T) {
+	e := newEnv(t, testBind, nil)
+	e.setup()
+	h := e.srv.Handler()
+	limited := 0
+	for i := 1; i <= 40; i++ {
+		req := httptest.NewRequest("POST", cluster.JoinPath, strings.NewReader(`{}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = fmt.Sprintf("[2001:db8:1:2::%x]:4000", i)
+		req.TLS = &tls.ConnectionState{}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code == http.StatusTooManyRequests {
+			limited++
+		}
+	}
+	if limited == 0 {
+		t.Fatal("40 join requests from one /64 were never limited")
 	}
 }
