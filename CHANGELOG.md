@@ -1,5 +1,39 @@
 # Changelog
 
+## v3.9.30 — 2026-12-18
+
+Fixes from a three-machine cluster test and two outside reviews of v3.9.29, and the removal of the probe-only agent's last code.
+
+**Fixed**
+
+- A standby that takes over carries the master's licence (`license.json` and the installation number it was issued for). Before, a cluster registered on its master alone fell back to the free limits after a promotion: the new master refused its own three-node configuration, ran none of its monitors, and the other nodes could not connect to it.
+- A standby looking at a peer known by its own identity kept that peer's refusal of its proof. A second look under the cluster CA failed at TLS and turned the refusal into "not there", so a standby cut off from the cluster could take a live master's place without `force`. That second look also filled the log with `tls: bad certificate`.
+- A master that finds a node of its cluster answering but refusing its proof (another cluster key) opens a system incident, "A node of this cluster cannot be verified", and resolves it once the node is verified. It still does not step down on an answer it cannot verify; before, the split was silent.
+- The one-time rejoin code a new master sends with its retire notice is used only by the node it is for. Another replaced master that hears the notice asks for an offer of its own, and a code the master refuses (used or expired) is not retried every 15 seconds.
+- A push of the old URL still being handled when the URL is rotated can no longer write its `seq=` and `id=` back after the rotation cleared them. A failed write of them is tried again with the next event.
+- A join that fails at its last step and cannot undo what it wrote says so in its error and the log, naming the node to remove from `monitors.conf`.
+- The command line counts passwords and backup passphrases in characters, as the web page does: three Chinese characters are not eight.
+- Redirects of an HTTP check drop `Authorization` and the monitor's own `header.` values when they leave the first origin: another host or port, a subdomain included, or HTTPS down to HTTP on the same host.
+- With `proxy=`, `host=` names the TLS server of the first request only, as it already did without a proxy.
+- `ping=` on a push call is refused unless it is a number of milliseconds from 0 to an hour (it took `NaN`, infinities and negative values); `msg=` is cut at a character boundary.
+- Push calls with a token that is not known are limited per client network, before the lookup, as well as per token. The cluster's join and node requests and status page subscriptions are limited per network (a /64 for IPv6), as sign-ins are, not per address.
+- The keyed request limits no longer empty every bucket when ten thousand keys fill them: the least recently used go. The sign-in lockout per account keeps the count of an account under attack when made-up names fill its table: single failures go first.
+- A notification channel with `proxy=`, `ca-file=` or `insecure=` sent by a sender without a client of its own got a new transport, and its idle connections, for every message. The transports are reused, and their number is bounded.
+- The remembered SNMP port and sensor indexes are bounded.
+- Writing the audit entry of refused pushes no longer holds the counter while the database is busy.
+
+**Removed**
+
+- `unagikuma agent`, the probe-only agent, which since 2.2 only printed an error, with its emergency webhook (`--emergency-webhook`) and the `cluster.emergency-after` tunable, now refused as unknown. A node is a full server; a replica that loses its master opens its own incident.
+- The agent install commands in the answer to adding a node or replacing its token.
+- The migration of the first history tables (before 3.0.1), reading theme packs in backups made before 2.6.11, and the fallback to unscoped browser storage keys from before 3.0.1.
+- Code nothing called: setting a pause in `monitors.conf` from code, redacting a whole configuration text, an unused stream handler, an unused password check, and the licence key encoding of the issuing side.
+- The Traditional Chinese manual and the 2.2 upgrade guides. The manual is in English only.
+
+**Docs**
+
+- The manual's command line list has every command the program's help has (`fmt`, `import`, `service`, `device-link` and `promote` were missing); a test keeps the two the same.
+
 ## v3.9.29 — 2026-12-18
 
 **Removed**
@@ -57,6 +91,8 @@ The code that carried installations of old releases forward is gone; nothing in 
 - The OpenAPI description of the audit log's `detail` allows the `check` and `type` entries that monitor changes record.
 
 ## v3.9.27 — 2026-12-18
+
+v3.9.25 and v3.9.26 were not released; this release carries what they list.
 
 **Fixed**
 

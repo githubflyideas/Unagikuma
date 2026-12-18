@@ -177,9 +177,6 @@ func (h *Hub) unsubscribe(s *sseSub) {
 
 func (h *Hub) id(seq uint64) string { return h.boot + "-" + strconv.FormatUint(seq, 10) }
 
-// ServeHTTP streams events. Authentication happens before this handler.
-func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) { h.ServeFiltered(w, r, nil, nil) }
-
 // ServeFiltered streams events through filter (nil = everything). With
 // alive, the stream ends at the next ping once it reports false: the account
 // signed out, lost its password or was deleted.

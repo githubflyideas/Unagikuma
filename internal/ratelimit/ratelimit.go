@@ -36,6 +36,16 @@ func (b *Bucket) refill(now time.Time) {
 	}
 }
 
+// full reports whether the bucket would be full at now. Unlike refill it
+// leaves last alone, which eviction sorts by.
+func (b *Bucket) full(now time.Time) bool {
+	t := b.tokens
+	if dt := now.Sub(b.last).Seconds(); !b.last.IsZero() && dt > 0 {
+		t += dt * b.rate
+	}
+	return t >= b.burst
+}
+
 // Allow takes one token if available.
 func (b *Bucket) Allow(now time.Time) bool {
 	if b.rate <= 0 {
@@ -121,8 +131,7 @@ func (k *Keyed) SetRate(perSecond float64, burst int) {
 // uses any more, not the buckets of the ones in use.
 func (k *Keyed) evict(now time.Time) {
 	for key, b := range k.m {
-		b.refill(now)
-		if b.tokens >= b.burst {
+		if b.full(now) {
 			delete(k.m, key)
 		}
 	}

@@ -163,8 +163,7 @@ func New(o Options) (*App, error) {
 	return a, nil
 }
 
-// withDefaults fills in the options left out, and renames a configuration
-// file from before 2.6.
+// withDefaults fills in the options left out.
 func withDefaults(o Options) (Options, error) {
 	if o.Log == nil {
 		o.Log = slog.Default()

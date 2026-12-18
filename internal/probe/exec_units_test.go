@@ -73,10 +73,29 @@ func TestExecTimeoutUnknown(t *testing.T) {
 	}
 	pid, _ := strconv.Atoi(strings.TrimSpace(string(b)))
 	deadline := time.Now().Add(2 * time.Second)
-	for syscall.Kill(pid, 0) == nil {
+	for processAlive(pid) {
 		if time.Now().After(deadline) {
 			t.Fatalf("the plugin's child %d outlived the timeout", pid)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+}
+
+// processAlive says whether pid still runs. A killed process whose parent
+// has not reaped it (in a container without an init that reaps, the
+// orphan stays a zombie) answers signal 0, so on Linux its state is read:
+// a zombie has stopped running.
+func processAlive(pid int) bool {
+	if syscall.Kill(pid, 0) != nil {
+		return false
+	}
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return true // no /proc: signal 0 is all there is
+	}
+	// pid (comm) state ...: comm may hold spaces and parentheses.
+	if i := strings.LastIndexByte(string(b), ')'); i >= 0 && i+2 < len(b) {
+		return b[i+2] != 'Z'
+	}
+	return true
 }

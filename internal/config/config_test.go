@@ -755,6 +755,7 @@ func TestRemovedQuorumDirectivesAreRefused(t *testing.T) {
 		"$SET vote-grace": soa + "$SET cluster.vote-grace=1s\na IN HTTP https://x\n",
 		"$SET replica":    soa + "$SET cluster.replica-after=1m\na IN HTTP https://x\n",
 		"$SET escalate":   soa + "$SET engine.partial-escalate=1m\na IN HTTP https://x\n",
+		"$SET emergency":  soa + "$SET cluster.emergency-after=3m\na IN HTTP https://x\n",
 	} {
 		_, _, ds := load(t, src)
 		if len(errorsOf(ds)) == 0 {

@@ -45,16 +45,14 @@ func TestNodesAPIAndAgent(t *testing.T) {
 	}
 
 	var added struct {
-		Node    string          `json:"node"`
-		Token   string          `json:"token"`
-		Install cluster.Install `json:"install"`
-		Serial  uint32          `json:"serial"`
+		Node   string `json:"node"`
+		Token  string `json:"token"`
+		Serial uint32 `json:"serial"`
 	}
 	if c := e.do("POST", "/api/v1/nodes", map[string]any{"name": "bj", "title": "北京机房", "region": "north"}, &added); c != 200 {
 		t.Fatalf("add: %d", c)
 	}
-	if !strings.HasPrefix(added.Token, "uka_") || !strings.Contains(added.Install.Shell, added.Token) ||
-		!strings.Contains(added.Install.Systemd, "--ca-fingerprint "+list.Fingerprint) || strings.Contains(added.Install.Shell, "--token ") {
+	if !strings.HasPrefix(added.Token, "uka_") {
 		t.Fatalf("add result: %+v", added)
 	}
 	if n := e.app.Config().Config.FindNode("bj"); n == nil || n.Description != "北京机房" || n.Region != "north" {

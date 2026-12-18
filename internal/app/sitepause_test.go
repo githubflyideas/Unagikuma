@@ -99,7 +99,7 @@ func TestSharedDisabledResumeIsLocalOnly(t *testing.T) {
 	t.Cleanup(func() { m.store.Close() })
 	beforeText := m.Config().Text
 	if _, err := m.EditConfigFrom("alice", "disable web", nil, func(f *config.File) error {
-		return SetPaused(f, []string{"web"}, true)
+		return f.SetOpts("web", map[string]string{"disabled": "yes"})
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -131,8 +131,7 @@ func keyID(kek []byte) string {
 // sealV2 marks a value bound to the row that holds it: the row's own
 // name (the additional data of AES-GCM), so a sealed value moved to
 // another row, by someone who can write the database file, does not
-// open there. Values without it were sealed by earlier versions with no
-// additional data; they are read until the store has sealed them again.
+// open there. A value without it is refused.
 const sealV2 = "v2:"
 
 func seal(key, plain []byte, aad string) (string, error) {

@@ -2760,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.29"
+    "version": "3.9.30"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -17836,38 +17836,6 @@
                     "etag": {
                       "type": "string"
                     },
-                    "install": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "fingerprint": {
-                          "type": "string"
-                        },
-                        "node": {
-                          "type": "string"
-                        },
-                        "server": {
-                          "type": "string"
-                        },
-                        "shell": {
-                          "type": "string"
-                        },
-                        "systemd": {
-                          "type": "string"
-                        },
-                        "windows": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "server",
-                        "node",
-                        "fingerprint",
-                        "shell",
-                        "systemd",
-                        "windows"
-                      ],
-                      "type": "object"
-                    },
                     "node": {
                       "type": "string"
                     },
@@ -17880,7 +17848,6 @@
                   },
                   "required": [
                     "etag",
-                    "install",
                     "node",
                     "serial",
                     "token"
@@ -18728,38 +18695,6 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "install": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "fingerprint": {
-                          "type": "string"
-                        },
-                        "node": {
-                          "type": "string"
-                        },
-                        "server": {
-                          "type": "string"
-                        },
-                        "shell": {
-                          "type": "string"
-                        },
-                        "systemd": {
-                          "type": "string"
-                        },
-                        "windows": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "server",
-                        "node",
-                        "fingerprint",
-                        "shell",
-                        "systemd",
-                        "windows"
-                      ],
-                      "type": "object"
-                    },
                     "node": {
                       "type": "string"
                     },
@@ -18768,7 +18703,6 @@
                     }
                   },
                   "required": [
-                    "install",
                     "node",
                     "token"
                   ],

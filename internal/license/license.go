@@ -249,39 +249,6 @@ func ParsePublicKey(s string) (*ecdsa.PublicKey, error) {
 	return pub, nil
 }
 
-// EncodePublicKey writes a public key in the base64 DER form
-// ParsePublicKey reads, the form the compiled-in keyring holds.
-func EncodePublicKey(pub *ecdsa.PublicKey) string {
-	return b64.EncodeToString(publicBytes(pub))
-}
-
-// ParsePrivateKey reads a base64 PKCS#8 private key (issuing side).
-func ParsePrivateKey(s string) (*ecdsa.PrivateKey, error) {
-	b, err := b64.DecodeString(strings.TrimSpace(s))
-	if err != nil {
-		return nil, fmt.Errorf("license: private key: %w", err)
-	}
-	any, err := x509.ParsePKCS8PrivateKey(b)
-	if err != nil {
-		return nil, errors.New("license: private key is not a P-521 key")
-	}
-	priv, ok := any.(*ecdsa.PrivateKey)
-	if !ok || priv.Curve != elliptic.P521() {
-		return nil, errors.New("license: private key is not a P-521 key")
-	}
-	return priv, nil
-}
-
-// EncodePrivateKey writes a private key in the base64 PKCS#8 form
-// ParsePrivateKey reads (issuing side).
-func EncodePrivateKey(priv *ecdsa.PrivateKey) (string, error) {
-	b, err := x509.MarshalPKCS8PrivateKey(priv)
-	if err != nil {
-		return "", fmt.Errorf("license: private key: %w", err)
-	}
-	return b64.EncodeToString(b), nil
-}
-
 // Day parses a licence date (end of that day, UTC).
 func Day(s string) (time.Time, error) {
 	t, err := time.Parse("2006-01-02", s)

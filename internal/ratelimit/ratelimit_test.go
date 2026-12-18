@@ -139,7 +139,7 @@ func (k *Keyed) Len() int {
 // the keys that are in use: the least recently used go first.
 func TestKeyedFloodKeepsBusyBuckets(t *testing.T) {
 	now := time.Unix(1000, 0)
-	k := NewKeyed(1, 2, 100)
+	k := NewKeyed(0.1, 2, 100) // one token every 10 s; the flood lasts 1 s
 	k.Allow("real", now)
 	k.Allow("real", now) // empty: the next one would be refused
 	for i := 0; i < 1000; i++ {

@@ -1,7 +1,6 @@
 package store
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 )
@@ -26,87 +25,6 @@ const (
 )
 
 var verdictCodes = map[string]int{"ok": 0, "partial": 1, "critical": 2, "unknown": 3}
-
-// migrateHistoryV2 moves the first version's verdicts and hourly
-// aggregates, keyed by monitor name, to the tables keyed by id. It runs
-// once, in one transaction per database.
-func (s *Store) migrateHistoryV2() error {
-	var n int
-	if err := s.hist.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='verdicts'`).Scan(&n); err != nil || n == 0 {
-		if err == nil && n == 0 {
-			return s.initAgg5mSince()
-		}
-		return err
-	}
-	// Every name in the old history gets an id; the configuration retires
-	// the ones it no longer has.
-	rows, err := s.hist.Query(`SELECT DISTINCT monitor FROM agg1h UNION SELECT DISTINCT monitor FROM verdicts`)
-	if err != nil {
-		return err
-	}
-	var names []string
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			rows.Close()
-			return err
-		}
-		names = append(names, name)
-	}
-	rows.Close()
-	ids := map[string]int64{}
-	for _, name := range names {
-		id, err := s.idFor(name)
-		if err != nil {
-			return fmt.Errorf("history migration: %w", err)
-		}
-		ids[name] = id
-	}
-	tx, err := s.hist.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec(`CREATE TEMP TABLE idmap (name TEXT PRIMARY KEY, mid INTEGER NOT NULL)`); err != nil {
-		return err
-	}
-	for name, id := range ids {
-		if _, err := tx.Exec(`INSERT INTO idmap(name, mid) VALUES(?,?)`, name, id); err != nil {
-			return err
-		}
-	}
-	stCase := "CASE v.status"
-	for name, code := range statusCodes {
-		stCase += fmt.Sprintf(" WHEN '%s' THEN %d", name, code)
-	}
-	stCase += " ELSE 4 END"
-	vCase := "CASE v.verdict"
-	for name, code := range verdictCodes {
-		vCase += fmt.Sprintf(" WHEN '%s' THEN %d", name, code<<verdictShift)
-	}
-	vCase += " ELSE 0 END"
-	for _, q := range []string{
-		`INSERT INTO hourly(mid,t,up_s,down_s,ex_s,deg_s,lat_sum,lat_n,lat_max)
-			SELECT m.mid, a.hour, a.up_s, a.down_s, a.excluded_s, 0, a.lat_sum, a.lat_n, a.lat_max FROM agg1h a JOIN idmap m ON m.name=a.monitor`,
-		`INSERT INTO rounds(mid,at,st,flags,lat,reason,nodes)
-			SELECT m.mid, v.at, ` + stCase + `, v.hard*` + strconv.Itoa(flagHard) + ` + v.excluded*` + strconv.Itoa(flagExcluded) + ` + ` + vCase + `,
-			NULLIF(v.latency_ms,0), NULLIF(v.reason,''), v.fail_nodes FROM verdicts v JOIN idmap m ON m.name=v.monitor ORDER BY v.at`,
-		`DROP TABLE verdicts`,
-		`DROP TABLE agg1h`,
-		`DROP TABLE idmap`,
-	} {
-		if _, err := tx.Exec(q); err != nil {
-			return fmt.Errorf("history migration: %w", err)
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return err
-	}
-	if len(ids) > 0 {
-		s.log.Info("history moved to the per-monitor-id tables", "monitors", len(ids))
-	}
-	return s.initAgg5mSince()
-}
 
 // agg5mSince is when the 5-minute aggregates start; before it, uptime
 // comes from the hourly ones only.
