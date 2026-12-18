@@ -20,12 +20,9 @@ func CoverageOf(cfg *config.Config, monitor string) postmortem.Coverage {
 			continue
 		}
 		c := postmortem.Coverage{Known: true, Type: m.Written, Target: m.Target, Interval: m.Interval, Timeout: m.Timeout,
-			Attempts: m.Attempts, Nodes: m.Nodes, Quorum: m.Quorum, Policy: m.Policy}
+			Attempts: m.Attempts, Nodes: m.Nodes, Policy: m.Policy}
 		if c.Type == "" {
 			c.Type = m.Type
-		}
-		if c.Quorum == "" {
-			c.Quorum = cfg.Quorum
 		}
 		if s, err := ProbeSpec(m, nil); err == nil {
 			c.Depth = string(probe.DepthOf(s))

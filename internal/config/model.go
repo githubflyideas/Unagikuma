@@ -96,7 +96,6 @@ type Config struct {
 	MName    string // master node name (without trailing dot)
 	RName    string // administrator e-mail (ops@example.com)
 	Defaults Defaults
-	Quorum   string
 	Dialect  keywords.Dialect
 	Tunables tunables.Set
 	Tags     map[string]TagMeta
@@ -162,22 +161,18 @@ type Monitor struct {
 
 	// COMPOSITE: the monitors it is judged from, and how many of them must
 	// be up (0 = all).
-	Members         []string
-	MembersNeed     int
-	membersPos      Pos
-	Quorum          string
-	OnInsufficient  string
-	OnFiltered      string
-	OnNodeLoss      string
-	PartialEscalate time.Duration
-	Scope           string // auto | lan | wan
-	Policy          string
-	Degraded        time.Duration
-	CertDays        int
-	CertCritical    int
-	Authorized      bool
-	Disabled        bool
-	Share           bool // share=yes: use the result of an identical check of another monitor
+	Members      []string
+	MembersNeed  int
+	membersPos   Pos
+	OnFiltered   string
+	Scope        string // auto | lan | wan
+	Policy       string
+	Degraded     time.Duration
+	CertDays     int
+	CertCritical int
+	Authorized   bool
+	Disabled     bool
+	Share        bool // share=yes: use the result of an identical check of another monitor
 	// Region is the region whose nodes check it: RegionGlobal for every
 	// node, "" for a list of nodes.
 	Region string

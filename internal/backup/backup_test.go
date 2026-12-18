@@ -134,21 +134,6 @@ func TestTamperedBackupsAreRejected(t *testing.T) {
 	}
 }
 
-// Encrypted archives written before v1.6 carry an older header and must
-// still restore.
-func TestLegacyEncryptedHeaderRestores(t *testing.T) {
-	dir, db := setup(t)
-	arch := write(t, dir, db, Options{Passphrase: "p"})
-	if !bytes.HasPrefix(arch, []byte(magic)) {
-		t.Fatalf("new header: %q", arch[:len(magic)])
-	}
-	old := append(append([]byte(nil), legacyMagic...), arch[len(magic):]...)
-	dst := t.TempDir()
-	if _, err := Restore(bytes.NewReader(old), dst, filepath.Join(dst, "monitors.conf"), "p", false); err != nil {
-		t.Fatalf("legacy archive: %v", err)
-	}
-}
-
 // Theme packs are no longer part of a backup; an older archive that has
 // them restores, and they are left out.
 func TestThemePacksLeftOut(t *testing.T) {
@@ -189,30 +174,6 @@ func TestThemePacksLeftOut(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dst, "themes")); err == nil {
 		t.Error("an old archive's theme pack was restored")
-	}
-}
-
-// Archives written before 2.6 name the configuration monitors.bind; it is
-// restored to the configuration path all the same.
-func TestLegacyConfigEntryRestores(t *testing.T) {
-	var buf bytes.Buffer
-	gz := gzip.NewWriter(&buf)
-	tw := tar.NewWriter(gz)
-	body := []byte("; old name\n")
-	man := []byte(`{"format":1,"files":["monitors.bind"]}`)
-	tw.WriteHeader(&tar.Header{Name: "manifest.json", Mode: 0o640, Size: int64(len(man)), Typeflag: tar.TypeReg})
-	tw.Write(man)
-	tw.WriteHeader(&tar.Header{Name: "monitors.bind", Mode: 0o640, Size: int64(len(body)), Typeflag: tar.TypeReg})
-	tw.Write(body)
-	tw.Close()
-	gz.Close()
-	dst := t.TempDir()
-	cfg := filepath.Join(dst, "monitors.conf")
-	if _, err := Restore(&buf, dst, cfg, "", false); err != nil {
-		t.Fatal(err)
-	}
-	if b, err := os.ReadFile(cfg); err != nil || string(b) != string(body) {
-		t.Fatalf("restored %q %v", b, err)
 	}
 }
 

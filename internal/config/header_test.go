@@ -45,7 +45,7 @@ func TestFileHeader(t *testing.T) {
 		"$FILE revision=1\n$FILE revision=2\n" + body:                   "duplicate_soa",
 		"$FILE revision=1\n@ IN SOA m. a.b. ( 1 1m 15s 5s 3 )\n" + body: "duplicate_soa",
 		body + "$FILE revision=1\n":                                     "soa_first",
-		"$QUORUM majority\n$FILE revision=1\n" + body:                   "soa_first",
+		"$DIALECT auto\n$FILE revision=1\n" + body:                      "soa_first",
 		body: "soa_first",
 	} {
 		_, _, ds := load(t, src)
@@ -57,7 +57,7 @@ func TestFileHeader(t *testing.T) {
 			t.Errorf("%q: want error %s, got %v", src, code, ds)
 		}
 	}
-	_, _, ds = load(t, "$VERSION 1\n$FILE revision=1\n$QUORUM majority\n"+body)
+	_, _, ds = load(t, "$VERSION 1\n$FILE revision=1\n$DIALECT auto\n"+body)
 	if e := errorsOf(ds); len(e) > 0 {
 		t.Fatalf("$VERSION before the header: %v", e)
 	}

@@ -18,7 +18,6 @@ func scrubCoverage(c *Coverage) {
 	c.Type = notify.ScrubText(c.Type)
 	c.Target = notify.ScrubText(c.Target)
 	c.Depth = notify.ScrubText(c.Depth)
-	c.Quorum = notify.ScrubText(c.Quorum)
 	c.Policy = notify.ScrubText(c.Policy)
 	for i := range c.Nodes {
 		c.Nodes[i] = notify.ScrubText(c.Nodes[i])

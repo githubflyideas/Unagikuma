@@ -22,12 +22,6 @@ import (
 // matches monitors.conf so the two are recognised as the same format.
 const SiteLocalFile = "local.monitors.conf"
 
-// Earlier names of the zone's file, renamed at startup.
-var legacySiteLocalFiles = []string{
-	"site-local.bind", // before 2.6
-	"site-local.conf", // 2.6 to 2.6.8
-}
-
 // siteLocalPath is the zone's file.
 func (a *App) siteLocalPath() string { return a.dataPath(SiteLocalFile) }
 

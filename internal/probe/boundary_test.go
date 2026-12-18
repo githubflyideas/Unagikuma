@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -53,5 +54,52 @@ func TestPingLossThresholdEquality(t *testing.T) {
 		if (r.Vote == VoteFail) != (lost > 6) || r.Metrics["ping.loss"] != float64(lost)/20 {
 			t.Errorf("lost=%d vote=%s loss=%v", lost, r.Vote, r.Metrics["ping.loss"])
 		}
+	}
+}
+
+// A host= override applies SNI to the initial HTTPS target only; following a
+// redirect to another HTTPS host must send the redirect target's own SNI.
+func TestHTTPHostSNIScopedToInitialTargetOnRedirect(t *testing.T) {
+	var destSNI string
+	dest := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil {
+			destSNI = r.TLS.ServerName
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer dest.Close()
+
+	_, destPort, err := net.SplitHostPort(dest.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	redirectURL := "https://localhost:" + destPort + "/final"
+
+	var firstSNI string
+	first := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil {
+			firstSNI = r.TLS.ServerName
+		}
+		http.Redirect(w, r, redirectURL, http.StatusFound)
+	}))
+	defer first.Close()
+
+	r := Run(context.Background(), Spec{
+		Type:    "http",
+		Target:  first.URL,
+		Timeout: 5 * time.Second,
+		Opts: map[string]string{
+			"host":     "vhost.example",
+			"insecure": "yes",
+		},
+	})
+	if r.Vote != VoteOK {
+		t.Fatalf("expected OK across redirect, got %s (%s): %s", r.Vote, r.Reason, r.Detail)
+	}
+	if firstSNI != "vhost.example" {
+		t.Fatalf("initial target SNI = %q, want vhost.example", firstSNI)
+	}
+	if destSNI != "localhost" {
+		t.Fatalf("redirect target SNI = %q, want localhost (host= leaked across redirect)", destSNI)
 	}
 }

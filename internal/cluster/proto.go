@@ -128,8 +128,7 @@ type Hello struct {
 	// Term is the highest master term this agent has seen; a master with
 	// a lower one has been replaced and must step down.
 	Term uint64 `json:"term,omitempty"`
-	// Caps are what this node can do ("check:HTTP"...). Nodes from before
-	// it was sent can do legacyCaps.
+	// Caps are what this node can do ("check:HTTP"...).
 	Caps []string `json:"caps,omitempty"`
 	// Listen is where the other nodes can reach this one (host:port; an
 	// unspecified host means the address it connects from).
@@ -181,10 +180,6 @@ type ReachView struct {
 // CapReplica means the node is a full server keeping a copy of the master's
 // state (a replica), not a probe-only agent.
 const CapReplica = "replica"
-
-// legacyCaps are the capabilities of nodes that do not announce any: the
-// check types every release before 1.0 had.
-var legacyCaps = []string{"check:HTTP", "check:TCP", "check:PING", "check:UDP", "check:EXEC", "check:DOCKER"}
 
 // LocalCaps are this build's capabilities.
 func LocalCaps() []string {

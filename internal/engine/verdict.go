@@ -47,15 +47,6 @@ type NodeVote struct {
 	Reason  string
 }
 
-// QuorumRule is retained only for legacy config/API compatibility; it is not a runtime gate.
-type QuorumRule struct {
-	Spec           string // "majority" (default), "all", "N", "N%"
-	OnNodeLoss     string // "degrade" (default) | "unknown"
-	OnInsufficient string // "unknown" (default) | "critical"
-	// Weak is true for L1 and stateful templates.
-	Weak bool
-}
-
 // Verdict of one round.
 type Verdict struct {
 	Kind          VerdictKind

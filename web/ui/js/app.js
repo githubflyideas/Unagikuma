@@ -35,7 +35,7 @@ function paletteOf(v) {
 function applyPalette(v) {
   document.documentElement.dataset.theme = paletteOf(v);
 }
-onPaletteRestore(() => applyPalette(storage('unagikuma.palette') || storage('unagikuma.theme')));
+onPaletteRestore(() => applyPalette(storage('unagikuma.palette')));
 
 // The interface can be shown larger, as a whole: text, icons, charts and
 // tables keep their proportions.
@@ -294,10 +294,6 @@ function Shell({ user, onLogout, onLang }) {
   const [styleRev, setStyleRev] = useState(0);
   const styleId = currentStyle();
   const chrome = phone ? 'side' : chromeOf(styleId);
-  useEffect(() => {
-    const v = storage('unagikuma.palette') || storage('unagikuma.theme');
-    if (v && paletteOf(v) && v !== paletteOf(v)) storage('unagikuma.palette', paletteOf(v));
-  }, []);
   useEffect(() => onStyleLoaded(() => setStyleRev(n => n + 1)), []);
   // The name, the images or the default look were changed (here or in
   // another window): show them without a reload.
@@ -653,7 +649,7 @@ function Root() {
 }
 
 (async () => {
-  applyPalette(storage('unagikuma.palette') || storage('unagikuma.theme'));
+  applyPalette(storage('unagikuma.palette'));
   applyCachedSkin();
   applyZoom(storage('unagikuma.zoom'));
   applyCachedStyle();

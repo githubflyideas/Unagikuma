@@ -23,8 +23,6 @@ import (
 const (
 	replicaDir    = "replica"
 	replicaConfig = "master.conf" // the master's configuration, as last copied
-	// legacyReplicaConfig is the copy's name before 2.6.
-	legacyReplicaConfig = "master.bind"
 )
 
 // replicaState is what a replica runs while it cannot reach the master.
