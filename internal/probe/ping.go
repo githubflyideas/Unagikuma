@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
-	"math"
 	"net"
 	"net/netip"
 	"os"
@@ -19,7 +18,15 @@ import (
 	"golang.org/x/net/ipv6"
 )
 
-var pingOpts = map[string]bool{"count": true, "interval": true, "loss": true, "rtt": true, "size": true, "fallback": true, "source": true, "echo-timeout": true}
+var pingOpts = map[string]bool{"count": true, "interval": true, "loss": true, "rtt": true, "size": true, "fallback": true, "source": true, "echo-timeout": true,
+	// Value rules, on the loss, jitter or round trip that value= names.
+	"value": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true}
+
+// pingValues are what value= may name on a PING, with their units.
+var pingValues = map[string]string{"loss": "%", "jitter": "s", "rtt": "s"}
+
+// pingUnit is the unit of the number a PING's rules judge.
+func pingUnit(o opts) string { return pingValues[o.str("value", "")] }
 
 func validatePing(o opts) error {
 	if err := rejectUnknown(o, pingOpts); err != nil {
@@ -28,7 +35,16 @@ func validatePing(o opts) error {
 	if _, err := o.intOpt("count", 3, 1, 20); err != nil {
 		return err
 	}
-	if _, err := o.intOpt("size", 32, 8, 1400); err != nil {
+	if n, err := o.intOpt("size", 32, 0, 1400); err != nil || n > 0 && n < 8 {
+		return errors.New("size: want 0 (no payload) or 8 to 1400 bytes")
+	}
+	if v := o.str("value", ""); o.has("value") && pingValues[v] == "" {
+		return fmt.Errorf("value=%s: a PING judges loss, jitter or rtt", v)
+	}
+	if rulesSet(o) && !o.has("value") {
+		return errors.New("warn=, crit= and change= on a PING need value=loss, jitter or rtt")
+	}
+	if err := validateValueRules(o, pingUnit(o)); err != nil {
 		return err
 	}
 	if gap, err := o.durOpt("interval", 0); err != nil {
@@ -141,7 +157,7 @@ func pingRetryable(r Result) bool {
 
 func pingOnce(ctx context.Context, s Spec, o opts, ip netip.Addr) Result {
 	count, _ := o.intOpt("count", 3, 1, 20)
-	size, _ := o.intOpt("size", 32, 8, 1400)
+	size, _ := o.intOpt("size", 32, 0, 1400)
 	gap, _ := o.durOpt("interval", 200*time.Millisecond)
 	echoTimeout, _ := o.durOpt("echo-timeout", 0)
 
@@ -175,9 +191,18 @@ func pingOnce(ctx context.Context, s Spec, o opts, ip netip.Addr) Result {
 	if v6 {
 		pg.proto, typ, pg.reply = 58, ipv6.ICMPTypeEchoRequest, ipv6.ICMPTypeEchoReply
 	}
+	// The payload is the nonce: an identifier, the sequence and random
+	// bytes a reply must echo. Without a payload (size=0) a reply is
+	// matched by the header's identifier and sequence alone.
+	var idb [2]byte
+	_, _ = rand.Read(idb[:])
+	id := int(idb[0])<<8 | int(idb[1])
+	pg.id, pg.dgram = id, dgram
 	pg.nonce = make([]byte, size)
 	_, _ = rand.Read(pg.nonce)
-	id := int(pg.nonce[0])<<8 | int(pg.nonce[1])
+	if size > 0 {
+		pg.nonce[0], pg.nonce[1] = idb[0], idb[1]
+	}
 	deadline, _ := ctx.Deadline()
 	readUntil := deadline
 	peer := netip.AddrPortFrom(ip, 0).Addr().String()
@@ -185,7 +210,9 @@ func pingOnce(ctx context.Context, s Spec, o opts, ip netip.Addr) Result {
 
 	for seq := 1; seq <= count; seq++ {
 		payload := append([]byte(nil), pg.nonce...)
-		payload[2], payload[3] = byte(seq>>8), byte(seq)
+		if size > 0 {
+			payload[2], payload[3] = byte(seq>>8), byte(seq)
+		}
 		msg := icmp.Message{Type: typ, Body: &icmp.Echo{ID: id, Seq: seq, Data: payload}}
 		b, err := msg.Marshal(nil)
 		if err != nil {
@@ -226,6 +253,8 @@ type pinger struct {
 	proto       int
 	reply       icmp.Type
 	nonce       []byte
+	id          int               // the identifier sent (a datagram socket's kernel may replace it)
+	dgram       bool              // an unprivileged ICMP socket: the kernel matches the identifier
 	sent        map[int]time.Time // sequence → sent at, until answered
 	rtts        []time.Duration   // in arrival order
 	unreachable string
@@ -261,10 +290,23 @@ func (pg *pinger) collect(next time.Time, last bool) error {
 func (pg *pinger) message(m *icmp.Message, from net.Addr) {
 	switch body := m.Body.(type) {
 	case *icmp.Echo:
-		if m.Type != pg.reply || !sameHost(from, pg.ip) || len(body.Data) < 4 || !bytes.Equal(body.Data[4:], pg.nonce[4:]) {
+		if m.Type != pg.reply || !sameHost(from, pg.ip) {
 			return
 		}
-		q := int(body.Data[2])<<8 | int(body.Data[3])
+		var q int
+		if len(pg.nonce) == 0 {
+			// No payload to compare: the reply must be as empty, and
+			// on a raw socket carry this run's identifier.
+			if len(body.Data) != 0 || !pg.dgram && body.ID != pg.id {
+				return
+			}
+			q = body.Seq
+		} else {
+			if len(body.Data) < 4 || !bytes.Equal(body.Data[4:], pg.nonce[4:]) {
+				return
+			}
+			q = int(body.Data[2])<<8 | int(body.Data[3])
+		}
 		if t0, ok := pg.sent[q]; ok {
 			delete(pg.sent, q)
 			if rtt := time.Since(t0); pg.echoTimeout == 0 || rtt <= pg.echoTimeout {
@@ -272,7 +314,7 @@ func (pg *pinger) message(m *icmp.Message, from net.Addr) {
 			}
 		}
 	case *icmp.DstUnreach:
-		if len(body.Data) > 0 && bytes.Contains(body.Data, nonceTag(pg.nonce)) {
+		if len(body.Data) > 0 && pg.quotes(body.Data) {
 			pg.unreachable = fmt.Sprintf("ICMP destination unreachable (code %d) from %v", m.Code, from)
 		}
 	}
@@ -285,8 +327,16 @@ func pingVerdict(rtts []time.Duration, count int, unreachable string, o opts) Re
 	received := len(rtts)
 	loss := float64(count-received) / float64(count)
 	r := Result{Metrics: map[string]float64{"ping.loss": loss}}
+	value := o.str("value", "")
+	if value == "loss" {
+		// in percent, from whole numbers: 6 of 20 is 30, not 30.000000000000004
+		r.Metrics["value"] = float64((count-received)*100) / float64(count)
+	}
 	if received > 0 {
 		r.Metrics["ping.jitter_ms"] = jitter(rtts) // arrival order
+		if value == "jitter" && received >= 2 {
+			r.Metrics["value"] = r.Metrics["ping.jitter_ms"] / 1000
+		}
 		sort.Slice(rtts, func(i, j int) bool { return rtts[i] < rtts[j] })
 		var sum time.Duration
 		for _, d := range rtts {
@@ -298,6 +348,9 @@ func pingVerdict(rtts []time.Duration, count int, unreachable string, o opts) Re
 		r.Metrics["ping.rtt_avg_ms"] = ms(avg)
 		r.Metrics["ping.rtt_max_ms"] = ms(rtts[received-1])
 		r.Metrics["latency_ms"] = ms(avg)
+		if value == "rtt" {
+			r.Metrics["value"] = avg.Seconds()
+		}
 	}
 	switch {
 	case received == 0 && unreachable != "":
@@ -326,6 +379,16 @@ func nonceTag(nonce []byte) []byte {
 	return nonce[4:min(len(nonce), 12)]
 }
 
+// quotes reports whether an ICMP error quotes one of this run's requests:
+// by the nonce, or without a payload by the quoted destination address
+// (the quote holds the request's IP header and its first 8 bytes).
+func (pg *pinger) quotes(data []byte) bool {
+	if len(pg.nonce) > 0 {
+		return bytes.Contains(data, nonceTag(pg.nonce))
+	}
+	return bytes.Contains(data, pg.ip.AsSlice())
+}
+
 func sameHost(a net.Addr, ip netip.Addr) bool {
 	var got net.IP
 	switch x := a.(type) {
@@ -341,16 +404,22 @@ func sameHost(a net.Addr, ip netip.Addr) bool {
 }
 
 // jitter is the mean absolute difference between consecutive RTTs in
-// arrival order.
+// arrival order, in milliseconds. It is summed in whole nanoseconds and
+// divided once, so a limit of exactly that many milliseconds compares
+// equal.
 func jitter(rtts []time.Duration) float64 {
 	if len(rtts) < 2 {
 		return 0
 	}
-	var sum float64
+	var sum time.Duration
 	for i := 1; i < len(rtts); i++ {
-		sum += math.Abs(ms(rtts[i]) - ms(rtts[i-1]))
+		d := rtts[i] - rtts[i-1]
+		if d < 0 {
+			d = -d
+		}
+		sum += d
 	}
-	return sum / float64(len(rtts)-1)
+	return float64(sum) / float64(len(rtts)-1) / float64(time.Millisecond)
 }
 
 // privilegeHint says how to allow ping for this process.

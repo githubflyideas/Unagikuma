@@ -46,21 +46,7 @@ func TestQueryNumber(t *testing.T) {
 	if r.Vote != VoteOK || r.Metrics["value"] != 42 || !strings.Contains(r.Detail, "= 42") {
 		t.Fatalf("%+v", r)
 	}
-	for name, c := range map[string]struct {
-		text string
-		null bool
-		rows int
-		want string
-	}{
-		"no rows": {"", false, 0, "no rows"},
-		"null":    {"", true, 1, "NULL"},
-		"text":    {"abc", false, 1, "not a number"},
-		"empty":   {"", false, 1, "not a number"},
-	} {
-		if r := queryNumber(Result{Vote: VoteOK}, o, c.text, c.null, c.rows); r.Vote != VoteFail || !strings.Contains(r.Detail, c.want) {
-			t.Errorf("%s: %+v", name, r)
-		}
-	}
+	// What is not one finite number is in TestQueryNumberStrict.
 }
 
 func TestSQLWireHelpers(t *testing.T) {

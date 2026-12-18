@@ -154,8 +154,9 @@ main     IN STATUSPAGE "Service status" select="group:public"
 
   `select=` 接受只取決於設定的欄位：`name`、`title`、`type`、`svc`、`port`、`host`、`cidr`、`tag`、`group`、`policy`、`node`、`area`，加上自由文字；條件之間是 AND，逗號表示「任一」，`-` 表示否定，`/…/` 是正規表示式。
 - HTTPS 檢查與帶 `tls=yes` 的 TCP 檢查會監看它們的憑證：在 `probe.cert-warn-days`（62）內降級，在 `probe.cert-critical-days`（7）內失敗，過期的憑證永遠失敗 — 帶 `insecure=yes` 時也是。監控項目上的 `cert-days=` 與 `cert-critical-days=` 設定它自己的門檻（0 關閉其中一個）。
+- HTTP 檢查依 `Content-Encoding` 解碼（gzip，以及 zlib 與原始兩種形式的 deflate）後讀取回應主體的前 1 MiB；斷言只看這些位元組，其餘的不讀。主體比宣告的長度短、分塊傳輸缺少最後一塊，或無法解碼時，檢查失敗，即使預期的文字已經收到。轉址最多跟隨 `max-redirects=` 次（0 到 10，預設 10）；再多一次或形成迴圈就失敗，檢查會顯示跟隨了幾次、最後停在哪裡（不含查詢字串）。`no-follow=yes` 則改為判斷轉址本身。`cookies=yes` 讓回應設定的 Cookie 在同一次檢查的下一個請求中帶上，例如登入後轉址到頁面；每次執行都從沒有 Cookie 開始，監控項目之間從不共用，也從不顯示在證據中。
 - 說 TLS 的檢查（HTTPS、帶 `tls=yes` 的 TCP、帶 `ssl=yes` 的 PostgreSQL 或 MySQL）也會顯示它交握協商出的內容 — TLS 版本、cipher suite、金鑰交換，以及憑證的簽章與金鑰 — 在監控項目頁面與檢查證據中，不需開啟任何設定。弱設定（舊的 TLS 版本、SHA1 或 MD5 憑證簽章、2048 位元以下的 RSA 金鑰）在清單中標記為 *弱 TLS*；協商出後量子金鑰交換時會註明。這只回報檢查已經完成的交握：它不做額外連線，也不自己發送告警。只說 TLS 1.1 或更舊版本的伺服器，交握會失敗，和以前一樣。
-- PING 檢查送出 3 個 echo request，超過 `probe.ping-loss`（50%）沒有回應時失敗；遺失較少時標記為降級。監控項目上的 `loss=` 設定它自己的門檻（`loss=0` 只有在每個 request 都遺失時才失敗）。
+- PING 檢查送出 3 個 echo request，超過 `probe.ping-loss`（50%）沒有回應時失敗；遺失較少時標記為降級。監控項目上的 `loss=` 設定它自己的門檻（`loss=0` 只有在每個 request 都遺失時才失敗）。`size=` 是負載位元組數：0 送出空的 echo request（以識別碼與序號比對回覆），否則為 8 到 1400。數值規則也能判斷 ping：`value=loss`（遺失 request 的比例，百分比）、`value=jitter`（相鄰往返時間差的平均）或 `value=rtt`（平均往返時間），搭配 `warn=` 與 `crit=`，和其他數值一樣 — `count=20 value=loss warn=10% crit=30%` 超過 10% 降級、超過 30% 失敗，剛好 30% 不算超過。抖動需要兩個回覆：不足時規則沒有數值，並會註明。
 - 只顯示連接埠未關閉的 UDP 檢查（L1，標記為 *弱*：`SYSLOG`、`snmptrap`、未知連接埠），只有在主機本身回應 ping（或 TCP 敲門）時，才把沉默算作「可能開啟」。如果主機也不回應，檢查是 UNKNOWN 而不是 OK；如果它被回報為不可達，檢查就失敗。`host-check=off` 接受單靠沉默，適用於什麼都不回應的主機。
 - 同一位址的 ping 與弱 UDP 檢查，在每個節點上至少間隔 `probe.same-target-gap`（1s）才開始，因為裝置限制它送出的 ICMP 回覆數量，爆發可能看起來像封包遺失或連接埠開啟。共用固定來源連接埠（`src-port=`）的檢查輪流進行；如果連接埠一直忙碌，或被其他程式佔用，該輪檢查是 UNKNOWN，而不是下線。
 - 檢查完全相同東西的兩個監控項目（相同類型、目標、選項、逾時與節點 — 通常是同一個服務加了兩次）會把每個 request 送兩次。`unagikuma check` 與監控項目表單會指出這一點；其中一個加上 `share=yes`，它就使用另一個在最近 `probe.share-window`（10s）內的檢查結果，而不是再檢查一次。每個監控項目保留自己的門檻、事件與通知。
@@ -179,7 +180,7 @@ stock         IN HTTP https://shop.example.com/s json-path=$.n crit=<10
 - `warn=` 使監控項目在該值以上降級，`crit=` 使它失敗（`<10` 表示低於 10）。可以寫單位：`80%`、`500Mbps`、`1.5GB`、`35`。大寫 B 是位元組，bps 是速率；小寫 b（`1Gb`）因含糊而被拒絕。在時間上，`m` 是分鐘：`5m`、`500ms`、`2h`、`1d12h`。
 - `change=50%` 在值偏離其參考值超過該幅度時警告：上一次檢查（`compare=previous`，預設），或一天或一週前同一時間前後 `values.median-window`（10m）內的值的中位數（`compare=24h`、`7d`）。在有這樣的參考值之前，監控項目頁面會說它在學習，不判斷任何東西。`min=` 在兩個值都低於它時忽略變化；`direction=up` 或 `down` 只看一個方向；值從高於 `min=` 跌到 0 也會警告。
 - `for=5m` 只在超出已持續那麼久後才計算。
-- 連接埠：`value=` 是 `util`（較忙的方向佔連接埠速度的比例，預設）、`in` 或 `out`（每秒位元數）。裝置有 64 位元計數器時使用它；計數器倒退（wrap 或重新啟動）時跳過一輪，而不是告警。連接埠下線時失敗，除非是管理員關閉它；連接埠重新協商到較低速度時警告。連接埠依名稱尋找（`ifName`，然後是描述），只找一次，裝置重新編號後再找一次。
+- 連接埠：`value=` 是 `util`（較忙的方向佔連接埠速度的比例，預設）、`in` 或 `out`（每秒位元數）。裝置有 64 位元計數器時使用它，速率以完整整數計算，即使接近 64 位元計數器的上限也精確。沒有速率可判斷的一輪（第一次讀取、重新啟動後倒退的計數器，或在不回報速度的連接埠上用 `value=util`）在設了 `crit=` 時為 UNKNOWN，既不讓檢查失敗也不讓它通過；只設 `warn=` 時以連接埠本身的狀態為準。連接埠下線時失敗，除非是管理員關閉它；連接埠重新協商到較低速度時警告。連接埠依名稱尋找（`ifName`，然後是描述），只找一次，裝置重新編號後再找一次。多個連接埠同名時為 UNKNOWN，絕不取找到的第一個：此時用 `if-index=5` 依索引指定連接埠，該索引消失或名稱不同時檢查失敗。
 - 感測器：預設 ENTITY-SENSOR-MIB，或用 `profile=huawei`、`h3c` 或 `cisco` 使用那些廠商的表格。
 - SNMPv3：`version=3 user=` 加上 `auth=`（md5、sha、sha256、sha512）與 `auth-pass=`，加密則加 `priv=`（des、aes）與 `priv-pass=`。把密碼放在密鑰中；它們永遠不會出現在證據或日誌中。
 - 只送出 GET（以及 GETNEXT，用來依名稱尋找連接埠或感測器）；不變更裝置上的任何東西，也不大量 walk。
@@ -198,6 +199,7 @@ cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert
 - 原始 TCP/UDP 列是對回覆位元組的 `contains`、`not-contains`、`hex` 或 `regex`。`expect-hex=` 在回覆的**任何位置**比對其位元組（以前表示回覆必須以它們開頭）；`expect=` 與 `expect-hex=` 同時設定時兩者都檢查，互不遮蔽。只送出不判斷的 TCP 檢查（`send=` 而無斷言）不會等待回覆。
 - SNMP 列是對讀到的值的 `eq`、`ne`、`contains`、`not-contains`、`regex` 或 `num`。
 - DNS `expect-all=` 是回應的**確切集合**：多一筆或少一筆都失敗，不只是少一筆。
+- DNS `ttl-min=` 與 `ttl-max=`（秒，含兩端）限制回答查詢的每筆記錄的 TTL。經由別名（CNAME）的回答，從查詢的名稱一路跟到所查類型的記錄，最多經過 `max-cname=` 個別名（0 至 16，預設 8）；超過、形成迴圈，或別名終點沒有該類型的記錄，都會失敗。
 - 格式錯誤的斷言——壞掉的 hex、壞掉的 pattern、未知運算子——在載入設定時就被拒絕，即使漏過也會讓檢查失敗；永遠不會被悄悄丟棄。
 - `warn=` / `crit=` 限制接受 `>`、`>=`、`<`、`<=`、`=` 與 `!=`，可單獨使用，或以一個 `and` 或一個 `or` 連結二到四個（`warn="<18 or >28"`、`crit="busy>50 and queue>100"`）。具名欄位沒有回報任何值時，判斷為 *missing*（降級並明說），永遠不是悄悄的 OK；已成立的具名 warn 即使主值缺席也會顯示。
 
@@ -205,7 +207,7 @@ cache     IN TCP 10.0.0.20:6379 send="PING\r\n" assert.1="contains +PONG" assert
 
 > 實驗性功能。
 
-`EXEC` 使用 Nagios plugin 慣例執行檢查指令碼：結束狀態 0 是 OK，1 是 WARNING（顯示為 DEGRADED），2 是 CRITICAL，3 是 UNKNOWN；第一行輸出是狀態文字，`|` 後的效能資料保留為指標。現有的 plugin 與內部指令碼不需修改即可運作：
+`EXEC` 使用 Nagios plugin 慣例執行檢查指令碼：結束狀態 0 是 OK，1 是 WARNING（顯示為 DEGRADED），2 是 CRITICAL，3 是 UNKNOWN；第一行輸出是狀態文字，`|` 後的效能資料保留為指標，證據中會照原樣連同單位顯示每個值（`42 ms`、`80 %`、`1024 B`、`123 c`）；值為 `U` 表示沒有值，不會記錄。現有的 plugin 與內部指令碼不需修改即可運作：
 
 ```text
 disk-db1  IN EXEC check_disk args="-w 20% -c 10% -p /data" device=db1
@@ -215,7 +217,7 @@ nrpe-web  IN EXEC "check_nrpe -H $HOSTADDRESS$ -c check_users" address=10.0.0.21
 
 - 指令碼只在執行檢查的機器的檢查指令碼目錄中尋找：`<data>/check-scripts`，或 `--script-dir dir1,dir2`。該目錄在第一次啟動時建立，附 README 與範例（`check_example`）。設定在那裡命名一個檔案，永遠不是路徑，任何東西都不經過 shell。
 - 在叢集中，每台機器執行自己的副本，所以把指令碼複製到每台執行檢查的機器（scp、Ansible…）；Unagikuma 不上傳它們。新的指令碼檢查以 **已暫停** 狀態開始：啟用一個時，會檢查每個執行它的節點都有該指令碼，並以缺乏它的節點清單拒絕。**設定 › 檢查指令碼** 顯示每個檢查的指令碼在每個節點上的狀態（存在、缺失、不可執行、另一個版本），當已啟用的指令碼檢查在某處無法執行時，側邊欄顯示紅色計數。
-- Plugin 取得最小的環境（`PATH`、`UNAGIKUMA_MONITOR`、`UNAGIKUMA_ADDRESS`、`UNAGIKUMA_TIMEOUT`），而不是伺服器的。`$HOSTADDRESS$`、`$SERVICEDESC$` 與 `$TIMEOUT$` 會在引數中被取代。逾時時，plugin 與它啟動的一切都被殺掉，檢查是 CRITICAL。
+- Plugin 取得最小的環境（`PATH`、`UNAGIKUMA_MONITOR`、`UNAGIKUMA_ADDRESS`、`UNAGIKUMA_TIMEOUT`），而不是伺服器的。`$HOSTADDRESS$`、`$SERVICEDESC$` 與 `$TIMEOUT$` 會在引數中被取代。逾時時，plugin 與它啟動的一切都被殺掉，檢查是 UNKNOWN：它的回答從未到來，所以既不是下線，也不是它上一次的結果。
 - 只有管理員可以新增 EXEC 檢查或變更它們執行的內容。`probe.exec-concurrency` 限制每個節點同時執行的 plugin 數量。
 
 
@@ -255,12 +257,16 @@ REDIS 監控項目以相同方式讀取 Redis：`field=` 指定 `INFO` 中的一
 cache IN REDIS 10.0.0.20 password=${secret:redis} field=used_memory warn=1GB crit=2GB
 ```
 
-POSTGRES 或 MYSQL 監控項目可以判斷查詢傳回的數字：`query=` 是一個 `SELECT`，其第一列的第一欄就是該數字，並由 `warn=`、`crit=` 和其他規則判斷它。檢查會以 `user=` 登入來執行它。它旨在不改變任何東西，也盡力做到：陳述式必須是單一 `SELECT`（其中不能有 `;`、不能有 `INTO`、不能有像 `FOR UPDATE` 這樣的鎖定讀取，因此包含 `;` 或 `INTO` 的字面值也會被拒絕），執行前工作階段會設為唯讀（PostgreSQL 使用啟動參數，MySQL 使用 `SET SESSION TRANSACTION READ ONLY`），檢查放棄時會請伺服器停止該陳述式（PostgreSQL 使用 `statement_timeout`，MySQL 和 MariaDB 使用 `max_execution_time` 或 `max_statement_time`），而且帳號應該是只能讀取的帳號：唯讀工作階段無法阻止每個有副作用的函式（`pg_terminate_backend()`、`dblink_exec()`、`GET_LOCK()`），沒有那些權限的帳號就無法呼叫它們。只有管理員可以新增執行查詢的檢查。
+POSTGRES 或 MYSQL 監控項目可以判斷查詢傳回的數字：`query=` 是一個 `SELECT`，必須恰好傳回一列，其第一欄就是該數字（像 `pg_is_in_recovery()` 這樣的布林值算作 1 或 0），並由 `warn=`、`crit=` 和其他規則判斷它。沒有列、多於一列、NULL、文字、NaN 或無限大都不是值；帳號無權執行的查詢，或指名此伺服器沒有的資料表、欄、函式或變數的查詢也不是：此時檢查為 UNKNOWN 而不是下線，也不記錄任何東西。其他錯誤（連線過多、語法錯誤）會使它失敗。檢查會以 `user=` 登入來執行它。它旨在不改變任何東西，也盡力做到：陳述式必須是單一 `SELECT`（其中不能有 `;`、不能有 `INTO`、不能有像 `FOR UPDATE` 這樣的鎖定讀取，因此包含 `;` 或 `INTO` 的字面值也會被拒絕），執行前工作階段會設為唯讀（PostgreSQL 使用啟動參數，MySQL 使用 `SET SESSION TRANSACTION READ ONLY`），檢查放棄時會請伺服器停止該陳述式（PostgreSQL 使用 `statement_timeout`，MySQL 和 MariaDB 使用 `max_execution_time` 或 `max_statement_time`），而且帳號應該是只能讀取的帳號：唯讀工作階段無法阻止每個有副作用的函式（`pg_terminate_backend()`、`dblink_exec()`、`GET_LOCK()`），沒有那些權限的帳號就無法呼叫它們。只有管理員可以新增執行查詢的檢查。
 
 ```
 orders IN POSTGRES db1 user=monitor password=${secret:pg} database=shop query="SELECT count(*) FROM orders WHERE created_at > now() - interval '5 minutes'" crit=<1
 conn   IN MYSQL    db2 user=monitor password=${secret:my} query="SELECT COUNT(*) FROM information_schema.processlist" warn=150
 ```
+
+`DOCKER` 監控項目透過 Docker socket（`socket=`，預設 `/var/run/docker.sock`）檢查執行探測的節點上的容器：它必須在執行中，而且有健康檢查時必須健康。設 `health=yes` 時它必須有健康檢查（沒有則為 UNKNOWN）並通過：健康檢查仍在啟動時，自容器啟動起 `start-grace=`（預設 30s，最多 1h）內為警告，之後失敗。設 `job=yes` 時容器是一次性任務：執行中最多 `max-runtime=`（預設 1h，1s 至 24h）都沒問題，超過則失敗；結束後它的結束碼必須為 0、沒有因記憶體不足被終止，而且執行時間不超過 `max-runtime=`。已不存在（執行後被移除）或尚未啟動的任務容器為 UNKNOWN。
+
+`PUSH` 監控項目不主動檢查：被監看的工作呼叫它的 push URL（顯示在監控項目頁面；Uptime Kuma 的格式 `/api/push/<token>?status=up|down&msg=…&ping=…` 照舊可用），在 `period=` 加 `grace=` 內沒有呼叫就判為失敗。呼叫也可以說明它回報的是哪個事件，讓重試或重放的呼叫不會被算兩次：`source=` 在多個傳送者共用同一個 URL 時標示傳送者（1 到 64 個字母、數字、`.`、`_`、`:` 或 `-`）；`seq=` 是該傳送者每個事件遞增的數字，不大於上次已接受數字的呼叫會被略過；`id=` 是事件 ID（最多 128 個可見字元），已接受過的 ID 不論狀態都會被略過，保留最近 1024 個 ID；`ts=` 是事件發生的時間（Unix 秒數或 RFC 3339）：監控項目設了 `max-age=`（1s 到 24h）時，比這更舊的事件判為失敗；比伺服器時鐘快 5 秒以上的事件判為 UNKNOWN。`monitor=` 寫出傳送者要回報的監控項目；若 push URL 屬於另一個監控項目就會被拒絕。被略過的呼叫回應 `{"ok":true,"ignored":"…"}`。push URL 已接受的紀錄在重新啟動後仍保留，更換 URL 會清除。被拒絕的呼叫（未知或已更換的 token，或指向另一個監控項目的 URL）會以 `push.reject` 寫入稽核紀錄，每分鐘最多一筆並附次數，token 只以短雜湊標示。
 
 更多服務是透過說其自身協定的第一部分來檢查。`SMTP` 預期 220 問候訊息和對 EHLO 的回應，並在提供 `user=` 和 `password=` 時登入（AUTH PLAIN）；`MQTT` 傳送 CONNECT（提供時附上 `user=` 和 `password=`），並預期 CONNACK 已接受；`WEBSOCKET` 在 `path=` 上升級（預設 `/`）；`AMQP` 預期 `connection.start`，`MONGODB` 預期帶有 `ok: 1` 的 `hello` 回應，`SSH` 預期 `SSH-2.0` 行，`KAFKA` 預期無錯誤的 `ApiVersions` 回應，`MSSQL` 預期 TDS pre-login 回應，`ORACLE` 預期針對 `service=` 的 TNS ACCEPT。最後這六種不會登入。`tls=yes` 會以 TLS 包裝連線。預設連接埠是 25、80、1883、5672、27017、22、9092、1433 和 1521。在 UDP 上，`SIP` 傳送 OPTIONS 並預期 2xx 回應，`RADIUS` 傳送以 `secret=` 簽署的 Status-Server 請求，並預期 Access-Accept（不知道密鑰的伺服器會保持沉默，因此檢查會逾時）：
 
@@ -279,7 +285,7 @@ hold  IN MANUAL  status=down message="database move until 18:00"
 site  IN COMPOSITE members=web1,web2,web3 need=2
 ```
 
-只對監控主機開放該頁面。`select=label=value` 將指標頁面縮小到單一代理、主題或類似項目。設定檔是資料檔案（`internal/appprofile/profiles/`）。每個設定檔都說明它最後針對哪個應用程式版本執行（顯示在監控項目表單中）；`scripts/live/start.sh` 會啟動那些應用程式，`go test -tags live ./internal/probe` 會針對它們執行每個設定檔。如要新增應用程式，請參閱 [value-types](value-types.md)，了解欄位可有的類型。
+只對監控主機開放該頁面。`select=label=value` 將指標頁面縮小到單一代理、主題或類似項目；多個標籤以逗號分隔，必須全部符合（`select=vhost=/,queue=orders` 表示單一 RabbitMQ 佇列，從 `/metrics/detailed` 或 `/metrics/per-object` 讀取）。符合多個 RabbitMQ 虛擬主機中序列的 select（只給兩個 vhost 都有的佇列名稱）為 UNKNOWN，絕不是它們的總和；頁面上沒有任何序列帶有的 select、頁面沒有的欄位也一樣：數字是缺少，不是零。設定檔是資料檔案（`internal/appprofile/profiles/`）。每個設定檔都說明它最後針對哪個應用程式版本執行（顯示在監控項目表單中）；`scripts/live/start.sh` 會啟動那些應用程式，`go test -tags live ./internal/probe` 會針對它們執行每個設定檔。如要新增應用程式，請參閱 [value-types](value-types.md)，了解欄位可有的類型。
 ## 告警
 
 通知透過**通道**傳送（訊息傳送到的地方）。**告警通道**是它們的有序清單，每個告警都會傳送到那裡，在**告警 › 通道**下設定（`monitors.conf` 中 `default` 政策的 `chain=`）；通道是 `monitors.conf` 中的記錄，在**告警**下有表單。監控項目可以用 `policy=` 指定另一個清單。

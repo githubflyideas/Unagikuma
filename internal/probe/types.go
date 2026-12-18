@@ -54,6 +54,7 @@ const (
 	ReasonRegistry          = "registry_unavailable" // abstain: no registry answered the expiry lookup
 	ReasonPortBusy          = "port_busy"            // abstain, local: a fixed source port (src-port=) is taken on this node
 	ReasonInconclusive      = "inconclusive"         // abstain: no answer either way (a silent UDP port on a host that does not answer)
+	ReasonNoData            = "no_data"              // abstain: the service answered, but not with a value the check can judge
 	ReasonConfig            = "config_error"         // abstain: spec invalid at run time
 	ReasonInternal          = "internal_error"       // abstain
 )

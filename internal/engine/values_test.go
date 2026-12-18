@@ -129,3 +129,36 @@ func TestValueDetailNotRepeated(t *testing.T) {
 		t.Fatalf("detail: %q", res.Detail)
 	}
 }
+
+// A rate that cannot be known this round (the first reading of a counter,
+// a counter that went back, a port with no speed) is unknown: it neither
+// passes the check nor fails it, and says why.
+func TestValueRateUnknown(t *testing.T) {
+	e := New(Deps{
+		Probe: func(context.Context, probe.Spec) probe.Result { return probe.Result{Vote: probe.VoteOK} },
+		Sink:  newMemSink(), HostClock: func() (hostclock.Reading, bool) { return hostclock.Reading{}, false },
+		Gateways: func() ([]netscope.Gateway, error) { return nil, nil },
+	})
+	ts, _ := tunables.New(map[string]string{"engine.first-round-delay": "0s", "localnet.enabled": "off"})
+	spec := MonitorSpec{Name: "sw", Title: "sw", DefHash: "a", Interval: time.Minute, Attempts: 1,
+		Probe: probe.Spec{Name: "sw", Type: "SNMP", Target: "10.0.0.2", Timeout: time.Second,
+			Opts: map[string]string{"port": "Gi0/1", "value": "in", "crit": "1Gbps"}}}
+	e.Apply(Config{Tunables: ts, Location: time.UTC, Monitors: []MonitorSpec{spec}})
+	m := e.monitors["sw"]
+	at := time.Now()
+	read := func(i int, in uint64) probe.Result {
+		met := map[string]float64{"if.speed_bps": 1e9}
+		valuerule.SetCounter(met, "if.in_octets", in)
+		valuerule.SetCounter(met, "if.out_octets", 0)
+		return e.applyValues(m, probe.Result{Vote: probe.VoteOK, Detail: "Gi0/1 (ifIndex 1) is up", Metrics: met}, at.Add(time.Duration(i)*8*time.Second))
+	}
+	if r := read(0, 1<<53); r.Vote != probe.VoteAbstain || r.Reason != probe.ReasonNoData || !strings.Contains(r.Detail, "first reading") {
+		t.Fatalf("first reading: %+v", r)
+	}
+	if r := read(1, 1<<53+3); r.Vote != probe.VoteOK || r.Metrics["value.current"] != 3 {
+		t.Fatalf("3 bit/s: %+v", r)
+	}
+	if r := read(2, 7); r.Vote != probe.VoteAbstain || !strings.Contains(r.Detail, "went back") {
+		t.Fatalf("restart: %+v", r)
+	}
+}

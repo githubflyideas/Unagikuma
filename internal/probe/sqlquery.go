@@ -76,8 +76,10 @@ func statement(q string) string {
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(q), ";"))
 }
 
-// queryNumber turns the first column of the first row into the check's
-// value; null, text and no rows are failures that say so.
+// queryNumber turns the query's answer into the check's value: exactly
+// one row whose first column is a finite number (a boolean is 1 or 0). No row, more rows, NULL,
+// text, NaN or infinity is no value: the database answered, so the check is
+// unknown rather than down, and no number is recorded.
 func queryNumber(r Result, o opts, text string, null bool, rows int) Result {
 	q := statement(o.str("query", ""))
 	short := q
@@ -86,13 +88,21 @@ func queryNumber(r Result, o opts, text string, null bool, rows int) Result {
 	}
 	switch {
 	case rows == 0:
-		return failKeep(r, ReasonAssertFailed, "the query returned no rows: %s", short)
+		return noData(r, "the query returned no rows: %s", short)
+	case rows > 1:
+		return noData(r, "the query returned more than one row: %s", short)
 	case null:
-		return failKeep(r, ReasonAssertFailed, "the query returned NULL: %s", short)
+		return noData(r, "the query returned NULL: %s", short)
 	}
 	v, err := strconv.ParseFloat(strings.TrimSpace(text), 64)
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "t", "true": // a boolean, as PostgreSQL writes one: pg_is_in_recovery()
+		v, err = 1, nil
+	case "f", "false":
+		v, err = 0, nil
+	}
 	if err != nil || !finite(v) {
-		return failKeep(r, ReasonAssertFailed, "the query returned %q, not a number: %s", oneLine(text), short)
+		return noData(r, "the query returned %q, not a number: %s", oneLine(text), short)
 	}
 	if r.Metrics == nil {
 		r.Metrics = map[string]float64{}
@@ -100,4 +110,34 @@ func queryNumber(r Result, o opts, text string, null bool, rows int) Result {
 	r.Metrics["value"] = v
 	r.Detail += fmt.Sprintf(": %s = %s", short, strconv.FormatFloat(v, 'f', -1, 64))
 	return r
+}
+
+// noData: the service answered, but not with a value the check can judge.
+func noData(r Result, format string, args ...any) Result {
+	r.Vote, r.Reason, r.Detail = VoteAbstain, ReasonNoData, oneLine(fmt.Sprintf(format, args...))
+	return r
+}
+
+// pgNoData reports whether a PostgreSQL error (SQLSTATE) means the query
+// cannot read its value, rather than the database failing: the account may
+// not read it, it does not exist on this server, or it cannot be computed
+// (a division by zero).
+func pgNoData(code string) bool {
+	switch code {
+	case "42501", // insufficient_privilege
+		"42P01", "42703", "42883", "42704", // undefined table, column, function, object
+		"22012": // division_by_zero
+		return true
+	}
+	return false
+}
+
+// myNoData is pgNoData for MySQL and MariaDB error numbers.
+func myNoData(code int) bool {
+	switch code {
+	case 1044, 1142, 1143, 1227, 1370, // access denied to the database, a table, a column, a privilege, a routine
+		1146, 1054, 1193, 1305, 1109: // no such table, column, variable, function, unknown table
+		return true
+	}
+	return false
 }

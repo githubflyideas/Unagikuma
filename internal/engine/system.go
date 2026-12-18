@@ -449,6 +449,17 @@ func (e *Engine) onOverload(ev OverloadEvent, now time.Time) {
 // down, an optional message and latency. remote is the caller's address,
 // used to judge whether missed pushes could be our own outage.
 func (e *Engine) Push(name string, up bool, msg string, ping time.Duration, remote string) bool {
+	res := probe.Result{Vote: probe.VoteOK, Reason: probe.ReasonOK, Detail: msg, Latency: ping}
+	if !up {
+		res = probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonAssertFailed, Detail: msg}
+	}
+	return e.PushResult(name, res, remote)
+}
+
+// PushResult records a push judged by the receiver: up, down, too old
+// (a failure) or not judged (UNKNOWN, e.g. an event time ahead of this
+// clock). Any push counts as one arriving for the period= deadline.
+func (e *Engine) PushResult(name string, res probe.Result, remote string) bool {
 	found := false
 	e.do(func() {
 		m := e.monitors[name]
@@ -461,10 +472,6 @@ func (e *Engine) Push(name string, up bool, msg string, ping time.Duration, remo
 		rt.LastPush = now
 		if a, err := parseAddr(remote); err == nil {
 			rt.PushScope = netscope.OfAddr(a)
-		}
-		res := probe.Result{Vote: probe.VoteOK, Reason: probe.ReasonOK, Detail: msg, Latency: ping}
-		if !up {
-			res = probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonAssertFailed, Detail: msg}
 		}
 		e.onResult(roundResult{name: name, defHash: m.DefHash, start: now, end: now, due: now, res: res, push: true})
 	})

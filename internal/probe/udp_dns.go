@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -58,8 +59,100 @@ func validateDNS(o opts) error {
 			return err
 		}
 	}
-	_, err := o.intOpt("min-answers", 0, 0, 1000)
-	return err
+	if _, err := o.intOpt("min-answers", 0, 0, 1000); err != nil {
+		return err
+	}
+	lo, err := o.intOpt("ttl-min", 0, 0, math.MaxInt32)
+	if err != nil {
+		return err
+	}
+	hi, err := o.intOpt("ttl-max", math.MaxInt32, 0, math.MaxInt32)
+	if err != nil {
+		return err
+	}
+	if lo > hi {
+		return errors.New("ttl-min must not be above ttl-max")
+	}
+	if _, err := o.intOpt("max-cname", defaultMaxCNAME, 0, 16); err != nil {
+		return err
+	}
+	for _, k := range []string{"ttl-min", "ttl-max", "max-cname"} {
+		if o.has(k) && !o.has("query") {
+			return fmt.Errorf("%s= goes with query=", k)
+		}
+	}
+	return nil
+}
+
+// defaultMaxCNAME is how many aliases an answer may pass through.
+const defaultMaxCNAME = 8
+
+// dnsFinal finds the records that answer name: of qtype, following the
+// aliases (CNAME) in the answer from name, at most limit of them. It says
+// what is wrong when the aliases are too many, go round in a loop, or end
+// with no record of qtype. An answer with no alias is taken as it is.
+func dnsFinal(answers []dnsRR, name string, qtype uint16, limit int) ([]dnsRR, string) {
+	hasAlias := false
+	for _, a := range answers {
+		hasAlias = hasAlias || a.Type == 5
+	}
+	if qtype == 5 || !hasAlias {
+		var of []dnsRR
+		for _, a := range answers {
+			if a.Type == qtype {
+				of = append(of, a)
+			}
+		}
+		if len(of) == 0 {
+			return answers, ""
+		}
+		return of, ""
+	}
+	cur, seen := name, []string{name}
+	for depth := 0; ; depth++ {
+		var final []dnsRR
+		next := ""
+		for _, a := range answers {
+			if !sameName(a.Name, cur) {
+				continue
+			}
+			if a.Type == qtype {
+				final = append(final, a)
+			} else if a.Type == 5 && next == "" {
+				next = a.Text
+			}
+		}
+		if len(final) > 0 {
+			return final, ""
+		}
+		if next == "" {
+			return nil, fmt.Sprintf("the alias chain ends at %s with no %s record", cur, typeName(qtype))
+		}
+		if depth == limit {
+			return nil, fmt.Sprintf("more than max-cname=%d aliases from %s", limit, name)
+		}
+		for _, s := range seen {
+			if sameName(s, next) {
+				return nil, fmt.Sprintf("the aliases go round a loop at %s", next)
+			}
+		}
+		cur, seen = next, append(seen, next)
+	}
+}
+
+// ttlProblem says which record's TTL is outside ttl-min= / ttl-max=.
+func ttlProblem(recs []dnsRR, o opts) string {
+	lo, _ := o.intOpt("ttl-min", 0, 0, math.MaxInt32)
+	hi, _ := o.intOpt("ttl-max", math.MaxInt32, 0, math.MaxInt32)
+	for _, r := range recs {
+		switch ttl := int(r.TTL); {
+		case ttl < lo:
+			return fmt.Sprintf("TTL %d s of %s is below ttl-min=%d", ttl, r.Text, lo)
+		case ttl > hi:
+			return fmt.Sprintf("TTL %d s of %s is above ttl-max=%d", ttl, r.Text, hi)
+		}
+	}
+	return ""
 }
 
 func encodeName(name string) ([]byte, error) {
@@ -97,6 +190,7 @@ func dnsQuery(id uint16, name string, qtype uint16, rd bool) []byte {
 type dnsRR struct {
 	Name string
 	Type uint16
+	TTL  uint32
 	Text string
 }
 
@@ -172,7 +266,7 @@ func parseDNS(msg []byte) (dnsMsg, error) {
 		if rd+rdlen > len(msg) {
 			return m, errDNSFormat
 		}
-		m.Answers = append(m.Answers, dnsRR{Name: name, Type: typ, Text: rdataText(msg, typ, rd, rdlen)})
+		m.Answers = append(m.Answers, dnsRR{Name: name, Type: typ, TTL: binary.BigEndian.Uint32(msg[n+4:]), Text: rdataText(msg, typ, rd, rdlen)})
 		off = rd + rdlen
 	}
 	return m, nil
@@ -309,6 +403,23 @@ func dnsContent(res *Result, m dnsMsg, name string, qtype uint16, o opts) {
 	case len(m.Answers) < minAns:
 		res.Detail = fmt.Sprintf("%d answers, expected at least %d", len(m.Answers), minAns)
 	default:
+		maxAlias, _ := o.intOpt("max-cname", defaultMaxCNAME, 0, 16)
+		final, problem := dnsFinal(m.Answers, name, qtype, maxAlias)
+		if problem != "" {
+			res.Detail = problem
+			return
+		}
+		if len(final) > 0 {
+			least := final[0].TTL
+			for _, r := range final {
+				least = min(least, r.TTL)
+			}
+			res.Metrics["dns.ttl_min"] = float64(least)
+		}
+		if problem := ttlProblem(final, o); problem != "" {
+			res.Detail = problem
+			return
+		}
 		if problem := answersProblem(texts, o.str("expect", ""), o.str("expect-all", ""), exactAnswers(typeName(qtype))); problem != "" {
 			res.Detail = problem
 			return

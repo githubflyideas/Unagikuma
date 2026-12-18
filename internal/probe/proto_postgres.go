@@ -227,7 +227,10 @@ func (l *pgLogin) selectOne(r Result) Result {
 		}
 		switch typ {
 		case 'E':
-			_, msg := pgError(body)
+			code, msg := pgError(body)
+			if custom && pgNoData(code) {
+				return noData(r, "the query cannot read its value: %s", msg)
+			}
 			if custom {
 				return failKeep(r, ReasonAssertFailed, "the query failed: %s", msg)
 			}

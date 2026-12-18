@@ -120,7 +120,7 @@ func TestSelect(t *testing.T) {
 	if v["sessions"] != 12 || v["requests"] != 1000 {
 		t.Errorf("select proxy=www: %v", v)
 	}
-	if _, err := p.Read([]byte(haproxyPage), Select{"proxy", "nope"}); err == nil || !strings.Contains(err.Error(), "proxy=nope") {
+	if _, err := p.Read([]byte(haproxyPage), Select{Label: "proxy", Value: "nope"}); err == nil || !strings.Contains(err.Error(), "proxy=nope") {
 		t.Errorf("a label nothing carries: %v", err)
 	}
 	if _, err := ParseSelect("proxy"); err == nil {

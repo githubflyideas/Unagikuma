@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/githubflyideas/unagikuma/internal/valuerule"
 )
 
 // SNMP checks that read numbers: one OID (any version, v3 included), a
@@ -85,6 +87,14 @@ func validateSNMPValues(o opts) error {
 	}
 	if o.has("port") && o.has("sensor") {
 		return errors.New("port= and sensor= cannot be used together")
+	}
+	if o.has("if-index") {
+		if !o.has("port") {
+			return errors.New("if-index= goes with port=")
+		}
+		if n, err := strconv.Atoi(o.str("if-index", "")); err != nil || n < 1 || n > math.MaxInt32 {
+			return errors.New("if-index must be a whole number from 1 to 2147483647")
+		}
 	}
 	if p := o.str("profile", ""); p != "" && !snmpProfiles[p] {
 		return errors.New("profile must be entity, huawei, h3c or cisco")
@@ -168,7 +178,8 @@ func snmpJudge(res *Result, oid string, e berElem, o opts) {
 	text, num, isNum, missing := snmpValue(e)
 	if isNum {
 		res.Metrics["snmp.value"], res.Metrics["value"] = num, num
-		if e.tag == 0x41 || e.tag == 0x46 {
+		if n, ok := snmpCounter(e); ok {
+			valuerule.SetCounter(res.Metrics, "value", n)
 			res.Metrics["value.counter"] = 1
 		}
 	}
@@ -228,16 +239,19 @@ func snmpJudge(res *Result, oid string, e berElem, o opts) {
 	}
 }
 
-// snmpLookup finds the index of the row of column whose text is name: exactly
-// (ignoring case), else the only row containing it.
-func snmpLookup(ctx context.Context, c *snmpClient, column, name string) (string, error) {
+// snmpLookup finds the index of the row of column whose text is name:
+// exactly (ignoring case), else the only row containing it. The whole
+// column is read, so that two rows with the name are found: then the name
+// alone cannot pick one (a snmpSameName error). dup lists the rows that contain
+// the name when more than one does and none is it exactly.
+func snmpLookup(ctx context.Context, c *snmpClient, column, name string) (idx string, dup []string, err error) {
 	want := strings.ToLower(name)
-	var partial []string
+	var exact, partial []string
 	oid := column
 	for i := 0; i < maxLookup; i++ {
 		vb, err := c.next(ctx, oid)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if !strings.HasPrefix(vb.OID, column+".") {
 			break // past the column
@@ -250,43 +264,85 @@ func snmpLookup(ctx context.Context, c *snmpClient, column, name string) (string
 		idx := strings.TrimPrefix(vb.OID, column+".")
 		got := strings.ToLower(strings.TrimSpace(text))
 		if got == want {
-			return idx, nil
-		}
-		if strings.Contains(got, want) {
+			exact = append(exact, idx)
+		} else if strings.Contains(got, want) {
 			partial = append(partial, idx)
 		}
 	}
-	if len(partial) == 1 {
-		return partial[0], nil
+	switch {
+	case len(exact) == 1:
+		return exact[0], nil, nil
+	case len(exact) > 1:
+		return "", nil, snmpSameName(exact)
+	case len(partial) == 1:
+		return partial[0], nil, nil
 	}
-	return "", nil
+	return "", partial, nil
+}
+
+// snmpSameName: two rows have exactly the name looked up.
+type snmpSameName []string
+
+func (s snmpSameName) Error() string { return "the name is on more than one row" }
+
+// snmpAmbiguous is the result for a name more than one port answers to.
+func snmpAmbiguous(name string, idx []string) Result {
+	return Result{Vote: VoteAbstain, Reason: ReasonNoData, Detail: fmt.Sprintf(
+		"%q matches more than one port (ifIndex %s): set if-index= to the one to watch", name, shortList(idx))}
+}
+
+// shortList joins the first few indexes.
+func shortList(idx []string) string {
+	if len(idx) > 8 {
+		idx = append(idx[:8:8], "…")
+	}
+	return strings.Join(idx, ", ")
 }
 
 func snmpPort(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 	name := o.str("port", "")
 	key := "port|" + snmpView(o) + "|" + p.host + "|" + strconv.Itoa(p.port) + "|" + name
 	idx, cached := "", false
-	if v, ok := snmpIndexes.Load(key); ok {
+	fixed := o.str("if-index", "") // set by hand: read there, never looked up
+	if v, ok := snmpIndexes.Load(key); ok && fixed == "" {
 		idx, cached = v.(string), true
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		if idx == "" {
-			var err error
+		if fixed != "" {
+			idx = fixed
+		} else if idx == "" {
+			var dup []string
 			for _, col := range []string{oidIfName, oidIfDescr, oidIfAlias} {
-				if idx, err = snmpLookup(ctx, c, col, name); err != nil {
+				var found []string
+				var err error
+				idx, found, err = snmpLookup(ctx, c, col, name)
+				if same, ok := err.(snmpSameName); ok {
+					return snmpAmbiguous(name, same)
+				}
+				if err != nil {
 					return snmpFail(c, err, o)
 				}
 				if idx != "" {
 					break
 				}
+				if dup == nil && len(found) > 1 {
+					dup = found // part of several names, and no exact one anywhere
+				}
+			}
+			if idx == "" && dup != nil {
+				return snmpAmbiguous(name, dup)
 			}
 			if idx == "" {
 				return Result{Vote: VoteFail, Reason: ReasonAssertFailed, Detail: fmt.Sprintf("no port named %q on this device", name)}
 			}
 			snmpIndexes.Store(key, idx)
 		}
-		vbs, err := c.get(ctx, oidIfName+"."+idx, oidIfDescr+"."+idx, oidIfHCIn+"."+idx, oidIfHCOut+"."+idx, oidIfHighSpeed+"."+idx,
-			oidIfOper+"."+idx, oidIfAdmin+"."+idx, oidIfInOctets+"."+idx, oidIfOutOctets+"."+idx, oidIfSpeed+"."+idx)
+		oids := []string{oidIfName + "." + idx, oidIfDescr + "." + idx, oidIfHCIn + "." + idx, oidIfHCOut + "." + idx, oidIfHighSpeed + "." + idx,
+			oidIfOper + "." + idx, oidIfAdmin + "." + idx, oidIfInOctets + "." + idx, oidIfOutOctets + "." + idx, oidIfSpeed + "." + idx}
+		if fixed != "" {
+			oids = append(oids, oidIfAlias+"."+idx)
+		}
+		vbs, err := c.get(ctx, oids...)
 		if err != nil {
 			return snmpFail(c, err, o)
 		}
@@ -299,6 +355,15 @@ func snmpPort(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 			_, n, ok, missing := snmpValue(val[col])
 			return n, ok && !missing
 		}
+		if fixed != "" {
+			got := str(oidIfName)
+			if _, _, _, missing := snmpValue(val[oidIfName]); missing || val[oidIfName].tag == 0 {
+				return Result{Vote: VoteFail, Reason: ReasonAssertFailed, Detail: fmt.Sprintf("no port with ifIndex %s on this device", idx)}
+			}
+			if !strings.EqualFold(got, name) && !strings.EqualFold(str(oidIfDescr), name) && !strings.EqualFold(str(oidIfAlias), name) {
+				return Result{Vote: VoteFail, Reason: ReasonAssertFailed, Detail: fmt.Sprintf("ifIndex %s is %q now, not %q", idx, got, name)}
+			}
+		}
 		// Renumbered (a reboot, a new card): look the name up again.
 		if cached && attempt == 0 && !strings.EqualFold(str(oidIfName), name) && !strings.EqualFold(str(oidIfDescr), name) {
 			snmpIndexes.Delete(key)
@@ -306,14 +371,15 @@ func snmpPort(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 			continue
 		}
 		m := map[string]float64{}
-		in, okIn := num(oidIfHCIn)
-		out, okOut := num(oidIfHCOut)
+		in, okIn := snmpCounter(val[oidIfHCIn])
+		out, okOut := snmpCounter(val[oidIfHCOut])
 		if !okIn || !okOut { // 32-bit counters on old devices
-			in, okIn = num(oidIfInOctets)
-			out, okOut = num(oidIfOutOctets)
+			in, okIn = snmpCounter(val[oidIfInOctets])
+			out, okOut = snmpCounter(val[oidIfOutOctets])
 		}
-		if okIn && okOut {
-			m["if.in_octets"], m["if.out_octets"] = in, out
+		if okIn && okOut { // whole, for an exact rate
+			valuerule.SetCounter(m, "if.in_octets", in)
+			valuerule.SetCounter(m, "if.out_octets", out)
 		}
 		if hs, ok := num(oidIfHighSpeed); ok && hs > 0 {
 			m["if.speed_bps"] = hs * 1e6
@@ -341,6 +407,20 @@ func snmpPort(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 	return Result{Vote: VoteFail, Reason: ReasonAssertFailed, Detail: fmt.Sprintf("no port named %q on this device", name)}
 }
 
+// snmpCounter reads a Counter32 or Counter64 as the whole number it is;
+// one longer than its type holds is no counter.
+func snmpCounter(e berElem) (uint64, bool) {
+	size := map[byte]int{0x41: 4, 0x46: 8}[e.tag]
+	b := e.body
+	if len(b) > size && b[0] == 0 {
+		b = b[1:] // the sign byte of a value with its top bit set
+	}
+	if size == 0 || len(b) == 0 || len(b) > size {
+		return 0, false
+	}
+	return berUint(b), true
+}
+
 func operName(v float64) string {
 	return map[float64]string{1: "up", 2: "down", 3: "testing", 4: "unknown", 5: "dormant", 6: "not present", 7: "lower layer down"}[v]
 }
@@ -366,11 +446,17 @@ func snmpSensor(ctx context.Context, c *snmpClient, p udpPlan, o opts) Result {
 	if v, ok := snmpIndexes.Load(key); ok {
 		idx = v.(string)
 	} else {
-		var err error
-		if idx, err = snmpLookup(ctx, c, nameCol, name); err != nil {
+		found, dup, err := snmpLookup(ctx, c, nameCol, name)
+		if same, ok := err.(snmpSameName); ok {
+			dup = same
+		} else if err != nil {
 			return snmpFail(c, err, o)
 		}
-		if idx == "" {
+		if len(dup) > 1 {
+			return Result{Vote: VoteAbstain, Reason: ReasonNoData, Detail: fmt.Sprintf(
+				"%q matches more than one sensor (index %s): give its full name", name, shortList(dup))}
+		}
+		if idx = found; idx == "" {
 			return Result{Vote: VoteFail, Reason: ReasonAssertFailed, Detail: fmt.Sprintf("no sensor named %q on this device", name)}
 		}
 		snmpIndexes.Store(key, idx)

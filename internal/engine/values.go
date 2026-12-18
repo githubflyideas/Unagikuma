@@ -80,6 +80,13 @@ func (e *Engine) applyValues(m *MonitorSpec, res probe.Result, at time.Time) pro
 		res.Vote, res.Reason, res.Detail = probe.VoteFail, probe.ReasonValueBreach, out.Detail
 	case valuerule.Warn:
 		res.Degraded, res.Detail = true, out.Detail
+	case valuerule.Skip:
+		// The rules have no number this round (a counter's first reading,
+		// or one that went back): unknown, neither up nor down.
+		res.Vote, res.Reason = probe.VoteAbstain, probe.ReasonNoData
+		if out.Detail != "" {
+			res.Detail += " · " + out.Detail
+		}
 	case valuerule.Missing:
 		// Rules that can never fire must not look like they are watching.
 		res.Degraded, res.Detail = true, out.Detail

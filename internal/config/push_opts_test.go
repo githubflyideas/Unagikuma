@@ -45,3 +45,27 @@ func TestServiceTargetAsURLOneError(t *testing.T) {
 		t.Fatalf("%d errors: %v", n, d)
 	}
 }
+
+// max-age= is bounded, refused when out of range or on another type,
+// and carried to the monitor.
+func TestPushMaxAge(t *testing.T) {
+	_, cfg, d := Load("monitors.conf", []byte("$FILE revision=1\np IN PUSH period=1m max-age=90s\n"), Options{})
+	if HasErrors(d) {
+		t.Fatalf("max-age=90s refused: %v", d)
+	}
+	if m := cfg.FindMonitor("p"); m == nil || m.MaxAge.Seconds() != 90 {
+		t.Fatalf("max-age not carried: %+v", m)
+	}
+	for _, line := range []string{
+		"p IN PUSH period=1m max-age=0s",
+		"p IN PUSH period=1m max-age=500ms",
+		"p IN PUSH period=1m max-age=25h",
+		"p IN PUSH period=1m max-age=soon",
+		"p IN TCP 192.0.2.1:22 max-age=1m",
+	} {
+		_, _, d := Load("monitors.conf", []byte("$FILE revision=1\n"+line+"\n"), Options{})
+		if !HasErrors(d) || !strings.Contains(diagText(d), "max-age") {
+			t.Errorf("%q accepted: %v", line, d)
+		}
+	}
+}

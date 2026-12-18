@@ -12,6 +12,7 @@ import (
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
@@ -257,16 +258,22 @@ func (s *Server) badge(w http.ResponseWriter, r *http.Request) {
 }
 
 // pushHandler is compatible with Uptime Kuma push URLs:
-// /api/push/<token>?status=up|down&msg=...&ping=...
+// /api/push/<token>?status=up|down&msg=...&ping=..., and takes the
+// optional source=, seq=, ts=, id= and monitor= (see push_guard.go).
 func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 	tok := r.PathValue("token")
-	if ok, wait := s.push.Allow(tok, s.now()); !ok {
+	now := s.now()
+	if ok, wait := s.push.Allow(tok, now); !ok {
 		writeError(w, rateLimited(wait))
 		return
 	}
+	notFound := func(reason, monitor string) {
+		s.pushRej.add(pushRejectKey{reason: reason, token: pushTag(tok), addr: s.ip(r), monitor: monitor})
+		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
+	}
 	name, err := s.app.Store().MonitorByPushToken(tok)
 	if errors.Is(err, store.ErrNotFound) || name == "" {
-		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
+		notFound("unknown_token", "")
 		return
 	}
 	if err != nil {
@@ -277,19 +284,74 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 		// A token of a monitor this server does not take pushes for (no
 		// longer a push monitor, or received by another node): the same
 		// answer as an unknown token, not an internal error.
-		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
+		notFound("not_receiving", name)
 		return
 	}
 	q := r.URL.Query()
+	if want := q.Get("monitor"); want != "" && want != name {
+		s.pushRej.add(pushRejectKey{reason: "wrong_monitor", token: pushTag(tok), addr: s.ip(r), monitor: name})
+		writeJSON(w, http.StatusForbidden, map[string]any{"ok": false, "msg": "this push URL is not for that monitor"})
+		return
+	}
+	ev, err := parsePushEvent(q.Get)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "msg": err.Error()})
+		return
+	}
 	up := q.Get("status") != "down"
 	ping, _ := strconv.ParseFloat(q.Get("ping"), 64)
 	msg := q.Get("msg")
 	if len(msg) > 200 {
 		msg = msg[:200]
 	}
-	if !s.app.Engine().Push(name, up, msg, time.Duration(ping*float64(time.Millisecond)), s.ip(r)) {
+	res := probe.Result{Vote: probe.VoteOK, Reason: probe.ReasonOK, Detail: msg, Latency: time.Duration(ping * float64(time.Millisecond))}
+	if !up {
+		res = probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonAssertFailed, Detail: msg}
+	}
+	if !ev.ts.IsZero() {
+		var maxAge time.Duration
+		if m := s.app.EffectiveConfig().FindMonitor(name); m != nil {
+			maxAge = m.MaxAge
+		}
+		age := now.Sub(ev.ts)
+		switch {
+		case -age > pushFutureSkew:
+			res = probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonNoData,
+				Detail: pushDetail(fmt.Sprintf("the event time is %s ahead of this clock (more than %s): not judged", (-age).Round(time.Second), pushFutureSkew), msg)}
+		case maxAge > 0 && age > maxAge:
+			res = probe.Result{Vote: probe.VoteFail, Reason: probe.ReasonTimeout,
+				Detail: pushDetail(fmt.Sprintf("the event is %s old (max-age=%s)", age.Round(time.Second), maxAge), msg)}
+		}
+	}
+	seen := s.pushSeen.of(s.app.Store(), name)
+	defer seen.mu.Unlock()
+	ignored, full := seen.check(ev)
+	if full {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "msg": fmt.Sprintf("this push URL already has %d sources with seq=", pushMaxSources)})
+		return
+	}
+	if ignored != "" {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "ignored": ignored})
+		return
+	}
+	if !s.app.Engine().PushResult(name, res, s.ip(r)) {
 		writeJSON(w, http.StatusNotFound, map[string]any{"ok": false, "msg": "monitor not found or not active"})
 		return
 	}
+	if seen.take(ev) {
+		if b, err := json.Marshal(seen); err == nil {
+			if err := s.app.Store().SetSetting(pushSeenKey(name), string(b)); err != nil {
+				s.log.Error("push: keep seq and id", "monitor", name, "err", err)
+			}
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// pushDetail puts the receiver's note before the sender's message.
+func pushDetail(note, msg string) string {
+	if msg == "" {
+		return note
+	}
+	return note + ": " + msg
 }
