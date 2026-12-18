@@ -808,10 +808,6 @@ On each machine (the data directory is `/var/lib/unagikuma` in the examples):
 
 A single machine is steps 1 and 3 to 6.
 
-**Mixed releases while upgrading a cluster.** From 3.9.23 the members ask each other whether the master is still alive (the check that stops two machines from both becoming master) with a signature made from a key the master hands every member. A member that already runs 3.9.23 refuses a question from one that does not, so while the machines are on different releases that check shows less than it should: finish the upgrade promptly, and do not promote a standby by hand during it unless the master is really gone. Nothing else changes for them. From 3.9.24 a peer that answers but refuses the proof (another key or release) is no longer taken for "not online": a manual promote stops and names it, and **Promote anyway** goes ahead. A member whose clock is minutes off is corrected for automatically.
-
-The first start of 3.9.23 also binds each encrypted secret and each account's two-factor secret to its own name (the ciphertext now only opens under it), re-sealing the stored ones once; this takes a moment and is done in one transaction. A database restored from a backup made by an older release is bound the same way at its first start. If you must go back to an older release, restore the backup kept beside the data (`core.db.bak-<schema>`): the older release cannot read bound secrets.
-
 ## Data and backups
 
 The data directory holds `monitors.conf`, `core.db` (users, incidents, notification log, configuration history, encrypted secrets), `history.db` (check results and uptime) and `unagikuma.key`, the key that encrypts the secrets. A data directory created by a release before 3.0.1 cannot be opened; start with a fresh directory. `cluster-ca.*` and `cluster.*` are the certificate authority the other machines of a cluster pin; keep them with the key so they keep trusting a restored master.

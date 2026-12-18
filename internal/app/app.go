@@ -282,9 +282,6 @@ func (a *App) loadState() error {
 		source = migrationCfg.MName
 	}
 	_ = st.SetSetting("source_node", source)
-	if err := st.MigrateIndependentSite(source, len(migrationCfg.Nodes) > 0); err != nil {
-		return fmt.Errorf("site migration: %w", err)
-	}
 	if _, err := os.Stat(a.dataPath(".db-epoch-reset")); err != nil {
 		return nil
 	}
