@@ -244,9 +244,15 @@ type Engine struct {
 	unsent     []unsentNote            // system notices that could not be sent (told after a local outage)
 	folded     map[string]*backstopBuf // per policy: alerts the backstop held back
 
-	sem   chan struct{}
-	stats selfStats
-	pps   *ratelimit.Bucket
+	// inFlight counts running checks; only the loop goroutine starts one
+	// (and adds), so a check starts only while inFlight is below
+	// maxInFlight (probe.max-concurrency, loop goroutine only). A lowered
+	// limit lets the running checks end and starts no new one until
+	// fewer than the new limit run.
+	inFlight    atomic.Int32
+	maxInFlight int
+	stats       selfStats
+	pps         *ratelimit.Bucket
 	// nextStart is when the next ping-like round to an address may start
 	// (probe.same-target-gap); loop goroutine only.
 	nextStart map[string]time.Time
@@ -399,9 +405,7 @@ func (e *Engine) applyTunables(ts tunables.Set) {
 	e.watchdog.SetConfig(SuspendConfigFrom(ts))
 	probe.SetExecLimit(ts.Int("probe.exec-concurrency"))
 	n := ts.Int("probe.max-concurrency")
-	if e.sem == nil || cap(e.sem) != n {
-		e.sem = make(chan struct{}, max(1, n))
-	}
+	e.maxInFlight = max(1, n)
 	e.shareWindow.Store(int64(ts.Duration("probe.share-window")))
 	pps := float64(ts.Int("probe.max-pps"))
 	if e.pps == nil {

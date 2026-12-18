@@ -41,12 +41,15 @@ type Store struct {
 	hist              *sql.DB
 	log               *slog.Logger
 	now               func() time.Time
-	wmu               sync.Mutex    // serialises core writes
-	pending           pendingWrites // writes the database refused as busy
-	retryHook         func()        // test hook: runs after retryPending read an intent, before it writes it
-	batch             *batcher
-	tool              bool
-	ids               monitorIDs
+	wmu               sync.Mutex // serialises core writes
+	// createMu serialises account creation from the limit check to the
+	// insert, so requests past the limit are refused before they hash.
+	createMu  sync.Mutex
+	pending   pendingWrites // writes the database refused as busy
+	retryHook func()        // test hook: runs after retryPending read an intent, before it writes it
+	batch     *batcher
+	tool      bool
+	ids       monitorIDs
 
 	agg5mSince time.Time
 	ret        atomic.Pointer[Retention]
