@@ -376,9 +376,6 @@ ntp  IN NTP  192.168.1.2
 	if !find(c, "ntp").TimeSensitive || find(c, "web").TimeSensitive {
 		t.Fatal("time sensitivity")
 	}
-	if find(c, "web").PartialEscalate != 30*time.Minute {
-		t.Fatalf("partial escalate: %v", find(c, "web").PartialEscalate)
-	}
 
 	// A master that only schedules leaves probing to the agents.
 	c = ec(`unagikuma IN NODE "调度" probe=no

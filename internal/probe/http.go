@@ -120,31 +120,72 @@ func runHTTP(ctx context.Context, s Spec) Result {
 	getPeer := func() string { peerMu.Lock(); defer peerMu.Unlock(); return peer }
 	timeout := effTimeout(s)
 	dialer := &net.Dialer{Timeout: timeout}
+	hostSNI := serverName(o.str("host", ""))
+	proxyURL := o.str("proxy", "")
+	tlsCfg := &tls.Config{
+		InsecureSkipVerify: o.on("insecure"), //nolint:gosec // opt-in per monitor
+	}
+	if hostSNI != "" && proxyURL != "" {
+		tlsCfg.ServerName = hostSNI
+	}
+	dialCtx := func(dctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		ips, err := resolveDial(dctx, host, o)
+		if err != nil {
+			return nil, err
+		}
+		c, addr, err := dialAny(dctx, dialer, ips, port)
+		if c != nil {
+			setPeer(c.RemoteAddr().String())
+		} else {
+			setPeer(addr)
+		}
+		return c, err
+	}
 	tr := &http.Transport{
 		DisableKeepAlives:     true, // every probe opens a fresh connection
 		TLSHandshakeTimeout:   timeout,
 		ResponseHeaderTimeout: timeout,
-		TLSClientConfig: &tls.Config{
-			InsecureSkipVerify: o.on("insecure"), //nolint:gosec // opt-in per monitor
-			ServerName:         serverName(o.str("host", "")),
-		},
-		DialContext: func(dctx context.Context, network, addr string) (net.Conn, error) {
-			host, port, err := net.SplitHostPort(addr)
-			if err != nil {
-				return nil, err
-			}
-			ips, err := resolveDial(dctx, host, o)
-			if err != nil {
-				return nil, err
-			}
-			c, addr, err := dialAny(dctx, dialer, ips, port)
-			if c != nil {
-				setPeer(c.RemoteAddr().String())
+		TLSClientConfig:       tlsCfg,
+		DialContext:           dialCtx,
+	}
+	if hostSNI != "" && proxyURL == "" {
+		// Scope the host= TLS SNI override to the initial target so a redirect
+		// to another HTTPS host still verifies against the redirect's own host.
+		initPort := u.Port()
+		if initPort == "" {
+			if u.Scheme == "https" {
+				initPort = "443"
 			} else {
-				setPeer(addr)
+				initPort = "80"
 			}
-			return c, err
-		},
+		}
+		initialAddr := net.JoinHostPort(u.Hostname(), initPort)
+		tr.DialTLSContext = func(dctx context.Context, network, addr string) (net.Conn, error) {
+			rawConn, err := dialCtx(dctx, network, addr)
+			if err != nil {
+				return nil, err
+			}
+			cfg := tlsCfg.Clone()
+			if strings.EqualFold(addr, initialAddr) {
+				cfg.ServerName = hostSNI
+			} else if h, _, err := net.SplitHostPort(addr); err == nil {
+				cfg.ServerName = h
+			}
+			tc := tls.Client(rawConn, cfg)
+			// The handshake is bounded like the transport's own: a peer
+			// that never answers it ends the check as a timeout.
+			hctx, cancel := context.WithTimeout(dctx, timeout)
+			defer cancel()
+			if err := tc.HandshakeContext(hctx); err != nil {
+				_ = rawConn.Close()
+				return nil, err
+			}
+			return tc, nil
+		}
 	}
 	// The environment's proxy is never used implicitly: a monitor checks
 	// the path it names.

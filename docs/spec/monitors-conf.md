@@ -72,7 +72,7 @@ environment variable the server was allowed to read.
 ## The file header
 
 The file header is the first statement of the file; only comments and
-`$VERSION` may come before it. `$QUORUM` and `$DIALECT` follow it, before
+`$VERSION` may come before it. `$DIALECT` follows it, before
 the first record.
 
 ```
@@ -129,7 +129,6 @@ www IN HTTP https://www.example.com/
 |-----------|-----------|-------|
 | `$VERSION 1` | the syntax version; a file without it is version 1 | once, usually the first line |
 | `$FILE …` | the file header, see above | once, first |
-| `$QUORUM v` | read for compatibility and ignored: every site checks and alerts on its own, nodes do not vote | after the file header, before other records, once |
 | `$DIALECT v` | `auto`, `huawei`, `cisco`, `asa`, `xr`: vendor meaning of ambiguous UDP keywords | after the file header, before other records, once |
 | `$SET key=value …` | tunables; each key once per file | anywhere |
 | `$DEFAULT key=value …` | options added to the monitors after it, until the next `$DEFAULT`; an option on the record wins | anywhere |
@@ -143,7 +142,7 @@ www IN HTTP https://www.example.com/
 ```conf
 $VERSION 1
 $FILE revision=2026102901
-$QUORUM majority
+$DIALECT auto
 
 $SET notify.repeat=30m
 $TAG site:bj color=#2f80ed description="Beijing office"
@@ -283,8 +282,7 @@ A file with any error is never applied; the last good version keeps
 running. Warnings (for example a timeout not shorter than the interval) do
 not stop a file from being applied. Among them: `conflicting_auth` (an
 HTTP monitor sets both `basic=` and `bearer=`; `bearer=` is sent) and
-`rotation_removed` (a group still has the options of on-call rotations,
-which were removed; they are ignored and every member is notified) `standby_scheme_added` (a node's `standby=` is a bare `host:port`; it is
+`standby_scheme_added` (a node's `standby=` is a bare `host:port`; it is
 read as `https://host:port`) and `template_problem` (a channel's
 `template=`, `body=`, `params=` or `url=` does not parse or uses a name
 that does not exist; the built-in text is sent and the name is empty).

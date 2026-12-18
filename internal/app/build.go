@@ -20,7 +20,6 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/directory"
 	"github.com/githubflyideas/unagikuma/internal/engine"
-	"github.com/githubflyideas/unagikuma/internal/keywords"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
 	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/probe"
@@ -31,8 +30,8 @@ import (
 // engineOpts are monitor options interpreted by the engine, not the probe.
 var engineOpts = map[string]bool{
 	"title": true, "description": true, "tags": true, "group": true, "timeout": true, "retry": true,
-	"attempts": true, "recover-attempts": true, "nodes": true, "quorum": true, "on-insufficient": true,
-	"on-node-loss": true, "partial-escalate": true, "scope": true, "policy": true, "degraded": true,
+	"attempts": true, "recover-attempts": true, "nodes": true,
+	"scope": true, "policy": true, "degraded": true,
 	"disabled": true, "period": true, "grace": true, "parent": true, "device": true, "handler": true, "was": true,
 	"share": true, "region": true, "mute": true, "system-channel": true,
 }
@@ -249,18 +248,15 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 	certDefaults(&spec, cfg.Tunables)
 	pingDefaults(&spec, cfg.Tunables)
 	depth := string(probe.DepthOf(spec))
-	weak := depth == string(keywords.L1) || (m.UDP != nil && m.UDP.Entry != nil && m.UDP.Entry.Stateful)
 	ms := engine.MonitorSpec{
 		Name: m.Name, Title: m.Title, Description: m.Description, Group: m.Group, Probe: spec, Depth: depth, Policy: m.Policy,
 		Interval: m.Interval, Retry: m.Retry, Attempts: m.Attempts, RecoverAttempts: m.RecoverAttempts,
 		SlowAfter: m.Degraded, Paused: m.Disabled, DefHash: m.DefHash, Parents: m.Parents,
 		Host: m.HostKey(), Address: m.Host(), Area: m.Area, Ping: m.Type == "PING",
-		Quorum:  engine.QuorumRule{Spec: m.Quorum, OnNodeLoss: m.OnNodeLoss, OnInsufficient: m.OnInsufficient, Weak: weak},
 		Handler: m.Opts["handler"],
 	}
 	if clustered && m.Type != "PUSH" && m.Type != "COMPOSITE" {
 		ms.Nodes = append([]string(nil), sites...)
-		ms.PartialEscalate = m.PartialEscalate
 		// A node with a wrong clock cannot judge a time server or how
 		// close a certificate is to expiry.
 		ms.TimeSensitive = spec.Opts["cert-days"] != "" && spec.Opts["cert-days"] != "0" ||

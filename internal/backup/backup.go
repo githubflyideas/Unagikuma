@@ -39,12 +39,8 @@ var themeEntry = regexp.MustCompile(`^themes/(active|[a-z0-9][a-z0-9-]{0,39}/(th
 
 const maxThemeFile = 1 << 20
 
-// configEntry is the configuration file's name in an archive;
-// legacyConfigEntry the one archives before 2.6 used.
-const (
-	configEntry       = "monitors.conf"
-	legacyConfigEntry = "monitors.bind"
-)
+// configEntry is the configuration file's name in an archive.
+const configEntry = "monitors.conf"
 
 // DB writes a consistent copy of a database ("core" or "history").
 type DB func(ctx context.Context, which string, w io.Writer) error
@@ -202,7 +198,7 @@ func Restore(r io.Reader, dataDir, configPath, passphrase string, force bool) (m
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {
 		return m, err
 	}
-	u := &unpacker{in: cin, dataDir: dataDir, configPath: configPath, m: &m, allowed: map[string]bool{"core.db": true, "history.db": true, configEntry: true, legacyConfigEntry: true, "manifest.json": true}}
+	u := &unpacker{in: cin, dataDir: dataDir, configPath: configPath, m: &m, allowed: map[string]bool{"core.db": true, "history.db": true, configEntry: true, "manifest.json": true}}
 	for _, k := range append(keyFiles, idFiles...) {
 		u.allowed[k] = true
 	}
@@ -241,7 +237,7 @@ func Restore(r io.Reader, dataDir, configPath, passphrase string, force bool) (m
 // is encrypted.
 func openArchive(r io.Reader, passphrase string) (io.Reader, error) {
 	br := bufio.NewReader(r)
-	if head, _ := br.Peek(len(magic)); string(head) != magic && string(head) != string(legacyMagic) {
+	if head, _ := br.Peek(len(magic)); string(head) != magic {
 		return br, nil
 	}
 	if passphrase == "" {
@@ -364,7 +360,7 @@ func (u *unpacker) entry(h *tar.Header, tr *tar.Reader) error {
 		return fmt.Errorf("not enough disk space to unpack this backup: %s needs %d MB, %d MB are free", h.Name, h.Size>>20, free>>20)
 	}
 	dst := filepath.Join(u.dataDir, filepath.FromSlash(h.Name))
-	isConfig := h.Name == configEntry || h.Name == legacyConfigEntry
+	isConfig := h.Name == configEntry
 	if isConfig {
 		dst = u.configPath
 	}
@@ -543,7 +539,3 @@ func (d *decReader) Read(p []byte) (int, error) {
 	d.buf = d.buf[n:]
 	return n, nil
 }
-
-// legacyMagic starts the encrypted archives written before v1.6: the same
-// format under an older header. They still restore.
-var legacyMagic = []byte{'N', 'K', 'B', 'A', 'C', 'K', 'U', 'P', '1', '\n'}

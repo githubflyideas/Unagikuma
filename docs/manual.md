@@ -114,8 +114,6 @@ Windows is supported, with some checks possibly unsupported:
 
 ## monitors.conf
 
-Releases before 2.6 called this file `monitors.bind`. The server renames it when it starts, and the command-line tools still find the old name.
-
 ```text
 ; revision, then the defaults for every monitor
 $FILE revision=2026102301 interval=1m retry=15s timeout=5s attempts=3
@@ -520,7 +518,6 @@ Only the sites named check these monitors. `nodes=bj,sh` (or `nodes=region:north
 
 A monitor limited to some sites is checked only there: when such a site is down, nobody else takes it over. The cluster reports the site as offline, but the monitor itself is not checked until the site is back. Leave the sites out (the default) for targets that must be watched while any machine is up, or name at least two sites.
 
-`quorum=` and `partial-escalate=` are still accepted so that older files load, but they no longer do anything: no site waits for the others before alerting.
 
 ### Site-local configuration
 

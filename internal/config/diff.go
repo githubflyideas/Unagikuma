@@ -75,7 +75,7 @@ func Diff(a, b *Config) []Change {
 		names(b.Nodes, func(n *Node) (string, string) { return n.Name, fmt.Sprint(n.Opts, n.Description) }))...)
 	out = append(out, diffNamed("STATUSPAGE", names(a.StatusPages, func(s *StatusPage) (string, string) { return s.Name, fmt.Sprintf("%+v", *s) }),
 		names(b.StatusPages, func(s *StatusPage) (string, string) { return s.Name, fmt.Sprintf("%+v", *s) }))...)
-	if fmt.Sprint(a.Defaults, a.Quorum, a.Dialect, a.Tunables.Overrides(), a.Tags) != fmt.Sprint(b.Defaults, b.Quorum, b.Dialect, b.Tunables.Overrides(), b.Tags) {
+	if fmt.Sprint(a.Defaults, a.Dialect, a.Tunables.Overrides(), a.Tags) != fmt.Sprint(b.Defaults, b.Dialect, b.Tunables.Overrides(), b.Tags) {
 		out = append(out, Change{Kind: "changed", Record: "@", Type: "SETTINGS"})
 	}
 	return out

@@ -133,7 +133,7 @@ func newClusterEnv(t *testing.T, cfg Config) *clusterEnv {
 	fc.e = e
 	ts, err := tunables.New(map[string]string{
 		"engine.first-round-delay": "0s", "suspend.recheck-spread": "0s", "suspend.tick": "200ms",
-		"engine.round-grace": "0s", "cluster.vote-grace": "300ms", "cluster.startup-grace": "0s", "localnet.enabled": "off",
+		"engine.round-grace": "0s", "cluster.startup-grace": "0s", "localnet.enabled": "off",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +172,6 @@ func clusterMonitor(nodes ...string) MonitorSpec {
 	return MonitorSpec{
 		Name: "web", Title: "web", Probe: probe.Spec{Name: "web", Type: "TCP", Target: "10.0.0.1:80", Timeout: 100 * time.Millisecond},
 		Interval: 40 * time.Millisecond, Attempts: 1, RecoverAttempts: 1, DefHash: "d1", Nodes: nodes,
-		Quorum: QuorumRule{Spec: "majority"},
 	}
 }
 

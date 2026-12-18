@@ -114,8 +114,6 @@ docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data unagikuma
 
 ## monitors.conf
 
-2.6 之前的版本把這個檔案叫做 `monitors.bind`。伺服器啟動時會重新命名它，命令列工具仍找得到舊名稱。
-
 ```text
 ; revision, then the defaults for every monitor
 $FILE revision=2026102301 interval=1m retry=15s timeout=5s attempts=3
@@ -517,7 +515,6 @@ $SCOPE *                               ; back to every site
 
 限於部分站點的監控項目只在那裡檢查：當這樣的站點停機時，沒有其他人會接手。叢集會報告該站點離線，但監控項目本身在站點恢復前不會被檢查。對於任何一台機器運作時都必須監看的目標，請不要指定站點（預設），或至少指定兩個站點。
 
-`quorum=` 和 `partial-escalate=` 仍被接受，讓舊檔案可以載入，但它們不再有任何作用：沒有站點會在告警前等其他站點。
 
 ### 站點本機設定
 

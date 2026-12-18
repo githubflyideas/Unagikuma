@@ -20,7 +20,7 @@ func TestConfigFollowsNodeCapabilities(t *testing.T) {
 		caps []string
 		keep []string
 	}{
-		{nil, []string{"web"}},
+		{nil, nil},
 		{[]string{"check:HTTP", "check:DOMAIN"}, []string{"web", "exp"}},
 	} {
 		p := &peer{caps: capSet(c.caps), cfgReady: make(chan struct{}, 1), log: slog.New(slog.NewTextHandler(io.Discard, nil))}

@@ -40,7 +40,7 @@ func TestVersionAndReservedNames(t *testing.T) {
 		{soa + "$VERSION 1\n", ""},
 		{"$VERSION 2\n" + soa, "unsupported_version"},
 		{"$VERSION 1\n$VERSION 1\n" + soa, "duplicate_directive"},
-		{"$QUORUM all\n" + soa, "soa_first"},
+		{"$DIALECT huawei\n" + soa, "soa_first"},
 		{soa + "$TIMEZONE Asia/Shanghai\n", "needs_newer"},
 		{soa + "ops IN SCHEDULE members=a,b\n", "needs_newer"},
 		{soa + "ops IN PERSON phone=1\n", "needs_newer"},

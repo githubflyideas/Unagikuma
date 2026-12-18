@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.9.28 — 2026-12-18
+
+**Removed**
+
+The code that carried installations of old releases forward is gone; nothing in it was in use. Upgrades of the databases (the schema steps) are not touched.
+
+- The old file names are no longer read or renamed: `monitors.bind`, `site-local.bind`, `site-local.conf` and the replica copy `master.bind`. The command-line tools look for `monitors.conf` only.
+- Encrypted backups with the header of releases before v1.6, and archives that name their configuration `monitors.bind`, are no longer restored.
+- The one-time rewrites of configuration files: the multi-site `PUSH` receiver scope and the check options a `PUSH` monitor once ignored (`warn=`, `crit=`). A file that still has them is refused, naming the line.
+- On-call rotation options of a group channel (`rotate=`, `handoff=`, `start=`, `tz=`) are refused as unknown options; before, they were ignored with a warning.
+- A cluster node that announces no capabilities is no longer assumed to run the first check types; it can run none until it announces its own.
+- The start-up removal of the ACME contact address that releases before v3.9.23 stored, and the hash of that address kept in the code for it.
+- The browser no longer reads the style name saved under the old `unagikuma.theme` key.
+- Settings that were accepted and then did nothing since the cluster stopped voting are refused, naming the line: the `$QUORUM` directive, the monitor options `quorum=`, `on-insufficient=`, `on-node-loss=` and `partial-escalate=`, and the tunables `engine.partial-escalate`, `cluster.vote-grace` and `cluster.replica-after`. The post-incident report no longer prints a quorum.
+
+**Fixed**
+
+- `host=` on an HTTP check changes the TLS server name of the first request only. A redirect to another HTTPS host is verified against that host's own name, not against the name meant for the first one. (With `proxy=` the name still applies to the connection to the proxy's target, as before.)
+- The description of `cluster.emergency-after` said it had no effect. It does: it is how long an agent started with `--emergency` waits for the master before it tells that channel itself.
+- The OpenAPI description of the audit log's `detail` allows the `check` and `type` entries that monitor changes record.
+
 ## v3.9.27 — 2026-12-18
 
 **Fixed**
