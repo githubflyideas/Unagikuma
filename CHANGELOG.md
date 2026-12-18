@@ -19,8 +19,6 @@
 **Fixed**
 
 - Ping jitter is summed in whole nanoseconds, so a jitter of exactly a limit compares equal to it.
-- HTTP checks now report body read errors even when the expected text arrived before the connection closed.
-- Ping checks no longer report a loss above 30% when exactly 6 of 20 packets are lost.
 - A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
 - A database `query=` must return exactly one row with a finite number (a boolean counts as 1 or 0). No row, several rows, NULL, text, NaN, a query the account may not run, or one naming a table, column, function or variable the server does not have is UNKNOWN instead of failing the check.
 - A plugin killed at its timeout is UNKNOWN instead of CRITICAL.
@@ -28,6 +26,19 @@
 - SNMP port rates are worked out on the whole 64-bit counter, so a rate stays exact above 2^53 bytes.
 - An SNMP port or sensor name that more than one row has is UNKNOWN instead of the first one found.
 - A value rule round with no rate to judge (a counter's first reading, a counter that went back, utilisation of a port with no speed) is UNKNOWN when `crit=` could fire, instead of passing the check.
+
+## v3.9.27 — 2026-12-18
+
+**Fixed**
+
+- An HTTP check fails when the response body cannot be read to its end (a cut connection, a gzip stream or chunked body that stops short), even if the expected text had already arrived. The status, peer and certificate details are kept; a timeout is reported as a timeout.
+- A ping check no longer reports a loss above `loss=30%` when exactly 6 of 20 packets are lost: loss is the count of missing replies over the count sent, not `1` minus a rounded ratio.
+
+## v3.9.26 — 2026-12-18
+
+**Fixed**
+
+- Writing a record under a name that two records of the file share is refused, naming the name, and changes nothing; before, one of the two was picked and rewritten. (A file with a repeated name does not load, so this only met a hand-edited file; the fuzz smoke of the release check found it by chance and failed a build.)
 
 ## v3.9.25 — 2026-12-17
 
