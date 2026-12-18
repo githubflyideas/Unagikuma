@@ -2766,7 +2766,7 @@
   "paths": {
     "/api/push/{token}": {
       "get": {
-        "description": "The address a PUSH monitor gives out (GET /api/v1/monitors/{name}/push). It keeps the Uptime Kuma push URL and answer shape on purpose, so existing Kuma push clients work unchanged; that is why it is outside /api/v1 and answers {ok, msg} rather than the Error body for an unknown token. /push/{token} is the same endpoint, shorter.",
+        "description": "The address a PUSH monitor gives out (GET /api/v1/monitors/{name}/push). It keeps the Uptime Kuma push URL and answer shape on purpose, so existing Kuma push clients work unchanged; that is why it is outside /api/v1 and answers {ok, msg} rather than the Error body for an unknown token. /push/{token} is the same endpoint, shorter. Optional source=, seq=, ts=, id= and monitor= make a push safe to retry and replay: an event whose seq= is not above its source's last one, or whose id= was already taken, is answered 200 with ignored and not recorded; a ts= more than 5 s ahead of the receiver's clock is recorded as UNKNOWN, and one older than the monitor's max-age= as a failure; a monitor= other than the token's monitor is refused with 403.",
         "operationId": "push_get",
         "parameters": [
           {
@@ -2804,10 +2804,80 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "description": "Who sends the push, when several senders share the URL: 1 to 64 letters, digits, '.', '_', ':' or '-'. seq= counts per source.",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A number that grows with every event of the source; a push whose seq= is not above the last one taken is ignored.",
+            "in": "query",
+            "name": "seq",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "When the event happened: Unix seconds (decimals allowed) or RFC 3339.",
+            "in": "query",
+            "name": "ts",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "An event ID: a push whose ID was already taken (one of the last 1024) is ignored, whatever its status.",
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The monitor the sender means; a push URL of another monitor is refused (403).",
+            "in": "query",
+            "name": "monitor",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ignored": {
+                      "description": "Why the push was not recorded (a repeated seq= or id=).",
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2827,7 +2897,29 @@
                 }
               }
             },
-            "description": "Recorded."
+            "description": "A malformed source=, seq=, ts= or id=, or a new source when the URL already has 64 sources with seq=."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "msg": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "monitor= names another monitor than this push URL's."
           },
           "404": {
             "content": {
@@ -2880,7 +2972,7 @@
         "x-token-scope": ""
       },
       "post": {
-        "description": "The address a PUSH monitor gives out (GET /api/v1/monitors/{name}/push). It keeps the Uptime Kuma push URL and answer shape on purpose, so existing Kuma push clients work unchanged; that is why it is outside /api/v1 and answers {ok, msg} rather than the Error body for an unknown token. /push/{token} is the same endpoint, shorter.",
+        "description": "The address a PUSH monitor gives out (GET /api/v1/monitors/{name}/push). It keeps the Uptime Kuma push URL and answer shape on purpose, so existing Kuma push clients work unchanged; that is why it is outside /api/v1 and answers {ok, msg} rather than the Error body for an unknown token. /push/{token} is the same endpoint, shorter. Optional source=, seq=, ts=, id= and monitor= make a push safe to retry and replay: an event whose seq= is not above its source's last one, or whose id= was already taken, is answered 200 with ignored and not recorded; a ts= more than 5 s ahead of the receiver's clock is recorded as UNKNOWN, and one older than the monitor's max-age= as a failure; a monitor= other than the token's monitor is refused with 403.",
         "operationId": "push_post",
         "parameters": [
           {
@@ -2918,10 +3010,80 @@
             "schema": {
               "type": "number"
             }
+          },
+          {
+            "description": "Who sends the push, when several senders share the URL: 1 to 64 letters, digits, '.', '_', ':' or '-'. seq= counts per source.",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9._:-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A number that grows with every event of the source; a push whose seq= is not above the last one taken is ignored.",
+            "in": "query",
+            "name": "seq",
+            "schema": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "When the event happened: Unix seconds (decimals allowed) or RFC 3339.",
+            "in": "query",
+            "name": "ts",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "An event ID: a push whose ID was already taken (one of the last 1024) is ignored, whatever its status.",
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The monitor the sender means; a push URL of another monitor is refused (403).",
+            "in": "query",
+            "name": "monitor",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "ignored": {
+                      "description": "Why the push was not recorded (a repeated seq= or id=).",
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Recorded."
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2941,7 +3103,29 @@
                 }
               }
             },
-            "description": "Recorded."
+            "description": "A malformed source=, seq=, ts= or id=, or a new source when the URL already has 64 sources with seq=."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "msg": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "monitor= names another monitor than this push URL's."
           },
           "404": {
             "content": {

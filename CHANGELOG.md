@@ -13,6 +13,7 @@
 - DOCKER checks take `health=yes` (the container must have a health check and pass it, with `start-grace=` after it starts) and `job=yes` for one-shot containers, which must exit 0 within `max-runtime=` and not be killed for memory.
 - Plugin performance data is shown in the evidence with its unit as written (`ms`, `%`, `B`, `c`); `U` is shown as no value.
 - `select=` on a metrics page takes several labels separated by commas, all of which must match: `select=vhost=/,queue=orders` reads one RabbitMQ queue.
+- PUSH calls may carry `source=`, `seq=`, `id=`, `ts=` and `monitor=`: a call with a `seq=` not above its source's last one, or an `id=` already taken, is ignored, so retried and replayed calls count once (kept across restarts, cleared when the URL is rotated); with `max-age=` on the monitor an event older than that fails, and one more than 5 seconds ahead of the server's clock is UNKNOWN; a URL aimed at another monitor with `monitor=` is refused. Refused push calls are written to the audit log as `push.reject`, at most one entry a minute with counts. Calls without the new parameters work as before.
 - `if-index=` picks an SNMP port by its index when more than one port has its name; the check fails if that index is gone or has another name.
 
 **Fixed**

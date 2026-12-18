@@ -268,6 +268,8 @@ conn   IN MYSQL    db2 user=monitor password=${secret:my} query="SELECT COUNT(*)
 
 `DOCKER` 監控項目透過 Docker socket（`socket=`，預設 `/var/run/docker.sock`）檢查執行探測的節點上的容器：它必須在執行中，而且有健康檢查時必須健康。設 `health=yes` 時它必須有健康檢查（沒有則為 UNKNOWN）並通過：健康檢查仍在啟動時，自容器啟動起 `start-grace=`（預設 30s，最多 1h）內為警告，之後失敗。設 `job=yes` 時容器是一次性任務：執行中最多 `max-runtime=`（預設 1h，1s 至 24h）都沒問題，超過則失敗；結束後它的結束碼必須為 0、沒有因記憶體不足被終止，而且執行時間不超過 `max-runtime=`。已不存在（執行後被移除）或尚未啟動的任務容器為 UNKNOWN。
 
+`PUSH` 監控項目不主動檢查：被監看的工作呼叫它的 push URL（顯示在監控項目頁面；Uptime Kuma 的格式 `/api/push/<token>?status=up|down&msg=…&ping=…` 照舊可用），在 `period=` 加 `grace=` 內沒有呼叫就判為失敗。呼叫也可以說明它回報的是哪個事件，讓重試或重放的呼叫不會被算兩次：`source=` 在多個傳送者共用同一個 URL 時標示傳送者（1 到 64 個字母、數字、`.`、`_`、`:` 或 `-`）；`seq=` 是該傳送者每個事件遞增的數字，不大於上次已接受數字的呼叫會被略過；`id=` 是事件 ID（最多 128 個可見字元），已接受過的 ID 不論狀態都會被略過，保留最近 1024 個 ID；`ts=` 是事件發生的時間（Unix 秒數或 RFC 3339）：監控項目設了 `max-age=`（1s 到 24h）時，比這更舊的事件判為失敗；比伺服器時鐘快 5 秒以上的事件判為 UNKNOWN。`monitor=` 寫出傳送者要回報的監控項目；若 push URL 屬於另一個監控項目就會被拒絕。被略過的呼叫回應 `{"ok":true,"ignored":"…"}`。push URL 已接受的紀錄在重新啟動後仍保留，更換 URL 會清除。被拒絕的呼叫（未知或已更換的 token，或指向另一個監控項目的 URL）會以 `push.reject` 寫入稽核紀錄，每分鐘最多一筆並附次數，token 只以短雜湊標示。
+
 更多服務是透過說其自身協定的第一部分來檢查。`SMTP` 預期 220 問候訊息和對 EHLO 的回應，並在提供 `user=` 和 `password=` 時登入（AUTH PLAIN）；`MQTT` 傳送 CONNECT（提供時附上 `user=` 和 `password=`），並預期 CONNACK 已接受；`WEBSOCKET` 在 `path=` 上升級（預設 `/`）；`AMQP` 預期 `connection.start`，`MONGODB` 預期帶有 `ok: 1` 的 `hello` 回應，`SSH` 預期 `SSH-2.0` 行，`KAFKA` 預期無錯誤的 `ApiVersions` 回應，`MSSQL` 預期 TDS pre-login 回應，`ORACLE` 預期針對 `service=` 的 TNS ACCEPT。最後這六種不會登入。`tls=yes` 會以 TLS 包裝連線。預設連接埠是 25、80、1883、5672、27017、22、9092、1433 和 1521。在 UDP 上，`SIP` 傳送 OPTIONS 並預期 2xx 回應，`RADIUS` 傳送以 `secret=` 簽署的 Status-Server 請求，並預期 Access-Accept（不知道密鑰的伺服器會保持沉默，因此檢查會逾時）：
 
 ```

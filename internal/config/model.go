@@ -191,6 +191,9 @@ type Monitor struct {
 	// Push monitors.
 	Period time.Duration
 	Grace  time.Duration
+	// MaxAge: a push whose ts= is older than this is a failure; 0 when
+	// max-age= is not set.
+	MaxAge time.Duration
 
 	// Opts holds every effective option (after $DEFAULT), including the
 	// type-specific ones the probe interprets. References are unresolved.

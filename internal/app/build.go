@@ -33,7 +33,7 @@ var engineOpts = map[string]bool{
 	"title": true, "description": true, "tags": true, "group": true, "timeout": true, "retry": true,
 	"attempts": true, "recover-attempts": true, "nodes": true, "quorum": true, "on-insufficient": true,
 	"on-node-loss": true, "partial-escalate": true, "scope": true, "policy": true, "degraded": true,
-	"disabled": true, "period": true, "grace": true, "parent": true, "device": true, "handler": true, "was": true,
+	"disabled": true, "period": true, "grace": true, "max-age": true, "parent": true, "device": true, "handler": true, "was": true,
 	"share": true, "region": true, "mute": true, "system-channel": true,
 }
 

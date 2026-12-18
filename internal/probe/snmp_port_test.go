@@ -69,8 +69,10 @@ func TestSNMPPortCounter64Exact(t *testing.T) {
 		t.Fatalf("metrics %v", r.Metrics)
 	}
 	// And the same for an OID read as the value.
-	mib["1.3.6.1.4.1.9.9.9.1"] = counter64(9007199254740995)
-	r = run(t, udpSpec(a.serve(t), "snmp", map[string]string{"community": "ro", "oid": "1.3.6.1.4.1.9.9.9.1"}))
+	mib2 := switchMIB()
+	mib2["1.3.6.1.4.1.9.9.9.1"] = counter64(9007199254740995)
+	a2 := &mibAgent{mib: mib2, community: "ro"}
+	r = run(t, udpSpec(a2.serve(t), "snmp", map[string]string{"community": "ro", "oid": "1.3.6.1.4.1.9.9.9.1"}))
 	if r.Metrics["value.lo"] != 3 || r.Metrics["value.counter"] != 1 {
 		t.Fatalf("oid metrics %v", r.Metrics)
 	}
