@@ -992,6 +992,8 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 				b.errf(r.NamePos, "invalid_option", "%s: a PUSH monitor takes no %s= (it is judged only by whether a push arrives within period= and grace=)", m.Name, k)
 			}
 		}
+	} else if _, ok := m.Opts["max-age"]; ok {
+		b.errf(r.NamePos, "invalid_option", "%s: max-age= applies to PUSH monitors", m.Name)
 	}
 	if m.Type == "COMPOSITE" {
 		b.composite(m, r)
@@ -1008,7 +1010,15 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 
 // PushRejects reports whether a PUSH monitor refuses option k (it has no
 // value to judge).
-func PushRejects(k string) bool { return !metaOpts[k] && !paramOpts[k] && k != "period" }
+func PushRejects(k string) bool {
+	return !metaOpts[k] && !paramOpts[k] && k != "period" && k != "max-age"
+}
+
+// Bounds of a PUSH monitor's max-age=.
+const (
+	pushMinAge = time.Second
+	pushMaxAge = 24 * time.Hour
+)
 
 // target parses and normalises the monitor target.
 func (b *builder) target(m *Monitor, r Record, explicitInterval bool) {
@@ -1110,6 +1120,17 @@ func (b *builder) pushTarget(m *Monitor, r Record, p Pos) {
 			b.errf(r.NamePos, "invalid_duration", "grace: invalid duration %q", v)
 		} else {
 			m.Grace = d
+		}
+	}
+	if v, ok := m.Opts["max-age"]; ok {
+		d, err := tunables.ParseDuration(v)
+		switch {
+		case err != nil:
+			b.errf(r.NamePos, "invalid_duration", "max-age: invalid duration %q", v)
+		case d < pushMinAge || d > pushMaxAge:
+			b.errf(r.NamePos, "invalid_option", "max-age=%s is out of range (%s to %s)", v, pushMinAge, pushMaxAge)
+		default:
+			m.MaxAge = d
 		}
 	}
 	m.Interval = m.Period

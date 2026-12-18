@@ -115,8 +115,9 @@ const MaxTerms = 4
 // Rules are the options of one monitor.
 type Rules struct {
 	WarnCond, CritCond *Cond
-	// Value names the number judged: "" (the check's own value), or for a
-	// network port "in", "out" or "util".
+	// Value names the number judged: "" (the check's own value), for a
+	// network port "in", "out" or "util", for a ping "loss", "jitter" or
+	// "rtt" (the check puts that one in its "value" metric).
 	Value      string
 	Warn, Crit *Bound
 	Change     float64       // fraction (0.5 = 50%); 0 = off
@@ -145,10 +146,12 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 	case "":
 	case "in", "out":
 		r.Unit = "bps"
-	case "util":
+	case "util", "loss":
 		r.Unit = "%"
+	case "jitter", "rtt":
+		r.Unit = "s"
 	default:
-		return nil, fmt.Errorf("value must be in, out or util, got %q", r.Value)
+		return nil, fmt.Errorf("value must be in, out or util (a port), or loss, jitter or rtt (a ping), got %q", r.Value)
 	}
 	var err error
 	for _, k := range []string{"warn", "crit"} {
@@ -841,8 +844,10 @@ type Tracker struct {
 	Retain  time.Duration // how long samples are kept
 	Window  time.Duration // the reference is the median over this window
 	samples []Sample
-	// counters: the last raw reading of each counter, for rates.
+	// counters: the last raw reading of each counter, for rates; exact:
+	// the same for a counter given whole (SetCounter).
 	counters      map[string]Sample
+	exact         map[string]exactSample
 	since         time.Time          // the current breach started
 	speed         float64            // the port speed last seen
 	termVals      map[string]float64 // this round's number of each field a condition names
@@ -932,13 +937,17 @@ func (t *Tracker) Observe(now time.Time, m map[string]float64) Outcome {
 			if note == noValue {
 				return Outcome{Level: Missing, Detail: "the check reported no value for these rules"}
 			}
-			return Outcome{Level: Skip, Detail: note}
+			if t.critOpen() {
+				return Outcome{Level: Skip, Detail: note}
+			}
+			// Only a warning could fire: the check's own verdict stands.
+			return Outcome{Level: OK, Detail: note}
 		}
 		if missing {
 			return Outcome{Level: Missing, Detail: "the check reported no value for these rules"}
 		}
-		if pending && len(t.termVals) == 0 {
-			return Outcome{Level: Skip}
+		if pending && len(t.termVals) == 0 && t.critOpen() {
+			return Outcome{Level: Skip, Detail: rateFirst}
 		}
 	}
 	out := t.judge(now, v, ok)
@@ -948,8 +957,8 @@ func (t *Tracker) Observe(now time.Time, m map[string]float64) Outcome {
 		if missing, pending := t.namedIncomplete(); missing && !namedBreach {
 			out.Level, out.Detail = Missing, "the check reported no value for these rules"
 			out.LearningLeft = 0
-		} else if pending && !namedBreach && out.Level == OK {
-			out.Level, out.Detail = Skip, ""
+		} else if pending && !namedBreach && out.Level == OK && t.critOpen() {
+			out.Level, out.Detail = Skip, rateFirst
 		}
 	}
 	if ok {
@@ -968,18 +977,37 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 	if t.counters == nil {
 		t.counters = map[string]Sample{}
 	}
-	rate := func(key string) (float64, bool) {
+	if t.exact == nil {
+		t.exact = map[string]exactSample{}
+	}
+	// rate is a counter's growth per second, or why it has none this round.
+	rate := func(key string) (float64, string) {
+		if cur, ok := exactCounter(m, key); ok {
+			prev, had := t.exact[key]
+			t.exact[key] = exactSample{now, cur}
+			dt := now.Sub(prev.At).Seconds()
+			switch {
+			case !had || dt <= 0:
+				return 0, rateFirst
+			case cur < prev.V:
+				return 0, rateBack
+			}
+			return float64(cur-prev.V) / dt, ""
+		}
 		raw, ok := m[key]
 		if !ok {
-			return 0, false
+			return 0, rateFirst
 		}
 		prev, had := t.counters[key]
 		t.counters[key] = Sample{now, raw}
 		dt := now.Sub(prev.At).Seconds()
-		if !had || dt <= 0 || raw < prev.V {
-			return 0, false // first reading, or wrapped / restarted: one sample lost
+		switch {
+		case !had || dt <= 0:
+			return 0, rateFirst
+		case raw < prev.V:
+			return 0, rateBack
 		}
-		return (raw - prev.V) / dt, true
+		return (raw - prev.V) / dt, ""
 	}
 	note := ""
 	if sp, ok := m["if.speed_bps"]; ok {
@@ -987,16 +1015,21 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 			note = fmt.Sprintf("link speed fell from %s to %s", Format(t.speed, "bps"), Format(sp, "bps"))
 		}
 		t.speed = sp
+	} else if _, port := m["if.in_octets"]; port {
+		t.speed = 0 // not reported this round: an old speed is no measure
 	}
 	switch t.Rules.Value {
 	case "in", "out", "util":
 		if _, ok := m["if.in_octets"]; !ok {
 			return 0, false, noValue // not a port check
 		}
-		in, ok1 := rate("if.in_octets")
-		out, ok2 := rate("if.out_octets")
-		if !ok1 || !ok2 {
-			return 0, false, ""
+		in, why1 := rate("if.in_octets")
+		out, why2 := rate("if.out_octets")
+		if why1 == rateBack || why2 == rateBack {
+			return 0, false, rateBack
+		}
+		if why1 != "" || why2 != "" {
+			return 0, false, rateFirst
 		}
 		in, out = in*8, out*8
 		switch t.Rules.Value {
@@ -1006,7 +1039,7 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 			return out, true, note
 		}
 		if t.speed <= 0 {
-			return 0, false, ""
+			return 0, false, "the port reports no speed, so its use cannot be worked out"
 		}
 		return math.Max(in, out) / t.speed * 100, true, note
 	}
@@ -1016,9 +1049,9 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 	}
 	if m["value.counter"] == 1 {
 		// A counter only ever grows: its rate is what means something.
-		r, ok := rate("value")
-		if !ok {
-			return 0, false, ""
+		r, why := rate("value")
+		if why != "" {
+			return 0, false, why
 		}
 		if t.Rules.Unit == "" || t.Rules.Unit == "1" {
 			t.Rules.Unit = "/s"
@@ -1026,6 +1059,38 @@ func (t *Tracker) value(now time.Time, m map[string]float64) (float64, bool, str
 		return r, true, note
 	}
 	return v, ok, note
+}
+
+// Why a counter has no rate this round.
+const (
+	rateFirst = "first reading of the counter: a rate needs two"
+	rateBack  = "the counter went back (the device restarted or the counter was reset): the rate starts again next round"
+)
+
+type exactSample struct {
+	At time.Time
+	V  uint64
+}
+
+// SetCounter puts a counter's reading into a check's metrics: as a number,
+// and as its two 32-bit halves, which a float64 holds exactly. The rate is
+// then worked out on the whole number, even above 2^53, where a float64
+// no longer holds every value (2^53+3 would read as 2^53+4).
+func SetCounter(m map[string]float64, key string, v uint64) {
+	m[key] = float64(v)
+	m[key+".hi"] = float64(v >> 32)
+	m[key+".lo"] = float64(v & math.MaxUint32)
+}
+
+// exactCounter reads back a counter that SetCounter put in m.
+func exactCounter(m map[string]float64, key string) (uint64, bool) {
+	hi, ok1 := m[key+".hi"]
+	lo, ok2 := m[key+".lo"]
+	whole := func(f float64) bool { return f >= 0 && f <= math.MaxUint32 && f == math.Trunc(f) }
+	if !ok1 || !ok2 || !whole(hi) || !whole(lo) {
+		return 0, false
+	}
+	return uint64(hi)<<32 | uint64(lo), true
 }
 
 // noValue marks a round whose metrics hold nothing the rules can judge.
@@ -1144,6 +1209,38 @@ func (t *Tracker) readTerms(now time.Time, m map[string]float64) {
 			}
 		}
 	}
+}
+
+// critOpen reports whether crit= could hold this round but cannot be
+// judged, because a number it compares is not known (a counter's first
+// reading, or one that went back). Then the round is unknown: neither the
+// check passing nor it failing would be true.
+func (t *Tracker) critOpen() bool {
+	r := t.Rules
+	if r.Crit != nil && !t.hasPrimary {
+		return true
+	}
+	c := r.CritCond
+	if c == nil || t.condWhy(c) != "" {
+		return false
+	}
+	unknown, knownFalse := false, false
+	for _, tm := range c.Terms {
+		v, ok := t.primaryVal, t.hasPrimary
+		if tm.Name != "" {
+			v, ok = t.termVals[tm.Name]
+		}
+		switch {
+		case !ok:
+			unknown = true
+		case !tm.Bound.breached(v):
+			knownFalse = true
+		}
+	}
+	if !c.Or && knownFalse {
+		return false // an "and" with one side known not to hold
+	}
+	return unknown
 }
 
 // condWhy says why a condition holds ("busy 60 >50 and queue 120 >100"),

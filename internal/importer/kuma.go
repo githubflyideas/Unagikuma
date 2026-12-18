@@ -810,6 +810,9 @@ func (b *kumaSpec) http() bool {
 	}
 	if m.MaxRedirects != nil && *m.MaxRedirects == 0 {
 		b.add("no-follow", "yes")
+	} else if m.MaxRedirects != nil && *m.MaxRedirects > 0 && *m.MaxRedirects < 10 {
+		// Uptime Kuma's default is 10, as here; above 10 stays at ours.
+		b.add("max-redirects", strconv.Itoa(*m.MaxRedirects))
 	}
 	if bool(m.ExpiryNotify) && strings.HasPrefix(m.URL, "https://") {
 		b.add("cert-days", "62")

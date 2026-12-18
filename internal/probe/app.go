@@ -133,6 +133,9 @@ func appAssertions(r Result, o opts, data []byte) Result {
 	p, _ := appProfile(o)
 	vals, err := p.Read(data, sel)
 	if err != nil {
+		if appNoData(err) {
+			return noData(r, "%s", err.Error())
+		}
 		return failKeep(r, ReasonAssertFailed, "%s", err.Error())
 	}
 	f, _ := appField(p, o)
@@ -143,8 +146,8 @@ func appAssertions(r Result, o opts, data []byte) Result {
 		// is the application's (Read checked that), so the total is 0.
 		v, ok = 0, true
 	}
-	if !ok {
-		return failKeep(r, ReasonAssertFailed, "%s has no %q on this page (%s)", p.Title, f.Label, o.str("select", "no select"))
+	if !ok { // the page is the application's: the number is what is missing
+		return noData(r, "%s has no %q on this page (%s)", p.Title, f.Label, o.str("select", "no select"))
 	}
 	if r.Metrics == nil {
 		r.Metrics = map[string]float64{}
@@ -170,6 +173,9 @@ func appAssertions(r Result, o opts, data []byte) Result {
 func autoMetricsAssertions(r Result, o opts, data []byte, sel appprofile.Select) Result {
 	list, capped, err := appprofile.DiscoverMetrics(data, sel)
 	if err != nil {
+		if appNoData(err) {
+			return noData(r, "%s", err.Error())
+		}
 		return failKeep(r, ReasonAssertFailed, "%s", err.Error())
 	}
 	field := o.str("field", "")
@@ -182,9 +188,12 @@ func autoMetricsAssertions(r Result, o opts, data []byte, sel appprofile.Select)
 	}
 	if field != "" && target == nil {
 		if capped {
-			return failKeep(r, ReasonAssertFailed, "Prometheus /metrics has no metric %q among the first %d discovered (%s); narrow the page with select=", field, appprofile.MaxDiscoverMetrics, o.str("select", "no select"))
+			return noData(r, "Prometheus /metrics has no metric %q among the first %d discovered (%s); narrow the page with select=", field, appprofile.MaxDiscoverMetrics, o.str("select", "no select"))
 		}
-		return failKeep(r, ReasonAssertFailed, "Prometheus /metrics has no metric %q (%s)", field, o.str("select", "no select"))
+		return noData(r, "Prometheus /metrics has no metric %q (%s)", field, o.str("select", "no select"))
+	}
+	if target != nil && target.Ambiguous != nil {
+		return noData(r, "%s: %v", field, target.Ambiguous)
 	}
 	if r.Metrics == nil {
 		r.Metrics = map[string]float64{}
@@ -309,4 +318,12 @@ func appendDecoded(r *Result, f Field) {
 		r.Evidence = &Evidence{}
 	}
 	r.Evidence.Decoded = append(r.Evidence.Decoded, f)
+}
+
+// appNoData reports whether a page read failed for want of the number
+// rather than for being the wrong page: what select= names is not there,
+// or is in more than one place.
+func appNoData(err error) bool {
+	var amb *appprofile.AmbiguousError
+	return errors.Is(err, appprofile.ErrNoSeries) || errors.As(err, &amb)
 }

@@ -63,9 +63,9 @@ func TestAppCheck(t *testing.T) {
 	if r.Metrics["value"] != 1 {
 		t.Fatalf("select %v", r.Metrics)
 	}
-	// Narrowed to a proxy that has no such field.
+	// Narrowed to a proxy that is not on the page: no data about it.
 	r = run(t, spec("/metrics", map[string]string{"app": "haproxy", "select": "proxy=zz"}))
-	want(t, r, VoteFail, ReasonAssertFailed)
+	want(t, r, VoteAbstain, ReasonNoData)
 }
 
 func TestAppValidate(t *testing.T) {
@@ -191,9 +191,9 @@ func TestAppAutoMetrics(t *testing.T) {
 	if r.Vote != VoteOK || r.Metrics["value"] != 3 || r.Metrics["value.counter"] != 1 {
 		t.Fatalf("auto counter: %+v", r)
 	}
-	// Missing metric fails cleanly.
+	// A missing metric is no data, not a zero.
 	r = appAssertions(Result{Vote: VoteOK}, opts{"app": "metrics", "field": "nope"}, page)
-	want(t, r, VoteFail, ReasonAssertFailed)
+	want(t, r, VoteAbstain, ReasonNoData)
 	// Validation accepts app=metrics with or without field=, and checks select=.
 	for _, c := range []struct {
 		o  map[string]string

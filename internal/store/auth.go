@@ -901,8 +901,12 @@ func (s *Store) MonitorByPushToken(plain string) (string, error) {
 }
 
 // RotatePushToken invalidates a monitor's push URL and returns the new token.
+// What the old URL took (its seq= and id= record) goes with it.
 func (s *Store) RotatePushToken(monitor string) (string, error) {
 	if err := s.DeleteSetting("push_plain:" + monitor); err != nil {
+		return "", err
+	}
+	if err := s.DeleteSetting("push_seen:" + monitor); err != nil {
 		return "", err
 	}
 	gen, _ := s.Setting("push_gen:" + monitor)

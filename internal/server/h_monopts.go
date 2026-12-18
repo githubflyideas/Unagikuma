@@ -18,7 +18,7 @@ func (s *Server) monitorOptions(w http.ResponseWriter, r *http.Request) (any, er
 		opts := probe.OptionsFor(typ)
 		switch typ {
 		case "PUSH":
-			opts = append(opts, "period", "grace")
+			opts = append(opts, "period", "grace", "max-age")
 		case "COMPOSITE", "MANUAL":
 			// Judged without a check of its own: no timeout or attempts.
 		case "DOMAIN":

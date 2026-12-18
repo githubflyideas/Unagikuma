@@ -1,6 +1,10 @@
 package probe
 
 import (
+	"bufio"
+	"compress/flate"
+	"compress/gzip"
+	"compress/zlib"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -10,6 +14,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/http/cookiejar"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -26,6 +31,7 @@ const httpBodyCap = 1 << 20
 var httpOpts = map[string]bool{
 	"method": true, "body": true, "expect": true, "keyword": true, "keyword-regex": true, "absent": true,
 	"json-path": true, "json-expect": true, "json-expect-num": true, "assert-match": true, "no-follow": true, "insecure": true,
+	"max-redirects": true, "cookies": true,
 	"host": true, "basic": true, "bearer": true, "proxy": true, "cert-days": true, "cert-critical-days": true,
 	"user-agent": true,
 	// An application's status page (see app.go).
@@ -53,10 +59,16 @@ func validateHTTP(target string, o opts) error {
 	if _, err := regexpOpt(o, "keyword-regex"); err != nil {
 		return err
 	}
-	for _, k := range []string{"no-follow", "insecure"} {
+	for _, k := range []string{"no-follow", "insecure", "cookies"} {
 		if _, err := o.boolOpt(k, false); err != nil {
 			return err
 		}
+	}
+	if _, err := o.intOpt("max-redirects", defaultRedirects, 0, defaultRedirects); err != nil {
+		return err
+	}
+	if o.has("max-redirects") && o.on("no-follow") {
+		return errors.New("max-redirects and no-follow cannot be used together: no-follow judges the redirect itself")
 	}
 	if o.has("json-expect-num") {
 		if _, err := parseNumExpect(o.str("json-expect-num", "")); err != nil {
@@ -153,15 +165,24 @@ func runHTTP(ctx context.Context, s Spec) Result {
 			tr.Proxy = http.ProxyURL(pu)
 		}
 	}
+	// The timeout covers the whole exchange: every redirect and the body.
 	client := &http.Client{Transport: tr, Timeout: timeout}
+	if o.on("cookies") {
+		// A jar of this run's own: cookies carry from one reply to the
+		// next request of the same check, never to another check or run.
+		client.Jar, _ = cookiejar.New(nil)
+	}
+	redirects := 0
 	if o.on("no-follow") {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	} else {
+		maxRedirects, _ := o.intOpt("max-redirects", defaultRedirects, 0, defaultRedirects)
 		client.CheckRedirect = func(r *http.Request, via []*http.Request) error {
 			// via holds the requests made so far, the first one included.
-			if len(via) > 10 {
-				return errors.New("more than 10 redirects")
+			if len(via) > maxRedirects {
+				return tooManyRedirects(maxRedirects)
 			}
+			redirects = len(via)
 			// Headers the monitor was given are for its own host: a redirect elsewhere does not get them.
 			if r.URL.Host != via[0].URL.Host {
 				for k := range o {
@@ -190,11 +211,14 @@ func runHTTP(ctx context.Context, s Spec) Result {
 		return r
 	}
 	defer resp.Body.Close()
-	data, readErr := io.ReadAll(io.LimitReader(resp.Body, httpBodyCap))
+	data, readErr := readBody(resp)
 
 	r := ok("HTTP %d", resp.StatusCode)
+	if redirects > 0 {
+		r = ok("HTTP %d after %d %s, at %s", resp.StatusCode, redirects, plural(redirects, "redirect", "redirects"), shownURL(resp.Request.URL))
+	}
 	r.Latency = latency
-	r.Metrics = map[string]float64{"http.status": float64(resp.StatusCode), "latency_ms": ms(latency)}
+	r.Metrics = map[string]float64{"http.status": float64(resp.StatusCode), "latency_ms": ms(latency), "http.redirects": float64(redirects)}
 	r.Evidence = newEvidence(getPeer(), requestEvidence(req), responseEvidence(resp, data))
 	if resp.TLS != nil {
 		r = annotateTLS(r, resp.TLS)
@@ -210,10 +234,88 @@ func runHTTP(ctx context.Context, s Spec) Result {
 		if isTimeout(readErr) {
 			return failKeep(r, ReasonTimeout, "timed out reading the HTTP response body")
 		}
+		if errors.Is(readErr, errUndecodable) {
+			return failKeep(r, ReasonProtoError, "the HTTP response body is not valid %s", resp.Header.Get("Content-Encoding"))
+		}
 		return failKeep(r, ReasonProtoError, "could not read the HTTP response body")
 	}
 	return httpAssertions(r, o, resp.StatusCode, data)
 }
+
+// defaultRedirects is how many redirects a check follows when
+// max-redirects= does not say, and the most it may say.
+const defaultRedirects = 10
+
+// tooManyRedirects stops a redirect beyond max-redirects=.
+type tooManyRedirects int
+
+func (n tooManyRedirects) Error() string {
+	return fmt.Sprintf("more than %d %s", int(n), plural(int(n), "redirect", "redirects"))
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// shownURL is where a redirect chain ended, without the user, query or
+// fragment, which may carry what is not to be shown.
+func shownURL(u *url.URL) string {
+	v := url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}
+	return v.String()
+}
+
+var errUndecodable = errors.New("undecodable body")
+
+// readBody reads at most httpBodyCap bytes of the body, decoded as its
+// Content-Encoding says when the transport has not already decoded it
+// (gzip it asked for itself). The assertions see those first bytes; what
+// lies beyond them is not read. A body that ends early or does not decode
+// is an error, never a shorter body.
+func readBody(resp *http.Response) ([]byte, error) {
+	var body io.Reader = resp.Body
+	if !resp.Uncompressed {
+		// The compressed side is bounded too: input that inflates to
+		// nothing must not be read without end.
+		in := io.LimitReader(resp.Body, 8*httpBodyCap)
+		switch strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding"))) {
+		case "gzip", "x-gzip":
+			zr, err := gzip.NewReader(in)
+			if err != nil {
+				return nil, fmt.Errorf("%w: %v", errUndecodable, err)
+			}
+			body = zr
+		case "deflate":
+			body = inflater(in)
+		}
+	}
+	data, err := io.ReadAll(io.LimitReader(body, httpBodyCap))
+	if err != nil && body != resp.Body && !isTimeout(err) {
+		err = fmt.Errorf("%w: %v", errUndecodable, err)
+	}
+	return data, err
+}
+
+// inflater reads a deflate body: RFC 9110 means the zlib format, and some
+// servers send the raw deflate stream instead, which is told apart by the
+// zlib header.
+func inflater(in io.Reader) io.Reader {
+	br := bufio.NewReader(in)
+	if h, err := br.Peek(2); err == nil && h[0]&0x0f == 8 && (uint16(h[0])<<8|uint16(h[1]))%31 == 0 {
+		zr, err := zlib.NewReader(br)
+		if err != nil {
+			return errReader{err}
+		}
+		return zr
+	}
+	return flate.NewReader(br)
+}
+
+type errReader struct{ err error }
+
+func (e errReader) Read([]byte) (int, error) { return 0, e.err }
 
 // httpRequest builds the request a monitor describes.
 func httpRequest(ctx context.Context, target string, o opts) (*http.Request, error) {
@@ -357,8 +459,10 @@ func httpError(err error, o opts) Result {
 		return fail(ReasonTLS, "certificate rejected")
 	case strings.Contains(err.Error(), "tls:"), strings.Contains(err.Error(), "remote error"):
 		return fail(ReasonTLS, "TLS handshake failed (no common protocol or the server refused)")
-	case strings.Contains(err.Error(), "redirects"):
-		return fail(ReasonProtoError, "too many redirects (more than 10)")
+	}
+	var tr tooManyRedirects
+	if errors.As(err, &tr) {
+		return fail(ReasonProtoError, "too many redirects (%v)", tr)
 	}
 	return classify(err, false, o)
 }

@@ -562,17 +562,17 @@ const OPT_EXAMPLE = {
   'on-filtered': 'abstain', parent: 'core-gw', 'cert-days': '30', 'cert-critical-days': '7', handler: 'restart-web $SERVICESTATE$',
   method: 'POST', expect: '200-299', keyword: 'OK', 'keyword-regex': 'version [0-9.]+', absent: 'Maintenance', 'json-path': '$.status',
   'json-expect': 'up', 'json-expect-num': '< 500', body: '{"ping":1}', host: 'www.example.com', basic: 'user:${secret:web_pw}',
-  bearer: '${secret:api_token}', proxy: 'http://10.0.0.8:3128', 'no-follow': 'yes', insecure: 'yes', 'user-agent': 'unagikuma',
+  bearer: '${secret:api_token}', proxy: 'http://10.0.0.8:3128', 'no-follow': 'yes', 'max-redirects': '2', cookies: 'yes', insecure: 'yes', 'user-agent': 'unagikuma',
   'header.Authorization': 'Bearer ${secret:api_token}', send: 'PING\\r\\n', 'send-hex': '0a0b0c', 'expect-hex': '0d0e', 'expect-regex': '^\\+OK',
   tls: 'yes', servername: 'mail.example.com', count: '3', loss: '20%', rtt: '150ms', size: '64', query: 'www.example.com', qtype: 'AAAA',
   rcode: 'NOERROR', recurse: 'no', community: '${secret:snmp_ro}', version: '2c', oid: '1.3.6.1.2.1.1.3.0', 'expect-program': '100003',
   'accept-from': 'any', 'expect-all': '10.0.0.1,10.0.0.2', password: '${secret:db_pw}', user: 'monitor', role: 'master', database: 'app',
-  ssl: 'yes', service: 'grpc.health.v1.Health', socket: '/var/run/docker.sock', days: '30', 'critical-days': '7', rdap: 'https://rdap.example.net/',
-  whois: 'whois.example.net', 'expect-num': '> 0', args: '-w 20% -c 10%', address: '10.0.0.21', period: '24h', grace: '2h',
+  ssl: 'yes', service: 'grpc.health.v1.Health', socket: '/var/run/docker.sock', health: 'yes', 'start-grace': '30s', job: 'yes', 'max-runtime': '60s', days: '30', 'critical-days': '7', rdap: 'https://rdap.example.net/',
+  whois: 'whois.example.net', 'expect-num': '> 0', args: '-w 20% -c 10%', address: '10.0.0.21', period: '24h', grace: '2h', 'max-age': '15m',
   aa: 'yes', 'allow-metadata': 'yes', 'expect-len': '48', fallback: 'off', 'host-check': 'off', 'max-offset': '500ms', 'max-stratum': '4',
-  'min-answers': '2', retransmit: '2', 'src-port': '1024', template: 'snmp',
+  'min-answers': '2', 'ttl-min': '60', 'ttl-max': '300', 'max-cname': '2', retransmit: '2', 'src-port': '1024', template: 'snmp',
   auth: 'sha', 'auth-pass': '${secret:snmp_auth}', priv: 'aes', 'priv-pass': '${secret:snmp_priv}', port: 'Gi0/1', sensor: 'Inlet',
-  profile: 'huawei', value: 'util', warn: '70', crit: '90', change: '50%', compare: '24h', min: '10', for: '5m', direction: 'up',
+  profile: 'huawei', 'if-index': '5', value: 'util', warn: '70', crit: '90', change: '50%', compare: '24h', min: '10', for: '5m', direction: 'up',
 };
 
 // Options shown as their own form fields rather than in the table

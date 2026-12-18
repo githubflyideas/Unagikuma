@@ -78,8 +78,9 @@ func TestLiveSQL(t *testing.T) {
 	if r := pg("monitor", "monpass1234", "SELECT sum(amount) FROM orders;"); r.Vote != VoteOK || r.Metrics["value"] != 903 {
 		t.Errorf("pg sum: %+v", r)
 	}
-	for q, why := range map[string]string{"SELECT 'abc'": "not a number", "SELECT NULL::int": "NULL", "SELECT 1 WHERE false": "no rows", "SELECT * FROM nope": "failed"} {
-		if r := pg("monitor", "monpass1234", q); r.Vote != VoteFail || !strings.Contains(r.Detail, why) {
+	for q, why := range map[string]string{"SELECT 'abc'": "not a number", "SELECT NULL::int": "NULL", "SELECT 1 WHERE false": "no rows",
+		"SELECT * FROM nope": "cannot read", "SELECT 1 UNION ALL SELECT 2": "more than one row", "SELECT 'NaN'::float8": "not a number"} {
+		if r := pg("monitor", "monpass1234", q); r.Vote != VoteAbstain || r.Reason != ReasonNoData || !strings.Contains(r.Detail, why) {
 			t.Errorf("pg %q: %+v", q, r)
 		}
 	}
@@ -97,8 +98,9 @@ func TestLiveSQL(t *testing.T) {
 	if r := my("SELECT @@session.tx_read_only"); r.Vote != VoteOK || r.Metrics["value"] != 1 {
 		t.Errorf("mysql session is not read-only: %+v", r)
 	}
-	for q, why := range map[string]string{"SELECT 'abc'": "not a number", "SELECT NULL": "NULL", "SELECT 1 FROM orders WHERE 1=0": "no rows", "SELECT * FROM nope": "failed"} {
-		if r := my(q); r.Vote != VoteFail || !strings.Contains(r.Detail, why) {
+	for q, why := range map[string]string{"SELECT 'abc'": "not a number", "SELECT NULL": "NULL", "SELECT 1 FROM orders WHERE 1=0": "no rows",
+		"SELECT * FROM nope": "cannot read", "SELECT 1 UNION ALL SELECT 2": "more than one row", "SELECT @@no_such_variable": "cannot read"} {
+		if r := my(q); r.Vote != VoteAbstain || r.Reason != ReasonNoData || !strings.Contains(r.Detail, why) {
 			t.Errorf("mysql %q: %+v", q, r)
 		}
 	}

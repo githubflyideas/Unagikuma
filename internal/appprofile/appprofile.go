@@ -16,6 +16,7 @@ import (
 	"cmp"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -254,17 +255,135 @@ func IDs() []string {
 	return ids
 }
 
-// Select keeps only the series that carry a label with a value (the
-// metrics reader); the zero value keeps all.
-type Select struct{ Label, Value string }
+// Select keeps only the series that carry every one of its labels with
+// its value (the metrics reader); the zero value keeps all. Label and
+// Value are the first pair, more the others.
+type Select struct {
+	Label, Value string
+	more         [][2]string
+}
 
-// ParseSelect reads "label=value".
+// maxSelect bounds how many labels one select= names.
+const maxSelect = 4
+
+// ParseSelect reads "label=value", or several pairs separated by commas:
+// "vhost=/,queue=orders".
 func ParseSelect(s string) (Select, error) {
-	l, v, ok := strings.Cut(s, "=")
-	if !ok || strings.TrimSpace(l) == "" || strings.TrimSpace(v) == "" {
-		return Select{}, fmt.Errorf("select must be label=value, got %q", s)
+	var sel Select
+	seen := map[string]bool{}
+	for i, part := range strings.Split(s, ",") {
+		l, v, ok := strings.Cut(part, "=")
+		l, v = strings.TrimSpace(l), strings.TrimSpace(v)
+		if !ok || l == "" || v == "" {
+			return Select{}, fmt.Errorf("select must be label=value, or several separated by commas, got %q", s)
+		}
+		if seen[l] {
+			return Select{}, fmt.Errorf("select names %s twice", l)
+		}
+		if i == maxSelect {
+			return Select{}, fmt.Errorf("select names at most %d labels", maxSelect)
+		}
+		seen[l] = true
+		if i == 0 {
+			sel.Label, sel.Value = l, v
+		} else {
+			sel.more = append(sel.more, [2]string{l, v})
+		}
 	}
-	return Select{strings.TrimSpace(l), strings.TrimSpace(v)}, nil
+	return sel, nil
+}
+
+func (sel Select) empty() bool { return sel.Label == "" }
+
+func (sel Select) pairs() [][2]string {
+	if sel.empty() {
+		return nil
+	}
+	return append([][2]string{{sel.Label, sel.Value}}, sel.more...)
+}
+
+// match reports whether a series' labels carry every pair.
+func (sel Select) match(labels map[string]string) bool {
+	for _, p := range sel.pairs() {
+		if labels[p[0]] != p[1] {
+			return false
+		}
+	}
+	return true
+}
+
+func (sel Select) names(label string) bool {
+	for _, p := range sel.pairs() {
+		if p[0] == label {
+			return true
+		}
+	}
+	return false
+}
+
+// String writes the pairs back: "vhost=/,queue=orders".
+func (sel Select) String() string {
+	parts := make([]string, 0, 1+len(sel.more))
+	for _, p := range sel.pairs() {
+		parts = append(parts, p[0]+"="+p[1])
+	}
+	return strings.Join(parts, ",")
+}
+
+// ErrNoSeries: nothing on the page carries what select= names (a queue
+// that is not there, or that this account cannot see).
+var ErrNoSeries = errors.New("no series")
+
+// noSeries is an ErrNoSeries that says what was looked for.
+type noSeries struct{ msg string }
+
+func (e *noSeries) Error() string        { return e.msg }
+func (e *noSeries) Is(target error) bool { return target == ErrNoSeries }
+
+// scopeLabels name what contains the thing a series is about: a queue of
+// one name in two RabbitMQ virtual hosts is two queues, never one sum.
+var scopeLabels = []string{"vhost"}
+
+// AmbiguousError: select= matches series in more than one scope.
+type AmbiguousError struct {
+	Select Select
+	Label  string
+	Values []string
+}
+
+func (e *AmbiguousError) Error() string {
+	return fmt.Sprintf("%s matches series in more than one %s (%s): add %s= to select=", e.Select, e.Label, strings.Join(e.Values, ", "), e.Label)
+}
+
+// scopes records the scope of each series a select matched.
+type scopes map[string]map[string]bool
+
+func (sc scopes) add(sel Select, labels map[string]string) {
+	if sel.empty() {
+		return // no select: the sum of everything is what was asked for
+	}
+	for _, l := range scopeLabels {
+		if v, ok := labels[l]; ok && !sel.names(l) {
+			if sc[l] == nil {
+				sc[l] = map[string]bool{}
+			}
+			sc[l][v] = true
+		}
+	}
+}
+
+func (sc scopes) ambiguous(sel Select) error {
+	for _, l := range scopeLabels {
+		if len(sc[l]) > 1 {
+			vals := make([]string, 0, len(sc[l]))
+			for v := range sc[l] {
+				vals = append(vals, v)
+			}
+			sort.Strings(vals)
+			return &AmbiguousError{Select: sel, Label: l, Values: vals}
+		}
+	}
+	return nil
 }
 
 // Read turns a reply into the profile's numbers, by field key. A reply
@@ -295,7 +414,10 @@ func (p *Profile) Read(body []byte, sel Select) (map[string]float64, error) {
 		series := parseMetrics(body)
 		for i := range p.Fields {
 			f := &p.Fields[i]
-			v, ok := f.aggregate(series, sel)
+			v, ok, err := f.aggregate(series, sel)
+			if err != nil {
+				return nil, err
+			}
 			if !ok {
 				if !f.Optional {
 					missing = append(missing, f.Label)
@@ -305,12 +427,12 @@ func (p *Profile) Read(body []byte, sel Select) (map[string]float64, error) {
 			vals[f.Key] = v
 		}
 	}
-	if sel.Label != "" {
-		// Narrowed to one thing (a proxy): the fields that belong to other
-		// things have no series for it, which is not a wrong page. Nothing
-		// at all is.
+	if !sel.empty() {
+		// Narrowed to one thing (a proxy, a queue): the fields that belong
+		// to other things have no series for it, which is not a wrong page.
+		// Nothing at all is no data about that thing.
 		if len(vals) == 0 {
-			return nil, fmt.Errorf("nothing on the %s status page has %s=%s", p.Title, sel.Label, sel.Value)
+			return nil, &noSeries{fmt.Sprintf("nothing on the %s status page has %s", p.Title, sel)}
 		}
 		return vals, nil
 	}
@@ -354,6 +476,9 @@ type MetricInfo struct {
 	Help    string
 	Value   float64
 	Labels  []string // sample "label=value" pairs seen on this metric
+	// Ambiguous is set when select= matched this metric's series in more
+	// than one scope (two vhosts): Value is then no one thing's number.
+	Ambiguous error
 }
 
 // MaxDiscoverMetrics bounds how many distinct metrics discovery reports:
@@ -379,8 +504,9 @@ func DiscoverMetrics(body []byte, sel Select) (out []MetricInfo, truncated bool,
 	var order []string
 	byName := map[string]*MetricInfo{}
 	seenLabel := map[string]map[string]bool{}
+	scope := map[string]scopes{}
 	for _, s := range all {
-		if sel.Label != "" && s.labels[sel.Label] != sel.Value {
+		if !sel.match(s.labels) {
 			continue
 		}
 		m, ok := byName[s.name]
@@ -397,6 +523,13 @@ func DiscoverMetrics(body []byte, sel Select) (out []MetricInfo, truncated bool,
 		}
 		m.Series++
 		m.Value += s.value
+		if scope[s.name] == nil {
+			scope[s.name] = scopes{}
+		}
+		scope[s.name].add(sel, s.labels)
+		if m.Ambiguous == nil {
+			m.Ambiguous = scope[s.name].ambiguous(sel)
+		}
 		keys := make([]string, 0, len(s.labels))
 		for k := range s.labels {
 			keys = append(keys, k)
@@ -410,8 +543,8 @@ func DiscoverMetrics(body []byte, sel Select) (out []MetricInfo, truncated bool,
 			}
 		}
 	}
-	if sel.Label != "" && len(order) == 0 {
-		return nil, truncated, fmt.Errorf("nothing on the /metrics page has %s=%s", sel.Label, sel.Value)
+	if !sel.empty() && len(order) == 0 {
+		return nil, truncated, &noSeries{fmt.Sprintf("nothing on the /metrics page has %s", sel)}
 	}
 	out = make([]MetricInfo, 0, len(order))
 	for _, name := range order {
@@ -558,8 +691,9 @@ func parseLabels(s string) (int, map[string]string, bool) {
 }
 
 // aggregate combines the series a field names.
-func (f *Field) aggregate(all []series, sel Select) (float64, bool) {
+func (f *Field) aggregate(all []series, sel Select) (float64, bool, error) {
 	var vals []float64
+	sc := scopes{}
 next:
 	for _, s := range all {
 		if s.name != f.Metric {
@@ -570,17 +704,21 @@ next:
 				continue next
 			}
 		}
-		if sel.Label != "" && s.labels[sel.Label] != sel.Value {
+		if !sel.match(s.labels) {
 			continue
 		}
+		sc.add(sel, s.labels)
 		vals = append(vals, s.value)
 	}
+	if err := sc.ambiguous(sel); err != nil {
+		return 0, false, err
+	}
 	if len(vals) == 0 {
-		return 0, false
+		return 0, false, nil
 	}
 	switch f.Agg {
 	case "count":
-		return float64(len(vals)), true
+		return float64(len(vals)), true, nil
 	case "max", "min":
 		r := vals[0]
 		for _, v := range vals[1:] {
@@ -588,13 +726,13 @@ next:
 				r = v
 			}
 		}
-		return r, true
+		return r, true, nil
 	}
 	var sum float64
 	for _, v := range vals {
 		sum += v
 	}
-	return sum, true
+	return sum, true, nil
 }
 
 // LimitUnit is the unit the value rules judge the field in. A field

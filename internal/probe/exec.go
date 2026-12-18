@@ -33,7 +33,7 @@ const (
 	ReasonPluginWarning  = "plugin_warning"  // ok + degraded: exit 1
 	ReasonPluginCritical = "plugin_critical" // fail: exit 2
 	ReasonPluginUnknown  = "plugin_unknown"  // abstain: exit 3 or another status
-	ReasonPluginTimeout  = "plugin_timeout"  // fail: killed at the timeout
+	ReasonPluginTimeout  = "plugin_timeout"  // abstain: killed at the timeout, no answer
 )
 
 const execOutputCap = 64 << 10
@@ -235,7 +235,7 @@ func runExec(ctx context.Context, s Spec) Result {
 	case sem <- struct{}{}:
 		defer func() { <-sem }()
 	case <-ctx.Done():
-		return fail(ReasonPluginTimeout, "no free plugin slot within the timeout")
+		return abstain(ReasonPluginTimeout, "no free plugin slot within the timeout")
 	}
 
 	cmd := pluginCmd(ctx, path, args)
@@ -248,7 +248,7 @@ func runExec(ctx context.Context, s Spec) Result {
 	runErr := cmd.Run()
 	lat := time.Since(start)
 	ev := &Evidence{Request: []byte(strings.Join(append([]string{name}, args...), " ")), Response: head(out.Bytes(), 512)}
-	text, perf := parsePluginOutput(out.String())
+	text, perf, shown := parsePluginOutputUnits(out.String())
 	if text == "" {
 		text = "(no output)"
 	}
@@ -257,7 +257,9 @@ func runExec(ctx context.Context, s Spec) Result {
 	var exitErr *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
-		r = fail(ReasonPluginTimeout, "plugin killed after %s", effTimeout(s))
+		// Its answer never came: unknown, not down, and not what it said
+		// last time.
+		r = abstain(ReasonPluginTimeout, "plugin killed after %s with no answer", effTimeout(s))
 	case runErr == nil:
 		code = 0
 	case errors.As(runErr, &exitErr):
@@ -280,6 +282,7 @@ func runExec(ctx context.Context, s Spec) Result {
 			r.Detail = oneLine(text)
 		}
 	}
+	ev.Decoded = shown
 	r.Latency, r.Evidence, r.Depth = lat, ev, keywords.L3
 	if len(perf) > 0 {
 		r.Metrics = perf
@@ -294,12 +297,18 @@ func head(b []byte, n int) []byte {
 	return append([]byte(nil), b...)
 }
 
-// parsePluginOutput returns the status text (first line, before "|") and
-// the performance data of every line as perf.<label> metrics.
-func parsePluginOutput(s string) (string, map[string]float64) {
+// maxPerf bounds the performance data kept from one run.
+const maxPerf = 64
+
+// parsePluginOutputUnits returns the status text (first line, before "|"),
+// the performance data of every line as perf.<label> metrics, and each
+// performance value as written, with its unit ("42 ms", "U (no value)"),
+// for the evidence: a metric is a bare number.
+func parsePluginOutputUnits(s string) (string, map[string]float64, []Field) {
 	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
 	text := ""
 	perf := map[string]float64{}
+	var shown []Field
 	for i, l := range lines {
 		data := ""
 		if j := strings.IndexByte(l, '|'); j >= 0 {
@@ -308,13 +317,17 @@ func parsePluginOutput(s string) (string, map[string]float64) {
 		if i == 0 {
 			text = strings.TrimSpace(l)
 		}
-		parsePerf(data, perf)
+		parsePerf(data, perf, &shown)
 	}
-	return text, perf
+	return text, perf, shown
 }
 
+// perfUnits are the units of measure of the Nagios plugin guidelines.
+var perfUnits = map[string]string{"": "", "s": "s", "ms": "ms", "us": "us", "%": "%", "B": "B", "KB": "KB", "MB": "MB",
+	"GB": "GB", "TB": "TB", "c": "c (counter)"}
+
 // parsePerf reads "'label'=value[UOM];warn;crit;min;max ..." items.
-func parsePerf(s string, into map[string]float64) {
+func parsePerf(s string, into map[string]float64, shown *[]Field) {
 	s = strings.TrimSpace(s)
 	for s != "" {
 		var label string
@@ -341,12 +354,25 @@ func parsePerf(s string, into map[string]float64) {
 			val = val[:k]
 		}
 		num := strings.TrimRightFunc(val, func(r rune) bool { return unicode.IsLetter(r) || r == '%' })
-		f, err := strconv.ParseFloat(num, 64)
+		unit := val[len(num):]
 		label = strings.Join(strings.Fields(label), "_")
-		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || label == "" || len(into) >= 64 {
+		if label == "" || len(into)+len(*shown) >= 2*maxPerf {
+			continue
+		}
+		if val == "U" { // the plugin could not measure it
+			*shown = append(*shown, Field{"perf " + label, "U (no value)"})
+			continue
+		}
+		f, err := strconv.ParseFloat(num, 64)
+		u, known := perfUnits[unit]
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || len(into) >= maxPerf {
 			continue
 		}
 		into["perf."+label] = f
+		if !known {
+			u = unit
+		}
+		*shown = append(*shown, Field{"perf " + label, strings.TrimSpace(num + " " + oneLine(u))})
 	}
 }
 

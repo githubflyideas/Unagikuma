@@ -62,6 +62,8 @@ type Server struct {
 	loginDevice *ratelimit.Failures // failed sign-ins per device cookie
 	joins       *ratelimit.Keyed    // cluster requests not yet authenticated
 	push        *ratelimit.Keyed
+	pushSeen    pushSeenSet
+	pushRej     *pushRejects
 	subs        *ratelimit.Keyed // public status page subscriptions, per IP
 
 	setupMu    sync.Mutex
@@ -151,6 +153,12 @@ func New(a *app.App, o Options) *Server {
 	s.api, s.login = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
 	s.joins, s.push, s.subs = ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0), ratelimit.NewKeyed(1, 1, 0)
 	s.applyRates()
+	s.pushRej = &pushRejects{window: time.Minute, write: func(e store.AuditEntry) {
+		s.log.Warn("push refused", "count", e.Detail["count"], "target", e.Target, "addr", e.Addr)
+		if err := a.Store().Audit(e); err != nil {
+			s.log.Error("audit", "err", err)
+		}
+	}}
 	s.pubq, s.done = make(chan pubEvent, 4096), make(chan struct{})
 	a.SetPublisher(func(typ string, v any) {
 		select {
@@ -218,7 +226,7 @@ func (s *Server) SetupTokenFile() string {
 }
 
 // Close stops the live event worker and ends the open live streams.
-func (s *Server) Close() { s.closeOnce.Do(func() { close(s.done); s.hub.Close() }) }
+func (s *Server) Close() { s.closeOnce.Do(func() { close(s.done); s.hub.Close(); s.pushRej.close() }) }
 
 func (s *Server) publishLoop() {
 	for {

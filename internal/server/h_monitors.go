@@ -704,6 +704,7 @@ func (s *Server) monitorPushRotate(w http.ResponseWriter, r *http.Request) (any,
 	if err != nil {
 		return nil, err
 	}
+	s.pushSeen.forget(name)
 	return map[string]any{"token": tok, "path": "/api/push/" + tok}, nil
 }
 
