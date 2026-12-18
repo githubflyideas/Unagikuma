@@ -93,11 +93,7 @@ func (r *Report) coverageLines() []string {
 		lines = append(lines, r.t("cov.every", "interval", r.dur(c.Interval), "attempts", max(1, c.Attempts), "timeout", r.dur(c.Timeout)))
 	}
 	if len(c.Nodes) > 0 {
-		q := c.Quorum
-		if q == "" {
-			q = "majority"
-		}
-		lines = append(lines, r.t("cov.nodes", "nodes", strings.Join(c.Nodes, ", "), "quorum", q))
+		lines = append(lines, r.t("cov.nodes", "nodes", strings.Join(c.Nodes, ", ")))
 	} else {
 		lines = append(lines, r.t("cov.local"))
 	}

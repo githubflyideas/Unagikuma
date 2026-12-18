@@ -136,7 +136,7 @@ func New(o Options) (*App, error) {
 	} else if promoted {
 		o.Log.Warn("this server took over as master with the state of the previous one")
 	}
-	for _, step := range []func() error{a.openStore, a.newMaster, a.migrateFiles, a.loadState, a.reconcileImportJournalStep, a.restoreEngine} {
+	for _, step := range []func() error{a.openStore, a.newMaster, a.loadState, a.reconcileImportJournalStep, a.restoreEngine} {
 		if err := step(); err != nil {
 			if a.store != nil {
 				a.store.Close()
@@ -177,12 +177,6 @@ func withDefaults(o Options) (Options, error) {
 	}
 	if o.ConfigPath == "" {
 		o.ConfigPath = filepath.Join(o.DataDir, config.FileName)
-		// Releases before 2.6 called the file monitors.conf.
-		if moved, err := config.MigrateFileName(filepath.Join(o.DataDir, config.LegacyFileName), o.ConfigPath); err != nil {
-			return o, fmt.Errorf("renaming %s to %s: %w", config.LegacyFileName, config.FileName, err)
-		} else if moved {
-			o.Log.Info("configuration file renamed", "from", config.LegacyFileName, "to", config.FileName)
-		}
 	}
 	if o.Probe == nil {
 		o.Probe = probe.Run
@@ -268,29 +262,6 @@ func (a *App) newMaster() error {
 	})
 	a.master.SetSink(a.engine)
 	return nil
-}
-
-// migrateFiles renames files from older releases and moves
-// push receivers to their current form.
-func (a *App) migrateFiles() error {
-	renames := [][2]string{{a.dataPath(replicaDir, legacyReplicaConfig), a.dataPath(replicaDir, replicaConfig)}}
-	for _, old := range legacySiteLocalFiles {
-		renames = append(renames, [2]string{a.dataPath(old), a.dataPath(SiteLocalFile)})
-	}
-	for _, p := range renames {
-		if _, err := config.MigrateFileName(p[0], p[1]); err != nil {
-			return err
-		}
-	}
-	for _, path := range []string{a.opts.ConfigPath, a.dataPath(replicaDir, replicaConfig)} {
-		if err := a.migratePushReceivers(path); err != nil {
-			return err
-		}
-		if err := a.migratePushOptions(path); err != nil {
-			return err
-		}
-	}
-	return a.store.SetSetting(pushOptionsDone, "1")
 }
 
 // loadState loads the membership, the replica copy and the configuration,

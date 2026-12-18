@@ -2760,7 +2760,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.27"
+    "version": "3.9.28"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -11936,7 +11936,7 @@
                             "type": "string"
                           },
                           "detail": {
-                            "additionalProperties": false,
+                            "additionalProperties": true,
                             "properties": {
                               "added": {
                                 "items": {
@@ -11955,6 +11955,9 @@
                                   "type": "string"
                                 },
                                 "type": "array"
+                              },
+                              "check": {
+                                "type": "string"
                               },
                               "client": {
                                 "additionalProperties": false,
@@ -12026,6 +12029,9 @@
                                 "type": "integer"
                               },
                               "source": {
+                                "type": "string"
+                              },
+                              "type": {
                                 "type": "string"
                               }
                             },

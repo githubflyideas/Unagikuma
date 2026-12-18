@@ -478,11 +478,8 @@ func (p *peer) setConfig(cfg *AgentConfig) {
 	}
 }
 
-// capSet reads announced capabilities (none: an older node).
+// capSet reads announced capabilities.
 func capSet(caps []string) map[string]bool {
-	if len(caps) == 0 {
-		caps = legacyCaps
-	}
 	m := make(map[string]bool, len(caps))
 	for _, c := range caps {
 		m[c] = true

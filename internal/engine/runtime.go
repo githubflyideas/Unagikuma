@@ -46,7 +46,6 @@ type MonitorSpec struct {
 
 	// Scope is lan or wan; "" or "auto" derives it from the probed address.
 	Scope  netscope.Scope
-	Quorum QuorumRule
 	Paused bool
 
 	// Push monitors are not probed: they expect a call to Push within
@@ -63,9 +62,6 @@ type MonitorSpec struct {
 	// Nodes are the participants of a cluster monitor (this node included
 	// when it probes); empty means this node judges alone.
 	Nodes []string
-	// PartialEscalate: a partial failure lasting this long opens a
-	// low-priority regional incident (0 = never).
-	PartialEscalate time.Duration
 	// TimeSensitive checks (time servers, certificate expiry) abstain on
 	// nodes whose clock is off.
 	TimeSensitive bool

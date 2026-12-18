@@ -151,13 +151,6 @@ func newManager(dataDir string, fresh bool) (*Manager, error) {
 		cfg.Mode = ModeOff
 	}
 	m.cfg = cfg
-	if oldDefaultContact(cfg.Email) {
-		// Saved by an older release that prefilled it: not this person's.
-		m.cfg.Email = ""
-		if err := m.saveConfigLocked(); err != nil {
-			m.lastErr = err.Error()
-		}
-	}
 	switch cfg.Mode {
 	case ModeSelf:
 		if err := m.ensureSelfSignedLocked(false); err != nil {
@@ -173,17 +166,6 @@ func newManager(dataDir string, fresh bool) (*Manager, error) {
 		}
 	}
 	return m, nil
-}
-
-// legacyContactHash is the SHA-256 of the address that releases before
-// 3.9.23 prefilled as the ACME contact and stored with the settings. Only
-// the hash is kept: the address itself is not shipped.
-const legacyContactHash = "8ca5601ce762b9779a707cff9e8a72783290a5246815ee0e581175fdd3be485c"
-
-// oldDefaultContact reports the address those releases prefilled.
-func oldDefaultContact(email string) bool {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(email))))
-	return hex.EncodeToString(sum[:]) == legacyContactHash
 }
 
 // SetCLICert locks the manager to a certificate supplied via --tls-cert / --tls-key.

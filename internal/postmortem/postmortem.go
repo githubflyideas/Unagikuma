@@ -34,7 +34,6 @@ type Coverage struct {
 	Timeout  time.Duration `json:"timeout_ns,omitempty"`
 	Attempts int           `json:"attempts,omitempty"`
 	Nodes    []string      `json:"nodes,omitempty"` // empty: checked from this server only
-	Quorum   string        `json:"quorum,omitempty"`
 	Policy   string        `json:"policy,omitempty"`
 	Known    bool          `json:"known"` // false: the monitor is no longer configured
 }

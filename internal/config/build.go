@@ -53,8 +53,8 @@ var (
 var metaOpts = map[string]bool{"title": true, "description": true, "tags": true, "group": true, "device": true, "handler": true, "was": true}
 var paramOpts = map[string]bool{
 	"interval": true, "retry": true, "timeout": true, "attempts": true, "recover-attempts": true,
-	"degraded": true, "quorum": true, "on-insufficient": true, "on-filtered": true, "on-node-loss": true,
-	"scope": true, "policy": true, "partial-escalate": true, "disabled": true, "grace": true,
+	"degraded": true, "on-filtered": true,
+	"scope": true, "policy": true, "disabled": true, "grace": true,
 	"parent": true, "nodes": true, "share": true, "region": true, "mute": true, "system-channel": true,
 }
 
@@ -76,10 +76,6 @@ type builder struct {
 	diags []Diagnostic
 	names map[string]Pos
 }
-
-// legacyRotationOpts are the options of on-call rotations, a feature that
-// was removed: they are accepted and ignored so old files stay valid.
-var legacyRotationOpts = map[string]bool{"rotate": true, "handoff": true, "start": true, "tz": true}
 
 func (b *builder) errf(p Pos, code, format string, args ...any) {
 	b.diags = append(b.diags, Diagnostic{Pos: p, Severity: SevError, Code: code, Msg: fmt.Sprintf(format, args...)})
@@ -104,7 +100,7 @@ func (b *builder) warnf(p Pos, code, format string, args ...any) {
 // even when there are errors (for editors); callers must not apply a
 // configuration with error diagnostics.
 func (f *File) Config(opt Options) (*Config, []Diagnostic) {
-	b := &builder{f: f, opt: opt, cfg: &Config{Tags: map[string]TagMeta{}, Quorum: "majority", Dialect: keywords.DialectAuto}, names: map[string]Pos{}}
+	b := &builder{f: f, opt: opt, cfg: &Config{Tags: map[string]TagMeta{}, Dialect: keywords.DialectAuto}, names: map[string]Pos{}}
 	b.build()
 	sort.SliceStable(b.diags, func(i, j int) bool {
 		if b.diags[i].Pos.Line != b.diags[j].Pos.Line {
@@ -190,7 +186,7 @@ func (b *builder) directive(st *buildState, s *Stmt) {
 		}
 		st.soaSeen = true
 		b.fileHeader(d)
-	case "QUORUM", "DIALECT":
+	case "DIALECT":
 		b.onceDirective(st, d, pos)
 	case "SET":
 		b.setDirective(st, d)
@@ -230,7 +226,7 @@ func (b *builder) directive(st *buildState, s *Stmt) {
 	}
 }
 
-// onceDirective reads $QUORUM and $DIALECT, which are set once, before the
+// onceDirective reads $DIALECT, which is set once, before the
 // first record.
 func (b *builder) onceDirective(st *buildState, d Directive, pos Pos) {
 	if p, dup := st.globalOnce[d.Name]; dup {
@@ -246,13 +242,6 @@ func (b *builder) onceDirective(st *buildState, d Directive, pos Pos) {
 		return
 	}
 	v := d.Args[0].Text
-	if d.Name == "QUORUM" {
-		if err := ValidateQuorum(v); err != nil {
-			b.errf(d.Args[0].Pos, "invalid_value", "%v", err)
-		}
-		b.cfg.Quorum = v
-		return
-	}
 	dl, err := keywords.ParseDialect(v)
 	if err != nil {
 		b.errf(d.Args[0].Pos, "invalid_value", "%v", err)
@@ -618,27 +607,6 @@ func (b *builder) tagDirective(d Directive) {
 	b.cfg.Tags[key] = meta
 }
 
-// ValidateQuorum checks a quorum spec: majority, all, N or N%.
-func ValidateQuorum(s string) error {
-	v := strings.ToLower(strings.TrimSpace(s))
-	switch {
-	case v == "majority" || v == "all":
-		return nil
-	case strings.HasSuffix(v, "%"):
-		p, err := strconv.ParseFloat(strings.TrimSuffix(v, "%"), 64)
-		if err != nil || !(p > 0 && p <= 100) { // also refuses NaN
-			return fmt.Errorf("invalid quorum %q", s)
-		}
-		return nil
-	default:
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 1 {
-			return fmt.Errorf("invalid quorum %q (want majority, all, N or N%%)", s)
-		}
-		return nil
-	}
-}
-
 func parseTags(s string) ([]Tag, error) {
 	var out []Tag
 	for _, part := range strings.Split(s, ",") {
@@ -729,8 +697,7 @@ func (b *builder) monitor(r Record, defaults []Opt, scope *scopeDir) {
 	m.Interval, m.Retry, m.Timeout, m.Attempts = d.Interval, d.Retry, d.Timeout, d.Attempts
 	m.RecoverAttempts = b.cfg.Tunables.Int("engine.recover-attempts")
 	m.Title, m.Scope, m.Policy = r.Name, "auto", "default"
-	m.Quorum, m.OnInsufficient, m.OnFiltered, m.OnNodeLoss = b.cfg.Quorum, "unknown", "fail", "degrade"
-	m.PartialEscalate = b.cfg.Tunables.Duration("engine.partial-escalate")
+	m.OnFiltered = "fail"
 
 	explicitInterval := r.Interval != ""
 	if explicitInterval {
@@ -859,20 +826,11 @@ func (o *monOpts) common() {
 	}
 	o.num("attempts", &m.Attempts, 1, 100)
 	o.num("recover-attempts", &m.RecoverAttempts, 1, 100)
-	o.enum("on-insufficient", &m.OnInsufficient, "unknown", "critical")
 	o.enum("on-filtered", &m.OnFiltered, "fail", "abstain")
-	o.enum("on-node-loss", &m.OnNodeLoss, "degrade", "unknown")
 	o.enum("scope", &m.Scope, "auto", "lan", "wan")
-	o.dur("partial-escalate", &m.PartialEscalate, true)
 	o.dur("degraded", &m.Degraded, false)
 	o.num("cert-days", &m.CertDays, 0, 3650)
 	o.num("cert-critical-days", &m.CertCritical, 0, 3650)
-	if v, ok := m.Opts["quorum"]; ok {
-		if err := ValidateQuorum(v); err != nil {
-			b.errf(o.pos("quorum"), "invalid_value", "%v", err)
-		}
-		m.Quorum = v
-	}
 }
 
 // placement decides which nodes check the monitor: nodes=, region=, or
@@ -1434,19 +1392,8 @@ func (b *builder) channel(r Record) {
 		if len(c.Members) == 0 {
 			b.errf(r.NamePos, "missing_option", "group channel %s needs members=channel[,channel...]", c.Name)
 		}
-		rotation := false
 		for k := range c.Opts {
-			if legacyRotationOpts[k] {
-				rotation = true
-			} else {
-				b.errf(r.NamePos, "unknown_option", "group channel %s: option %s does not apply", c.Name, k)
-			}
-		}
-		// On-call rotations were removed. A file that still has one keeps
-		// loading, and its group tells every member, so nobody who used to
-		// be reached is left out.
-		if rotation {
-			b.warnf(r.NamePos, "rotation_removed", "group channel %s: on-call rotations were removed; rotate=, handoff=, start= and tz= are ignored and every member is notified", c.Name)
+			b.errf(r.NamePos, "unknown_option", "group channel %s: option %s does not apply", c.Name, k)
 		}
 		b.cfg.Channels = append(b.cfg.Channels, c)
 		return

@@ -29,7 +29,6 @@ const multiSite = `; ===========================================================
         5s         ; timeout
         3          ; attempts
     )
-$QUORUM  majority
 $DIALECT huawei
 $TAG site:bj color=#2f80ed
 $SET notify.max=5 localnet.min-domains=4
@@ -165,7 +164,7 @@ func TestDiagnostics(t *testing.T) {
 		{soa + "a IN HTTP https://x scope=moon\n", "invalid_value", 2},
 		{soa + "$SET notify.max=-1\n", "invalid_tunable", 2},
 		{soa + "$SET nope=1\n", "invalid_tunable", 2},
-		{soa + "a IN HTTP https://x\n$QUORUM all\n", "directive_order", 3},
+		{soa + "a IN HTTP https://x\n$DIALECT huawei\n", "directive_order", 3},
 		{soa + "c IN CHANNEL webhook url=${env:HOME}\n", "env_not_allowed", 2},
 		{soa + "a IN MAINT\n", "missing_option", 2},
 		{soa + "$INCLUDE x\n", "unsupported", 2},
@@ -744,6 +743,22 @@ func TestTimingBounds(t *testing.T) {
 		}
 		if bad == c.ok {
 			t.Errorf("%q / %q: ok=%v, diagnostics %v", c.head, c.body, c.ok, diags)
+		}
+	}
+}
+
+// A directive or tunable that no longer does anything is refused, with its
+// line, instead of being accepted and ignored.
+func TestRemovedQuorumDirectivesAreRefused(t *testing.T) {
+	for name, src := range map[string]string{
+		"$QUORUM":         soa + "$QUORUM majority\na IN HTTP https://x\n",
+		"$SET vote-grace": soa + "$SET cluster.vote-grace=1s\na IN HTTP https://x\n",
+		"$SET replica":    soa + "$SET cluster.replica-after=1m\na IN HTTP https://x\n",
+		"$SET escalate":   soa + "$SET engine.partial-escalate=1m\na IN HTTP https://x\n",
+	} {
+		_, _, ds := load(t, src)
+		if len(errorsOf(ds)) == 0 {
+			t.Errorf("%s is accepted", name)
 		}
 	}
 }

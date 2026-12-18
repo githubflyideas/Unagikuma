@@ -48,7 +48,7 @@ type Def struct {
 	Desc    string // en
 	DescZH  string
 	// Override names the record option that overrides it locally, if any
-	// (e.g. POLICY max=, monitor partial-escalate=).
+	// (e.g. POLICY max=).
 	Override string
 }
 
@@ -90,7 +90,6 @@ var defs = []Def{
 	{Key: "engine.first-round-delay", Kind: Duration, Default: "3s", Min: "0s", Max: "1m", Desc: "first round after a monitor is created or redefined", DescZH: "新建或定义变更后，首轮检查的最长等待"},
 	{Key: "engine.round-grace", Kind: Duration, Default: "2s", Min: "0s", Max: "1m", Desc: "extra time after timeout before a round is closed", DescZH: "一轮在超时之外额外等待上报的时间"},
 	{Key: "engine.dependency-wait", Kind: Duration, Default: "30s", Min: "0s", Max: "10m", Desc: "how long a failed monitor waits for its parents to be re-checked before it notifies", DescZH: "监控项失败后，等待其父监控项复查的最长时间，超时后照常通知"},
-	{Key: "engine.partial-escalate", Kind: Duration, Default: "30m", Min: "0s", Max: "7d", Desc: "no effect since 2.2: every site alerts on its own; kept so older settings load", DescZH: "自 2.2 起不再生效：每个站点各自告警；保留只为兼容旧设置", Override: "monitor partial-escalate="},
 	{Key: "engine.pending-warn", Kind: Int, Default: "50", Min: "1", Max: "100000", Desc: "warn when one change sends more monitors back to PENDING", DescZH: "一次变更导致多少个监控项进入 PENDING 时提示"},
 	{Key: "engine.degraded-attempts", Kind: Int, Default: "0", Min: "0", Max: "20", Desc: "consecutive slow rounds before DEGRADED (0 = use attempts)", DescZH: "连续几轮变慢判为 DEGRADED（0 = 与 attempts 相同）"},
 
@@ -141,10 +140,8 @@ var defs = []Def{
 	{Key: "cluster.standby-sync", Kind: Duration, Default: "5m", Min: "30s", Max: "24h", Desc: "how often standbys fetch a copy of the master's state (also after every configuration change)", DescZH: "备用节点拉取主节点状态副本的间隔（每次配置变更后也会拉取）"},
 	{Key: "cluster.standby-stale", Kind: Duration, Default: "15m", Min: "1m", Max: "24h", Desc: "a standby whose copy of the master's state is older than this opens a system incident (a takeover would start from an old state)", DescZH: "备用节点持有的主节点状态副本超过这个时间没更新，就开系统事件（此时接管会从旧状态开始）"},
 	{Key: "cluster.standby-retry", Kind: Duration, Default: "30s", Min: "5s", Max: "10m", Desc: "wait before a standby tries again after a failed copy of the master's state (three times at most)", DescZH: "备用节点复制主节点状态失败后，再次尝试前的等待时间（最多三次）"},
-	{Key: "cluster.vote-grace", Kind: Duration, Default: "5s", Min: "0s", Max: "1m", Desc: "no effect since 2.2: there are no agents to wait for; kept so older settings load", DescZH: "自 2.2 起不再生效：已没有 Agent；保留只为兼容旧设置"},
 	{Key: "cluster.peer-interval", Kind: Duration, Default: "10s", Min: "2s", Max: "5m", Desc: "how often every node checks that it can reach the other nodes (majority node status)", DescZH: "每个节点多久检查一次能否连接其他节点（多数派判断节点状态）"},
-	{Key: "cluster.replica-after", Kind: Duration, Default: "1m", Min: "10s", Max: "1h", Desc: "no effect since 2.2: every site checks and alerts on its own at all times; kept so older settings load", DescZH: "自 2.2 起不再生效：每个站点始终独立检查和告警；保留只为兼容旧设置"},
-	{Key: "cluster.emergency-after", Kind: Duration, Default: "3m", Min: "30s", Max: "1h", Desc: "no effect since 2.2: there are no agents; a site that loses the master says so itself; kept so older settings load", DescZH: "自 2.2 起不再生效：已没有 Agent，站点联系不上主节点时会自己通知；保留只为兼容旧设置"},
+	{Key: "cluster.emergency-after", Kind: Duration, Default: "3m", Min: "30s", Max: "1h", Desc: "how long an agent (unagikuma agent --emergency) waits for the master to come back before it tells the emergency channel itself", DescZH: "Agent（unagikuma agent --emergency）联系不上主节点多久后，自己向紧急通道发通知"},
 	{Key: "cluster.join-rate", Kind: Rate, Default: "30/m", Desc: "join, rejoin and retire requests, and node requests without a valid token, per client IP (kept apart from sign-ins)", DescZH: "每个来源 IP 的加入、重新加入、退位请求及未带有效令牌的节点请求速率（与登录分开计算）"},
 	{Key: "cluster.join-code-ttl", Kind: Duration, Default: "1h", Min: "5m", Max: "7d", Desc: "how long a join code can be used", DescZH: "加入码的有效期"},
 	{Key: "cluster.ping-interval", Kind: Duration, Default: "20s", Min: "100ms", Max: "5m", Desc: "how often the master pings each agent; three missed intervals end the session", DescZH: "Master 多久 ping 一次 Agent；连续三个周期没有响应则断开会话"},
