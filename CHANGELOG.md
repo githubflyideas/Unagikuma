@@ -18,6 +18,8 @@
 
 **Fixed**
 
+- Lowering `probe.max-concurrency` or `probe.exec-concurrency` while checks run no longer lets more checks run than the new limit: no new check starts until fewer than the new limit are running.
+- When several accounts are created at once, those past the account limit are refused before their passwords are hashed, so they are answered at once.
 - Ping jitter is summed in whole nanoseconds, so a jitter of exactly a limit compares equal to it.
 - A DNS answer through aliases must end in a record of the type asked: an alias with no target, or a loop of aliases, now fails instead of passing.
 - A database `query=` must return exactly one row with a finite number (a boolean counts as 1 or 0). No row, several rows, NULL, text, NaN, a query the account may not run, or one naming a table, column, function or variable the server does not have is UNKNOWN instead of failing the check.

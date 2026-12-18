@@ -408,10 +408,37 @@ func (s *Store) CreateUserRole(username, password, role string, areas []string) 
 	if !ValidRole(role) {
 		return 0, fmt.Errorf("unknown role %q", role)
 	}
+	// The limit is checked before the costly hash, one creation at a
+	// time: of many requests at once, only those that fit are hashed.
+	// insertUser checks it again in its transaction for other processes.
+	s.createMu.Lock()
+	defer s.createMu.Unlock()
+	if err := s.userLimitReached(); err != nil {
+		return 0, err
+	}
 	if _, err := s.UserID(username); err == nil {
 		return 0, ErrUserExists
 	}
 	return s.insertUser(username, HashPassword(password), role, areas)
+}
+
+// userLimitReached returns a *UserLimitError when no account can be added.
+func (s *Store) userLimitReached() error {
+	if s.UserLimit == nil {
+		return nil
+	}
+	limit := s.UserLimit()
+	if limit <= 0 {
+		return nil
+	}
+	n, err := s.UserCount()
+	if err != nil {
+		return err
+	}
+	if n >= limit {
+		return &UserLimitError{Used: n, Limit: limit, Licensed: s.UserLimitLicensed != nil && s.UserLimitLicensed()}
+	}
+	return nil
 }
 
 // CreateUserHash adds an account whose password hash comes from another

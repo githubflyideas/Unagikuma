@@ -105,15 +105,13 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 		if e.heldBack(name, key, packets, now) {
 			continue
 		}
-		// The slot goes back to the limit it was taken from: a change of
-		// probe.max-concurrency replaces e.sem while checks still run.
-		sem := e.sem
-		select {
-		case sem <- struct{}{}:
-		default:
+		// Only this goroutine adds to inFlight, so the check and the add
+		// cannot race with another start; a running check only takes away.
+		if int(e.inFlight.Load()) >= e.maxInFlight {
 			e.workersBusy(name, m, rt, now)
 			continue
 		}
+		e.inFlight.Add(1)
 		if packets {
 			e.pps.Allow(now)
 		}
@@ -122,7 +120,7 @@ func (e *Engine) dispatchDue(ctx context.Context, wg *sync.WaitGroup) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			defer func() { <-sem }()
+			defer e.inFlight.Add(-1)
 			e.runRound(ctx, job)
 		}()
 	}

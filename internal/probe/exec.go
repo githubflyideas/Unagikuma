@@ -43,7 +43,7 @@ var execOpts = map[string]bool{"args": true, "address": true}
 var (
 	execMu   sync.RWMutex
 	execDirs []string
-	execSem  = make(chan struct{}, 8)
+	execSem  = newSlots(8)
 )
 
 // SetPluginDirs sets the directories EXEC plugins are looked up in.
@@ -77,11 +77,7 @@ func SetExecLimit(n int) {
 	if n < 1 {
 		n = 1
 	}
-	execMu.Lock()
-	defer execMu.Unlock()
-	if cap(execSem) != n {
-		execSem = make(chan struct{}, n)
-	}
+	execSem.setLimit(n)
 }
 
 var pluginName = regexp.MustCompile(`^[A-Za-z0-9_+][A-Za-z0-9._+-]*$`)
@@ -228,15 +224,10 @@ func runExec(ctx context.Context, s Spec) Result {
 	for i := range args {
 		args[i] = macros(args[i], s, o)
 	}
-	execMu.RLock()
-	sem := execSem
-	execMu.RUnlock()
-	select {
-	case sem <- struct{}{}:
-		defer func() { <-sem }()
-	case <-ctx.Done():
+	if !execSem.acquire(ctx) {
 		return abstain(ReasonPluginTimeout, "no free plugin slot within the timeout")
 	}
+	defer execSem.release()
 
 	cmd := pluginCmd(ctx, path, args)
 	cmd.Dir = filepath.Dir(path)
