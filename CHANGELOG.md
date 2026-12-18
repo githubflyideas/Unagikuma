@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.9.29 — 2026-12-18
+
+**Removed**
+
+The last code that carried databases of old releases forward is gone; nothing in it was in use. The schema steps themselves are not touched.
+
+- The one-time pass that gave the incidents, queue and history of a release from before per-site records their source site and epoch, and closed cluster verdicts that would otherwise have looked new. A database made by a current release already has them. Restoring a backup still starts a new epoch.
+- Secrets and second-factor values sealed without the binding to their row (the format before v3.9.23) are no longer read or sealed again at start-up: such a value is refused, like one moved to another row. Values written by this release always carry the binding.
+- The upgrade notes for 3.9.23 in the manual: the mixed-release warning for a cluster and the one-time re-sealing of secrets.
+
 ## v3.9.28 — 2026-12-18
 
 **Added**

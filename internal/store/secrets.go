@@ -151,15 +151,14 @@ func seal(key, plain []byte, aad string) (string, error) {
 	return sealV2 + base64.StdEncoding.EncodeToString(gcm.Seal(nonce, nonce, plain, []byte(aad))), nil
 }
 
-// unseal opens a value of the row named by aad. A value with no binding
-// is taken only until the store has sealed all of its values again.
+// unseal opens a value of the row named by aad. A value sealed without its
+// row's binding is refused.
 func (s *Store) unseal(key []byte, sealed, aad string) ([]byte, error) {
-	var ad []byte
-	if rest, ok := strings.CutPrefix(sealed, sealV2); ok {
-		sealed, ad = rest, []byte(aad)
-	} else if s.sealStrict() {
+	rest, ok := strings.CutPrefix(sealed, sealV2)
+	if !ok {
 		return nil, errors.New("a sealed value without its binding")
 	}
+	sealed, ad := rest, []byte(aad)
 	b, err := base64.StdEncoding.DecodeString(sealed)
 	if err != nil {
 		return nil, err
@@ -183,125 +182,6 @@ func aadValue(name string) string { return "secret/value/" + name }
 func aadDEK(name string) string   { return "secret/dek/" + name }
 func aadTwoFA(uid int64) string   { return "2fa/" + strconv.FormatInt(uid, 10) }
 
-const sealStrictKey = "sealed_aad"
-
-// sealStrict reports whether every sealed value of this database is
-// bound (a setting written once they all are).
-func (s *Store) sealStrict() bool {
-	s.strictOnce.Do(func() {
-		var v string
-		if s.core.QueryRow(`SELECT value FROM settings WHERE key=?`, sealStrictKey).Scan(&v) == nil && v == "1" {
-			s.strictV.Store(true)
-		}
-	})
-	return s.strictV.Load()
-}
-
-// bindSealed seals the values an earlier version left unbound again, each
-// to its row, and then records that none is left. It does nothing for a
-// value sealed with another key (that one is the other key's to move).
-func (x *Secrets) bindSealed() {
-	s := x.s
-	if s.sealStrict() {
-		return
-	}
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
-	tx, err := s.core.Begin()
-	if err != nil {
-		return
-	}
-	defer tx.Rollback()
-	kid := keyID(x.kek)
-	complete := true
-	type srow struct{ name, dek, val string }
-	var srows []srow
-	rows, err := tx.Query(`SELECT name,key_id,dek,value FROM secrets`)
-	if err != nil {
-		return
-	}
-	for rows.Next() {
-		var r srow
-		var k string
-		if rows.Scan(&r.name, &k, &r.dek, &r.val) != nil {
-			rows.Close()
-			return
-		}
-		if k != kid {
-			complete = false
-			continue
-		}
-		srows = append(srows, r)
-	}
-	rows.Close()
-	for _, r := range srows {
-		if strings.HasPrefix(r.dek, sealV2) && strings.HasPrefix(r.val, sealV2) {
-			continue
-		}
-		d, e1 := s.unseal(x.kek, r.dek, aadDEK(r.name))
-		v, e2 := s.unseal(d, r.val, aadValue(r.name))
-		if e1 != nil || e2 != nil {
-			complete = false
-			continue
-		}
-		nd, e1 := seal(x.kek, d, aadDEK(r.name))
-		nv, e2 := seal(d, v, aadValue(r.name))
-		if e1 != nil || e2 != nil {
-			return
-		}
-		if _, err := tx.Exec(`UPDATE secrets SET dek=?, value=? WHERE name=?`, nd, nv, r.name); err != nil {
-			return
-		}
-	}
-	type trow struct {
-		uid int64
-		sec string
-	}
-	var trows []trow
-	rows, err = tx.Query(`SELECT user_id,key_id,secret FROM user_2fa`)
-	if err == nil {
-		for rows.Next() {
-			var r trow
-			var k string
-			if rows.Scan(&r.uid, &k, &r.sec) != nil {
-				rows.Close()
-				return
-			}
-			if k != kid {
-				complete = false
-				continue
-			}
-			trows = append(trows, r)
-		}
-		rows.Close()
-	}
-	for _, r := range trows {
-		if strings.HasPrefix(r.sec, sealV2) {
-			continue
-		}
-		plain, err := s.unseal(x.kek, r.sec, aadTwoFA(r.uid))
-		if err != nil {
-			complete = false
-			continue
-		}
-		n, err := seal(x.kek, plain, aadTwoFA(r.uid))
-		if err != nil {
-			return
-		}
-		if _, err := tx.Exec(`UPDATE user_2fa SET secret=? WHERE user_id=?`, n, r.uid); err != nil {
-			return
-		}
-	}
-	if complete {
-		if _, err := tx.Exec(`INSERT INTO settings(key,value) VALUES(?, '1') ON CONFLICT(key) DO UPDATE SET value='1'`, sealStrictKey); err != nil {
-			return
-		}
-	}
-	if tx.Commit() == nil && complete {
-		s.strictV.Store(true)
-	}
-}
-
 // SecretInfo describes a secret without its value.
 type SecretInfo struct {
 	Name      string    `json:"name"`
@@ -317,9 +197,7 @@ type Secrets struct {
 
 // Secrets binds the secret store to a KEK.
 func (s *Store) Secrets(kek []byte) *Secrets {
-	x := &Secrets{s: s, kek: kek}
-	x.bindSealed()
-	return x
+	return &Secrets{s: s, kek: kek}
 }
 
 // Put stores or replaces a secret.

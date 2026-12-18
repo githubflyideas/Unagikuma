@@ -11,9 +11,9 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/totp"
 )
 
-// sealLegacy is how values were sealed before they were bound to the row
-// that holds them: no additional data.
-func sealLegacy(t *testing.T, key, plain []byte) string {
+// sealUnbound seals a value with no binding to its row, as a value written
+// into the database file from outside would be.
+func sealUnbound(t *testing.T, key, plain []byte) string {
 	t.Helper()
 	block, _ := aes.NewCipher(key)
 	gcm, _ := cipher.NewGCM(block)
@@ -63,35 +63,33 @@ func TestTwoFASecretIsBoundToItsAccount(t *testing.T) {
 	}
 }
 
-// What an earlier version sealed is still read, is sealed again bound to
-// its row when the store is opened with the key, and after that nothing
-// without the binding is taken.
-func TestLegacySealedValuesAreUpgraded(t *testing.T) {
+// A value sealed without the binding to its row is refused, whether it comes
+// as a secret or as a second factor.
+func TestUnboundSealedValuesAreRefused(t *testing.T) {
 	s, _, _ := open(t)
 	kek := twofaKEK()
 	dek := []byte("fedcba9876543210fedcba9876543210")
-	if _, err := s.core.Exec(`INSERT INTO secrets(name,key_id,dek,value,scopes,updated_at) VALUES('old',?,?,?,'null',1)`,
-		keyID(kek), sealLegacy(t, kek, dek), sealLegacy(t, dek, []byte("kept"))); err != nil {
-		t.Fatal(err)
-	}
-	x := s.Secrets(kek)
-	if v, err := x.Get("old"); err != nil || v != "kept" {
-		t.Fatalf("legacy secret: %q %v", v, err)
-	}
-	var val, wrapped string
-	s.core.QueryRow(`SELECT value, dek FROM secrets WHERE name='old'`).Scan(&val, &wrapped)
-	if !strings.HasPrefix(val, "v2:") || !strings.HasPrefix(wrapped, "v2:") {
-		t.Fatalf("not sealed again: %.6s %.6s", val, wrapped)
-	}
-	if v, err := x.Get("old"); err != nil || v != "kept" {
-		t.Fatalf("after the upgrade: %q %v", v, err)
-	}
-	// A value without the binding is no longer taken.
 	if _, err := s.core.Exec(`INSERT INTO secrets(name,key_id,dek,value,scopes,updated_at) VALUES('planted',?,?,?,'null',1)`,
-		keyID(kek), sealLegacy(t, kek, dek), sealLegacy(t, dek, []byte("planted"))); err != nil {
+		keyID(kek), sealUnbound(t, kek, dek), sealUnbound(t, dek, []byte("planted"))); err != nil {
 		t.Fatal(err)
 	}
 	if v, err := s.Secrets(kek).Get("planted"); err == nil {
 		t.Fatalf("an unbound value was taken: %q", v)
+	}
+	if _, err := s.unseal(kek, sealUnbound(t, kek, []byte("x")), "2fa/1"); err == nil {
+		t.Fatal("an unbound second factor was taken")
+	}
+	// What is sealed here carries its binding.
+	x := s.Secrets(kek)
+	if err := x.Put("fresh", "kept", nil); err != nil {
+		t.Fatal(err)
+	}
+	var val, wrapped string
+	s.core.QueryRow(`SELECT value, dek FROM secrets WHERE name='fresh'`).Scan(&val, &wrapped)
+	if !strings.HasPrefix(val, "v2:") || !strings.HasPrefix(wrapped, "v2:") {
+		t.Fatalf("sealed without the binding: %.6s %.6s", val, wrapped)
+	}
+	if v, err := x.Get("fresh"); err != nil || v != "kept" {
+		t.Fatalf("read back: %q %v", v, err)
 	}
 }
