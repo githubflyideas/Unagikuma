@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.9.31 — 2026-12-19
+
+The closing items from the v3.9.30 review, and a few hardening fixes.
+
+**Fixed**
+
+- A push that looks up its token just before its URL is rotated, and reaches the monitor's seq/id record after the rotation, is refused like a push with an unknown token. The token is checked again while the record is held, so the old URL's `seq=` and `id=` can no longer be written into the new URL's record.
+- While the system incident "A node of this cluster cannot be verified" is open, its detail follows the nodes: when another node refuses this master's proof, or a named node is verified again, the same incident is updated. No second incident is opened and no new notice is sent.
+- `heartbeat_url` must be empty or an `http://` or `https://` URL with a host.
+- On shutdown, the audit entries of refused pushes that are still being written finish before the store closes.
+
+**Tests**
+
+- `TestLocalOutageSendsOneSummary` sets `localnet.exit-windows=1` and runs its five cases in parallel; it takes about 6 seconds instead of about 80.
+- Helpers used only by tests or only on Windows build only there; `deadcode ./...` lists `license.SingleKey` and `license.Sign`, which other packages' tests and the e2e binary use.
+- The release checks require the systemd `CapabilityBoundingSet` to be exactly `CAP_NET_RAW CAP_NET_BIND_SERVICE`, and the Dockerfile build stage to use the Go version in `go.mod`.
+- The headline test runs a copy of `tally.js` as `.mjs`, so Node no longer warns about the module type.
+
 ## v3.9.30 — 2026-12-18
 
 Fixes from a three-machine cluster test and two outside reviews of v3.9.29, and the removal of the probe-only agent's last code.
