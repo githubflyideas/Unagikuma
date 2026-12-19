@@ -371,6 +371,20 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 	return nil
 }
 
+// checkSealedBindings refuses a core.db that still carries secrets or 2FA
+// entries sealed before 3.9.23 (without the v2: row-binding prefix). Those
+// rows cannot be opened by unseal() and would otherwise fail only at runtime.
+func checkSealedBindings(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM secrets WHERE dek NOT LIKE 'v2:%' OR value NOT LIKE 'v2:%'`).Scan(&n); err == nil && n > 0 {
+		return fmt.Errorf("core.db holds %d secret(s) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them, or re-save the secrets", n)
+	}
+	if err := db.QueryRow(`SELECT COUNT(*) FROM user_2fa WHERE secret NOT LIKE 'v2:%'`).Scan(&n); err == nil && n > 0 {
+		return fmt.Errorf("core.db holds %d two-factor entry(ies) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them, or run \"unagikuma reset-2fa\"", n)
+	}
+	return nil
+}
+
 // CheckRestoreKey refuses a backup unpacked into dir whose saved secrets
 // could not be opened after the restore: the key is the backup's own
 // unagikuma.key, else UNAGIKUMA_SECRET_KEY, else the one in keyDir (the
@@ -386,6 +400,9 @@ func CheckRestoreKey(dir, keyDir string) error {
 		return err
 	}
 	defer db.Close()
+	if err := checkSealedBindings(db); err != nil {
+		return err
+	}
 	rows, err := db.Query(`SELECT DISTINCT key_id FROM secrets`)
 	if err != nil {
 		return nil // no secrets table: nothing sealed

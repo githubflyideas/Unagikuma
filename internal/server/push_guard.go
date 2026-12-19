@@ -241,6 +241,7 @@ func pushTag(tok string) string {
 // as one entry with counts when it ends.
 type pushRejects struct {
 	mu      sync.Mutex
+	wg      sync.WaitGroup
 	window  time.Duration
 	open    bool
 	counts  map[pushRejectKey]int
@@ -265,7 +266,12 @@ func (p *pushRejects) add(k pushRejectKey) {
 		p.timer = time.AfterFunc(p.window, p.flush)
 		// Written apart from the request and the lock: a busy database
 		// must not hold up refusing the next push. One per window.
-		go p.write(pushRejectEntry(map[pushRejectKey]int{k: 1}, 0))
+		e := pushRejectEntry(map[pushRejectKey]int{k: 1}, 0)
+		p.wg.Add(1)
+		go func() {
+			defer p.wg.Done()
+			p.write(e)
+		}()
 		return
 	}
 	if p.counts == nil {
@@ -294,18 +300,21 @@ func (p *pushRejects) flush() {
 	e := pushRejectEntry(p.counts, p.dropped)
 	p.counts, p.dropped = nil, 0
 	p.timer = time.AfterFunc(p.window, p.flush)
+	p.wg.Add(1)
 	p.mu.Unlock()
+	defer p.wg.Done()
 	// Outside the lock: pushes refused meanwhile are counted, not held up.
 	p.write(e)
 }
 
 func (p *pushRejects) close() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	p.closed = true
 	if p.timer != nil {
 		p.timer.Stop()
 	}
+	p.mu.Unlock()
+	p.wg.Wait()
 }
 
 func pushRejectEntry(counts map[pushRejectKey]int, dropped int) store.AuditEntry {

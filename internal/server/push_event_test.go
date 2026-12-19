@@ -481,9 +481,9 @@ func TestPushMsgCutAtCharacter(t *testing.T) {
 // the counter: a write that hangs does not hold up the next refusal.
 func TestPushRejectsDoNotWaitOnWrites(t *testing.T) {
 	block := make(chan struct{})
-	defer close(block)
 	p := &pushRejects{window: 20 * time.Millisecond, write: func(store.AuditEntry) { <-block }}
 	defer p.close()
+	defer close(block)
 	done := make(chan struct{})
 	go func() {
 		for i := 0; i < 50; i++ {

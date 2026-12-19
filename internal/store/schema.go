@@ -172,6 +172,9 @@ func (s *Store) migrate() error {
 	if err := migrateDB(s, "core", coreMigrations); err != nil {
 		return err
 	}
+	if err := checkSealedBindings(s.core); err != nil {
+		return err
+	}
 	if err := migrateDB(s, "history", historyMigrations); err != nil {
 		return err
 	}
@@ -250,17 +253,26 @@ func CheckSchema(dir string) error {
 		}
 		var version int
 		err = db.QueryRow(`PRAGMA user_version`).Scan(&version)
-		db.Close()
 		if err != nil {
+			db.Close()
 			return fmt.Errorf("%s.db is not a readable database: %w", c.name, err)
 		}
 		current := schemaEpoch + len(c.migrations) - 1
 		switch {
 		case version == 0:
 		case version < schemaEpoch:
+			db.Close()
 			return fmt.Errorf("%s.db is from before 3.0.1 (schema %d) and cannot be upgraded", c.name, version)
 		case version > current:
+			db.Close()
 			return fmt.Errorf("%s.db was written by a newer unagikuma (schema %d > %d)", c.name, version, current)
+		}
+		if c.name == "core" {
+			err = checkSealedBindings(db)
+		}
+		db.Close()
+		if err != nil {
+			return err
 		}
 	}
 	return nil
