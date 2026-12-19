@@ -63,6 +63,12 @@ func checkHeartbeatSetting(key, value string) error {
 	if key == "heartbeat_key_name" && strings.ContainsAny(value, " \t\r\n:") {
 		return fmt.Errorf("the API key name must be one word")
 	}
+	if key == "heartbeat_url" && value != "" {
+		u, err := url.Parse(value)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return fmt.Errorf("heartbeat_url must be an http:// or https:// URL")
+		}
+	}
 	return nil
 }
 

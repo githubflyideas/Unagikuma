@@ -27,10 +27,9 @@ func TestSystemdUnitsAreReadyForProduction(t *testing.T) {
 				t.Errorf("%s lacks %s", f, want)
 			}
 		}
-		// The ambient capability is for ICMP only: the bounding set must not
-		// allow more than that.
-		if !strings.Contains(u, "CapabilityBoundingSet=CAP_NET_RAW") {
-			t.Errorf("%s: the capability bounding set is not limited to CAP_NET_RAW", f)
+		// The bounding set allows only ICMP and binding privileged ports.
+		if !regexp.MustCompile(`(?m)^CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE\s*$`).MatchString(u) {
+			t.Errorf("%s: CapabilityBoundingSet must be exactly CAP_NET_RAW CAP_NET_BIND_SERVICE", f)
 		}
 	}
 }
@@ -50,8 +49,14 @@ func TestDockerfileIsMultiStageAndUnprivileged(t *testing.T) {
 	if regexp.MustCompile(`(?m)^USER\s+(root|0)\s*$`).MatchString(d) {
 		t.Error("the image runs as root")
 	}
-	if !strings.Contains(d, "go.mod") {
-		t.Error("the Go version is not taken from go.mod")
+	gm := readRepo(t, "go.mod")
+	m := regexp.MustCompile(`(?m)^go\s+(\d+\.\d+(?:\.\d+)?)\s*$`).FindStringSubmatch(gm)
+	if len(m) != 2 {
+		t.Fatal("cannot parse Go version from go.mod")
+	}
+	wantFrom := "FROM golang:" + m[1] + "-alpine"
+	if !strings.Contains(d, wantFrom) {
+		t.Errorf("Dockerfile build stage does not match go.mod: want %q", wantFrom)
 	}
 	ign := readRepo(t, ".dockerignore")
 	for _, want := range []string{".git", "data"} {

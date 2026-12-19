@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
@@ -19,8 +20,12 @@ func TestHeadlineCountsAgreeWithBadge(t *testing.T) {
 	if err != nil {
 		t.Skip("node is not installed")
 	}
-	file, err := filepath.Abs("ui/js/tally.js")
+	srcBytes, err := os.ReadFile("ui/js/tally.js")
 	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "tally.mjs")
+	if err := os.WriteFile(file, srcBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	script := `import('node:url').then(u => import(u.pathToFileURL(process.argv[1]).href)).then(m => {
