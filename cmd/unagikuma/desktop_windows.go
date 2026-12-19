@@ -402,3 +402,12 @@ func loadLogoIcon() uintptr {
 		uintptr(len(logoICO)-int(offset)), 1, 0x00030000, 32, 32, 0)
 	return icon
 }
+
+// decideDesktop says whether this start is a double-click desktop
+// start: the server command, with no usable standard output and no
+// parent console to attach to. Anything else is the CLI: a terminal
+// (console attached), a pipe or file (output redirected), a service
+// (handled before this is asked), or any other command.
+func decideDesktop(cmd string, hasStdout, parentConsole bool) bool {
+	return cmd == "server" && !hasStdout && !parentConsole
+}

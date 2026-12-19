@@ -15,12 +15,3 @@ var desktopMode bool
 // server is listening. The tray uses it to open the browser and to
 // label its menu.
 var onServerReady func(url string)
-
-// decideDesktop says whether this start is a double-click desktop
-// start: the server command, with no usable standard output and no
-// parent console to attach to. Anything else is the CLI: a terminal
-// (console attached), a pipe or file (output redirected), a service
-// (handled before this is asked), or any other command.
-func decideDesktop(cmd string, hasStdout, parentConsole bool) bool {
-	return cmd == "server" && !hasStdout && !parentConsole
-}

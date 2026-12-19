@@ -91,12 +91,6 @@ func (c *indexCache) Delete(key string) {
 	delete(c.m, key)
 }
 
-func (c *indexCache) Len() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return len(c.m)
-}
-
 func validateSNMPValues(o opts) error {
 	v := o.str("version", "2c")
 	if v == "3" {
