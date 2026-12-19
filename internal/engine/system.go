@@ -60,7 +60,19 @@ func (e *Engine) PeerUnverified(addrs []string) {
 			e.resolveSystem(SystemPeerUnverified, now, "")
 			return
 		}
-		e.openSystemAs(SystemPeerUnverified, "system", e.text("peer_unverified_title"), e.text("peer_unverified", strings.Join(addrs, ", ")), now)
+		detail := e.text("peer_unverified", strings.Join(addrs, ", "))
+		// Already open and the nodes changed (another one refuses the
+		// proof, or one of them is verified again): the open incident
+		// names the nodes as they are now. It is the same incident, so
+		// nothing is opened or notified again.
+		if inc := e.system[SystemPeerUnverified]; inc != nil && inc.State.Open() {
+			if inc.Detail != detail {
+				inc.Detail = detail
+				e.saveIncident(inc)
+			}
+			return
+		}
+		e.openSystemAs(SystemPeerUnverified, "system", e.text("peer_unverified_title"), detail, now)
 	})
 }
 
