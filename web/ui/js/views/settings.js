@@ -634,7 +634,7 @@ function Registration() {
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <${Card} title=${s.registered ? t('ui.reg.registered_to', { name: s.customer }) : s.kind === 'expired' ? t('ui.reg.expired') : t('ui.reg.unregistered')}
       actions=${s.registered && html`<button class="btn sm" onClick=${remove}>${t('ui.reg.remove')}</button>`}>
-      ${!s.registered && html`<p class="small muted" style=${{ marginTop: 0 }}>${t('ui.reg.intro')} ${t('ui.reg.free_note', { n: s.free_users, m: s.free_monitors, c: s.free_shared_monitors })} ${t('ui.reg.free_nodes', { k: s.free_nodes })} ${t('ui.reg.contact')}</p>`}
+      ${!s.registered && html`<p class="small muted" style=${{ marginTop: 0 }}>${t('ui.reg.intro')} ${t('ui.reg.free_note', { n: s.free_users, m: s.free_monitors, c: s.free_shared_monitors, s: s.free_site_monitors })} ${t('ui.reg.free_nodes', { k: s.free_nodes })} ${t('ui.reg.contact')}</p>`}
       ${s.reason && html`<div class="banner warning small">${s.reason}</div>`}
       <table class="kvtable"><tbody>
         <tr><th>${t('ui.reg.installation')}</th><td class="ltr"><b>${s.installation_id}</b> <${Copy} text=${s.installation_id} /></td></tr>

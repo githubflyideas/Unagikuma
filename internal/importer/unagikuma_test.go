@@ -285,6 +285,20 @@ func TestUnagikumaSkipsChannelsWithMissingSecrets(t *testing.T) {
 	if !strings.Contains(string(g.Bytes()), "mixed IN POLICY") || !strings.Contains(string(g.Bytes()), "chain=bell") {
 		t.Errorf("mixed policy not imported with pruned chain:\n%s", string(g.Bytes()))
 	}
+	// Importing the same file again adds nothing: the monitor written
+	// without its left-out policy is recognised, not duplicated as -2.
+	again, err := Unagikuma([]byte(conf), out, Options{File: "export.conf", Existing: g, Now: testNow, SecretExists: func(string) bool { return false }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Monitors != 0 {
+		t.Fatalf("re-import added %d monitors, want 0: %+v", again.Monitors, again.Items)
+	}
+	for _, it := range again.Items {
+		if it.Kind == "monitor" && it.Status != StatusSkipped {
+			t.Errorf("re-import monitor %s: %q, want skipped", it.Source, it.Status)
+		}
+	}
 }
 
 // A channel of the same name already here stays, so the file's copy

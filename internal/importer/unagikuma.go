@@ -270,7 +270,7 @@ func (u *ukImport) decide(rec config.Record) {
 		return
 	}
 	name := rec.Name
-	key := canon(rec, u.src, kind == "monitor")
+	key := canon(u.asWritten(rec), u.src, kind == "monitor")
 	if kind == "monitor" {
 		// The same check, under whatever name it has here: imported
 		// before. The monitors that name it as their parent follow it.
@@ -305,6 +305,42 @@ func (u *ukImport) decide(rec config.Record) {
 	it.Name = name
 	u.r.add(it)
 	u.picks = append(u.picks, ukPick{rec: rec, kind: kind, name: name, item: len(u.r.Items) - 1})
+}
+
+// asWritten is rec with the references write() will strip already
+// removed, so a second import recognises the record it wrote the first
+// time (a monitor whose policy was left out for missing secrets is
+// written without policy=, and must not come back as a duplicate).
+func (u *ukImport) asWritten(rec config.Record) config.Record {
+	out := rec
+	out.Opts = nil
+	for _, op := range rec.Opts {
+		v := op.Value
+		switch {
+		case op.Key == "policy" && u.skippedPolicies[v]:
+			continue
+		case op.Key == "subscribe" && u.skippedChannels[v] != "":
+			continue
+		case op.Key == "members" || op.Key == "chain" || op.Key == "network":
+			kept, dropped := u.pruneNames(v)
+			if len(dropped) > 0 {
+				if len(kept) == 0 {
+					continue
+				}
+				v = strings.Join(kept, ",")
+			}
+		case op.Key == "escalate":
+			kept, dropped := u.pruneEscalate(v)
+			if len(dropped) > 0 {
+				if kept == "" {
+					continue
+				}
+				v = kept
+			}
+		}
+		out.Opts = append(out.Opts, config.Opt{Key: op.Key, Value: v})
+	}
+	return out
 }
 
 // write adds a picked record to the result.
