@@ -967,6 +967,103 @@
         ],
         "type": "object"
       },
+      "LicenseView": {
+        "additionalProperties": false,
+        "properties": {
+          "customer": {
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "fingerprint": {
+            "type": "string"
+          },
+          "free_monitors": {
+            "type": "integer"
+          },
+          "free_nodes": {
+            "description": "Nodes an unregistered installation may have, the master included.",
+            "type": "integer"
+          },
+          "free_shared_monitors": {
+            "type": "integer"
+          },
+          "free_site_monitors": {
+            "type": "integer"
+          },
+          "free_users": {
+            "type": "integer"
+          },
+          "installation_id": {
+            "type": "string"
+          },
+          "key_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "licensee": {
+            "type": "string"
+          },
+          "max_monitors": {
+            "type": "integer"
+          },
+          "max_nodes": {
+            "description": "The licence's node limit, the master included; 0 = no limit. Licences of format version 4 or older carry none.",
+            "type": "integer"
+          },
+          "max_users": {
+            "type": "integer"
+          },
+          "monitor_limit": {
+            "type": "integer"
+          },
+          "node_limit": {
+            "description": "Nodes this installation may have, the master included; 0 = no limit.",
+            "type": "integer"
+          },
+          "registered": {
+            "type": "boolean"
+          },
+          "site_monitor_limit": {
+            "type": "integer"
+          },
+          "site_monitors": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "user_limit": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "registered",
+          "installation_id",
+          "days",
+          "max_users",
+          "max_monitors",
+          "usage",
+          "user_limit",
+          "monitor_limit",
+          "free_users",
+          "free_monitors",
+          "free_shared_monitors",
+          "free_site_monitors",
+          "site_monitors",
+          "max_nodes",
+          "node_limit",
+          "free_nodes"
+        ],
+        "type": "object"
+      },
       "Membership": {
         "additionalProperties": false,
         "properties": {
@@ -2761,7 +2858,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.32"
+    "version": "3.9.33"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -13273,101 +13370,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "customer": {
-                      "type": "string"
-                    },
-                    "days": {
-                      "type": "integer"
-                    },
-                    "fingerprint": {
-                      "type": "string"
-                    },
-                    "free_monitors": {
-                      "type": "integer"
-                    },
-                    "free_nodes": {
-                      "description": "Nodes an unregistered installation may have, the master included.",
-                      "type": "integer"
-                    },
-                    "free_shared_monitors": {
-                      "type": "integer"
-                    },
-                    "free_site_monitors": {
-                      "type": "integer"
-                    },
-                    "free_users": {
-                      "type": "integer"
-                    },
-                    "installation_id": {
-                      "type": "string"
-                    },
-                    "key_id": {
-                      "type": "string"
-                    },
-                    "kind": {
-                      "type": "string"
-                    },
-                    "licensee": {
-                      "type": "string"
-                    },
-                    "max_monitors": {
-                      "type": "integer"
-                    },
-                    "max_nodes": {
-                      "description": "The licence's node limit, the master included; 0 = no limit. Licences of format version 4 or older carry none.",
-                      "type": "integer"
-                    },
-                    "max_users": {
-                      "type": "integer"
-                    },
-                    "monitor_limit": {
-                      "type": "integer"
-                    },
-                    "node_limit": {
-                      "description": "Nodes this installation may have, the master included; 0 = no limit.",
-                      "type": "integer"
-                    },
-                    "registered": {
-                      "type": "boolean"
-                    },
-                    "site_monitor_limit": {
-                      "type": "integer"
-                    },
-                    "site_monitors": {
-                      "type": "integer"
-                    },
-                    "type": {
-                      "type": "string"
-                    },
-                    "usage": {
-                      "$ref": "#/components/schemas/Usage"
-                    },
-                    "user_limit": {
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "registered",
-                    "installation_id",
-                    "days",
-                    "max_users",
-                    "max_monitors",
-                    "usage",
-                    "user_limit",
-                    "monitor_limit",
-                    "free_users",
-                    "free_monitors",
-                    "free_shared_monitors",
-                    "free_site_monitors",
-                    "site_monitors",
-                    "max_nodes",
-                    "node_limit",
-                    "free_nodes"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/LicenseView"
                 }
               }
             },
@@ -13466,7 +13469,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LicenseState"
+                  "$ref": "#/components/schemas/LicenseView"
                 }
               }
             },

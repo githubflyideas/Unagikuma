@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "Эта функция требует зарегистрированной установки (Настройки › Регистрация)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Это не токен бота Telegram: он выглядит как 123456789:AAE… (цифры, двоеточие, затем буквы и цифры), как его выдаёт BotFather",
 "this server is not a master": "Этот сервер не мастер",
-"this server is the master of a cluster; it cannot join another": "Этот сервер — мастер кластера; он не может присоединиться к другому",
+"this server is already in a cluster; it cannot join another": "Этот сервер уже состоит в кластере; он не может присоединиться к другому",
 "this token lacks the %q scope": "У этого токена нет области доступа %q",
 "too many requests": "Слишком много запросов",
 "too many subscriptions are waiting for confirmation; try again later": "Слишком много подписок ждут подтверждения; повторите позже",

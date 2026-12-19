@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "Cette fonction nécessite une installation enregistrée (Paramètres › Enregistrement)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Ce n’est pas un jeton de bot Telegram : il ressemble à 123456789:AAE… (des chiffres, deux-points, puis des lettres et des chiffres), tel que BotFather le donne",
 "this server is not a master": "Ce serveur n’est pas un maître",
-"this server is the master of a cluster; it cannot join another": "Ce serveur est le maître d’un cluster ; il ne peut pas en rejoindre un autre",
+"this server is already in a cluster; it cannot join another": "Ce serveur est déjà dans un cluster ; il ne peut pas en rejoindre un autre",
 "this token lacks the %q scope": "Ce jeton n’a pas la portée %q",
 "too many requests": "Trop de requêtes",
 "too many subscriptions are waiting for confirmation; try again later": "Trop d’abonnements attendent une confirmation ; réessayez plus tard",

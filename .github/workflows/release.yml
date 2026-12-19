@@ -18,7 +18,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: guard
@@ -43,7 +43,7 @@ jobs:
       # short-lived certificate; no signing key is stored anywhere.
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: version
@@ -55,7 +55,7 @@ jobs:
         run: |
           git fetch origin main --quiet
           scripts/release-guard.sh
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: build archives
@@ -72,7 +72,7 @@ jobs:
             --source-name unagikuma --source-version "$TAG" \
             --output "cyclonedx-json@1.6=dist/unagikuma-$TAG-sbom.cdx.json"
           (cd dist && sha256sum "unagikuma-$TAG-sbom.cdx.json" >>SHA256SUMS)
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@v4
         with:
           # Pinned: v2's sign-blob writes the separate signature and
           # certificate files the README's verify command uses.

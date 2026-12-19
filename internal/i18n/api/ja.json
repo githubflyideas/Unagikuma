@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "この機能には登録済みのインストールが必要です（設定 › 登録）",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Telegram ボットのトークンではありません：BotFather が発行する 123456789:AAE…（数字、コロン、英数字）の形式です",
 "this server is not a master": "このサーバーはマスターではありません",
-"this server is the master of a cluster; it cannot join another": "このサーバーはクラスターのマスターなので、他のクラスターに参加できません",
+"this server is already in a cluster; it cannot join another": "このサーバーはすでにクラスターに参加しているため、他のクラスターに参加できません",
 "this token lacks the %q scope": "このトークンには %q スコープがありません",
 "too many requests": "リクエストが多すぎます",
 "too many subscriptions are waiting for confirmation; try again later": "確認待ちの購読が多すぎます。しばらくしてから再試行してください",

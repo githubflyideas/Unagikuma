@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "इस सुविधा के लिए पंजीकृत इंस्टॉलेशन चाहिए (सेटिंग्स › पंजीकरण)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "यह Telegram बॉट टोकन नहीं है: यह 123456789:AAE… जैसा दिखता है (अंक, कोलन, फिर अक्षर और अंक), जैसा BotFather देता है",
 "this server is not a master": "यह सर्वर मास्टर नहीं है",
-"this server is the master of a cluster; it cannot join another": "यह सर्वर एक क्लस्टर का मास्टर है; यह किसी दूसरे में शामिल नहीं हो सकता",
+"this server is already in a cluster; it cannot join another": "यह सर्वर पहले से एक क्लस्टर में है; यह किसी दूसरे में शामिल नहीं हो सकता",
 "this token lacks the %q scope": "इस टोकन में %q दायरा नहीं है",
 "too many requests": "बहुत अधिक अनुरोध",
 "too many subscriptions are waiting for confirmation; try again later": "पुष्टि की प्रतीक्षा में बहुत अधिक सदस्यताएँ हैं; बाद में फिर कोशिश करें",

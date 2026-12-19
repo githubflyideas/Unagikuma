@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "تحتاج هذه الميزة إلى تثبيت مسجَّل (الإعدادات › التسجيل)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "هذا ليس رمز بوت Telegram: يبدو مثل 123456789:AAE… (أرقام ثم نقطتان ثم حروف وأرقام) كما يعطيه BotFather",
 "this server is not a master": "هذا الخادم ليس خادمًا رئيسيًا",
-"this server is the master of a cluster; it cannot join another": "هذا الخادم هو الرئيسي في عنقود؛ لا يمكنه الانضمام إلى عنقود آخر",
+"this server is already in a cluster; it cannot join another": "هذا الخادم موجود بالفعل في عنقود؛ لا يمكنه الانضمام إلى عنقود آخر",
 "this token lacks the %q scope": "ينقص هذا الرمز النطاق %q",
 "too many requests": "طلبات كثيرة جدًا",
 "too many subscriptions are waiting for confirmation; try again later": "اشتراكات كثيرة جدًا تنتظر التأكيد؛ حاول لاحقًا",
