@@ -426,7 +426,8 @@
               "registration_required",
               "quota_exceeded",
               "scripts_missing",
-              "master_alive"
+              "master_alive",
+              "https_required"
             ],
             "type": "string"
           },
@@ -2760,7 +2761,7 @@
       "url": "https://github.com/githubflyideas/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.31"
+    "version": "3.9.32"
   },
   "openapi": "3.1.0",
   "paths": {

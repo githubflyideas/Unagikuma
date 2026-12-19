@@ -167,7 +167,7 @@
 :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-8); inset-block-start: 16px; }
 :root[data-style="atelier"] .top { max-width: 1320px; margin: 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-4) var(--sp-2); min-height: 64px; }
 :root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; padding-inline-start: 224px; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root[data-style="atelier"] .top .search { flex: 0 1 360px; width: min(360px, 100%); margin: 0; }
+:root[data-style="atelier"] .top .search { flex: 0 1 480px; width: min(480px, 100%); margin: 0; }
 :root[data-style="atelier"] .page { max-width: 1320px; margin: 0 auto; padding: var(--sp-3) var(--sp-4) var(--sp-8); gap: var(--sp-6); }
 :root[data-style="atelier"] .page.list { padding-top: var(--sp-2); padding-bottom: var(--sp-4); gap: var(--sp-3); }
 /* Narrower ledgers keep the vertical breathing room but give the table

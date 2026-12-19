@@ -55,7 +55,7 @@ function Trend({ days }) {
   return html`<svg class="trend" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${t('ui.sum.trend')}>
     ${ticks.map(v => html`<g><line x1=${pad} x2=${W} y1=${y(v)} y2=${y(v)} class="grid" /><text x=${pad - 10} y=${y(v) + 4} class="axis" text-anchor="end">${pct(v)}</text></g>`)}
     ${days.map((x, i) => x.ratio == null ? null : html`<rect x=${pad + i * bw + bw * 0.18} width=${bw * 0.64} y=${y(x.ratio)} height=${Math.max(2, H - 22 - y(x.ratio))} rx="2" class=${'bar ' + band(x.ratio)}><title>${day(x.day)} · ${pct(x.ratio)}</title></rect>`)}
-    ${[0, Math.floor(days.length / 2), days.length - 1].map(i => html`<text x=${pad + i * bw + bw / 2} y=${H - 4} class="axis" text-anchor="middle">${day(days[i].day)}</text>`)}
+    ${[0, Math.floor(days.length / 2), days.length - 1].map((i, k) => html`<text x=${k === 0 ? pad : k === 2 ? W : pad + i * bw + bw / 2} y=${H - 4} class="axis" text-anchor=${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}>${day(days[i].day)}</text>`)}
   </svg>`;
 }
 
@@ -114,6 +114,7 @@ function Summary() {
           <td><b>${a.title}</b><div class="small muted">${t('ui.sum.att_detail', { n: a.incidents || 0, down: dur(a.down_s || 0) })}</div></td>
           <td class="meter"><span class=${band(a.ratio)} style=${{ width: Math.max(4, ((a.ratio - 0.9) / 0.1) * 100) + '%' }}></span></td>
           <td class=${'num ' + band(a.ratio)}>${pct(a.ratio)}</td></tr>`)}</table>`
+          : bad ? html`<table class="sum-tbl">${n.problems.slice(0, 5).map(p => html`<tr><td><b>${p.title}</b></td><td class="num"><span class="tag bad">${t('ui.sum.ongoing')}</span></td></tr>`)}</table>`
           : html`<p class="muted">${t('ui.sum.att_none')}</p>`}
       </section>
       <section class="card sum-card"><h3>${t('ui.sum.recent')}</h3>

@@ -79,7 +79,7 @@ func (s *Server) clusterJoin(w http.ResponseWriter, r *http.Request) (any, error
 		return nil, err
 	}
 	if len(s.nodeViews()) > 1 {
-		return nil, Errorf(http.StatusConflict, CodeConflict, "this server is the master of a cluster; it cannot join another")
+		return nil, Errorf(http.StatusConflict, CodeConflict, "this server is already in a cluster; it cannot join another")
 	}
 	resp, err := s.app.JoinCluster(r.Context(), app.JoinOptions{Code: req.Code, Node: req.Node, Title: req.Title, Region: req.Region,
 		Import: req.Import, Author: authOf(r).user})

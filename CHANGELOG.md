@@ -1,5 +1,18 @@
 # Changelog
 
+## v3.9.32 — 2026-12-19
+
+Fixes from the v3.9.31 test round.
+
+**Fixed**
+
+- Importing the same monitors.conf again no longer duplicates a monitor whose policy was left out because its channels' secrets are missing here: the record written without `policy=` is recognised on the second import.
+- The registration page states the free site-local monitor limit as 30, not 300, in all sixteen languages.
+- The OpenAPI error-code enum includes `https_required`; installing a licence answers with the same view as reading it, `node_limit` included; joining a cluster from a server already in one says so instead of calling it the master.
+- The managers' summary no longer says every service was fully available while problems are open, and its chart date labels are not clipped at the edges.
+- The incident report title no longer doubles the `#` before the incident number.
+- The atelier search box is wider, so its placeholder is not cut off; the manual's themes section no longer repeats itself.
+
 ## v3.9.31 — 2026-12-19
 
 The closing items from the v3.9.30 review, and a few hardening fixes.

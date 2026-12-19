@@ -29,6 +29,10 @@ func requireRegistered(s *Server, f apiFunc) apiFunc {
 	}
 }
 
+// CodeHTTPSRequired is the 426 code a plain-HTTP session API call gets
+// when the console redirects to HTTPS (served by the uicert layer).
+const CodeHTTPSRequired = "https_required"
+
 // CodeQuota means the licence does not allow one more node, account or
 // monitor.
 const CodeQuota = "quota_exceeded"
@@ -37,7 +41,7 @@ func quotaError(err error) error {
 	return Errorf(http.StatusPaymentRequired, CodeQuota, "%v", err)
 }
 
-func (s *Server) licenseGet(w http.ResponseWriter, r *http.Request) (any, error) {
+func (s *Server) licenseView() any {
 	st := s.app.License().State()
 	cap := s.app.MonitorCap()
 	return struct {
@@ -56,7 +60,11 @@ func (s *Server) licenseGet(w http.ResponseWriter, r *http.Request) (any, error)
 		SiteMonitors int `json:"site_monitors"`
 		SiteLimit    int `json:"site_monitor_limit,omitempty"`
 	}{st, s.app.Usage(), app.UserLimit(st), cap.Limit, app.NodeLimit(st), license.FreeUsers, license.FreeMonitors, license.FreeNodes,
-		license.FreeShared, license.FreeSite, cap.SiteUsed, cap.SiteLimit}, nil
+		license.FreeShared, license.FreeSite, cap.SiteUsed, cap.SiteLimit}
+}
+
+func (s *Server) licenseGet(w http.ResponseWriter, r *http.Request) (any, error) {
+	return s.licenseView(), nil
 }
 
 // licensePut installs a licence file (its JSON as the body); an invalid
@@ -72,7 +80,7 @@ func (s *Server) licensePut(w http.ResponseWriter, r *http.Request) (any, error)
 	}
 	auditOf(r).note("customer", st.Customer).note("fingerprint", st.Fingerprint).target = license.FileName
 	s.app.LicenseChanged()
-	return st, nil
+	return s.licenseView(), nil
 }
 
 func (s *Server) licenseDelete(w http.ResponseWriter, r *http.Request) (any, error) {
