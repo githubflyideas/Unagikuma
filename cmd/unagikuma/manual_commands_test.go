@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"regexp"
 	"testing"
@@ -14,6 +15,7 @@ func TestManualListsEveryCommand(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	b = bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")) // a Windows checkout
 	cmd := regexp.MustCompile(`(?m)^\s*unagikuma ([a-z][a-z0-9-]*)`)
 	names := func(s string) map[string]bool {
 		out := map[string]bool{}
