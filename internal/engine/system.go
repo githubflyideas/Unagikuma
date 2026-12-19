@@ -46,6 +46,24 @@ func (e *Engine) TwoMasters(peer string, term uint64) {
 	e.doOrInline(f)
 }
 
+// SystemPeerUnverified is the system incident of a cluster node that
+// answers this master but refuses its proof (another cluster key, a clock
+// far off): it may be a second master, and this one cannot tell.
+const SystemPeerUnverified = "peer_unverified"
+
+// PeerUnverified opens the incident for the nodes at addrs, or resolves it
+// when addrs is empty.
+func (e *Engine) PeerUnverified(addrs []string) {
+	e.doOrInline(func() {
+		now := e.now()
+		if len(addrs) == 0 {
+			e.resolveSystem(SystemPeerUnverified, now, "")
+			return
+		}
+		e.openSystemAs(SystemPeerUnverified, "system", e.text("peer_unverified_title"), e.text("peer_unverified", strings.Join(addrs, ", ")), now)
+	})
+}
+
 // MasterUnreachable opens the replica's "checking on its own" incident
 // while the master is out of reach and resolves it once it is back.
 func (e *Engine) MasterUnreachable(on bool, master string, since time.Time) {

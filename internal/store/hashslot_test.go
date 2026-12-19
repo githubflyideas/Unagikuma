@@ -77,7 +77,7 @@ func TestCheckPasswordBurstStaysBounded(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if CheckPassword(hash, "wrong password") {
+			if checkPassword(hash, "wrong password") {
 				errs <- "a wrong password verified"
 			}
 		}()
@@ -87,7 +87,7 @@ func TestCheckPasswordBurstStaysBounded(t *testing.T) {
 	for e := range errs {
 		t.Fatal(e)
 	}
-	if !CheckPassword(hash, "correct horse battery staple") {
+	if !checkPassword(hash, "correct horse battery staple") {
 		t.Fatal("the right password was refused after the burst")
 	}
 }

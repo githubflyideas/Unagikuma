@@ -133,9 +133,18 @@ func (a *App) watchForeignMasters() {
 	}
 	self := a.nodeName()
 	myTerm := a.Term()
+	// A node that answers but refuses this master's proof may be a second
+	// master; its answer cannot be trusted either way, so this master does
+	// not step down for it, but says so until it is verified again.
+	var unverified []string
+	defer func() { a.engine.PeerUnverified(unverified) }()
 	for _, addr := range a.peerListenAddrs() {
-		rv, ok := a.probeReach(addr)
-		if !ok || rv.Role != "master" || rv.Node == "" || rv.Node == self {
+		rv, st := a.probeReachState(addr)
+		if st == reachRefused {
+			unverified = append(unverified, addr)
+			continue
+		}
+		if st != reachOK || rv.Role != "master" || rv.Node == "" || rv.Node == self {
 			continue
 		}
 		switch {
@@ -266,13 +275,17 @@ func (a *App) probeReachState(addr string) (cluster.ReachView, reachState) {
 		return rv, err
 	}
 	rv, err := try(cluster.PinnedPeerTLSConfig(pins...))
-	if err != nil && a.pki != nil && answered(err) {
+	var refused *refusedProof
+	if err != nil && a.pki != nil && answered(err) && !errors.As(err, &refused) {
 		// The peer's own identity may be unknown here (lost, never saved,
 		// or saved under another address). A master that took over this
 		// cluster holds its CA and proves it on the agent name, so the
 		// cluster CA alone recognises it. Only a peer that answered is
 		// asked again: one that is down or hangs would cost a second
-		// timeout on every look, and a promote waits for those.
+		// timeout on every look, and a promote waits for those. One that
+		// was recognised and refused the proof has answered: asking it
+		// again under another authority could only fail at TLS and hide
+		// the refusal.
 		rv, err = try(cluster.PinnedTLSConfig(a.pki.Fingerprint()))
 	}
 	if err != nil {

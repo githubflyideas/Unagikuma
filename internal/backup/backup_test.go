@@ -154,6 +154,7 @@ func TestThemePacksLeftOut(t *testing.T) {
 		t.Error("a theme pack was backed up")
 	}
 
+	// An archive that carries an entry outside its file list is refused.
 	var old bytes.Buffer
 	gz := gzip.NewWriter(&old)
 	tw := tar.NewWriter(gz)
@@ -169,11 +170,8 @@ func TestThemePacksLeftOut(t *testing.T) {
 	tw.Close()
 	gz.Close()
 	dst := t.TempDir()
-	if _, err := Restore(&old, dst, filepath.Join(dst, "monitors.conf"), "", false); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dst, "themes")); err == nil {
-		t.Error("an old archive's theme pack was restored")
+	if _, err := Restore(&old, dst, filepath.Join(dst, "monitors.conf"), "", false); err == nil {
+		t.Error("an archive with a theme pack entry was restored")
 	}
 }
 

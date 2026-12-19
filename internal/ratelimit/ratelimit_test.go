@@ -134,3 +134,45 @@ func (k *Keyed) Len() int {
 	defer k.mu.Unlock()
 	return len(k.m)
 }
+
+// A flood of new keys that fills the map does not empty the buckets of
+// the keys that are in use: the least recently used go first.
+func TestKeyedFloodKeepsBusyBuckets(t *testing.T) {
+	now := time.Unix(1000, 0)
+	k := NewKeyed(0.1, 2, 100) // one token every 10 s; the flood lasts 1 s
+	k.Allow("real", now)
+	k.Allow("real", now) // empty: the next one would be refused
+	for i := 0; i < 1000; i++ {
+		now = now.Add(time.Millisecond)
+		k.Allow(fmt.Sprintf("junk%d", i), now)
+		k.Allow(fmt.Sprintf("junk%d", i), now) // keep them from being "full"
+		if i%50 == 0 {
+			k.Allow("real", now) // the real key stays in use
+		}
+	}
+	if ok, _ := k.Allow("real", now); ok {
+		t.Fatal("a flood of other keys refilled a bucket in use")
+	}
+	k.mu.Lock()
+	n := len(k.m)
+	k.mu.Unlock()
+	if n > 100 {
+		t.Fatalf("%d keys kept, limit 100", n)
+	}
+}
+
+// Peek tells whether a key has a token, without taking it.
+func TestKeyedPeek(t *testing.T) {
+	now := time.Unix(1000, 0)
+	k := NewKeyed(1, 1, 10)
+	if ok, _ := k.Peek("a", now); !ok {
+		t.Fatal("a new key has a token")
+	}
+	if ok, _ := k.Peek("a", now); !ok {
+		t.Fatal("Peek took the token")
+	}
+	k.Allow("a", now)
+	if ok, wait := k.Peek("a", now); ok || wait <= 0 {
+		t.Fatalf("Peek after the token went: %v %v", ok, wait)
+	}
+}

@@ -450,7 +450,7 @@ func TestBackupAndStats(t *testing.T) {
 
 func TestPasswordHash(t *testing.T) {
 	h := HashPassword("pw")
-	if !CheckPassword(h, "pw") || CheckPassword(h, "pW") || CheckPassword("garbage", "pw") || HashPassword("pw") == h {
+	if !checkPassword(h, "pw") || checkPassword(h, "pW") || checkPassword("garbage", "pw") || HashPassword("pw") == h {
 		t.Fatal("argon2id")
 	}
 }

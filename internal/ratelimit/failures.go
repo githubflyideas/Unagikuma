@@ -1,6 +1,8 @@
 package ratelimit
 
 import (
+	"cmp"
+	"slices"
 	"sync"
 	"time"
 )
@@ -14,10 +16,10 @@ import (
 // password costs far more than refusing it).
 //
 // The map is bounded like Keyed's: entries whose window has passed and
-// whose lock has expired are forgotten once the map grows past maxKeys.
-// A running lock is never dropped to make room: if the map is full of
-// live entries, a new key goes untracked until some go stale — memory
-// stays bounded without weakening a lockout already in force.
+// whose lock has expired are forgotten once the map grows past maxKeys,
+// then counts that are not locks, single failures first (see evict). A
+// running lock is never dropped to make room: only a map full of running
+// locks leaves a new key untracked until some end.
 type Failures struct {
 	mu       sync.Mutex
 	maxFails int
@@ -97,13 +99,41 @@ func (f *Failures) OK(key string) {
 }
 
 // evict drops entries that no longer change anything (window passed,
-// lock expired). Running locks and fresh counts stay.
+// lock expired). If the map is still full, it makes room by dropping
+// counts that are not locks, the single failures first and the oldest
+// first: a flood of names tried once does not push out the count of an
+// account under attack. Running locks always stay.
 func (f *Failures) evict(now time.Time) {
+	type entry struct {
+		key   string
+		n     int
+		first time.Time
+	}
+	var open []entry
 	for key, st := range f.m {
 		locked := !st.lock.IsZero() && now.Before(st.lock)
-		if !locked && now.Sub(st.first) > f.window {
+		switch {
+		case locked:
+		case now.Sub(st.first) > f.window:
 			delete(f.m, key)
+		default:
+			open = append(open, entry{key, st.n, st.first})
 		}
+	}
+	if len(f.m) < f.maxKeys {
+		return
+	}
+	slices.SortFunc(open, func(a, b entry) int {
+		if c := cmp.Compare(a.n, b.n); c != 0 {
+			return c
+		}
+		return a.first.Compare(b.first)
+	})
+	for _, e := range open {
+		if len(f.m) <= f.maxKeys*3/4 {
+			break
+		}
+		delete(f.m, e.key)
 	}
 }
 

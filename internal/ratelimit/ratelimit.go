@@ -3,6 +3,7 @@
 package ratelimit
 
 import (
+	"slices"
 	"sync"
 	"time"
 )
@@ -33,6 +34,16 @@ func (b *Bucket) refill(now time.Time) {
 		b.tokens = min(b.burst, b.tokens+dt*b.rate)
 		b.last = now
 	}
+}
+
+// full reports whether the bucket would be full at now. Unlike refill it
+// leaves last alone, which eviction sorts by.
+func (b *Bucket) full(now time.Time) bool {
+	t := b.tokens
+	if dt := now.Sub(b.last).Seconds(); !b.last.IsZero() && dt > 0 {
+		t += dt * b.rate
+	}
+	return t >= b.burst
 }
 
 // Allow takes one token if available.
@@ -115,18 +126,45 @@ func (k *Keyed) SetRate(perSecond float64, burst int) {
 }
 
 // evict drops buckets that are full again (idle long enough that keeping
-// them changes nothing); if none are, it drops everything, which at worst
-// grants a few extra requests.
+// them changes nothing). If the map is still full, the least recently used
+// go until a quarter is free: a flood of new keys pushes out keys nobody
+// uses any more, not the buckets of the ones in use.
 func (k *Keyed) evict(now time.Time) {
 	for key, b := range k.m {
-		b.refill(now)
-		if b.tokens >= b.burst {
+		if b.full(now) {
 			delete(k.m, key)
 		}
 	}
-	if len(k.m) >= k.maxKeys {
-		clear(k.m)
+	if len(k.m) < k.maxKeys {
+		return
 	}
+	type kb struct {
+		key  string
+		last time.Time
+	}
+	all := make([]kb, 0, len(k.m))
+	for key, b := range k.m {
+		all = append(all, kb{key, b.last})
+	}
+	slices.SortFunc(all, func(a, b kb) int { return a.last.Compare(b.last) })
+	for _, e := range all[:len(all)-k.maxKeys*3/4] {
+		delete(k.m, e.key)
+	}
+}
+
+// Peek reports whether key's bucket has a token, without taking it, and
+// otherwise how long until it has one. A key with no bucket has a token.
+func (k *Keyed) Peek(key string, now time.Time) (bool, time.Duration) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	b := k.m[key]
+	if b == nil {
+		return true, 0
+	}
+	if d := b.Delay(now); d > 0 {
+		return false, d
+	}
+	return true, 0
 }
 
 // Window allows at most Max events in any span of Per: the way chat

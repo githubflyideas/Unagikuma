@@ -81,8 +81,8 @@ func TestCheckPasswordArgon2Bounds(t *testing.T) {
 		if ok || !errors.Is(err, ErrInvalidHash) {
 			t.Errorf("CheckPasswordErr(%q) = %v, %v; want false, ErrInvalidHash", h, ok, err)
 		}
-		if CheckPassword(h, "pw") {
-			t.Errorf("CheckPassword(%q) = true, want false", h)
+		if checkPassword(h, "pw") {
+			t.Errorf("checkPassword(%q) = true, want false", h)
 		}
 	}
 }
@@ -90,14 +90,14 @@ func TestCheckPasswordArgon2Bounds(t *testing.T) {
 // Hashes the product writes, and a hash at the lower edges, verify.
 func TestCheckPasswordArgon2Valid(t *testing.T) {
 	h := HashPassword("correct horse")
-	if !ValidHash(h) || !CheckPassword(h, "correct horse") || CheckPassword(h, "wrong") {
+	if !ValidHash(h) || !checkPassword(h, "correct horse") || checkPassword(h, "wrong") {
 		t.Fatal("a product-generated hash does not verify")
 	}
 	salt := []byte("12345678")
 	key := argon2.IDKey([]byte("pw"), salt, 1, 8*1024, 1, 16)
 	edge := fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", 8*1024, 1, 1,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key))
-	if !ValidHash(edge) || !CheckPassword(edge, "pw") || CheckPassword(edge, "no") {
+	if !ValidHash(edge) || !checkPassword(edge, "pw") || checkPassword(edge, "no") {
 		t.Fatal("a lower-edge hash does not verify")
 	}
 }

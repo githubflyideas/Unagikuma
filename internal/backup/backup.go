@@ -19,7 +19,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -32,12 +31,6 @@ import (
 var idFiles = []string{"installation", "license.json"}
 
 var keyFiles = []string{"unagikuma.key", "cluster-ca.crt", "cluster-ca.key", "cluster.crt", "cluster.key", "site-identity/cluster-ca.crt", "site-identity/cluster-ca.key", "site-identity/cluster.crt", "site-identity/cluster.key"}
-
-// Backups made before 2.6.11 may carry theme packs under themes/; the
-// console no longer has them, so a restore reads past those entries.
-var themeEntry = regexp.MustCompile(`^themes/(active|[a-z0-9][a-z0-9-]{0,39}/(theme\.json|logo|favicon))$`)
-
-const maxThemeFile = 1 << 20
 
 // configEntry is the configuration file's name in an archive.
 const configEntry = "monitors.conf"
@@ -335,13 +328,8 @@ func (u *unpacker) unpack(tr *tar.Reader) error {
 
 // entry stages one file of the archive, or reads the manifest.
 func (u *unpacker) entry(h *tar.Header, tr *tar.Reader) error {
-	theme := themeEntry.MatchString(h.Name)
-	if (!u.allowed[h.Name] && !theme) || h.Typeflag != tar.TypeReg || (theme && h.Size > maxThemeFile) {
+	if !u.allowed[h.Name] || h.Typeflag != tar.TypeReg {
 		return fmt.Errorf("unexpected entry %q in backup", h.Name)
-	}
-	if theme {
-		_, err := io.Copy(io.Discard, tr)
-		return err
 	}
 	if h.Name == "manifest.json" {
 		if err := json.NewDecoder(io.LimitReader(tr, 1<<20)).Decode(u.m); err != nil {

@@ -3,6 +3,7 @@ package probe
 import (
 	"bytes"
 	"encoding/hex"
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -316,5 +317,20 @@ func TestSNMPJudge(t *testing.T) {
 	// Uptime is the seconds it is shown as.
 	if r := run(berElem{tag: 0x43, body: []byte{0x27, 0x10}}, opts{"expect-num": "=100"}); r.Vote != VoteOK { // 10000 ticks
 		t.Errorf("uptime 100 s: %s", r.Detail)
+	}
+}
+
+// The index cache stays bounded however many devices and names pass.
+func TestSNMPIndexCacheBounded(t *testing.T) {
+	c := indexCache{max: 100}
+	for i := 0; i < 1000; i++ {
+		c.Store(fmt.Sprint("dev", i), "1")
+	}
+	if n := c.Len(); n > 100 {
+		t.Fatalf("%d entries kept, limit 100", n)
+	}
+	c.Store("kept", "7")
+	if v, ok := c.Load("kept"); !ok || v != "7" {
+		t.Fatal("the last entry is not found")
 	}
 }

@@ -14,7 +14,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"syscall"
@@ -73,7 +72,7 @@ Usage:
   unagikuma promote [--data DIR]   make this stopped standby the master at its next start
   unagikuma version
 
-Run "unagikuma server -h" or "unagikuma agent -h" for their flags.
+Run "unagikuma server -h" for its flags.
 `
 
 func main() {
@@ -138,8 +137,6 @@ func dispatch(cmd string, args []string) error {
 	switch cmd {
 	case "server":
 		err = runServer(args)
-	case "agent":
-		err = runAgent(args)
 	case "node":
 		err = runNode(args, os.Stdout)
 	case "check":
@@ -209,14 +206,6 @@ func setScriptDirs(flagValue, def string, log *slog.Logger) {
 	if err := probe.InitScriptDir(strings.TrimSpace(dirs[0])); err != nil && log != nil {
 		log.Warn("check-script directory", "dir", dirs[0], "err", err)
 	}
-}
-
-// agentScriptDir sits next to the agent token the install commands write.
-func agentScriptDir() string {
-	if runtime.GOOS == "windows" {
-		return filepath.Join(os.Getenv("ProgramData"), "unagikuma", "check-scripts")
-	}
-	return "/etc/unagikuma/check-scripts"
 }
 
 func runServer(args []string) error {
@@ -416,68 +405,6 @@ func runServer(args []string) error {
 		return reexec()
 	}
 	return err
-}
-
-func runAgent(args []string) error {
-	fs := flag.NewFlagSet("agent", flag.ExitOnError)
-	serverURL := fs.String("server", os.Getenv("UNAGIKUMA_SERVER"), "master URL, e.g. https://master:8077")
-	node := fs.String("node", "", "node name (checked against the token)")
-	tokenFile := fs.String("token-file", "", "file holding the agent token (or set UNAGIKUMA_AGENT_TOKEN)")
-	token := fs.String("token", "", "agent token (visible in ps and shell history; prefer --token-file)")
-	fingerprint := fs.String("ca-fingerprint", os.Getenv("UNAGIKUMA_CA_FINGERPRINT"), "pinned fingerprint of the master's cluster CA (sha256:...)")
-	insecure := fs.Bool("insecure-skip-verify", false, "accept any master certificate (NOT recommended)")
-	emergency := fs.String("emergency-webhook", os.Getenv("UNAGIKUMA_EMERGENCY_WEBHOOK"), "notify this URL (or KIND:URL, e.g. feishu:https://...) when the master stays unreachable")
-	lang := fs.String("lang", "en", "language of emergency notifications")
-	logLevel := fs.String("log-level", "info", "debug, info, warn or error")
-	logFile := fs.String("log-file", os.Getenv("UNAGIKUMA_LOG_FILE"), "append logs to this file instead of stderr (for services)")
-	scripts := fs.String("script-dir", os.Getenv("UNAGIKUMA_SCRIPT_DIR"), "comma-separated directories of check scripts for EXEC checks (default "+agentScriptDir()+")")
-	_ = fs.Parse(args)
-	if fs.Parsed() {
-		return errors.New("probe-only agents cannot provide independent site alerts; run a full server with its own data directory, then join it through cluster setup")
-	}
-
-	var lvl slog.Level
-	if err := lvl.UnmarshalText([]byte(*logLevel)); err != nil {
-		return err
-	}
-	log, err := newLogger(*logFile, lvl)
-	if err != nil {
-		return err
-	}
-	setScriptDirs(*scripts, agentScriptDir(), log)
-	tok := os.Getenv("UNAGIKUMA_AGENT_TOKEN")
-	switch {
-	case *tokenFile != "":
-		b, err := os.ReadFile(*tokenFile)
-		if err != nil {
-			return err
-		}
-		tok = strings.TrimSpace(string(b))
-	case *token != "":
-		log.Warn("--token is visible to other users in the process list and stays in shell history; use --token-file")
-		tok = *token
-	}
-	if *serverURL == "" {
-		return errors.New("--server is required")
-	}
-	if *insecure {
-		log.Warn("--insecure-skip-verify: the master's identity is NOT checked; anyone on the path can impersonate it and read the secrets it sends")
-	}
-	em, err := cluster.ParseEmergency(*emergency)
-	if err != nil {
-		return err
-	}
-	ag, err := cluster.NewAgent(cluster.AgentOptions{
-		Server: *serverURL, Node: *node, Token: tok, Fingerprint: *fingerprint, Insecure: *insecure,
-		Version: version, Log: log, Emergency: em, Lang: *lang,
-	})
-	if err != nil {
-		return err
-	}
-	ctx, stop := signal.NotifyContext(baseCtx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	log.Info("unagikuma agent started", "version", version, "server", *serverURL, "node", *node)
-	return ag.Run(ctx)
 }
 
 // newLogger logs to stderr, or appends to file.

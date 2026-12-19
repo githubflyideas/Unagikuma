@@ -20,7 +20,7 @@ func (s *Server) agentAllowed(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 	}
-	if ok, wait := s.joins.Allow(s.ip(r), s.now()); !ok {
+	if ok, wait := s.joins.Allow(clientNet(s.ip(r)), s.now()); !ok {
 		writeError(w, rateLimited(wait))
 		return false
 	}
@@ -44,7 +44,7 @@ func (s *Server) agentState(w http.ResponseWriter, r *http.Request) {
 // agentRetire takes the signed notice of the master that replaced this
 // one: it steps down.
 func (s *Server) agentRetire(w http.ResponseWriter, r *http.Request) {
-	if ok, wait := s.joins.Allow(s.ip(r), s.now()); !ok {
+	if ok, wait := s.joins.Allow(clientNet(s.ip(r)), s.now()); !ok {
 		writeError(w, rateLimited(wait))
 		return
 	}
@@ -67,7 +67,7 @@ func (s *Server) agentRetire(w http.ResponseWriter, r *http.Request) {
 // agentRejoinOffer lets a superseded master that still holds the cluster CA
 // key obtain a join code and return as a replica without a restart.
 func (s *Server) agentRejoinOffer(w http.ResponseWriter, r *http.Request) {
-	if ok, wait := s.joins.Allow(s.ip(r), s.now()); !ok {
+	if ok, wait := s.joins.Allow(clientNet(s.ip(r)), s.now()); !ok {
 		writeError(w, rateLimited(wait))
 		return
 	}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -108,5 +109,55 @@ func TestIssueRejoinOfferRequiresAuthority(t *testing.T) {
 	a.supersede(9, "other")
 	if _, err := a.IssueRejoinOffer("x"); err == nil {
 		t.Fatal("superseded master must not issue rejoin offers")
+	}
+}
+
+// A retire notice goes to every address the new master knows, but its
+// one-time code is for one node. A replaced master with another name does
+// not spend its retries on that code: it asks for an offer of its own.
+func TestRetireOfferForAnotherNodeIsNotUsed(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	// Unreachable master in the code: a join with it fails and would be
+	// kept for retry if this node took the code as its own.
+	code, _, err := a.CreateRejoinJoinCode("https://127.0.0.1:1", "node-b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := a.pki.RetireNotice(a.Term()+1, a.now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.Join, n.Node = code, "node-b"
+	if a.nodeName() == "node-b" {
+		t.Fatal("test config names this node node-b")
+	}
+	if err := a.AcceptRetire(n); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(500 * time.Millisecond)
+	if _, err := os.Stat(a.dataPath(pendingRejoinFile)); err == nil {
+		t.Fatal("this node kept another node's one-time code to retry with")
+	}
+}
+
+// A code the new master refuses (used, expired) is not retried.
+func TestRefusedRejoinCodeIsNotRetried(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.Store().Close()
+	srv := trustedReachServer(t, a, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"code":"forbidden","message":"join code is invalid, expired or already used"}`))
+	}))
+	defer srv.Close()
+	code, _, err := a.CreateRejoinJoinCode(srv.URL, a.nodeName())
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.supersede(a.Term()+1, "the new master")
+	a.demote(cluster.RetireNotice{Term: a.Term(), Join: code, Node: a.nodeName()})
+	if _, err := os.Stat(a.dataPath(pendingRejoinFile)); err == nil {
+		t.Fatal("a code the master refused is kept to be tried again")
 	}
 }

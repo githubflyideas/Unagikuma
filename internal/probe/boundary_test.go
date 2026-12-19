@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/tls"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 )
@@ -101,5 +105,98 @@ func TestHTTPHostSNIScopedToInitialTargetOnRedirect(t *testing.T) {
 	}
 	if destSNI != "localhost" {
 		t.Fatalf("redirect target SNI = %q, want localhost (host= leaked across redirect)", destSNI)
+	}
+}
+
+// Credentials the monitor was given go to its own origin only: a redirect
+// to another port or host, or from HTTPS down to HTTP on the same host,
+// arrives without Authorization or the monitor's own headers.
+func TestHTTPRedirectDropsCredentialsOffOrigin(t *testing.T) {
+	var gotAuth, gotHdr string
+	plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth, gotHdr = r.Header.Get("Authorization"), r.Header.Get("X-Api-Key")
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer plain.Close()
+	first := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") == "" {
+			t.Error("the first request went without its credentials")
+		}
+		http.Redirect(w, r, plain.URL+"/next", http.StatusFound)
+	}))
+	defer first.Close()
+	for name, opts := range map[string]map[string]string{
+		"basic":  {"basic": "alice:s3cret", "insecure": "yes", "header.X-Api-Key": "k1"},
+		"bearer": {"bearer": "tok-123", "insecure": "yes", "header.X-Api-Key": "k1"},
+	} {
+		gotAuth, gotHdr = "", ""
+		r := Run(context.Background(), Spec{Type: "http", Target: first.URL, Timeout: 5 * time.Second, Opts: opts})
+		if r.Vote != VoteOK {
+			t.Fatalf("%s: %s %s", name, r.Vote, r.Detail)
+		}
+		if gotAuth != "" || gotHdr != "" {
+			t.Errorf("%s: HTTPS→HTTP redirect on the same host carried Authorization %q and X-Api-Key %q", name, gotAuth, gotHdr)
+		}
+	}
+}
+
+// With proxy=, host= names the first target only: a redirect through the
+// proxy to another HTTPS host is verified against that host's own name.
+func TestHTTPHostSNIScopedThroughProxy(t *testing.T) {
+	var mu sync.Mutex
+	var snis []string
+	dest := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }))
+	dest.TLS = &tls.Config{GetConfigForClient: func(h *tls.ClientHelloInfo) (*tls.Config, error) {
+		mu.Lock()
+		snis = append(snis, "dest:"+h.ServerName)
+		mu.Unlock()
+		return nil, nil
+	}}
+	dest.StartTLS()
+	defer dest.Close()
+	_, destPort, _ := net.SplitHostPort(dest.Listener.Addr().String())
+	first := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "https://localhost:"+destPort+"/final", http.StatusFound)
+	}))
+	first.TLS = &tls.Config{GetConfigForClient: func(h *tls.ClientHelloInfo) (*tls.Config, error) {
+		mu.Lock()
+		snis = append(snis, "first:"+h.ServerName)
+		mu.Unlock()
+		return nil, nil
+	}}
+	first.StartTLS()
+	defer first.Close()
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodConnect {
+			http.Error(w, "CONNECT only", http.StatusMethodNotAllowed)
+			return
+		}
+		up, err := net.DialTimeout("tcp", r.Host, 2*time.Second)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		hj, _ := w.(http.Hijacker)
+		c, _, err := hj.Hijack()
+		if err != nil {
+			up.Close()
+			return
+		}
+		_, _ = c.Write([]byte("HTTP/1.1 200 Connection established\r\n\r\n"))
+		go func() { _, _ = io.Copy(up, c); up.Close() }()
+		_, _ = io.Copy(c, up)
+		c.Close()
+	}))
+	defer proxy.Close()
+	r := Run(context.Background(), Spec{Type: "http", Target: first.URL, Timeout: 5 * time.Second,
+		Opts: map[string]string{"host": "vhost.example", "insecure": "yes", "proxy": proxy.URL}})
+	if r.Vote != VoteOK {
+		t.Fatalf("expected OK across the redirect, got %s: %s", r.Vote, r.Detail)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"first:vhost.example", "dest:localhost"}
+	if !slices.Equal(snis, want) {
+		t.Fatalf("server names sent = %v, want %v", snis, want)
 	}
 }

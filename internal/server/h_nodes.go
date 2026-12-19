@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/store"
@@ -130,8 +129,8 @@ func (s *Server) nodesList(w http.ResponseWriter, r *http.Request) (any, error) 
 
 var hostRe = regexp.MustCompile(`^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.-]+)(:[0-9]{1,5})?$`)
 
-// agentServerURL is the master address for install commands: the host
-// the administrator reached the UI on. Agents need the master's own port,
+// agentServerURL is the master address a joining server is told: the host
+// the administrator reached the UI on. Nodes need the master's own port,
 // not a reverse proxy in front of it, so the UI lets them edit it.
 func agentServerURL(r *http.Request) string {
 	host := r.Host
@@ -151,8 +150,7 @@ func (s *Server) issueToken(r *http.Request, node string) (map[string]any, error
 	}
 	// A session made with the previous token ends now.
 	s.app.Cluster().Disconnect(node, "the token of node "+node+" was replaced")
-	inst := cluster.InstallCommands(agentServerURL(r), node, tok, s.app.PKI().Fingerprint())
-	return map[string]any{"node": node, "token": tok, "install": inst}, nil
+	return map[string]any{"node": node, "token": tok}, nil
 }
 
 func (s *Server) nodeAdd(w http.ResponseWriter, r *http.Request) (any, error) {

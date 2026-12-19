@@ -178,7 +178,7 @@ func (s *Store) migrate() error {
 	if err := s.loadMonitorIDs(); err != nil {
 		return err
 	}
-	return s.migrateHistoryV2()
+	return s.initAgg5mSince()
 }
 
 func migrateDB(s *Store, name string, migrations []string) error {

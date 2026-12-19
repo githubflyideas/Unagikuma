@@ -105,6 +105,8 @@ func parsePushTime(v string) (time.Time, error) {
 type pushSeen struct {
 	mu     sync.Mutex
 	loaded bool
+	stale  bool              // the push URL was rotated: a new record replaces this one
+	dirty  bool              // the last write failed: the next event writes again
 	Seq    map[string]uint64 `json:"seq,omitempty"`
 	IDs    []string          `json:"ids,omitempty"` // oldest first
 	ids    map[string]bool
@@ -121,38 +123,71 @@ func pushSeenKey(monitor string) string { return "push_seen:" + monitor }
 
 // of returns the monitor's record, locked; the caller unlocks it.
 func (p *pushSeenSet) of(st *store.Store, monitor string) *pushSeen {
-	p.mu.Lock()
-	if p.mons == nil {
-		p.mons = map[string]*pushSeen{}
-	}
-	s := p.mons[monitor]
-	if s == nil {
-		s = &pushSeen{}
-		p.mons[monitor] = s
-	}
-	p.mu.Unlock()
-	s.mu.Lock()
-	if !s.loaded {
-		if v, err := st.Setting(pushSeenKey(monitor)); err == nil && v != "" {
-			_ = json.Unmarshal([]byte(v), s)
+	for {
+		p.mu.Lock()
+		if p.mons == nil {
+			p.mons = map[string]*pushSeen{}
 		}
-		if len(s.IDs) > pushMaxIDs {
-			s.IDs = s.IDs[len(s.IDs)-pushMaxIDs:]
+		s := p.mons[monitor]
+		if s == nil {
+			s = &pushSeen{}
+			p.mons[monitor] = s
 		}
-		s.ids = make(map[string]bool, len(s.IDs))
-		for _, id := range s.IDs {
-			s.ids[id] = true
+		p.mu.Unlock()
+		s.mu.Lock()
+		if s.stale {
+			// Rotated while this request waited: what it takes belongs
+			// to the new URL's record, which starts empty.
+			s.mu.Unlock()
+			continue
 		}
-		s.loaded = true
+		if !s.loaded {
+			if v, err := st.Setting(pushSeenKey(monitor)); err == nil && v != "" {
+				_ = json.Unmarshal([]byte(v), s)
+			}
+			if len(s.IDs) > pushMaxIDs {
+				s.IDs = s.IDs[len(s.IDs)-pushMaxIDs:]
+			}
+			s.ids = make(map[string]bool, len(s.IDs))
+			for _, id := range s.IDs {
+				s.ids[id] = true
+			}
+			s.loaded = true
+		}
+		return s
 	}
-	return s
 }
 
-// forget drops a monitor's record (its push URL was rotated).
-func (p *pushSeenSet) forget(monitor string) {
+// rotate runs the rotation of a monitor's push URL (which deletes the kept
+// record) with no push of the old URL in between: a request that already
+// holds the old record finishes, including its write, before rotate
+// deletes it, and one that arrives meanwhile waits and then starts the new
+// record from what rotate left (nothing).
+func (p *pushSeenSet) rotate(monitor string, fn func() error) error {
 	p.mu.Lock()
-	delete(p.mons, monitor)
-	p.mu.Unlock()
+	defer p.mu.Unlock()
+	if s := p.mons[monitor]; s != nil {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.stale = true
+		delete(p.mons, monitor)
+	}
+	return fn()
+}
+
+// save writes the record after take, or again after a failed write.
+func (s *pushSeen) save(st *store.Store, monitor string, changed bool) error {
+	if !changed && !s.dirty {
+		return nil
+	}
+	b, err := json.Marshal(s)
+	if err == nil {
+		err = st.SetSetting(pushSeenKey(monitor), string(b))
+	}
+	// Kept in memory either way; a failed write is tried again with the
+	// next event of this URL.
+	s.dirty = err != nil
+	return err
 }
 
 // check says why an event is to be ignored, or "" to take it; full is
@@ -228,7 +263,9 @@ func (p *pushRejects) add(k pushRejectKey) {
 	if !p.open {
 		p.open = true
 		p.timer = time.AfterFunc(p.window, p.flush)
-		p.write(pushRejectEntry(map[pushRejectKey]int{k: 1}, 0))
+		// Written apart from the request and the lock: a busy database
+		// must not hold up refusing the next push. One per window.
+		go p.write(pushRejectEntry(map[pushRejectKey]int{k: 1}, 0))
 		return
 	}
 	if p.counts == nil {
@@ -245,17 +282,21 @@ func (p *pushRejects) add(k pushRejectKey) {
 // closes the window when it gathered nothing.
 func (p *pushRejects) flush() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	if p.closed {
+		p.mu.Unlock()
 		return
 	}
 	if len(p.counts) == 0 && p.dropped == 0 {
 		p.open = false
+		p.mu.Unlock()
 		return
 	}
-	p.write(pushRejectEntry(p.counts, p.dropped))
+	e := pushRejectEntry(p.counts, p.dropped)
 	p.counts, p.dropped = nil, 0
 	p.timer = time.AfterFunc(p.window, p.flush)
+	p.mu.Unlock()
+	// Outside the lock: pushes refused meanwhile are counted, not held up.
+	p.write(e)
 }
 
 func (p *pushRejects) close() {

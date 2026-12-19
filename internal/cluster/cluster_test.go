@@ -23,7 +23,6 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/hostclock"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
-	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
 )
@@ -484,48 +483,6 @@ func TestNeighbourProtocolVersions(t *testing.T) {
 	json.Unmarshal(f.Data, &e)
 	if f.Type != msgError || e.Code != "version" || !strings.Contains(e.Message, "upgrade") {
 		t.Fatalf("an agent of another major version must be told to upgrade: %+v %+v", f, e)
-	}
-}
-
-func TestEmergencyWhenMasterIsAway(t *testing.T) {
-	c := newEnv(t)
-	c.master.SetConfigs(agentConfig(1))
-	var mu sync.Mutex
-	var sent []string
-	ch, err := ParseEmergency("feishu:https://open.feishu.cn/open-apis/bot/v2/hook/x")
-	if err != nil || ch.Kind != "feishu" {
-		t.Fatalf("parse: %v %+v", err, ch)
-	}
-	c.agent(func(o *AgentOptions) {
-		o.Emergency, o.EmergencyAfter = ch, 500*time.Millisecond
-		o.Send = func(_ context.Context, _ notify.Channel, m *notify.Message) notify.Attempt {
-			mu.Lock()
-			sent = append(sent, m.Body)
-			mu.Unlock()
-			return notify.Attempt{OK: true}
-		}
-	})
-	waitFor(t, "online", func() bool { st, ok := c.sink.last(); return ok && st.Online })
-	count := func() int { mu.Lock(); defer mu.Unlock(); return len(sent) }
-	// The master goes away: one message after the delay, not more.
-	c.revoked.Store(true)
-	waitFor(t, "emergency message", func() bool { return count() == 1 })
-	time.Sleep(time.Second)
-	if count() != 1 {
-		t.Fatalf("one message per outage: %v", sent)
-	}
-	c.revoked.Store(false)
-	waitFor(t, "recovery message", func() bool { return count() == 2 })
-	mu.Lock()
-	defer mu.Unlock()
-	if !strings.Contains(sent[0], "cannot reach master") || !strings.Contains(sent[1], "again") {
-		t.Fatalf("messages: %q", sent)
-	}
-	if _, err := ParseEmergency("https://hooks.example.com/x"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := ParseEmergency("nosuchkind:https://x"); err == nil {
-		t.Fatal("unknown kind accepted")
 	}
 }
 

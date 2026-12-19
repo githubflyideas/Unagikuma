@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"encoding/pem"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -142,5 +143,48 @@ func TestNetworkOptionsAreChecked(t *testing.T) {
 	}
 	if !isSecretField("webhook", "proxy") {
 		t.Error("a proxy can carry a password")
+	}
+}
+
+// A sender without a client of its own (the agent's) reuses the transport
+// made for a channel: one per channel setting, not one per message, each
+// keeping its own idle connections.
+func TestChannelTransportReusedWithoutClient(t *testing.T) {
+	ch := Channel{Name: "w", Kind: "webhook", Opts: map[string]string{"url": "https://hooks.example.invalid/in", "insecure": "yes"}}
+	before := countTransports()
+	var first *http.Transport
+	for i := 0; i < 50; i++ {
+		s, err := (&Sender{}).withNetwork(ch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr := s.Client.Transport.(*http.Transport)
+		if first == nil {
+			first = tr
+		} else if tr != first {
+			t.Fatal("a new transport for the same channel setting")
+		}
+	}
+	if n := countTransports() - before; n > 1 {
+		t.Fatalf("%d transports kept for one channel setting", n)
+	}
+}
+
+func countTransports() int {
+	transports.Lock()
+	defer transports.Unlock()
+	return len(transports.m)
+}
+
+// Many channel settings over a long run do not keep a transport each.
+func TestChannelTransportsBounded(t *testing.T) {
+	for i := 0; i < 3*maxTransports; i++ {
+		ch := Channel{Name: "w", Kind: "webhook", Opts: map[string]string{"url": "https://hooks.example.invalid/in", "proxy": fmt.Sprintf("http://127.0.0.1:%d", 1000+i)}}
+		if _, err := (&Sender{}).withNetwork(ch); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := countTransports(); n > maxTransports {
+		t.Fatalf("%d transports kept, limit %d", n, maxTransports)
 	}
 }

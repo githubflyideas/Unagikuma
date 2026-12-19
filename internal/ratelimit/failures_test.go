@@ -106,3 +106,29 @@ func TestFailuresMapBounded(t *testing.T) {
 		t.Fatal("a fresh key was not tracked after stale entries expired")
 	}
 }
+
+// Ten thousand names with one failure each cannot push out the count of
+// an account under attack, and a new name is still counted.
+func TestFailuresFloodKeepsTheAccountUnderAttack(t *testing.T) {
+	now := time.Unix(1000, 0)
+	f := NewFailures(5, time.Hour, time.Hour, 100)
+	for i := 0; i < 4; i++ {
+		f.Fail("victim", now)
+	}
+	for i := 0; i < 1000; i++ {
+		f.Fail(fmt.Sprintf("fake%d", i), now)
+	}
+	f.Fail("victim", now)
+	if _, locked := f.Locked("victim", now); !locked {
+		t.Fatal("a flood of fake names lifted the lockout of the account under attack")
+	}
+	for i := 0; i < 5; i++ {
+		f.Fail("late", now)
+	}
+	if _, locked := f.Locked("late", now); !locked {
+		t.Fatal("a name that arrived after the flood is not counted")
+	}
+	if n := len(f.m); n > 100 {
+		t.Fatalf("%d keys kept, limit 100", n)
+	}
+}

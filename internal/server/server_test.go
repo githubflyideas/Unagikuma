@@ -103,7 +103,7 @@ func readEvents(t *testing.T, br *bufio.Reader, n int) []map[string]string {
 
 func TestHubLiveAndReplay(t *testing.T) {
 	hub := NewHub("b1", 4, func() int { return 10 })
-	srv := httptest.NewServer(hub)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hub.ServeFiltered(w, r, nil, nil) }))
 	defer srv.Close()
 
 	hub.Publish("event", map[string]string{"m": "one"})

@@ -222,6 +222,14 @@ func (a *App) demote(n cluster.RetireNotice) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	if _, err := a.JoinCluster(ctx, JoinOptions{Code: n.Join, Node: n.Node, Title: n.Node, Author: "system"}); err != nil {
+		var refused *cluster.RefusedError
+		if errors.As(err, &refused) && refused.Status == http.StatusForbidden {
+			// The code is spent or expired: trying it again cannot work.
+			// watchSupersededRejoin asks the new master for a new offer.
+			a.log.Warn("the new master refused its rejoin code; asking it for a new offer", "err", err)
+			_ = os.Remove(a.dataPath(pendingRejoinFile))
+			return
+		}
 		// Kept and tried again (watchSupersededRejoin) while the code is
 		// valid: the new master may only have been busy, and it may not
 		// send another offer.

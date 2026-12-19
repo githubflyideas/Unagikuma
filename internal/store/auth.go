@@ -303,14 +303,6 @@ func ValidHash(hash string) bool {
 	return ok
 }
 
-// CheckPassword verifies a password in constant time. It waits up to
-// hashWait for a hash slot; a timeout is reported as a failed check.
-// Prefer CheckPasswordErr when the caller must distinguish a busy queue.
-func CheckPassword(hash, pw string) bool {
-	ok, _ := CheckPasswordErr(hash, pw, TierGeneral)
-	return ok
-}
-
 // CheckPasswordErr verifies a password, waiting up to hashWait for a
 // slot in the caller's lane. A timeout returns ErrBusy; a hash that
 // is not one we verify returns ErrInvalidHash, before any hashing.

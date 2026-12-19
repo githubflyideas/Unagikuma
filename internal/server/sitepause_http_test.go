@@ -88,10 +88,10 @@ func TestSharedDisabledResumeDoesNotWriteConfig(t *testing.T) {
 	e := newEnv(t, testBind, nil)
 	e.setup()
 	if _, err := e.app.EditConfigFrom("admin", "disable web+db", nil, func(f *config.File) error {
-		if err := app.SetPaused(f, []string{"web"}, true); err != nil {
+		if err := f.SetOpts("web", map[string]string{"disabled": "yes"}); err != nil {
 			return err
 		}
-		return app.SetPaused(f, []string{"db"}, true)
+		return f.SetOpts("db", map[string]string{"disabled": "yes"})
 	}); err != nil {
 		t.Fatal(err)
 	}

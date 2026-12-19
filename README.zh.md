@@ -127,7 +127,7 @@ Checkmate 和 Gatus 迁移的是 HTTP、端口、Ping 和 DNS 检测，连同它
 
 ## 了解更多
 
-- [用户手册(英文)](docs/manual.md) — 其他所有内容,一步一步讲清楚;手册有[英文版](docs/manual.md)和[繁體中文版](docs/manual.zh-TW.md)
+- [用户手册(英文)](docs/manual.md) — 其他所有内容,一步一步讲清楚
 - [更新日志](CHANGELOG.md)
 
 ## 许可证

@@ -26,7 +26,7 @@ func TestImportedBcryptUser(t *testing.T) {
 	}
 	var hash string
 	_ = s.core.QueryRow(`SELECT password FROM users WHERE username='alice'`).Scan(&hash)
-	if isBcrypt(hash) || !CheckPassword(hash, "kuma-pass-1") {
+	if isBcrypt(hash) || !checkPassword(hash, "kuma-pass-1") {
 		t.Fatalf("hash not upgraded: %s", hash)
 	}
 }

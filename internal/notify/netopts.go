@@ -62,7 +62,20 @@ func validateNetwork(o map[string]string) error {
 	return nil
 }
 
-var transports sync.Map // key → *http.Transport
+// transports keeps the transport made for each channel network setting,
+// so its connections are reused. Settings come from the configuration;
+// edits over a long run leave old ones behind, so the set is bounded: past
+// maxTransports it starts again, closing the idle connections it drops.
+var transports = struct {
+	sync.Mutex
+	m map[string]*http.Transport
+}{m: map[string]*http.Transport{}}
+
+const maxTransports = 64
+
+// baseTransport is what a sender without a client of its own starts from;
+// one value, so the transports made from it are found again.
+var baseTransport = &http.Transport{ForceAttemptHTTP2: true}
 
 // withNetwork is the sender a channel uses: the same one unless the channel
 // sets a proxy, a CA file or insecure=yes. The transport made for such a
@@ -77,7 +90,7 @@ func (s *Sender) withNetwork(ch Channel) (*Sender, error) {
 	var client http.Client
 	switch {
 	case s.Client == nil:
-		base = &http.Transport{ForceAttemptHTTP2: true}
+		base = baseTransport
 	default:
 		tr, ok := s.Client.Transport.(*http.Transport)
 		if !ok {
@@ -93,7 +106,9 @@ func (s *Sender) withNetwork(ch Channel) (*Sender, error) {
 		}
 	}
 	key := fmt.Sprintf("%p|%s|%v|%s|%x", base, proxy, insecure, ca, sha256.Sum256(pem))
-	tr, ok := transports.Load(key)
+	transports.Lock()
+	defer transports.Unlock()
+	tr, ok := transports.m[key]
 	if !ok {
 		t := base.Clone()
 		t.ForceAttemptHTTP2 = true
@@ -123,9 +138,16 @@ func (s *Sender) withNetwork(ch Channel) (*Sender, error) {
 		}
 		cfg.InsecureSkipVerify = insecure //nolint:gosec // opt-in per channel
 		t.TLSClientConfig = cfg
-		tr, _ = transports.LoadOrStore(key, t)
+		if len(transports.m) >= maxTransports {
+			for _, old := range transports.m {
+				old.CloseIdleConnections()
+			}
+			clear(transports.m)
+		}
+		transports.m[key] = t
+		tr = t
 	}
-	client.Transport = tr.(*http.Transport)
+	client.Transport = tr
 	client.CheckRedirect = noRedirect
 	s2 := *s
 	s2.Client = &client

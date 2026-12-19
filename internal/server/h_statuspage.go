@@ -276,7 +276,7 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 		writeError(w, notFound("status page subscriptions"))
 		return
 	}
-	if ok, wait := s.subs.Allow(s.ip(r), s.now()); !ok {
+	if ok, wait := s.subs.Allow(clientNet(s.ip(r)), s.now()); !ok {
 		writeError(w, rateLimited(wait))
 		return
 	}

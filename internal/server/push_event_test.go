@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -339,4 +340,161 @@ func TestPushLegacy(t *testing.T) {
 		t.Fatalf("legacy POST: %d", code)
 	}
 	e.statusAfter("backup", "ok")
+}
+
+// A push of the old URL that is still being handled when the URL is
+// rotated cannot write its seq and id back after the rotation deleted
+// them: the new URL starts empty, also after a restart.
+func TestPushRotateWaitsForAPushInFlight(t *testing.T) {
+	e, _, _ := pushEnv(t, "")
+	st := e.app.Store()
+	set := &e.srv.pushSeen
+	inFlight := set.of(st, "backup") // a request past its check, not yet written
+	rotated := make(chan error, 1)
+	go func() {
+		rotated <- set.rotate("backup", func() error { _, err := st.RotatePushToken("backup"); return err })
+	}()
+	select {
+	case err := <-rotated:
+		t.Fatalf("the rotation ran while a push of the old URL held its record (err %v)", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+	ev := pushEvent{source: "", seq: 9, hasSeq: true, id: "late"}
+	if err := inFlight.save(st, "backup", inFlight.take(ev)); err != nil {
+		t.Fatal(err)
+	}
+	inFlight.mu.Unlock()
+	if err := <-rotated; err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := st.Setting(pushSeenKey("backup")); v != "" {
+		t.Fatalf("the old URL's seq and id survived the rotation: %s", v)
+	}
+	fresh := set.of(st, "backup")
+	ignored, _ := fresh.check(ev)
+	fresh.mu.Unlock()
+	if ignored != "" {
+		t.Fatalf("the new URL refuses an event of the old one: %s", ignored)
+	}
+}
+
+// A request that waited for the record while the URL was rotated is
+// either handled before the rotation (and its write is then deleted with
+// the old URL) or after it, on the new record: never a write of the old
+// record after the rotation.
+func TestPushWaitingThroughRotation(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		e, _, _ := pushEnv(t, "")
+		st := e.app.Store()
+		set := &e.srv.pushSeen
+		old := set.of(st, "backup")
+		got := make(chan *pushSeen, 1)
+		go func() {
+			s := set.of(st, "backup")
+			_ = s.save(st, "backup", s.take(pushEvent{seq: 7, hasSeq: true}))
+			got <- s
+			s.mu.Unlock()
+		}()
+		done := make(chan error, 1)
+		go func() {
+			done <- set.rotate("backup", func() error { _, err := st.RotatePushToken("backup"); return err })
+		}()
+		time.Sleep(20 * time.Millisecond)
+		old.mu.Unlock()
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		s := <-got
+		v, _ := st.Setting(pushSeenKey("backup"))
+		if s == old && v != "" {
+			t.Fatalf("the old record was written after the rotation: %s", v)
+		}
+		if s != old && v == "" {
+			t.Fatal("the new record's write was lost")
+		}
+	}
+}
+
+// A write that fails is tried again with the next event of the URL.
+func TestPushSeenWriteRetried(t *testing.T) {
+	s := &pushSeen{loaded: true, ids: map[string]bool{}, dirty: true}
+	e, _, _ := pushEnv(t, "")
+	if err := s.save(e.app.Store(), "backup", false); err != nil || s.dirty {
+		t.Fatalf("save after a failed write: err %v, dirty %v", err, s.dirty)
+	}
+	if v, _ := e.app.Store().Setting(pushSeenKey("backup")); v == "" {
+		t.Fatal("nothing written")
+	}
+}
+
+// Random push tokens from one network are priced as failures of that
+// network: each costs a database lookup, so after the burst the network
+// is refused before the lookup, whatever token it makes up next.
+func TestPushUnknownTokensLimitedPerNetwork(t *testing.T) {
+	e := newEnv(t, `@ IN SOA unagikuma. admin.localhost. ( 2026102301 1s 500ms 300ms 2 )
+backup  IN PUSH period=1h attempts=1
+`, nil)
+	e.setup()
+	anon := &env{t: t, ts: e.ts, c: &http.Client{Timeout: 10 * time.Second}}
+	limited := 0
+	for i := 0; i < 40; i++ {
+		code, _ := anon.push(fmt.Sprintf("/api/push/made-up-token-%d", i), v("status", "up"))
+		if code == http.StatusTooManyRequests {
+			limited++
+		}
+	}
+	if limited == 0 {
+		t.Fatal("40 made-up tokens from one address in a row were all looked up")
+	}
+}
+
+// ping= is a number of milliseconds a sender reports: one that is not a
+// finite, non-negative, sane number is refused, not turned into a latency.
+func TestPushPingIsBounded(t *testing.T) {
+	_, anon, p := pushEnv(t, "")
+	for _, bad := range []string{"NaN", "Inf", "-Inf", "-5", "1e300", "abc"} {
+		if code, r := anon.push(p["backup"], v("status", "up", "ping", bad)); code != http.StatusBadRequest {
+			t.Errorf("ping=%s: %d %+v, want 400", bad, code, r)
+		}
+	}
+	if code, r := anon.push(p["backup"], v("status", "up", "ping", "12.5")); code != 200 || !r.OK {
+		t.Fatalf("ping=12.5: %d %+v", code, r)
+	}
+	if code, r := anon.push(p["backup"], v("status", "up")); code != 200 || !r.OK {
+		t.Fatalf("no ping: %d %+v", code, r)
+	}
+}
+
+// A long message is cut to 200 bytes at a character boundary.
+func TestPushMsgCutAtCharacter(t *testing.T) {
+	long := strings.Repeat("监", 100) // 300 bytes
+	got := pushMsg(long)
+	if len(got) > 200 || !utf8.ValidString(got) || got != strings.Repeat("监", 66) {
+		t.Fatalf("pushMsg cut %q (%d bytes)", got, len(got))
+	}
+	if got := pushMsg("a\xffb"); !utf8.ValidString(got) {
+		t.Fatalf("invalid UTF-8 kept: %q", got)
+	}
+}
+
+// Recording refused pushes never waits on the database while holding
+// the counter: a write that hangs does not hold up the next refusal.
+func TestPushRejectsDoNotWaitOnWrites(t *testing.T) {
+	block := make(chan struct{})
+	defer close(block)
+	p := &pushRejects{window: 20 * time.Millisecond, write: func(store.AuditEntry) { <-block }}
+	defer p.close()
+	done := make(chan struct{})
+	go func() {
+		for i := 0; i < 50; i++ {
+			p.add(pushRejectKey{reason: "unknown_token", token: fmt.Sprint(i)})
+			time.Sleep(2 * time.Millisecond)
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("refusing a push waited on a write that hangs")
+	}
 }

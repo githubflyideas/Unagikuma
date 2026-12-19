@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/engine"
-	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
@@ -51,16 +50,6 @@ type AgentOptions struct {
 	Engine func(*engine.Deps)
 	// MaxBackoff caps the wait between reconnects (default 1 minute).
 	MaxBackoff time.Duration
-	// Emergency is told when the master stays unreachable longer than
-	// cluster.emergency-after, and again when it is back: the master
-	// cannot report its own outage.
-	Emergency *notify.Channel
-	// Send delivers emergency messages (default notify.Sender).
-	Send func(context.Context, notify.Channel, *notify.Message) notify.Attempt
-	// Lang is the language of emergency messages.
-	Lang string
-	// EmergencyAfter overrides cluster.emergency-after (tests).
-	EmergencyAfter time.Duration
 	// Servers are more addresses of the master (standbys that can take
 	// over); the agent moves on to the next when one is unreachable or
 	// was replaced.
@@ -245,9 +234,6 @@ func (a *Agent) Run(ctx context.Context) error {
 	go func() { a.eng.Run(ectx); close(done) }()
 	defer func() { cancel(); <-done }()
 
-	if a.o.Emergency != nil {
-		go a.watchMaster(ctx)
-	}
 	go a.checkPeers(ectx)
 	a.setConnected(false, "", nil)
 	backoff := time.Second
@@ -660,75 +646,6 @@ func (s *agentSink) SaveIncident(i *engine.Incident) error {
 		i.ID = s.id
 	}
 	return nil
-}
-
-// watchMaster sends the emergency message once per outage of the master,
-// and a recovery message when the agent is connected again.
-func (a *Agent) watchMaster(ctx context.Context) {
-	send := a.o.Send
-	if send == nil {
-		send = (&notify.Sender{Log: a.log, Instance: a.o.Node}).Send
-	}
-	tick := time.NewTicker(time.Second)
-	defer tick.Stop()
-	var alertedAt time.Time
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-		}
-		st := a.Status()
-		a.mu.Lock()
-		after := a.ts.Duration("cluster.emergency-after")
-		a.mu.Unlock()
-		if a.o.EmergencyAfter > 0 {
-			after = a.o.EmergencyAfter
-		}
-		now := time.Now()
-		switch {
-		case !st.Connected && alertedAt.IsZero() && now.Sub(st.Since) >= after:
-			alertedAt = st.Since
-			a.emergency(ctx, send, "sys.agent_master_down", st, now.Sub(st.Since))
-		case st.Connected && !alertedAt.IsZero():
-			a.emergency(ctx, send, "sys.agent_master_back", st, st.Since.Sub(alertedAt))
-			alertedAt = time.Time{}
-		}
-	}
-}
-
-func (a *Agent) emergency(ctx context.Context, send func(context.Context, notify.Channel, *notify.Message) notify.Attempt, key string, st AgentStatus, d time.Duration) {
-	lang := a.o.Lang
-	body := i18n.T(lang, key, "node", st.Node, "master", strings.TrimPrefix(a.Server(), "https://"), "duration", i18n.Duration(d.Round(time.Second), lang))
-	if st.LastError != "" && key == "sys.agent_master_down" {
-		body += "\n" + st.LastError
-	}
-	msg := &notify.Message{Kind: "SYSTEM", Priority: "high", Title: i18n.T(lang, "sys.notice_title"), Body: body,
-		Time: time.Now(), Instance: st.Node, Lang: lang, DeliveryID: fmt.Sprintf("%s-%s-%d", st.Node, key, time.Now().Unix())}
-	sctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	if at := send(sctx, *a.o.Emergency, msg); !at.OK {
-		a.log.Error("emergency notification failed", "err", at.Error)
-	} else {
-		a.log.Warn("emergency notification sent", "message", body)
-	}
-}
-
-// ParseEmergency reads "--emergency-webhook": a URL (generic webhook) or
-// KIND:URL for a chat channel such as feishu:https://...
-func ParseEmergency(s string) (*notify.Channel, error) {
-	if s == "" {
-		return nil, nil
-	}
-	kind, url := "webhook", s
-	if k, rest, ok := strings.Cut(s, ":"); ok && !strings.HasPrefix(rest, "//") {
-		kind, url = k, rest
-	}
-	ch := &notify.Channel{Name: "emergency", Kind: kind, Opts: map[string]string{"url": url}}
-	if err := notify.ValidateChannel(kind, ch.Opts); err != nil {
-		return nil, fmt.Errorf("--emergency-webhook: %w", err)
-	}
-	return ch, nil
 }
 
 // NormalizeServer turns a master address into https://host:port.
