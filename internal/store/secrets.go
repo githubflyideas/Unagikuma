@@ -377,10 +377,10 @@ func (x *Secrets) Rotate(newKEK []byte) error {
 func checkSealedBindings(db *sql.DB) error {
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM secrets WHERE dek NOT LIKE 'v2:%' OR value NOT LIKE 'v2:%'`).Scan(&n); err == nil && n > 0 {
-		return fmt.Errorf("core.db holds %d secret(s) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them, or re-save the secrets", n)
+		return fmt.Errorf("core.db holds %d secret(s) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them", n)
 	}
 	if err := db.QueryRow(`SELECT COUNT(*) FROM user_2fa WHERE secret NOT LIKE 'v2:%'`).Scan(&n); err == nil && n > 0 {
-		return fmt.Errorf("core.db holds %d two-factor entry(ies) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them, or run \"unagikuma reset-2fa\"", n)
+		return fmt.Errorf("core.db holds %d two-factor entry(ies) sealed before 3.9.23 (without row binding); start on 3.9.23-3.9.28 once to re-seal them", n)
 	}
 	return nil
 }
