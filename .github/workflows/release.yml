@@ -72,7 +72,7 @@ jobs:
             --source-name unagikuma --source-version "$TAG" \
             --output "cyclonedx-json@1.6=dist/unagikuma-$TAG-sbom.cdx.json"
           (cd dist && sha256sum "unagikuma-$TAG-sbom.cdx.json" >>SHA256SUMS)
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
         with:
           # Pinned: v2's sign-blob writes the separate signature and
           # certificate files the README's verify command uses.
