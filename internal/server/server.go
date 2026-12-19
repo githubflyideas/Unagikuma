@@ -64,8 +64,12 @@ type Server struct {
 	push        *ratelimit.Keyed    // per push token
 	pushMiss    *ratelimit.Keyed    // made-up push tokens, per client network
 	pushSeen    pushSeenSet
-	pushRej     *pushRejects
-	subs        *ratelimit.Keyed // public status page subscriptions, per IP
+	// pushResolved, when set, runs in a push after its token resolved to
+	// a monitor and before it takes the monitor's record; tests set it to
+	// rotate the URL in that window.
+	pushResolved func()
+	pushRej      *pushRejects
+	subs         *ratelimit.Keyed // public status page subscriptions, per IP
 
 	setupMu    sync.Mutex
 	setupToken string

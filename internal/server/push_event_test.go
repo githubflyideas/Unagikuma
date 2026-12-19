@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"unicode/utf8"
@@ -375,6 +376,41 @@ func TestPushRotateWaitsForAPushInFlight(t *testing.T) {
 	fresh.mu.Unlock()
 	if ignored != "" {
 		t.Fatalf("the new URL refuses an event of the old one: %s", ignored)
+	}
+}
+
+// A push of the old URL that resolved its token before the rotation,
+// but takes the monitor's record only after it, is refused like an
+// unknown token: it neither counts nor writes its seq= and id= into the
+// new URL's record.
+func TestPushOldTokenBeforeRecordAfterRotation(t *testing.T) {
+	e, anon, p := pushEnv(t, "")
+	st := e.app.Store()
+	var once sync.Once
+	e.srv.pushResolved = func() {
+		once.Do(func() {
+			var np struct{ Path string }
+			if code := e.do("POST", "/api/v1/monitors/backup/push/rotate", nil, &np); code != 200 || np.Path == "" {
+				t.Errorf("rotate: %d", code)
+			}
+		})
+	}
+	if code, r := anon.push(p["backup"], v("status", "down", "seq", "9", "id", "late")); code != 404 {
+		t.Fatalf("a push of the old URL resolved before the rotation: %d %+v, want 404", code, r)
+	}
+	e.srv.pushResolved = nil
+	if v, _ := st.Setting(pushSeenKey("backup")); v != "" {
+		t.Fatalf("the old URL's seq and id were written into the new URL's record: %s", v)
+	}
+	if r, ok := e.app.Engine().Row("backup"); ok && r.Status == "critical" {
+		t.Fatalf("a push of the old URL was counted after the rotation: %s", r.Status)
+	}
+	var np struct{ Path string }
+	if code := e.do("GET", "/api/v1/monitors/backup/push", nil, &np); code != 200 {
+		t.Fatalf("push URL: %d", code)
+	}
+	if code, r := anon.push(np.Path, v("status", "up", "seq", "1", "id", "late")); code != 200 || !r.OK || r.Ignored != "" {
+		t.Fatalf("the new URL refuses an event the old one carried: %d %+v", code, r)
 	}
 }
 

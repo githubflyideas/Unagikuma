@@ -335,8 +335,25 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 				Detail: pushDetail(fmt.Sprintf("the event is %s old (max-age=%s)", age.Round(time.Second), maxAge), msg)}
 		}
 	}
+	if s.pushResolved != nil {
+		s.pushResolved()
+	}
 	seen := s.pushSeen.of(s.app.Store(), name)
 	defer seen.mu.Unlock()
+	// The token was looked up before this record was taken. If the URL
+	// was rotated meanwhile, this record is the new URL's (rotation waits
+	// for a record in use, then the next request starts a fresh one), so
+	// the token is checked again while the record is held: a push of the
+	// old URL is refused like an unknown token, and writes neither its
+	// result nor its seq= and id= into the new URL's record.
+	switch cur, err := s.app.Store().MonitorByPushToken(tok); {
+	case errors.Is(err, store.ErrNotFound), err == nil && cur != name:
+		notFound("unknown_token", "")
+		return
+	case err != nil:
+		writeError(w, err)
+		return
+	}
 	ignored, full := seen.check(ev)
 	if full {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "msg": fmt.Sprintf("this push URL already has %d sources with seq=", pushMaxSources)})
