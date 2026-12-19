@@ -340,8 +340,9 @@ func runServer(args []string) error {
 		fmt.Fprintf(os.Stderr, "\n  First run: open the web UI to create the admin account.\n  From another machine it asks for the setup token in %s\n\n", f)
 	}
 
-	ctx, stop := signal.NotifyContext(baseCtx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
 	// One port serves the UI over plain HTTP or TLS and agents over TLS.
 	// With a certificate of its own, plain requests are sent to https.
 	handler := sslMgr.HTTPHandler(srv.Handler())
@@ -379,19 +380,26 @@ func runServer(args []string) error {
 	runDone := make(chan error, 1)
 	go func() { runDone <- a.Run(appCtx) }()
 	restart := false
+	reason := ""
 	select {
 	case err := <-errc:
-		stop()
+		log.Error("shutting down", "reason", "http server error", "err", err)
 		srv.Close()
 		appStop()
 		<-runDone
 		return err
-	case <-ctx.Done():
+	case sig := <-sigCh:
+		reason = "signal SIGTERM"
+		if sig == os.Interrupt {
+			reason = "signal SIGINT"
+		}
+	case <-baseCtx.Done():
+		reason = "service stop"
 	case <-a.RestartRequested():
 		restart = true
-		stop()
+		reason = "internal restart requested"
 	}
-	log.Info("shutting down")
+	log.Info("shutting down", "reason", reason)
 	// Open live streams end first; then the HTTP server drains the other
 	// requests; then the application and its databases stop.
 	srv.Close()

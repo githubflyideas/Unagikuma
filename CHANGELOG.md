@@ -1,5 +1,14 @@
 # Changelog
 
+## v3.9.33 — 2026-12-19
+
+**Fixed**
+
+- The OpenAPI document describes installing a licence with the same `LicenseView` as reading it, `node_limit` included, instead of the bare licence state.
+- The cluster-join refusal "already in a cluster" is translated in all fifteen non-English API message files; it no longer falls back to English.
+- The shutdown log line states its reason: SIGTERM, SIGINT, a service stop, an internal restart, or an HTTP server error.
+- CI and release workflows use current action majors (checkout/setup-go/setup-node/upload-artifact v7, Pages v5, cosign-installer v4) instead of the Node 20 based ones.
+
 ## v3.9.32 — 2026-12-19
 
 Fixes from the v3.9.31 test round.

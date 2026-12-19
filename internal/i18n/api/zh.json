@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "此功能需要已注册的安装（设置 › 注册）",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "这不是 Telegram 机器人令牌：它应该像 123456789:AAE…（数字、冒号，然后是字母和数字），由 BotFather 提供",
 "this server is not a master": "此服务器不是主站",
-"this server is the master of a cluster; it cannot join another": "此服务器是一个集群的主站，不能加入其他集群",
+"this server is already in a cluster; it cannot join another": "此服务器已在一个集群中，不能加入其他集群",
 "this token lacks the %q scope": "此令牌缺少 %q 权限范围",
 "too many requests": "请求过于频繁",
 "too many subscriptions are waiting for confirmation; try again later": "等待确认的订阅太多；请稍后再试",

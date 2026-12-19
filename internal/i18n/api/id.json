@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "Fitur ini memerlukan instalasi terdaftar (Pengaturan › Pendaftaran)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Ini bukan token bot Telegram: bentuknya seperti 123456789:AAE… (angka, titik dua, lalu huruf dan angka), seperti yang diberikan BotFather",
 "this server is not a master": "Server ini bukan master",
-"this server is the master of a cluster; it cannot join another": "Server ini adalah master sebuah kluster; tidak dapat bergabung ke kluster lain",
+"this server is already in a cluster; it cannot join another": "Server ini sudah berada di sebuah kluster; tidak dapat bergabung ke kluster lain",
 "this token lacks the %q scope": "Token ini tidak memiliki cakupan %q",
 "too many requests": "Terlalu banyak permintaan",
 "too many subscriptions are waiting for confirmation; try again later": "Terlalu banyak langganan menunggu konfirmasi; coba lagi nanti",

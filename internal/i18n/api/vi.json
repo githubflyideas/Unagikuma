@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "Tính năng này cần bản cài đặt đã đăng ký (Cài đặt › Đăng ký)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Đây không phải mã bot Telegram: mã có dạng 123456789:AAE… (chữ số, dấu hai chấm, rồi chữ và số), như BotFather cấp",
 "this server is not a master": "Máy chủ này không phải máy chủ chính",
-"this server is the master of a cluster; it cannot join another": "Máy chủ này là máy chủ chính của một cụm; nó không thể tham gia cụm khác",
+"this server is already in a cluster; it cannot join another": "Máy chủ này đã ở trong một cụm; nó không thể tham gia cụm khác",
 "this token lacks the %q scope": "Mã này thiếu phạm vi quyền %q",
 "too many requests": "Quá nhiều yêu cầu",
 "too many subscriptions are waiting for confirmation; try again later": "Quá nhiều đăng ký đang chờ xác nhận; hãy thử lại sau",

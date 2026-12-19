@@ -76,7 +76,7 @@
 "this feature needs a registered installation (Settings › Registration)": "이 기능은 등록된 설치가 필요합니다(설정 › 등록)",
 "this is not a Telegram bot token: it looks like 123456789:AAE… (numbers, a colon, then letters and digits), as BotFather gives it": "Telegram 봇 토큰이 아닙니다: BotFather가 주는 123456789:AAE…(숫자, 콜론, 영문자와 숫자) 형식이어야 합니다",
 "this server is not a master": "이 서버는 마스터가 아닙니다",
-"this server is the master of a cluster; it cannot join another": "이 서버는 클러스터의 마스터이므로 다른 클러스터에 가입할 수 없습니다",
+"this server is already in a cluster; it cannot join another": "이 서버는 이미 클러스터에 속해 있어 다른 클러스터에 가입할 수 없습니다",
 "this token lacks the %q scope": "이 토큰에는 %q 범위가 없습니다",
 "too many requests": "요청이 너무 많습니다",
 "too many subscriptions are waiting for confirmation; try again later": "확인을 기다리는 구독이 너무 많습니다. 잠시 후 다시 시도하세요",
