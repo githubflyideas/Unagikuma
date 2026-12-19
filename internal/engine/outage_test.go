@@ -56,6 +56,9 @@ func localOutage(t *testing.T, notifyAfter string, wantSystem int, downAtStart b
 }
 
 func outage(t *testing.T, c outageCase) {
+	// The five cases are independent engines; run together they take
+	// about as long as one.
+	t.Parallel()
 	notifyAfter, wantSystem, downAtStart := c.notifyAfter, c.wantSystem, c.downAtStart
 	if testing.Short() {
 		t.Skip("runs through a real outage window")
@@ -101,7 +104,7 @@ func outage(t *testing.T, c outageCase) {
 		gateHosts = "50" // the target still answering is among the ones re-checked
 	}
 	ts, err := tunables.New(map[string]string{"localnet.gate-hosts": gateHosts, "engine.first-round-delay": "0s", "suspend.recheck-spread": "0s", "suspend.tick": "200ms",
-		"engine.round-grace": "0s", "localnet.window": "10s", "notify.retry-backoff": "200ms", "localnet.notify-after": notifyAfter, "localnet.exit-target": ""})
+		"engine.round-grace": "0s", "localnet.window": "10s", "localnet.exit-windows": "1", "notify.retry-backoff": "200ms", "localnet.notify-after": notifyAfter, "localnet.exit-target": ""})
 	if err != nil {
 		t.Fatal(err)
 	}
