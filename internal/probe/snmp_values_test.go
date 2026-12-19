@@ -334,3 +334,10 @@ func TestSNMPIndexCacheBounded(t *testing.T) {
 		t.Fatal("the last entry is not found")
 	}
 }
+
+// Len is how many entries the cache holds (tests of its bound).
+func (c *indexCache) Len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.m)
+}
