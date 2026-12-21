@@ -433,3 +433,39 @@ func TestACMERenewalStopsWhenUnregistered(t *testing.T) {
 		t.Fatal("GetCertificate renewed or served nothing silently while unregistered")
 	}
 }
+
+func TestCachedACMECertRejectsUnconfiguredSNI(t *testing.T) {
+	dir := t.TempDir()
+	m, err := New(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"allowed.example.com"}}); err != nil {
+		t.Fatal(err)
+	}
+	certPEM, keyPEM := makeTestCert(t)
+	if err := os.WriteFile(filepath.Join(dir, "ssl", "escape.pem"), []byte(keyPEM+certPEM), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cacheDir := filepath.Join(dir, "ssl", "acme")
+	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cacheDir, "other.example.com"), []byte(keyPEM+certPEM), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m.SetRenewalAllowed(func() bool { return false })
+	for _, sni := range []string{"../escape.pem", "other.example.com", "allowed.example.com/../escape.pem"} {
+		if c, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: sni}); err == nil || c != nil {
+			t.Fatalf("GetCertificate(%q) = (%v, %v), want error and nil cert", sni, c, err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(cacheDir, "allowed.example.com"), []byte(keyPEM+certPEM), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, sni := range []string{"allowed.example.com", "ALLOWED.EXAMPLE.COM."} {
+		if c, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: sni}); err != nil || c == nil {
+			t.Fatalf("GetCertificate(%q) = (%v, %v), want cached cert", sni, c, err)
+		}
+	}
+}

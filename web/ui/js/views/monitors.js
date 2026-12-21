@@ -190,15 +190,21 @@ export function Monitors({ query }) {
   };
   const toggleAll = () => setSel(allPicked ? new Set() : new Set(rows.map(r => r.name)));
   const checkNow = async () => {
-    let n = 0, bad = 0;
-    for (const r of picked.slice(0, 50)) {
-      try {
-        const res = await post('/monitors/' + enc(r.name) + '/check');
-        n++;
-        if (res && res.done && res.status !== 'ok') bad++;
-      } catch { /* rate limited */ }
-    }
-    toast(t('ui.mon.checks_done', { n, bad }), bad ? 'error' : undefined);
+    let n = 0, bad = 0, failed = 0;
+    const queue = [...picked];
+    const worker = async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) {
+        try {
+          const res = await post('/monitors/' + enc(r.name) + '/check');
+          n++;
+          if (res && res.done && res.status !== 'ok') bad++;
+        } catch (err) {
+          if (++failed === 1) toastError(err);
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(10, queue.length) }, worker));
+    toast(t('ui.mon.checks_done', { n, bad, failed }), bad || failed ? 'error' : undefined);
     list.reload();
   };
   // Pause or resume every ticked monitor in one change to the file.

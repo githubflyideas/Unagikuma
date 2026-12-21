@@ -509,9 +509,14 @@ func (s *Server) heartbeats(w http.ResponseWriter, r *http.Request) (any, error)
 		for _, row := range s.app.Engine().Rows() {
 			names = append(names, row.Name)
 		}
-	}
-	if len(names) > 500 {
-		names = names[:500]
+		// The implicit all-monitors form is capped so a large
+		// installation cannot force an unbounded response; callers
+		// that need specific monitors name them explicitly.
+		if len(names) > 500 {
+			names = names[:500]
+		}
+	} else if len(names) > 500 {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "at most 500 explicit names per request")
 	}
 	now := s.now()
 	items := map[string][]store.Cell{}
