@@ -1,0 +1,83 @@
+name: ci
+on:
+  push:
+    # A branches filter is required whenever tags-ignore is set:
+    # otherwise GitHub skips branch pushes and only considers tags.
+    # Version tags are tested by release.yml, which calls this
+    # workflow and waits for it before building. Running ci twice on
+    # the same tag would only add a race with the release.
+    branches: ['**']
+    tags-ignore: ['v*']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test -race ./...
+      - name: smoke test of the binary
+        run: make build && scripts/smoke.sh bin/unagikuma
+      - name: fuzz smoke (every parser of outside input, a few seconds each)
+        run: make fuzz FUZZTIME=5s
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: go mod tidy
+        run: go mod tidy && git diff --exit-code go.mod go.sum
+      - name: staticcheck
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: web UI syntax and lint
+        env:
+          CHECKJS_LINT: "1"
+        run: scripts/checkjs.sh
+  os:
+    strategy:
+      fail-fast: false
+      matrix:
+        # No macOS runner: it is billed, and a billing or spending-limit
+        # block there must not stop releases. The darwin archives are
+        # cross-compiled on Linux (scripts/dist.sh, CGO_ENABLED=0) and
+        # vetted in the cross job below.
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: test
+        run: go test ./...
+  cross:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: release archives (CGO_ENABLED=0)
+        run: make dist VERSION=ci
+      - name: windows vet
+        run: GOOS=windows go vet ./...
+      - name: darwin vet
+        run: GOOS=darwin go vet ./...

@@ -1,0 +1,16 @@
+/unagikuma
+/unagikuma.exe
+*.exe
+/dist/
+/bin/
+*.db
+*.db-wal
+*.db-shm
+unagikuma.key
+/data/
+.DS_Store
+node_modules/
+/test-results/
+/playwright-report/
+/dist-demo/
+*.exe

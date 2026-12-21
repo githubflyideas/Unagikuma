@@ -1,0 +1,72 @@
+// Package observation contains informational, source-owned observations.
+package observation
+
+import (
+	"strings"
+	"time"
+)
+
+type Row struct {
+	MonitorID string `json:"monitor_id"`
+	NodeID    string `json:"node_id"`
+	// Title is the site's title (its NODE record's description), for display.
+	Title       string    `json:"title,omitempty"`
+	Status      string    `json:"status"`
+	CheckedAt   time.Time `json:"checked_at"`
+	StatusSince time.Time `json:"status_since"`
+	ReceivedAt  time.Time `json:"received_at"`
+	LatencyMS   float64   `json:"latency_ms"`
+	Error       string    `json:"error,omitempty"`
+	Epoch       string    `json:"epoch"`
+	Seq         int64     `json:"seq"`
+	IntervalMS  int64     `json:"interval_ms"`
+	AgeMS       int64     `json:"age_ms"`
+	DefHash     string    `json:"def_hash"`
+	Stale       bool      `json:"stale"`
+}
+type Delta struct {
+	NodeID string `json:"node_id"`
+	Epoch  string `json:"epoch"`
+	Cursor int64  `json:"cursor"`
+	More   bool   `json:"more"`
+	Rows   []Row  `json:"rows"`
+}
+type Snapshot struct {
+	TakenAt time.Time `json:"taken_at"`
+	// Since is when the failure the snapshot is taken for was first seen
+	// here (zero when it is not for a failure): rows checked before it
+	// show the sites' state from before the failure.
+	Since   time.Time `json:"since,omitempty"`
+	Rows    []Row     `json:"rows"`
+	Gateway string    `json:"gateway"`
+	Uplink  string    `json:"uplink"`
+}
+
+func (s Snapshot) Summary() string {
+	var parts []string
+	for _, r := range s.Rows {
+		mark := "?"
+		if !r.Stale {
+			switch r.Status {
+			case "up":
+				mark = "✓"
+			case "down":
+				mark = "✗"
+			}
+		} else {
+			mark = "⊘"
+		}
+		parts = append(parts, r.NodeID+" "+mark)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// CheckedHere is when the row's check was made, on the receiving site's
+// clock: the time it arrived less its age then. Clocks of other sites are
+// never compared with this one.
+func (r Row) CheckedHere() time.Time {
+	if r.ReceivedAt.IsZero() {
+		return r.CheckedAt
+	}
+	return r.ReceivedAt.Add(-time.Duration(r.AgeMS) * time.Millisecond)
+}

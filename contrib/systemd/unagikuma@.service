@@ -1,0 +1,30 @@
+# /etc/systemd/system/unagikuma@.service
+# A second installation on the same machine: give it its own data directory.
+#   systemctl enable --now unagikuma@shop
+# uses /var/lib/unagikuma/shop (and takes a free port unless you pass --listen).
+[Unit]
+Description=unagikuma monitoring (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/unagikuma server --data /var/lib/unagikuma/%i
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
+DynamicUser=yes
+StateDirectory=unagikuma/%i
+AmbientCapabilities=CAP_NET_RAW CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target
