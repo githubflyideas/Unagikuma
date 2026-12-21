@@ -6,7 +6,7 @@
 - Heartbeats: naming more than 500 monitors explicitly is now a clear 400 instead of silently returning only the first 500; the implicit all-monitors form stays capped at 500.
 - The OpenAPI heartbeats schema describes the per-monitor map it actually returns.
 - Check now on a large selection checks every ticked monitor (10 at a time) instead of only the first 50, and the summary counts failures instead of swallowing them.
-- Hardened cached ACME certificate lookup.
+- Hardened cached ACME certificate lookup. Unknown or missing SNI still gets the first configured domain certificate by default; the new strict SNI option (off by default) refuses such handshakes instead.
 
 ## v3.9.39 — 2026-12-22
 

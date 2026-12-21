@@ -758,6 +758,7 @@ function SSLSettings() {
       sans: (s.data.sans || []).join(', '),
       domains: (s.data.domains || []).join(', '),
       email: s.data.email || '',
+      strict_sni: !!s.data.strict_sni,
       cert_pem: '',
       key_pem: '',
     });
@@ -792,6 +793,7 @@ function SSLSettings() {
         sans: split(f.sans),
         domains: split(f.domains),
         email: f.email.trim(),
+        strict_sni: f.mode === 'acme' ? !!f.strict_sni : false,
         cert_pem: f.cert_pem,
         key_pem: f.key_pem,
       });
@@ -850,6 +852,7 @@ function SSLSettings() {
             <${Field} label=${t('ui.ssl.email')}>
               <input type="email" class="ltr" value=${f.email} onInput=${set('email')} placeholder="ops@example.com" />
             </${Field}>
+            <label class="switch"><input type="checkbox" checked=${f.strict_sni} onChange=${(e) => setF({ ...f, strict_sni: e.target.checked })} /> ${t('ui.ssl.strict_sni')}</label>
             <div class="banner warning small">${t('ui.ssl.acme_note')}</div>
           </div>`}
           <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${busy}>${t('ui.save')}</button></div>

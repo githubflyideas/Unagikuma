@@ -468,4 +468,25 @@ func TestCachedACMECertRejectsUnconfiguredSNI(t *testing.T) {
 			t.Fatalf("GetCertificate(%q) = (%v, %v), want cached cert", sni, c, err)
 		}
 	}
+	// Default (strict SNI off): unknown or missing SNI falls back to
+	// the first configured domain certificate.
+	for _, sni := range []string{"other.example.com", ""} {
+		if c, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: sni}); err != nil || c == nil {
+			t.Fatalf("fallback GetCertificate(%q) = (%v, %v), want cached cert", sni, c, err)
+		}
+	}
+	// Strict SNI on: unknown or missing SNI is refused, configured
+	// domain still served.
+	if _, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"allowed.example.com"}, StrictSNI: true}); err != nil {
+		t.Fatal(err)
+	}
+	m.SetRenewalAllowed(func() bool { return false })
+	for _, sni := range []string{"other.example.com", "", "../escape.pem"} {
+		if c, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: sni}); err == nil || c != nil {
+			t.Fatalf("strict GetCertificate(%q) = (%v, %v), want error and nil cert", sni, c, err)
+		}
+	}
+	if c, err := m.GetCertificate(&tls.ClientHelloInfo{ServerName: "allowed.example.com"}); err != nil || c == nil {
+		t.Fatalf("strict configured GetCertificate = (%v, %v), want cached cert", c, err)
+	}
 }
