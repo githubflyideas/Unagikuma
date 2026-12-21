@@ -533,7 +533,16 @@ func (m *Manager) cachedACMECert(h *tls.ClientHelloInfo) (*tls.Certificate, erro
 	m.mu.RUnlock()
 	names := domains
 	if h != nil && h.ServerName != "" {
-		names = append([]string{h.ServerName}, domains...)
+		// The SNI only selects among configured domains; the file
+		// name always comes from configuration, never from the
+		// client, so a crafted ServerName cannot escape acmeDir.
+		sni := strings.ToLower(strings.TrimSuffix(h.ServerName, "."))
+		for _, d := range domains {
+			if strings.EqualFold(d, sni) {
+				names = append([]string{d}, domains...)
+				break
+			}
+		}
 	}
 	now := time.Now()
 	for _, name := range names {

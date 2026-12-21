@@ -1,5 +1,13 @@
 # Changelog
 
+## v3.9.40 — 2026-12-22
+
+**Fixed**
+- Heartbeats: naming more than 500 monitors explicitly is now a clear 400 instead of silently returning only the first 500; the implicit all-monitors form stays capped at 500.
+- The OpenAPI heartbeats schema describes the per-monitor map it actually returns.
+- Check now on a large selection checks every ticked monitor (10 at a time) instead of only the first 50, and the summary counts failures instead of swallowing them.
+- Hardened cached ACME certificate lookup.
+
 ## v3.9.39 — 2026-12-22
 
 **Changed**

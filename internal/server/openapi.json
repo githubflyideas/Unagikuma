@@ -2858,7 +2858,7 @@
       "url": "https://github.com/route66traffic66-star/Unagikuma/blob/main/LICENSE"
     },
     "title": "Unagikuma API",
-    "version": "3.9.39"
+    "version": "3.9.40"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -14969,7 +14969,8 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Comma-separated monitor names, at most 500 explicit names per request; omit for the first 500 monitors."
           },
           {
             "in": "query",
@@ -14999,40 +15000,34 @@
                       "type": "integer"
                     },
                     "items": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "shop": {
-                          "items": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "fail": {
-                                "type": "integer"
-                              },
-                              "n": {
-                                "type": "integer"
-                              },
-                              "s": {
-                                "type": "string"
-                              },
-                              "t": {
-                                "format": "date-time",
-                                "type": "string"
-                              }
+                      "additionalProperties": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "fail": {
+                              "type": "integer"
                             },
-                            "required": [
-                              "t",
-                              "s",
-                              "n",
-                              "fail"
-                            ],
-                            "type": "object"
+                            "n": {
+                              "type": "integer"
+                            },
+                            "s": {
+                              "type": "string"
+                            },
+                            "t": {
+                              "format": "date-time",
+                              "type": "string"
+                            }
                           },
-                          "type": "array"
-                        }
+                          "required": [
+                            "t",
+                            "s",
+                            "n",
+                            "fail"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
                       },
-                      "required": [
-                        "shop"
-                      ],
                       "type": "object"
                     },
                     "range": {
