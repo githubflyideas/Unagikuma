@@ -60,17 +60,23 @@ type Config struct {
 	SANs     []string `json:"sans,omitempty"`
 	Domains  []string `json:"domains,omitempty"`
 	Email    string   `json:"email,omitempty"`
+	// StrictSNI refuses ACME handshakes whose SNI is missing or not a
+	// configured domain. Default off: such handshakes get the first
+	// configured domain's certificate, so clients without SNI and
+	// health checks by IP keep working.
+	StrictSNI bool `json:"strict_sni,omitempty"`
 }
 
 // ApplyRequest updates the SSL configuration.
 type ApplyRequest struct {
-	Mode     string   `json:"mode"`
-	Redirect bool     `json:"redirect"`
-	SANs     []string `json:"sans,omitempty"`
-	Domains  []string `json:"domains,omitempty"`
-	Email    string   `json:"email,omitempty"`
-	CertPEM  string   `json:"cert_pem,omitempty"`
-	KeyPEM   string   `json:"key_pem,omitempty"`
+	Mode      string   `json:"mode"`
+	Redirect  bool     `json:"redirect"`
+	SANs      []string `json:"sans,omitempty"`
+	Domains   []string `json:"domains,omitempty"`
+	Email     string   `json:"email,omitempty"`
+	StrictSNI bool     `json:"strict_sni,omitempty"`
+	CertPEM   string   `json:"cert_pem,omitempty"`
+	KeyPEM    string   `json:"key_pem,omitempty"`
 }
 
 // Status describes the current UI HTTPS state.
@@ -80,6 +86,7 @@ type Status struct {
 	SANs        []string  `json:"sans,omitempty"`
 	Domains     []string  `json:"domains,omitempty"`
 	Email       string    `json:"email,omitempty"`
+	StrictSNI   bool      `json:"strict_sni,omitempty"`
 	CLILocked   bool      `json:"cli_locked,omitempty"`
 	CLIHTTP     bool      `json:"cli_http,omitempty"`
 	Active      bool      `json:"active"`
@@ -433,7 +440,7 @@ func (m *Manager) applyLocked(req ApplyRequest) (Status, error) {
 			return Status{}, fmt.Errorf("invalid email address %q", email)
 		}
 		m.warnings = nil
-		m.cfg = Config{Mode: ModeACME, Redirect: req.Redirect, Domains: domains, Email: email}
+		m.cfg = Config{Mode: ModeACME, Redirect: req.Redirect, Domains: domains, Email: email, StrictSNI: req.StrictSNI}
 		m.cert = nil
 		m.leaf = nil
 		if err := m.initACMELocked(); err != nil {
@@ -456,6 +463,7 @@ func (m *Manager) statusUnlocked() Status {
 		SANs:      slices.Clone(m.cfg.SANs),
 		Domains:   slices.Clone(m.cfg.Domains),
 		Email:     m.cfg.Email,
+		StrictSNI: m.cfg.StrictSNI,
 		CLILocked: m.cliLocked,
 		CLIHTTP:   m.cliHTTP,
 		Error:     m.lastErr,
@@ -506,6 +514,9 @@ func (m *Manager) GetCertificate(h *tls.ClientHelloInfo) (*tls.Certificate, erro
 	case ModeUpload:
 		return cert, nil
 	case ModeACME:
+		if err := m.checkSNI(h); err != nil {
+			return nil, err
+		}
 		if !m.renewalOK() {
 			// Unregistered: never ask autocert, which would issue or
 			// renew. Serve the certificate already in the cache until
@@ -520,6 +531,27 @@ func (m *Manager) GetCertificate(h *tls.ClientHelloInfo) (*tls.Certificate, erro
 	default:
 		return nil, nil
 	}
+}
+
+// checkSNI enforces StrictSNI: only a configured domain (any case,
+// optional trailing dot) may handshake. With StrictSNI off every
+// handshake passes and the fallback certificate is served.
+func (m *Manager) checkSNI(h *tls.ClientHelloInfo) error {
+	m.mu.RLock()
+	strict, domains := m.cfg.StrictSNI, slices.Clone(m.cfg.Domains)
+	m.mu.RUnlock()
+	if !strict {
+		return nil
+	}
+	if h != nil && h.ServerName != "" {
+		sni := strings.ToLower(strings.TrimSuffix(h.ServerName, "."))
+		for _, d := range domains {
+			if strings.EqualFold(d, sni) {
+				return nil
+			}
+		}
+	}
+	return errors.New("strict SNI: server name is not a configured domain")
 }
 
 // cachedACMECert loads the certificate autocert already stored for

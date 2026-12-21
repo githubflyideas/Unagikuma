@@ -32083,6 +32083,10 @@
                     },
                     "error": {
                       "type": "string"
+                    },
+                    "strict_sni": {
+                      "type": "boolean",
+                      "description": "ACME only: refuse handshakes whose SNI is missing or not a configured domain. Default false: they get the first configured domain certificate."
                     }
                   }
                 }
@@ -32182,6 +32186,10 @@
                     },
                     "error": {
                       "type": "string"
+                    },
+                    "strict_sni": {
+                      "type": "boolean",
+                      "description": "ACME only: refuse handshakes whose SNI is missing or not a configured domain. Default false: they get the first configured domain certificate."
                     }
                   }
                 }
@@ -32308,6 +32316,10 @@
                   "key_pem": {
                     "type": "string",
                     "description": "The private key, PEM (mode upload). Never returned by any call."
+                  },
+                  "strict_sni": {
+                    "type": "boolean",
+                    "description": "ACME only, default false. True refuses missing or unconfigured SNI instead of serving the first configured domain certificate."
                   }
                 },
                 "required": [
