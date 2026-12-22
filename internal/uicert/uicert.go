@@ -117,6 +117,41 @@ type Manager struct {
 	// licence expires or is removed renewal stops, while a
 	// certificate already issued keeps serving until its own expiry.
 	renewalAllowed func() bool
+	// trustedProxy reports peers whose X-Forwarded-Proto is honoured
+	// (an L7 proxy terminating TLS in front of a plain-HTTP backend).
+	// Nil trusts nobody: the header is then only a claim any client
+	// can send, and the HTTPS redirect still applies.
+	trustedProxy func(net.IP) bool
+}
+
+// SetTrustedProxy wires the --trusted-proxy list so a TLS-terminating
+// L7 proxy's X-Forwarded-Proto: https stops the plain-HTTP redirect
+// from looping. L4 passthrough needs nothing: TLS reaches us directly.
+func (m *Manager) SetTrustedProxy(f func(net.IP) bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.trustedProxy = f
+}
+
+// viaTrustedHTTPS reports an externally-HTTPS request relayed by a
+// trusted L7 proxy over plain HTTP.
+func (m *Manager) viaTrustedHTTPS(r *http.Request) bool {
+	m.mu.RLock()
+	f := m.trustedProxy
+	m.mu.RUnlock()
+	if f == nil {
+		return false
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !f(ip) {
+		return false
+	}
+	proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
+	return strings.EqualFold(strings.TrimSpace(proto), "https")
 }
 
 // SetRenewalAllowed wires the registration check for ACME issuance
@@ -656,8 +691,9 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 			acmeMgr.HTTPHandler(next).ServeHTTP(w, r)
 			return
 		}
-		// X-Forwarded-Proto is never trusted: any client can send it.
-		if active && redirect && r.TLS == nil && !plainHTTPExempt(r) {
+		// X-Forwarded-Proto is trusted only from a --trusted-proxy
+		// peer; from anyone else it is a claim any client can send.
+		if active && redirect && r.TLS == nil && !m.viaTrustedHTTPS(r) && !plainHTTPExempt(r) {
 			// The visitor's own address is kept (a LAN address or name the
 			// certificate does not list still reaches this console), but
 			// only a real host name or address: anything else in the Host

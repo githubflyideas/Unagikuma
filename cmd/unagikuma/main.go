@@ -329,6 +329,7 @@ func runServer(args []string) error {
 	// Automatic ACME certificates are a registered feature: renewal
 	// stops when the licence expires or is removed, while a
 	// certificate already issued serves until its own expiry.
+	sslMgr.SetTrustedProxy(trusted)
 	sslMgr.SetRenewalAllowed(func() bool { return a.License().RegisteredAt(time.Now()) })
 	if *httpOnly {
 		sslMgr.SetCLIHTTP()

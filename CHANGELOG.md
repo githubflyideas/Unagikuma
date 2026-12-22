@@ -6,6 +6,7 @@
 - Monitor list status sorting now counts each site's observation: a monitor that is fine here but failing or silent at one or two nodes sorts with the problems (more failing nodes first) instead of with the healthy rows.
 - Turning HTTPS off no longer strands sign-in: plain HTTP uses its own session cookie name, so the Secure cookie from an HTTPS visit cannot block it (which looked like a wrong password).
 - Fresh installations redirect plain HTTP to the self-signed HTTPS console by default, and choosing any HTTPS mode in Settings turns the redirect on; it can still be turned off.
+- Behind a TLS-terminating (L7) proxy listed in --trusted-proxy, X-Forwarded-Proto: https is honoured for the redirect and the Secure cookie, so sign-in does not loop; untrusted senders are ignored, and L4 passthrough keeps working as direct HTTPS.
 - The HTTP monitor type is labelled HTTP(S) everywhere, since https:// targets and certificate expiry were already supported.
 
 ## v3.9.40 — 2026-12-22
