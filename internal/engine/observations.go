@@ -140,9 +140,6 @@ func (f *obsFetch) ready() *observation.Snapshot {
 // monitor needs to read its sites' observations later (nil outside a
 // cluster). Nothing is read here.
 func (e *Engine) observationFetch(name string) *obsFetch {
-	if len(e.cfg.Nodes) == 0 {
-		return nil
-	}
 	m := e.monitors[name]
 	if m == nil {
 		return nil
@@ -152,8 +149,46 @@ func (e *Engine) observationFetch(name string) *obsFetch {
 		return nil
 	}
 	sites, def, now := e.cfg.ObservationSites[name], m.DefHash, e.now()
+	if len(sites) < 2 {
+		// A connected member runs with no peer list of its own, and a
+		// monitor pinned to one site still alerts in a cluster: name
+		// every site there is, so the alert says who sees what.
+		seen := map[string]bool{}
+		var all []string
+		for _, n := range append([]string{e.cfg.SourceNode, e.cfg.Self}, nodeNames(e.cfg.Nodes)...) {
+			if n != "" && !seen[n] {
+				seen[n] = true
+				all = append(all, n)
+			}
+		}
+		if len(all) > len(sites) {
+			sites = all
+		}
+	}
+	if len(sites) < 2 {
+		return nil // a single machine has no other site to report
+	}
+	titles := map[string]string{}
+	for _, n := range e.cfg.Nodes {
+		titles[n.Name] = n.Title
+	}
+	for name, title := range e.cfg.SiteTitles {
+		if titles[name] == "" {
+			titles[name] = title
+		}
+	}
 	f := &obsFetch{
-		read: func() (*observation.Snapshot, error) { return s.SiteObservationSnapshot(name, def, sites, now) },
+		read: func() (*observation.Snapshot, error) {
+			snap, err := s.SiteObservationSnapshot(name, def, sites, now)
+			if snap != nil {
+				for i := range snap.Rows {
+					if snap.Rows[i].Title == "" {
+						snap.Rows[i].Title = titles[snap.Rows[i].NodeID]
+					}
+				}
+			}
+			return snap, err
+		},
 		wait: observationReadWait,
 		done: make(chan struct{}),
 		log:  func(msg string, args ...any) { e.log.Warn(msg, append([]any{"monitor", name}, args...)...) },
@@ -167,4 +202,12 @@ func (e *Engine) observationFetch(name string) *obsFetch {
 		f.gateway = "unknown"
 	}
 	return f
+}
+
+func nodeNames(nodes []NodeSpec) []string {
+	out := make([]string, 0, len(nodes))
+	for _, n := range nodes {
+		out = append(out, n.Name)
+	}
+	return out
 }

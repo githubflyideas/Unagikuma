@@ -203,6 +203,10 @@ func (a *App) engineConfig(cfg *config.Config) engine.Config {
 	selfProbes, probers := clusterNodes(cfg, &ec)
 	ec.SourceNode = cfg.MName
 	ec.ObservationSites = map[string][]string{}
+	ec.SiteTitles = map[string]string{}
+	for _, n := range cfg.Nodes {
+		ec.SiteTitles[n.Name] = n.Description
+	}
 	for _, m := range cfg.Monitors {
 		sites := participants(m.Nodes, cfg.MName, selfProbes, probers)
 		ms := monitorSpec(m, cfg, resolve, len(ec.Nodes) > 0, sites)

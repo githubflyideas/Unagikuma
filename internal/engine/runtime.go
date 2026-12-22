@@ -151,6 +151,7 @@ type EscalationStep struct {
 type Config struct {
 	SourceNode       string
 	ObservationSites map[string][]string
+	SiteTitles       map[string]string // node name -> display title, for alert site lines
 	Serial           uint32
 	Instance         string
 	Lang             string // message language: zh | en
