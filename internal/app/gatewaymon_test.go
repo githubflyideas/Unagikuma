@@ -24,8 +24,7 @@ func TestGatewayMonitors(t *testing.T) {
 		a.ensureGatewayMonitors()
 	}
 	record := func() (config.Record, bool) {
-		f, _ := config.Parse("x", []byte(a.Config().Text))
-		return f.Record("internet-gateway")
+		return a.siteLocalRecord("internet-gateway")
 	}
 	setExit("114.114.114.114")
 	r, ok := record()
@@ -33,7 +32,7 @@ func TestGatewayMonitors(t *testing.T) {
 		t.Fatalf("record %+v %v", r, ok)
 	}
 	// The user raises the attempts; the gateway moves; the attempts stay.
-	if _, err := a.EditConfig("alice", "attempts", func(f *config.File) error {
+	if err := a.editSiteLocal("alice", func(f *config.File) error {
 		return f.SetOpts("internet-gateway", map[string]string{"attempts": "3"})
 	}); err != nil {
 		t.Fatal(err)
@@ -50,7 +49,7 @@ func TestGatewayMonitors(t *testing.T) {
 		t.Fatalf("after the move %+v", r)
 	}
 	// Deleted by the user: not added again, even for another address.
-	if _, err := a.EditConfig("alice", "delete", func(f *config.File) error { return f.DeleteRecord("internet-gateway") }); err != nil {
+	if err := a.editSiteLocal("alice", func(f *config.File) error { return f.DeleteRecord("internet-gateway") }); err != nil {
 		t.Fatal(err)
 	}
 	setExit("8.8.8.8")
@@ -132,7 +131,7 @@ default IN POLICY chain=logc max=3
 `)
 	defer a.store.Close()
 	a.ensureGatewayMonitors()
-	if _, ok := a.Config().File.Record("internet-gateway"); ok {
+	if _, ok := a.siteLocalRecord("internet-gateway"); ok {
 		t.Fatal("a new installation was seeded")
 	}
 	a.Store().Flush()
@@ -157,5 +156,57 @@ func TestReportsKnowTheGatewayMonitors(t *testing.T) {
 		if !engine.SystemMonitors[g.name] {
 			t.Errorf("%s is not in engine.SystemMonitors", g.name)
 		}
+	}
+}
+
+// A seeded gateway monitor in the shared configuration (an older
+// version put it there, and it synced to every node) moves to this
+// site's own zone; the shared copy is deleted so followers stop
+// receiving it and seed their own gateway instead.
+func TestSharedGatewayMonitorMigratesToSiteLocal(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.store.Close()
+	if _, err := a.EditConfig("system", "seed", func(f *config.File) error {
+		return f.UpsertRecord(config.RecordSpec{Name: "lan-gateway", Interval: "1m", Type: "PING", Target: "192.168.1.1",
+			Opts: []config.Opt{{Key: "attempts", Value: "1"}}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_ = a.store.SetSetting("auto_monitor_lan_gateway", "192.168.1.1")
+	a.ensureGatewayMonitors()
+	if _, ok := a.Config().File.Record("lan-gateway"); ok {
+		t.Fatal("the shared copy stayed; it would keep syncing to followers")
+	}
+	r, ok := a.siteLocalRecord("lan-gateway")
+	if !ok || r.Target != "192.168.1.1" {
+		t.Fatalf("site-local record %+v %v", r, ok)
+	}
+}
+
+// A follower seeds its own gateway monitors in its site-local zone
+// from the shared configuration it runs; while an older master still
+// syncs a shared copy, it seeds nothing that copy would shadow.
+func TestFollowerSeedsOwnGatewayMonitor(t *testing.T) {
+	a, _, _, _ := newApp(t, testConfig)
+	defer a.store.Close()
+	if _, err := a.EditConfig("alice", "exit", func(f *config.File) error {
+		return f.SetTunables(map[string]string{"localnet.exit-target": "114.114.114.114"}, nil)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	shared := a.applied.Load()
+	a.am.mu.Lock()
+	a.am.member = &Membership{Node: "b", Server: "https://master.invalid"}
+	a.am.mu.Unlock()
+	a.replica.mu.Lock()
+	a.replica.cfg = shared
+	a.replica.mu.Unlock()
+	a.ensureGatewayMonitors()
+	r, ok := a.siteLocalRecord("internet-gateway")
+	if !ok || r.Target != "114.114.114.114" {
+		t.Fatalf("follower site-local record %+v %v", r, ok)
+	}
+	if _, ok := a.Config().File.Record("internet-gateway"); ok {
+		t.Fatal("the follower wrote into the shared configuration")
 	}
 }

@@ -525,7 +525,7 @@ A monitor limited to some sites is checked only there: when such a site is down,
 
 ### Site-local configuration
 
-Under **Nodes › Site-local configuration** (`<data>/local.monitors.conf`, same format as `monitors.conf`; the `$FILE` line is added when you save, and a short form such as `ping 8.8.8.8` is answered with the full line to write). On a single machine the section is hidden until the file holds something. Each machine can have monitors and channels of its own — a router in that office, say. They are checked and alerted on there in every role, never sent to other machines, and never overwritten by the master's copy, a join or a promotion. A name the shared configuration already uses keeps the shared definition.
+Under **Nodes › Site-local configuration** (`<data>/local.monitors.conf`, same format as `monitors.conf`; the `$FILE` line is added when you save, and a short form such as `ping 8.8.8.8` is answered with the full line to write). On a single machine the section is hidden until the file holds something. Each machine can have monitors and channels of its own — a router in that office, say. They are checked and alerted on there in every role, never sent to other machines, and never overwritten by the master's copy, a join or a promotion. A name the shared configuration already uses keeps the shared definition. The seeded `lan-gateway` and `internet-gateway` monitors live here too: each machine seeds its own, for its own gateway, and they are never synced to other nodes.
 
 ### Node status
 
