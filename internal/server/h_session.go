@@ -184,7 +184,7 @@ func (s *Server) sessionLogin(w http.ResponseWriter, r *http.Request) (any, erro
 }
 
 func (s *Server) sessionLogout(w http.ResponseWriter, r *http.Request) (any, error) {
-	if c, err := r.Cookie(s.sessionCookie()); err == nil {
+	if c, err := s.requestSessionCookie(r); err == nil {
 		_ = s.app.Store().DeleteSession(c.Value)
 	}
 	if ai := authOf(r); ai != nil {
@@ -239,7 +239,7 @@ func (s *Server) prefsGet(w http.ResponseWriter, r *http.Request) (any, error) {
 }
 
 func (s *Server) sessionUser(r *http.Request) (string, error) {
-	c, err := r.Cookie(s.sessionCookie())
+	c, err := s.requestSessionCookie(r)
 	if err != nil {
 		return "", err
 	}
@@ -313,7 +313,7 @@ func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
 	path := s.urlPrefix(r) + "/"
-	http.SetCookie(w, &http.Cookie{Name: s.sessionCookie(), Value: value, Path: path, HttpOnly: true, SameSite: http.SameSiteStrictMode,
+	http.SetCookie(w, &http.Cookie{Name: s.sessionCookieFor(r), Value: value, Path: path, HttpOnly: true, SameSite: http.SameSiteStrictMode,
 		Secure: s.opts.SecureCookies || s.viaHTTPS(r), MaxAge: maxAge})
 }
 

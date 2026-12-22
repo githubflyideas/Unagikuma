@@ -6,7 +6,8 @@ set -eu
 bin=${1:-bin/unagikuma}
 dir=$(mktemp -d)
 port=${SMOKE_PORT:-18977}
-base=http://127.0.0.1:$port
+base=https://127.0.0.1:$port
+curl() { command curl -k "$@"; } # fresh install: self-signed HTTPS with redirect
 jar=$dir/jar
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$dir"' EXIT
 printf '@ IN SOA smoke. admin.localhost. ( 2026102801 2s 1s 1s 1 )\n$SET engine.first-round-delay=0s\n' >"$dir/monitors.conf"

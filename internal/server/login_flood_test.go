@@ -52,7 +52,7 @@ func TestLoginFloodDoesNotLockOutAdmin(t *testing.T) {
 	if first.Code != http.StatusOK {
 		t.Fatalf("warm-up sign-in: %d %s", first.Code, first.Body)
 	}
-	device := cookieNamed(first, e.srv.deviceCookie())
+	device := cookieNamed(first, e.srv.deviceCookie()+"_http")
 	if device == nil {
 		t.Fatal("warm-up sign-in did not set a device cookie")
 	}
@@ -133,7 +133,7 @@ func TestTrustedDeviceBypassesAccountLock(t *testing.T) {
 	if warm.Code != http.StatusOK {
 		t.Fatalf("warm-up: %d %s", warm.Code, warm.Body)
 	}
-	device := cookieNamed(warm, e.srv.deviceCookie())
+	device := cookieNamed(warm, e.srv.deviceCookie()+"_http")
 	if device == nil {
 		t.Fatal("no device cookie")
 	}

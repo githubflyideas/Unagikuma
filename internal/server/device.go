@@ -15,7 +15,19 @@ const (
 	deviceTTL          = 30 * 24 * time.Hour
 )
 
+// deviceCookieFor mirrors sessionCookieFor: plain HTTP gets its own
+// name so a Secure device cookie cannot block it after HTTPS is off.
+func (s *Server) deviceCookieFor(r *http.Request) string {
+	if s.opts.SecureCookies || s.viaHTTPS(r) {
+		return s.deviceCookie()
+	}
+	return s.deviceCookie() + "_http"
+}
+
 func (s *Server) deviceCookie() string {
+	if s.app == nil {
+		return deviceCookiePrefix
+	}
 	id := s.app.License().InstallationID()
 	if id == "" {
 		return deviceCookiePrefix
@@ -31,7 +43,7 @@ func (s *Server) setDeviceCookie(w http.ResponseWriter, r *http.Request, usernam
 	}
 	path := s.urlPrefix(r) + "/"
 	http.SetCookie(w, &http.Cookie{
-		Name: s.deviceCookie(), Value: val, Path: path, HttpOnly: true,
+		Name: s.deviceCookieFor(r), Value: val, Path: path, HttpOnly: true,
 		SameSite: http.SameSiteStrictMode, Secure: s.opts.SecureCookies || s.viaHTTPS(r),
 		MaxAge: int(deviceTTL.Seconds()),
 	})
@@ -44,7 +56,10 @@ func (s *Server) signDevice(username string, exp time.Time) (string, error) {
 // parseDeviceCookie returns the cookie's identity (a hash of its
 // value, used as a failure key) and the username it was issued to.
 func (s *Server) parseDeviceCookie(r *http.Request) (id, username string, ok bool) {
-	c, err := r.Cookie(s.deviceCookie())
+	c, err := r.Cookie(s.deviceCookieFor(r))
+	if err != nil {
+		c, err = r.Cookie(s.deviceCookie())
+	}
 	if err != nil || c.Value == "" {
 		return "", "", false
 	}

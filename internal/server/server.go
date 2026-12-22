@@ -132,11 +132,37 @@ func authOf(r *http.Request) *authInfo {
 const sessionCookiePrefix = "unagikuma_session"
 
 func (s *Server) sessionCookie() string {
+	if s.app == nil {
+		return sessionCookiePrefix
+	}
 	id := s.app.License().InstallationID()
 	if id == "" {
 		return sessionCookiePrefix
 	}
 	return sessionCookiePrefix + "_" + id
+}
+
+// sessionCookieFor is the cookie name for this request's scheme. The
+// plain-HTTP name differs: a Secure cookie set over HTTPS cannot be
+// overwritten or cleared from plain HTTP, so sharing one name left the
+// browser holding the old Secure cookie after HTTPS was turned off —
+// sign-in succeeded but no session cookie was ever sent back, which
+// looked exactly like a wrong password. HTTPS keeps the original name
+// so existing signed-in browsers stay signed in.
+func (s *Server) sessionCookieFor(r *http.Request) string {
+	if s.opts.SecureCookies || s.viaHTTPS(r) {
+		return s.sessionCookie()
+	}
+	return s.sessionCookie() + "_http"
+}
+
+// requestSessionCookie reads the session cookie for either scheme,
+// preferring this request's own.
+func (s *Server) requestSessionCookie(r *http.Request) (*http.Cookie, error) {
+	if c, err := r.Cookie(s.sessionCookieFor(r)); err == nil && c.Value != "" {
+		return c, nil
+	}
+	return r.Cookie(s.sessionCookie())
 }
 
 // New builds the server and starts publishing live events.
@@ -489,7 +515,7 @@ func (s *Server) authenticate(r *http.Request) (*authInfo, error) {
 		}
 		return ai, nil
 	}
-	c, err := r.Cookie(s.sessionCookie())
+	c, err := s.requestSessionCookie(r)
 	if err != nil {
 		if n, _ := st.UserCount(); n == 0 {
 			return nil, Errorf(http.StatusUnauthorized, CodeSetupRequired, "setup required")

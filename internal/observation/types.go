@@ -10,7 +10,10 @@ type Row struct {
 	MonitorID string `json:"monitor_id"`
 	NodeID    string `json:"node_id"`
 	// Title is the site's title (its NODE record's description), for display.
-	Title       string    `json:"title,omitempty"`
+	Title string `json:"title,omitempty"`
+	// URL is the node's own console address, when known: clicking the
+	// node name opens its sign-in page in a new tab.
+	URL         string    `json:"url,omitempty"`
 	Status      string    `json:"status"`
 	CheckedAt   time.Time `json:"checked_at"`
 	StatusSince time.Time `json:"status_since"`

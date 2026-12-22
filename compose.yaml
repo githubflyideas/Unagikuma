@@ -1,0 +1,13 @@
+services:
+  unagikuma:
+    image: ghcr.io/githubflyideas/unagikuma:latest
+    container_name: unagikuma
+    restart: unless-stopped
+    ports:
+      - "8077:8077"
+    volumes:
+      - unagikuma-data:/data
+    cap_add:
+      - NET_RAW # ICMP ping checks; remove if you do not need them
+volumes:
+  unagikuma-data:

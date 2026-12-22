@@ -28,7 +28,7 @@ func TestSessionCookiesDoNotClashAcrossInstallations(t *testing.T) {
 	ub, _ := url.Parse(b.ts.URL)
 	var aCookie *http.Cookie
 	for _, c := range a.c.Jar.Cookies(ua) {
-		if c.Name == an {
+		if c.Name == an || c.Name == an+"_http" {
 			aCookie = c
 		}
 	}

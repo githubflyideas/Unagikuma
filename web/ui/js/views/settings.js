@@ -766,7 +766,7 @@ function SSLSettings() {
   if (s.error) return html`<${ErrorBox} error=${s.error} />`;
   if (!f) return html`<${Loading} />`;
   const st = s.data;
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && (e.target.value === 'upload' || e.target.value === 'acme') ? { redirect: true } : {}) });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value, ...(k === 'mode' && e.target.value !== 'off' ? { redirect: true } : {}) });
   const readFile = (k) => (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;

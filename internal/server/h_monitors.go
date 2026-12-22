@@ -313,6 +313,41 @@ func (s *Server) pinGatewayMonitors(out []rowJSON) []rowJSON {
 
 var statusRank = map[string]int{"critical": 0, "unknown": 1, "unreachable": 2, "degraded": 3, "pending": 4, "ok": 5, "maintenance": 6, "paused": 7}
 
+// effectiveRank is the rank a row sorts by under status order: the
+// worse of its own status and its sites' observations. A monitor that
+// is fine here but failing (✗) or silent (⊘) at one or two of three
+// nodes must not sort with the healthy rows — the node chips are part
+// of the row's state. The second value counts the sites at that worst
+// rank, so two failing nodes sort ahead of one.
+func effectiveRank(r rowJSON) (int, int) {
+	rank, ok := statusRank[r.Status]
+	if !ok {
+		rank = statusRank["unknown"]
+	}
+	bad := 0
+	if r.Observations != nil {
+		for _, o := range r.Observations.Rows {
+			or := statusRank["ok"]
+			switch {
+			case o.Stale:
+				or = statusRank["unreachable"] // ⊘ no recent word
+			case o.Status == "down":
+				or = statusRank["critical"] // ✗
+			case o.Status == "paused":
+				or = statusRank["paused"]
+			case o.Status != "up":
+				or = statusRank["unknown"]
+			}
+			if or < rank {
+				rank, bad = or, 1
+			} else if or == rank && or < statusRank["ok"] {
+				bad++
+			}
+		}
+	}
+	return rank, bad
+}
+
 func sortRows(rows []rowJSON, by string, desc bool) {
 	less := func(a, b rowJSON) bool {
 		switch by {
@@ -327,8 +362,13 @@ func sortRows(rows []rowJSON, by string, desc bool) {
 		case "interval":
 			return a.IntervalS < b.IntervalS
 		}
-		if statusRank[a.Status] != statusRank[b.Status] {
-			return statusRank[a.Status] < statusRank[b.Status]
+		ra, ba := effectiveRank(a)
+		rb, bb := effectiveRank(b)
+		if ra != rb {
+			return ra < rb
+		}
+		if ba != bb {
+			return ba > bb
 		}
 		return a.Name < b.Name
 	}

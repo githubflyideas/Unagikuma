@@ -3,6 +3,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"fmt"
 	"io"
 	"log/slog"
@@ -90,7 +91,8 @@ func TestCommandsOnARealInstallation(t *testing.T) {
 	if !up {
 		t.Fatalf("server did not start: %s", readFile(logFile))
 	}
-	resp, err := http.Post(base+"/api/v1/setup", "application/json", strings.NewReader(`{"username":"admin","password":"Admin-pass-1"}`))
+	tlsClient := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} // self-signed fresh install
+	resp, err := tlsClient.Post("https://127.0.0.1:"+fmt.Sprint(port)+"/api/v1/setup", "application/json", strings.NewReader(`{"username":"admin","password":"Admin-pass-1"}`))
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("setup: %v %v", resp, err)
 	}
