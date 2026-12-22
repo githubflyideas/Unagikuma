@@ -171,11 +171,12 @@ func New(dataDir string) (*Manager, error) {
 
 // NewInstall is New for a start that knows whether this is a fresh
 // installation (no account has been created yet). A fresh installation
-// with no saved choice starts on a self-signed certificate, without
-// redirecting plain HTTP: the browser warning comes first, and forcing
-// every plain request onto an untrusted certificate would lock the
-// owner out of the page that explains it. A saved choice — including
-// plain HTTP chosen during the first run — always wins.
+// with no saved choice starts on a self-signed certificate and
+// redirects plain HTTP to it: staying on plain HTTP left owners
+// signing in over an unencrypted page (and, with a Secure session
+// cookie from an earlier HTTPS visit, unable to sign in at all).
+// The redirect can be turned off in Settings; a saved choice —
+// including plain HTTP chosen during the first run — always wins.
 func NewInstall(dataDir string, fresh bool) (*Manager, error) {
 	return newManager(dataDir, fresh)
 }
@@ -189,7 +190,7 @@ func newManager(dataDir string, fresh bool) (*Manager, error) {
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			if fresh {
-				m.cfg = Config{Mode: ModeSelf}
+				m.cfg = Config{Mode: ModeSelf, Redirect: true}
 				if err := m.ensureSelfSignedLocked(false); err != nil {
 					m.lastErr = err.Error()
 				} else if err := m.saveConfigLocked(); err != nil {

@@ -765,7 +765,7 @@ export function MonitorEditor({ name }) {
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
           <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value) })} disabled=${editing && f.type === 'PUSH'}>
-            ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
+            ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x === 'HTTP' ? 'HTTP(S)' : x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
           <${Field} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>

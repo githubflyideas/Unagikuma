@@ -192,8 +192,8 @@ func TestRedirectIgnoresForwardedProtoAndHSTS(t *testing.T) {
 	}
 }
 
-// A fresh installation starts on self-signed HTTPS, without redirecting
-// plain HTTP; the choice is saved, so later starts keep it.
+// A fresh installation starts on self-signed HTTPS and redirects
+// plain HTTP to it; the choice is saved, so later starts keep it.
 func TestFreshInstallDefaultsToSelfSigned(t *testing.T) {
 	dir := t.TempDir()
 	m, err := NewInstall(dir, true)
@@ -201,18 +201,18 @@ func TestFreshInstallDefaultsToSelfSigned(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := m.Status()
-	if st.Mode != ModeSelf || !st.Active || !st.SelfSigned || st.Redirect || st.Fingerprint == "" {
-		t.Fatalf("fresh status = %+v, want self/active/no redirect", st)
+	if st.Mode != ModeSelf || !st.Active || !st.SelfSigned || !st.Redirect || st.Fingerprint == "" {
+		t.Fatalf("fresh status = %+v, want self/active/redirect", st)
 	}
 	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c == nil {
 		t.Fatalf("fresh GetCertificate = %v, %v", c, err)
 	}
-	// Plain HTTP is not redirected onto the untrusted certificate.
+	// Plain HTTP browser pages redirect to HTTPS by default.
 	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, httptest.NewRequest("GET", "http://localhost:8077/", nil))
-	if rr.Code != 200 {
-		t.Fatalf("fresh plain HTTP = %d, want 200 (no redirect)", rr.Code)
+	if rr.Code != http.StatusPermanentRedirect {
+		t.Fatalf("fresh plain HTTP = %d, want 308 redirect", rr.Code)
 	}
 	// Saved: an ordinary later start keeps the same certificate.
 	m2, err := New(dir)
