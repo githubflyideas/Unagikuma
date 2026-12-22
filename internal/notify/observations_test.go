@@ -51,7 +51,7 @@ func TestObservationsInTemplatesAndPausedMark(t *testing.T) {
 		},
 	}
 	text := ObservationText("zh", m.Observations, m.Site)
-	if !strings.Contains(text, "master ✗") || strings.Contains(text, "master ✗ (") {
+	if !strings.Contains(text, "Beijing ✗") || strings.Contains(text, "Beijing ✗ (") {
 		t.Fatalf("self matched by title should not carry peer suffix: %q", text)
 	}
 	if !strings.Contains(text, "b ⏸") || strings.Contains(text, "b ⏸ (") {
@@ -61,7 +61,28 @@ func TestObservationsInTemplatesAndPausedMark(t *testing.T) {
 		t.Fatalf("other active node should carry timing suffix: %q", text)
 	}
 	_, body := textOf(map[string]string{"template": "{{.Name}}\n{{.ObservationsText}}"}, m)
-	if !strings.Contains(body, "master ✗") || !strings.Contains(body, "b ⏸") || !strings.Contains(body, "c ✓") {
+	if !strings.Contains(body, "Beijing ✗") || !strings.Contains(body, "b ⏸") || !strings.Contains(body, "c ✓") {
 		t.Fatalf("template missing ObservationsText: %q", body)
+	}
+}
+
+// A channel template that never mentions the observations still
+// carries every site's state, once; one that names them is not doubled.
+func TestTemplateWithoutObservationsStillCarriesSites(t *testing.T) {
+	m := &Message{Kind: "PROBLEM", Monitor: "web", Title: "Web", Lang: "en", Site: "osa",
+		Observations: &observation.Snapshot{Rows: []observation.Row{
+			{NodeID: "chiba", Status: "up"}, {NodeID: "osa", Status: "down"}, {NodeID: "unagikuma", Status: "up"}}}}
+	_, body := textOf(map[string]string{"template": "{{.Name}} down"}, m)
+	if !strings.Contains(body, "chiba ✓, osa ✗, unagikuma ✓") {
+		t.Fatalf("template alert lacks site states: %q", body)
+	}
+	_, body = textOf(map[string]string{"template": "{{.Name}}\n{{.ObservationsText}}"}, m)
+	if strings.Count(body, "osa ✗") != 1 {
+		t.Fatalf("site states doubled: %q", body)
+	}
+	// The example a channel test sends shows the site line too.
+	_, body = Render(sampleMessage(nil))
+	if !strings.Contains(body, "chiba ✓, osa ✗, unagikuma ✓") {
+		t.Fatalf("sample alert lacks site states: %q", body)
 	}
 }

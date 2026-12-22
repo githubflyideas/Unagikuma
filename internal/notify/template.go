@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/i18n"
+	"github.com/githubflyideas/unagikuma/internal/observation"
 )
 
 // monitorKinds are the messages about one monitor. template= rewrites
@@ -161,6 +162,15 @@ func channelText(o map[string]string, m *Message) (title, body string) {
 	case monitorKinds[m.Kind]:
 		if out, err := renderTemplate(tpl, messageData(m, o)); err == nil && strings.TrimSpace(out) != "" {
 			title, body, _ = strings.Cut(strings.TrimSpace(out), "\n")
+			// Every alert names every site's state, template or not:
+			// a template that never mentions the observations still
+			// carries the line, once.
+			if m.Observations != nil && len(m.Observations.Rows) > 1 {
+				obs := ObservationText(m.Lang, m.Observations, m.Site)
+				if obs != "" && !strings.Contains(out, obs) {
+					body = strings.TrimSpace(body + "\n" + i18n.T(m.Lang, "msg.observations", "table", obs))
+				}
+			}
 			return sanitize(title, 300), sanitize(body, 8000)
 		}
 	case m.Kind == "TEST":
@@ -202,7 +212,10 @@ func sampleMessage(m *Message) *Message {
 	s := Message{Kind: "PROBLEM", Priority: "high", Monitor: "example", Title: "Example service", Type: "HTTP",
 		Target: "https://example.com/health", Depth: "L3", Status: "critical", Reason: "http_status", Detail: "HTTP 503, expected 200-399",
 		Count: 1, Max: 3, IncidentID: 1, GlobalIncidentID: "example", Duration: 90 * time.Second, DetailURL: "https://monitor.example.com/#/monitors/example",
-		Tags: []string{"env:prod"}, Time: time.Now(), Instance: "unagikuma", DeliveryID: "0123456789abcdef", Lang: "en", Class: "business"}
+		Tags: []string{"env:prod"}, Time: time.Now(), Instance: "unagikuma", DeliveryID: "0123456789abcdef", Lang: "en", Class: "business",
+		Observations: &observation.Snapshot{Rows: []observation.Row{
+			{NodeID: "chiba", Status: "up"}, {NodeID: "osa", Status: "down"}, {NodeID: "unagikuma", Status: "up"},
+		}}}
 	if m != nil {
 		s.Lang, s.Instance, s.Site, s.Brand, s.Time = firstOf(m.Lang, "en"), firstOf(m.Instance, s.Instance), m.Site, m.Brand, m.Time
 		if s.Time.IsZero() {

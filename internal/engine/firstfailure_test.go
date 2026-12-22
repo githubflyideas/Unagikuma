@@ -154,3 +154,22 @@ func TestDigestLineFetchesObservations(t *testing.T) {
 		t.Fatalf("digestLine missing observations: %q", line)
 	}
 }
+
+// A connected member runs with no peer list; its alerts still fetch
+// every site's observation.
+func TestObservationFetchWithoutPeerList(t *testing.T) {
+	e := New(Deps{Sink: &slowObsSink{memSink: newMemSink(), wait: time.Millisecond}})
+	ts, _ := tunables.New(nil)
+	e.cfg = Config{Tunables: ts, Location: time.UTC, SourceNode: "osa",
+		ObservationSites: map[string][]string{"web": {"chiba", "osa", "unagikuma"}}}
+	e.monitors["web"] = &MonitorSpec{Name: "web", DefHash: "h"}
+	e.states["web"] = &monRuntime{}
+	if f := e.observationFetch("web"); f == nil {
+		t.Fatal("no observation fetch without a peer list")
+	}
+	// A single machine fetches nothing.
+	e.cfg.ObservationSites["web"] = []string{"osa"}
+	if f := e.observationFetch("web"); f != nil {
+		t.Fatal("single site fetched observations")
+	}
+}

@@ -218,7 +218,7 @@ func ObservationText(lang string, s *observation.Snapshot, self string) string {
 		case r.Status == "paused":
 			mark = "⏸"
 		}
-		p := r.NodeID + " " + mark
+		p := firstOf(r.Title, r.NodeID) + " " + mark
 		isSelf := r.NodeID == self || (r.Title != "" && r.Title == self)
 		if !r.Stale && r.Status != "paused" && !s.Since.IsZero() && !isSelf {
 			if at := r.CheckedHere(); at.Before(s.Since) {

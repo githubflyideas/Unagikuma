@@ -4,6 +4,7 @@
 
 **Changed**
 - Monitor list site chips are plain status again: clicking a chip no longer jumps to that node's sign-in page (the row opens the monitor detail; the detail table still links to the node).
+- Alerts in a cluster always name every site's state for the monitor (for example `chiba ✓, osa ✗, unagikuma ✓`), on every channel: a connected member's alerts fetch the other sites too, a channel template that never mentions `{{.ObservationsText}}` still carries the line once, and the short/SMS template presets include it.
 - The seeded lan-gateway and internet-gateway monitors are site-local: each node seeds its own, for its own gateway, instead of the master's copies syncing to followers. Seeded copies already in the shared configuration move to the master's site-local zone and are deleted from the shared file, so followers drop them on sync and seed their own.
 
 ## v3.9.42 — 2026-12-22

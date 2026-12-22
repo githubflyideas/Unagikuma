@@ -351,6 +351,7 @@ ops-im IN CHANNEL feishu url=${secret:feishu_ops} at=all template="{{.Icon}} {{.
 | `{{.Started}}`, `{{.DurationText}}`, `{{seconds .Duration}}`, `{{rfc3339 .Time}}` | since when and for how long |
 | `{{.Count}}`, `{{.Max}}` | this is notification number … of … |
 | `{{.DetailURL}}` | link to the console (set its address under **Settings**) |
+| `{{.ObservationsText}}` | every site's state for this monitor in a cluster, e.g. `chiba ✓, osa ✗, unagikuma ✓` (empty on a single machine); an alert carries this line even when the template never names it |
 | `{{.Tags}}`, `{{.Priority}}`, `{{.Class}}`, `{{.IncidentID}}`, `{{.Instance}}`, `{{.Site}}`, `{{.DeliveryID}}`, `{{.Icon}}` | the rest |
 | `{{.Title}}`, `{{.Body}}`, `{{.Text}}` | the built-in text, to add a line to it instead of replacing it |
 | `{{.owner}}`, `{{index . "my-key"}}` | the channel's own options |
@@ -487,7 +488,7 @@ The joining machine connects out to the master's port (8077 by default) over TLS
 ### What every machine does
 
 - **Checks** every monitor of the shared configuration, except monitors limited to other sites (below), with its own schedule, history and incidents.
-- **Alerts** through the shared channels, on its own. Every message names the site that sent it by its node name, the master's too (`[b]` in the title, `site` in webhook payloads) and lists the latest result of every site, for example `Observations: b ×, unagikuma ×, 0/2`; a result that is out of date is marked `~`. These results are context only: they never hold back or trigger an alert.
+- **Alerts** through the shared channels, on its own. Every message names the site that sent it by its node name, the master's too (`[b]` in the title, `site` in webhook payloads) and lists the latest result of every site, for example `Observations: chiba ✓, osa ✗, unagikuma ✓`; a site with no recent word is marked `⊘`. These results are context only: they never hold back or trigger an alert.
 - **Asks the other sites at once.** When a monitor that other sites check too fails here for the first time, before the failure is confirmed, those sites are asked to check it right away. By the time the failure is confirmed here (after its retries) their answers have usually arrived, so the alert's site line says for each of them whether it was "checked after the failure" or gives its last word and how long before the failure that was. Nothing waits for them: a site that cannot be reached, or answers late, just shows its last word. Only sites that prove their identity are heard, only monitors a site checks itself and defines the same way are checked, each monitor asks at most once in five minutes, and many failures at once go to each site as one request.
 - **Judges its own network.** Each machine recognises its own outage and holds its own alerts while it lasts, as described under [Alerting](#alerting). A machine whose network is down cannot send anything, which is what the other machines are for.
 - **Keeps its own acknowledgements and silences.** Acknowledging or silencing an alert affects the incident of the site that sent it, also when done on a node. Maintenance windows in the shared configuration apply at every site.

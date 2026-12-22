@@ -46,9 +46,9 @@ function kindSections(kinds, sort, query, current) {
 const TEMPLATE_NAMES = ['Icon', 'KindText', 'Name', 'StatusText', 'ReasonText', 'Detail', 'Target', 'DurationText', 'Started', 'ObservationsText', 'Site', 'Instance', 'DetailURL'];
 // Ready-made templates; the empty one is the built-in text.
 const TEMPLATES = {
-  short: '{{.Icon}} {{.Name}} {{.StatusText}}\n{{.ReasonText}}',
+  short: '{{.Icon}} {{.Name}} {{.StatusText}}\n{{.ReasonText}}{{if .ObservationsText}}\n{{.ObservationsText}}{{end}}',
   detailed: '{{.Icon}} {{.KindText}}: {{.Name}} {{.StatusText}}\n{{.ReasonText}} — {{.Detail}}\n{{.Target}}\n{{.Started}} · {{.DurationText}}{{if .ObservationsText}}\n{{.ObservationsText}}{{end}}\n{{.DetailURL}}',
-  sms: '{{.KindText}} {{.Name}} {{.StatusText}} {{.Started}}',
+  sms: '{{.KindText}} {{.Name}} {{.StatusText}} {{.Started}}{{if .ObservationsText}} {{.ObservationsText}}{{end}}',
 };
 
 // TemplateField edits a message template: names are inserted at the
