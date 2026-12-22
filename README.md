@@ -58,6 +58,14 @@ On Windows, double-click `unagikuma.exe`: no console window opens, it runs behin
 
 > Opening it from another computer? Use `https://<server-address>:8077` and enter the **Setup token** from the file `setup-token` in the data directory. The log says where that file is.
 
+**Docker** (amd64/arm64):
+
+```sh
+docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data --cap-add NET_RAW ghcr.io/route66traffic66-star/unagikuma:latest
+```
+
+Or `docker compose up -d` with the included `compose.yaml`. Then open https://localhost:8077.
+
 ## Verifying downloads
 
 Every release publishes `SHA256SUMS` next to the archives, and the

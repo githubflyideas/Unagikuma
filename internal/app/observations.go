@@ -173,11 +173,23 @@ func (a *App) ObservationSnapshot(name string) *observation.Snapshot {
 		snap.Gateway = h.GatewayState
 		snap.Uplink = h.Uplink
 		titles := map[string]string{}
+		urls := map[string]string{}
 		for _, n := range cfg.Nodes {
 			titles[n.Name] = n.Description
+			if n.Standby != "" {
+				urls[n.Name] = n.Standby
+			}
+		}
+		for _, st := range a.engine.Nodes() {
+			if st.Listen != "" && urls[st.Node] == "" {
+				urls[st.Node] = "https://" + st.Listen
+			}
 		}
 		for i := range snap.Rows {
 			snap.Rows[i].Title = titles[snap.Rows[i].NodeID]
+			if snap.Rows[i].NodeID != cfg.MName {
+				snap.Rows[i].URL = urls[snap.Rows[i].NodeID]
+			}
 		}
 	}
 	return snap

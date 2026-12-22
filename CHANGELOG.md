@@ -7,6 +7,8 @@
 - Turning HTTPS off no longer strands sign-in: plain HTTP uses its own session cookie name, so the Secure cookie from an HTTPS visit cannot block it (which looked like a wrong password).
 - Fresh installations redirect plain HTTP to the self-signed HTTPS console by default, and choosing any HTTPS mode in Settings turns the redirect on; it can still be turned off.
 - Behind a TLS-terminating (L7) proxy listed in --trusted-proxy, X-Forwarded-Proto: https is honoured for the redirect and the Secure cookie, so sign-in does not loop; untrusted senders are ignored, and L4 passthrough keeps working as direct HTTPS.
+- Node names in the monitor list and detail link to that node's own sign-in page in a new tab (↗) when its address is known.
+- Docker: multi-arch (amd64/arm64) images publish to GHCR on release, with compose.yaml and a healthcheck; the image build pins GOAMD64=v1.
 - The HTTP monitor type is labelled HTTP(S) everywhere, since https:// targets and certificate expiry were already supported.
 
 ## v3.9.40 — 2026-12-22
