@@ -130,6 +130,10 @@ Escribe la nueva contraseña dos veces (no se muestra). Añade `--generate` para
 - [Manual de usuario (en inglés)](docs/manual.md) — todo lo demás, paso a paso
 - [Registro de cambios](CHANGELOG.md)
 
+## Patrocinadores
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## Licencia
 
 Unagikuma Source-Available License 1.0, consulta [LICENSE](LICENSE). El uso en producción es gratuito dentro de los límites gratuitos (5 cuentas de administrador; 500 monitores en una instalación única, en un clúster 500 compartidos más 50 propios por sitio; 3 nodos en un clúster), sin eludirlos y sin ofrecerlo como servicio a terceros; por encima hace falta una licencia comercial. Nunca pasa a código abierto: no hay fecha de cambio. Ofrecerlo a terceros como producto alojado, gestionado, integrado, OEM o de marca blanca requiere un acuerdo escrito. Las versiones hasta la v2.6.37 se publicaron con la Apache License 2.0 y de la v2.7.0 a la v3.1.5 con la Business Source License 1.1; siguen bajo la licencia con la que se publicaron.

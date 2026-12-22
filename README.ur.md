@@ -180,6 +180,10 @@ Checkmate اور Gatus: HTTP، پورٹ، ping اور DNS جانچیں ان کی
 
 <div dir="rtl">
 
+## اسپانسرز
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## لائسنس
 
 Unagikuma Source-Available License 1.0، دیکھیں [LICENSE](LICENSE)۔ مفت حدود (5 منتظم اکاؤنٹ؛ اکیلی انسٹالیشن میں 500 مانیٹر، کلسٹر میں 500 مشترکہ اور ہر سائٹ کے اپنے 50؛ کلسٹر میں 3 نوڈ) کے اندر پروڈکشن استعمال مفت ہے، حدود سے بچے بغیر اور دوسروں کو سروس کے طور پر دیے بغیر؛ اس سے زیادہ کے لیے تجارتی لائسنس درکار ہے۔ یہ کبھی اوپن سورس نہیں بنتا: تبدیلی کی کوئی تاریخ نہیں۔ اسے ہوسٹڈ، مینیجڈ، ایمبیڈڈ، OEM یا وائٹ لیبل پروڈکٹ کے طور پر دوسروں کو دینے کے لیے تحریری معاہدہ درکار ہے۔ v2.6.37 تک کے ورژن Apache License 2.0 کے تحت اور v2.7.0 سے v3.1.5 Business Source License 1.1 کے تحت جاری ہوئے؛ وہ اسی لائسنس کے تحت رہیں گے جس میں شائع ہوئے۔

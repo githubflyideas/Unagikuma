@@ -179,6 +179,10 @@ Checkmate وGatus: تُنقل فحوص HTTP والمنافذ وping وDNS مع �
 
 <div dir="rtl">
 
+## الرعاة
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## الترخيص
 
 رخصة Unagikuma Source-Available License 1.0، راجع [LICENSE](LICENSE). الاستخدام الإنتاجي مجاني ضمن الحدود المجانية (5 حسابات مسؤول؛ 500 مراقبة للتركيب المنفرد، و500 مشتركة إضافة إلى 50 خاصة بكل موقع في العنقود؛ و3 عقد في العنقود) دون التحايل عليها ودون تقديمه كخدمة للآخرين؛ ما يتجاوز ذلك يتطلب ترخيصًا تجاريًا. لا يتحول إلى مفتوح المصدر أبدًا: لا يوجد تاريخ تحويل. تقديمه للآخرين كمنتج مستضاف أو مُدار أو مدمج أو OEM أو بعلامة بيضاء يتطلب اتفاقًا مكتوبًا. الإصدارات حتى v2.6.37 نُشرت بترخيص Apache 2.0 والإصدارات من v2.7.0 إلى v3.1.5 بترخيص Business Source License 1.1، وتبقى خاضعة للترخيص الذي نُشرت به.

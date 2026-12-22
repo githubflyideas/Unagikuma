@@ -127,6 +127,10 @@ Checkmate 和 Gatus 遷移的是 HTTP、連接埠、Ping 和 DNS 檢查，連同
 - [使用者手冊（英文）](docs/manual.md) — 其他所有內容，一步一步講清楚
 - [更新日誌](CHANGELOG.md)
 
+## 贊助商
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## 授權
 
 Unagikuma 原始碼可見授權 1.0（Unagikuma Source-Available License 1.0），詳見 [LICENSE](LICENSE)。在免費限額內（5 個管理員帳號；單機 500 個監控項目，叢集共用 500 個、每個站點自己的另各 50 個；叢集 3 個節點，含主控）可免費用於生產，但不得繞過這些限制，也不得作為服務提供給他人；超出需購買商業授權。不會轉為開源：沒有轉換日期。以託管、嵌入、OEM 或貼牌方式提供給他人，需要另行書面協議。v2.6.37 及以前的版本以 Apache License 2.0 發布，v2.7.0 至 v3.1.5 以 Business Source License 1.1 發布，仍適用各自發布時的授權。

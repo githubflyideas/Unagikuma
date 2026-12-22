@@ -129,6 +129,10 @@ Unagikuma が動いているマシンで実行します:
 - [ユーザーマニュアル(英語)](docs/manual.md) — そのほかのすべてを順を追って説明
 - [変更履歴](CHANGELOG.md)
 
+## スポンサー
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## ライセンス
 
 Unagikuma Source-Available License 1.0。詳しくは [LICENSE](LICENSE) をご覧ください。無料の上限内（管理者アカウント 5 件、単体で監視 500 件、クラスターでは共有 500 件と各サイト独自 50 件、クラスターのノード 3 台）であれば本番利用は無料ですが、上限の回避や他者へのサービス提供はできません。それを超える場合は商用ライセンスが必要です。 オープンソースに移行することはありません（切り替え日はありません）。ホスティング、マネージド、組み込み、OEM、ホワイトラベルとして他者に提供するには書面での契約が必要です。v2.6.37 までのリリースは Apache License 2.0、v2.7.0 から v3.1.5 は Business Source License 1.1 で公開されており、それぞれ公開時のライセンスが引き続き適用されます。

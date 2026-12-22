@@ -130,6 +130,10 @@ Nhập mật khẩu mới hai lần (không hiển thị). Thêm `--generate` đ
 - [Hướng dẫn sử dụng (tiếng Anh)](docs/manual.md) — mọi thứ còn lại, từng bước một
 - [Nhật ký thay đổi](CHANGELOG.md)
 
+## Nhà tài trợ
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## Giấy phép
 
 Unagikuma Source-Available License 1.0, xem [LICENSE](LICENSE). Dùng cho sản xuất miễn phí trong giới hạn miễn phí (5 tài khoản quản trị viên; 500 giám sát cho cài đặt đơn, trong cụm 500 dùng chung cộng 50 riêng của mỗi site; 3 node trong cụm), không lách giới hạn và không cung cấp như dịch vụ cho người khác; vượt quá cần giấy phép thương mại. Giấy phép này không bao giờ chuyển thành mã nguồn mở: không có ngày chuyển đổi. Cung cấp cho người khác dưới dạng sản phẩm lưu trữ, được quản lý, nhúng, OEM hoặc white-label cần có thỏa thuận bằng văn bản. Các bản phát hành đến v2.6.37 theo Apache License 2.0 và từ v2.7.0 đến v3.1.5 theo Business Source License 1.1; vẫn theo giấy phép lúc phát hành.

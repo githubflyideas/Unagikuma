@@ -130,6 +130,10 @@ Unagikuma가 실행 중인 컴퓨터에서:
 - [사용자 설명서(영어)](docs/manual.md) — 나머지 모든 내용을 단계별로
 - [변경 내역](CHANGELOG.md)
 
+## 스폰서
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## 라이선스
 
 Unagikuma Source-Available License 1.0, [LICENSE](LICENSE)를 참고하세요. 무료 한도(관리자 계정 5개, 단일 설치 모니터 500개, 클러스터는 공유 500개와 사이트별 자체 50개, 3개) 안에서는 운영 환경에서도 무료로 쓸 수 있지만, 한도를 우회하거나 다른 사람에게 서비스로 제공할 수 없습니다. 그 이상은 상용 라이선스가 필요합니다. 오픈소스로 전환되지 않습니다(전환일이 없습니다). 호스팅, 관리형, 임베디드, OEM, 화이트라벨 제품으로 다른 사람에게 제공하려면 서면 계약이 필요합니다. v2.6.37까지의 릴리스는 Apache License 2.0, v2.7.0부터 v3.1.5까지는 Business Source License 1.1로 공개되었으며, 각각 공개 당시의 라이선스가 계속 적용됩니다.

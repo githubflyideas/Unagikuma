@@ -130,6 +130,10 @@ Tapez le nouveau mot de passe deux fois (il ne s'affiche pas). Ajoutez `--genera
 - [Manuel d’utilisation (en anglais)](docs/manual.md) — tout le reste, étape par étape
 - [Journal des modifications](CHANGELOG.md)
 
+## Sponsors
+
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+
 ## Licence
 
 Unagikuma Source-Available License 1.0, voir [LICENSE](LICENSE). L'utilisation en production est gratuite dans les limites gratuites (5 comptes administrateur ; 500 sondes pour une installation seule, en cluster 500 partagées plus 50 propres à chaque site ; 3 nœuds en cluster), sans les contourner et sans l'offrir comme service à des tiers ; au-delà, une licence commerciale est nécessaire. Elle ne devient jamais open source : il n'y a pas de date de changement. L'offrir à des tiers comme produit hébergé, géré, embarqué, OEM ou en marque blanche exige un accord écrit. Les versions jusqu'à v2.6.37 ont été publiées sous Apache License 2.0 et celles de v2.7.0 à v3.1.5 sous Business Source License 1.1 ; elles restent sous la licence avec laquelle elles ont été publiées.
