@@ -342,7 +342,13 @@ func runServer(args []string) error {
 	defer srv.Close()
 	srv.SetSSL(sslMgr)
 	if f := srv.SetupTokenFile(); f != "" {
-		fmt.Fprintf(os.Stderr, "\n  First run: open the web UI to create the admin account.\n  From another machine it asks for the setup token in %s\n\n", f)
+		fmt.Fprintf(os.Stderr, "\n  First run: open the web UI to create the admin account.\n  From another machine it asks for the setup token in %s\n", f)
+		if os.Getenv("UNAGIKUMA_SETUP_TOKEN_LOG") == "1" {
+			// Docker: the log is the only place the owner can reach
+			// without a shell in the container. Shown once, first run.
+			fmt.Fprintf(os.Stderr, "  Setup token: %s\n  (docker logs unagikuma shows this; it stops working after setup)\n", srv.SetupToken())
+		}
+		fmt.Fprintln(os.Stderr)
 	}
 
 	sigCh := make(chan os.Signal, 1)

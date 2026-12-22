@@ -61,10 +61,12 @@ On Windows, double-click `unagikuma.exe`: no console window opens, it runs behin
 **Docker** (amd64/arm64):
 
 ```sh
-docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data --cap-add NET_RAW ghcr.io/route66traffic66-star/unagikuma:latest
+docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data ghcr.io/route66traffic66-star/unagikuma:latest
 ```
 
-Or `docker compose up -d` with the included `compose.yaml`. Then open https://localhost:8077.
+Or `docker compose up -d` with the included `compose.yaml`. Then open https://localhost:8077 (HTTPS by default; the browser warns once about the self-signed certificate). From another computer, the setup token is in `docker logs unagikuma`.
+
+Upgrade: `docker pull ghcr.io/route66traffic66-star/unagikuma:latest && docker rm -f unagikuma` and run the same command again (or `docker compose pull && docker compose up -d`); data stays in the volume. Using a bind mount instead of the volume? `chown -R 10001:10001 <dir>` first — the image runs as that user.
 
 ## Verifying downloads
 
