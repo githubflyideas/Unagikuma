@@ -129,7 +129,9 @@ Checkmate 和 Gatus 遷移的是 HTTP、連接埠、Ping 和 DNS 檢查，連同
 
 ## 贊助商
 
-<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Example layout of two 46U sponsor racks. Baidu AI Cloud, DuckDB and SQLite are examples, not sponsors. Click for prices and how to rent." width="800"></a>
+
+<sub>示例排布：百度智能雲、DuckDB 和 SQLite 只是示例，不是贊助商。</sub>
 
 ## 授權
 

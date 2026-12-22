@@ -132,7 +132,9 @@ Unagikuma가 실행 중인 컴퓨터에서:
 
 ## 스폰서
 
-<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Example layout of two 46U sponsor racks. Baidu AI Cloud, DuckDB and SQLite are examples, not sponsors. Click for prices and how to rent." width="800"></a>
+
+<sub>Example layout: Baidu AI Cloud, DuckDB and SQLite are examples, not sponsors.</sub>
 
 ## 라이선스
 

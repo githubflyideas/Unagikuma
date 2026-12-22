@@ -132,7 +132,9 @@ Nhập mật khẩu mới hai lần (không hiển thị). Thêm `--generate` đ
 
 ## Nhà tài trợ
 
-<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Two 46U sponsor racks, A01 and A02, with every slot free. Click for prices and how to rent." width="800"></a>
+<a href="SPONSORS.md"><img src="docs/sponsor/sponsor-racks.svg" alt="Example layout of two 46U sponsor racks. Baidu AI Cloud, DuckDB and SQLite are examples, not sponsors. Click for prices and how to rent." width="800"></a>
+
+<sub>Example layout: Baidu AI Cloud, DuckDB and SQLite are examples, not sponsors.</sub>
 
 ## Giấy phép
 
