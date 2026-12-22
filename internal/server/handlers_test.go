@@ -148,7 +148,7 @@ func TestSetupShownDespiteAnOldSessionCookie(t *testing.T) {
 		t.Fatalf("with an old cookie: %d %s", code, er.Code)
 	}
 	e.setup()
-	e.c.Jar.SetCookies(u, []*http.Cookie{{Name: e.srv.sessionCookie(), Value: "left-by-an-earlier-installation", Path: "/"}})
+	e.c.Jar.SetCookies(u, []*http.Cookie{{Name: e.srv.sessionCookie() + "_http", Value: "left-by-an-earlier-installation", Path: "/"}})
 	if code := e.do("GET", "/api/v1/session", nil, &er); code != 401 || er.Code != CodeUnauthorized {
 		t.Fatalf("after setup: %d %s", code, er.Code)
 	}
