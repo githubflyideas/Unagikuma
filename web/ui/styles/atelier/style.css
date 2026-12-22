@@ -1,0 +1,332 @@
+/* Atelier: a craftsman's workshop of leather and paper — cream stock, a
+   saddle-orange sidebar, saddle-stitch lines, luggage-tag tiles and
+   serif capitals. Layout only; colours come from the shared palettes. Registered. */
+:root[data-style="atelier"] {
+  --serif: Georgia, "Noto Serif", "Songti SC", "Source Han Serif SC", serif;
+}
+
+/* ===== Ledger layout: the sidebar is taken apart. The navigation is a
+   row of index tabs sticking out of the right edge of the book (with
+   their names from 1280px wide, icons below that), every card is a ruled ledger page with
+   binder holes and a margin line, and the title is a large italic head. ===== */
+:root[data-style="atelier"] body { background-color: var(--bg); background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--accent) 12%, transparent) 31px 32px), radial-gradient(1200px 700px at 30% -10%, color-mix(in srgb, var(--panel) 90%, transparent), transparent 70%); background-attachment: fixed; font-family: var(--serif); }
+:root[data-style="atelier"] .shell, :root[data-style="atelier"] .shell.mini { display: block;
+  position: relative; max-width: none; background: transparent; box-shadow: none; }
+:root[data-style="atelier"] .side { display: contents; }
+:root[data-style="atelier"] .side::before { display: none; }
+
+/* masthead: a stamp at the top left */
+:root[data-style="atelier"] .brand { position: absolute; z-index: 25; inset-block-start: 18px; inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); flex-direction: row; gap: var(--sp-3); padding: 0; align-items: center; text-align: start; font-family: var(--serif); font-style: italic; letter-spacing: .04em; color: var(--accent); }
+:root[data-style="atelier"] .brand img { width: 52px; height: 52px; border-radius: 50%; padding: var(--sp-1); background: var(--panel); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--panel), 0 0 0 5.5px var(--accent); }
+:root[data-style="atelier"] .brand .edition { font-style: normal; font-size: var(--fs-micro); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+:root[data-style="atelier"] .brand .edition-ver { letter-spacing: 0.04em; }
+:root[data-style="atelier"] .shell.mini .brand > div { display: revert; }
+/* index tabs on the right edge */
+:root[data-style="atelier"] .nav { position: fixed; z-index: 24; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
+:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 48px; height: 44px; padding: 0; padding-inline-start: var(--sp-3); justify-content: flex-start; flex-direction: row; gap: var(--sp-3); overflow: hidden; white-space: nowrap; border-radius: 0; border-start-start-radius: 12px; border-end-start-radius: 12px; margin: 0; clip-path: none; color: var(--side-text); font-family: var(--serif); letter-spacing: .06em; box-shadow: -3px 3px 8px rgba(70, 40, 10, .28); transition: width .16s ease; background: var(--tab, var(--accent)); }
+:root[data-style="atelier"] .nav a:nth-child(5n+1) { --tab: var(--accent); } :root[data-style="atelier"] .nav a:nth-child(5n+2) { --tab: var(--ok); } :root[data-style="atelier"] .nav a:nth-child(5n+3) { --tab: var(--degraded); } :root[data-style="atelier"] .nav a:nth-child(5n+4) { --tab: var(--critical); } :root[data-style="atelier"] .nav a:nth-child(5n) { --tab: var(--maint); }
+:root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 0; }
+:root[data-style="atelier"] .nav .ico { width: 20px; flex: none; font-size: var(--fs-title); opacity: 1; }
+:root[data-style="atelier"] .shell.mini .nav .lbl { display: revert; }
+:root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: 230px; clip-path: none; }
+:root[data-style="atelier"] .side .nav a.on { background: var(--panel); color: var(--accent); font-weight: 700; box-shadow: -4px 4px 10px rgba(70, 40, 10, .3), inset 4px 0 0 var(--tab, var(--accent)); }
+:root[data-style="atelier"] .nav .count { margin-inline-start: auto; margin-inline-end: var(--sp-3); background: var(--side-on); color: var(--critical); }
+:root[data-style="atelier"] .nav .rdot { margin: 0 var(--sp-3) 0 auto !important; }
+/* the style chips: a small row at the top right, next to the tabs */
+/* the account stamp at the bottom left */
+:root[data-style="atelier"] .side .foot { position: fixed; z-index: 23; inset-block-end: 10px; inset-inline-end: 6px; width: 150px; margin: 0; padding: var(--sp-2) var(--sp-2); flex-direction: column; align-items: stretch; gap: var(--sp-1); background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px dashed var(--border-strong); border-radius: 4px; color: var(--text); text-align: center; }
+:root[data-style="atelier"] .side .foot .host { display: none; }
+:root[data-style="atelier"] .side .foot .row { flex-wrap: wrap; justify-content: center; gap: var(--sp-1); } :root[data-style="atelier"] .side .foot .lang-zoom { flex-direction: column; }
+:root[data-style="atelier"] .side .foot select { width: 100%; max-width: none; }
+:root[data-style="atelier"] .side .foot button.linkish, :root[data-style="atelier"] .side .foot a { color: var(--accent); }
+:root[data-style="atelier"] .side .foot .btn { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+/* the page title is a large italic head */
+:root[data-style="atelier"] .top { position: static; margin: 0 auto; width: 100%; max-width: 1180px; padding: 80px var(--sp-3) var(--sp-2); background: transparent; border: 0; box-shadow: none; backdrop-filter: none; flex-wrap: wrap; }
+:root[data-style="atelier"] .top > .btn.sm:first-child { display: none; }
+:root[data-style="atelier"] .top .crumbs { flex: 0 0 100%; order: -1; font-family: var(--serif); font-style: italic; font-weight: 400; line-height: 1.1; color: var(--accent); letter-spacing: .01em; margin-bottom: var(--sp-2); border-bottom: 2px solid var(--accent); padding-bottom: var(--sp-2); }
+:root[data-style="atelier"] .main { padding-inline: 112px 160px; }
+:root[data-style="atelier"] .page { margin: 0 auto; width: 100%; max-width: 1180px; padding: var(--sp-4) var(--sp-3) 80px; gap: var(--sp-6); }
+/* ledger pages */
+:root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { position: relative; outline: 0; border: 1px solid var(--border-strong); border-radius: 0; border-start-start-radius: 3px; border-end-start-radius: 3px; border-start-end-radius: 10px; border-end-end-radius: 10px; padding-inline-start: var(--sp-12); box-shadow: 0 2px 0 var(--panel) inset, 4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), 8px 12px 0 -4px var(--panel-2), 8px 12px 0 -3px var(--border-strong);
+  background-color: var(--panel); background-image: radial-gradient(circle, var(--bg) 0 4.5px, var(--border-strong) 5px 5.8px, transparent 6.4px), linear-gradient(to right, transparent 36px, color-mix(in srgb, var(--accent) 45%, transparent) 36px 37.5px, transparent 37.5px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--accent) 10%, transparent) 27px 28px);
+  background-size: 22px 46px, 100% 100%, 100% 100%; background-position: 7px 14px, 0 0, 0 0; background-repeat: repeat-y, no-repeat, repeat; }
+:root[data-style="atelier"] .card > .hd { justify-content: flex-start; text-align: start; padding-block: var(--sp-4) var(--sp-2); padding-inline: var(--sp-3) var(--sp-6); }
+:root[data-style="atelier"] .card > .hd h2::before, :root[data-style="atelier"] .card > .hd h3::before { content: ""; } :root[data-style="atelier"] .card > .hd h2::after, :root[data-style="atelier"] .card > .hd h3::after { content: ""; }
+:root[data-style="atelier"] .card > .hd h2, :root[data-style="atelier"] .card > .hd h3 { font-style: italic; font-variant: normal; font-weight: 500; letter-spacing: .01em; }
+:root[data-style="atelier"] .card > .bd { padding-block: var(--sp-2) var(--sp-6); padding-inline: var(--sp-3) var(--sp-6); }
+:root[data-style="atelier"] .card.scroll { padding-inline-start: var(--sp-12); }
+:root[data-style="atelier"] .tile { border-radius: 6px 6px 18px 18px; }
+/* The sticky Edit column keeps its background: the columns scrolled under it must not show through. */
+:root[data-style="atelier"] .tbl td:not(.act), :root[data-style="atelier"] .tbl th:not(.act) { background: transparent; }
+:root[data-style="atelier"] .tbl tbody tr td.act, :root[data-style="atelier"] .tbl tbody tr:nth-child(even) td.act { background: var(--panel); }
+/* The sticky list header keeps its background too: the transparent rule
+   above outranks the shared sticky rule, so scrolled rows showed through. */
+:root[data-style="atelier"] .page.list .card.scroll thead th:not(.act) { background: var(--panel-2); }
+[data-style="atelier"] .page.list { gap: var(--sp-4); }
+[data-style="atelier"] .page.list .card.scroll { padding-inline-start: var(--sp-8); }
+[data-style="atelier"] .page.list .tbl th { padding: var(--sp-2) var(--sp-3); } [data-style="atelier"] .page.list .tbl td { padding: var(--sp-1) var(--sp-3); }
+[data-style="atelier"] .mon-bulk { background: var(--panel); border-radius: 0; border-start-start-radius: 3px; border-end-start-radius: 3px; border-start-end-radius: 8px; border-end-end-radius: 8px; }
+@media (max-width: 1360px) { :root[data-style="atelier"] .main { padding-inline: var(--sp-12) 80px; } :root[data-style="atelier"] .brand { inset-inline-start: 56px; } }
+
+/* ---- legibility and room (v3.2.4): dark tab stock with white lettering; the title shares the masthead's row ---- */
+:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { background: color-mix(in srgb, var(--tab, var(--accent)) 58%, #000); color: #fff; }
+:root[data-style="atelier"] .side .nav a.on { background: var(--panel); color: var(--text); }
+:root[data-style="atelier"] .side .nav a.on .ico { color: var(--accent); }
+:root[data-style="atelier"] .top { flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: var(--sp-3); padding: var(--sp-6) var(--sp-3) var(--sp-1); min-height: 84px; }
+:root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; order: 0; min-width: 0; margin: 0; padding: 0; padding-inline-start: 272px; border: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+:root[data-style="atelier"] .side .foot { width: 184px; padding: var(--sp-2); gap: var(--sp-1); }
+:root[data-style="atelier"] .side .foot .account-dock { gap: var(--sp-2); }
+:root[data-style="atelier"] .side .foot .live { margin: 0 0 var(--sp-1); color: var(--muted); }
+@media (max-width: 1360px) { :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; } }
+/* tighter head: the list gets the room */
+:root[data-style="atelier"] .brand { inset-block-start: 16px; }
+:root[data-style="atelier"] .brand img { width: 52px; height: 52px; padding: calc(var(--sp-1) / 2); object-fit: contain; }
+/* A wide logo (a word mark) is not squeezed into the round stamp: it keeps
+   the stamp's height on a rounded plate and takes the width it needs, on
+   the same line as the name. The top bar's controls start that much further
+   along (--atelier-logo-extra), so the two never meet. */
+:root[data-style="atelier"] .brand:has(img.wide) img { width: auto; max-width: 184px; border-radius: 12px; padding: var(--sp-1) var(--sp-2); }
+:root[data-style="atelier"] .brand:has(img.wide) .brand-logo { flex: none; }
+:root[data-style="atelier"] .side:has(.brand img.wide) { --atelier-logo-extra: 144px; }
+:root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-2); min-height: 64px; }
+:root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; }
+:root[data-style="atelier"] .page { padding-top: var(--sp-3); }
+[data-style="atelier"] .page.list { gap: var(--sp-3); }
+:root[data-style="atelier"] .nav { inset-block-start: 76px; }
+/* plain paper: no ruled lines, no binder holes, no margin rule */
+:root[data-style="atelier"] body { background-image: none; }
+:root[data-style="atelier"] .card, :root[data-style="atelier"] .modal { background-image: none; padding-inline-start: 0; }
+:root[data-style="atelier"] .card.scroll, [data-style="atelier"] .page.list .card.scroll { padding-inline-start: 0; }
+:root[data-style="atelier"] .card > .hd { padding-inline-start: var(--sp-6); }
+:root[data-style="atelier"] .card > .bd { padding-inline-start: var(--sp-6); }
+/* A short screen: slimmer index tabs, so the foot at the bottom does not cover them. */
+@media (max-height: 760px) {
+  :root[data-style="atelier"] .nav { gap: var(--sp-1); }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { height: 36px; }
+}
+/* v3.2.10: from 1280px wide the index tabs carry their names (two lines
+   at most), the book moves left to make room, and the list's card has no
+   inner margin, so the whole monitor table (to its Edit buttons) fits. */
+@media (min-width: 1280px) {
+  /* The book runs up to the index tabs (196px wide) with a small gap. */
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-8) 208px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
+  :root[data-style="atelier"] .top .crumbs { padding-inline-start: 240px; }
+  :root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { width: 196px; padding-inline: var(--sp-4) var(--sp-1); letter-spacing: .02em; gap: var(--sp-3); }
+  /* v3.2.12: a long word (Benachrichtigungen) or a name next to the problem
+     count is hyphenated onto the second line instead of being cut. */
+  :root[data-style="atelier"] .side .nav a .lbl, :root[data-style="atelier"] .side .nav a:not(:hover):not(:focus-visible) .lbl { opacity: 1; white-space: normal; line-height: 1.12; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-width: 0; flex: 1 1 auto; hyphens: auto; overflow-wrap: anywhere; letter-spacing: 0; }
+  :root[data-style="atelier"] .nav .count { margin-inline: var(--sp-1) var(--sp-2); }
+  :root[data-style="atelier"] .nav .rdot { margin: 0 0 0 var(--sp-1) !important; }
+  :root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: 230px; }
+}
+@media (min-width: 1500px) { :root[data-style="atelier"] .main { padding-inline: 112px 208px; } :root[data-style="atelier"] .brand { inset-inline-start: calc(128px + max(0px, (100% - 1412px) / 2)); } :root[data-style="atelier"] .top .crumbs { padding-inline-start: 248px; } }
+:root[data-style="atelier"] .page.list .card > .bd { padding-inline: 0; }
+/* The brand line ends before the page title, which starts 236px or more from the brand's edge. */
+:root[data-style="atelier"] .brand > div:last-child { max-width: 264px; }
+
+/* Header hierarchy: the brand stamp owns the top row alone, the page
+   title has its own row below it (never squeezed against the logo),
+   and the search sits on its own row under the title, at the start
+   of the content column — the same place as in every other style.
+   On a wide screen the column is centred in the viewport (the index tabs have
+   room of their own); narrower, it is centred in the room left of
+   the tabs. */
+:root[data-style="atelier"] .top { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--sp-3); padding: 88px var(--sp-3) var(--sp-3); min-height: 0; }
+:root[data-style="atelier"] .top .crumbs { flex: none; padding-inline-start: 0; }
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-6); }
+  :root[data-style="atelier"] .brand { inset-inline-start: calc((100% - 1180px) / 2 + 12px); }
+}
+
+/* The index rail and the account dock are fixed at the right edge: the
+   page always keeps their room free, so neither covers content. From
+   1280px the right margin is wide enough for both, and the page keeps its
+   whole height for the lists. Below 1280px the dock is 184px wide while
+   the rail is 48px — reserve the dock's width; the page bottom clears the
+   dock's height. */
+:root[data-style="atelier"] .page { padding-bottom: var(--sp-6); }
+@media (max-width: 1279px) {
+  /* The account block is folded to a tile on the rail by default, so the
+     list keeps the page's whole height; only an opened block needs room. */
+  :root[data-style="atelier"] .page { padding-bottom: 72px; }
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: 36px; }
+}
+@media (min-width: 1600px) and (max-width: 1899px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-6) 208px; }
+}
+
+/* The monitor toolbar's buttons and filter chips share one height. */
+:root[data-style="atelier"] .mon-head .btn { height: var(--ctl-h); min-height: var(--ctl-h); box-sizing: border-box; } :root[data-style="atelier"] .chips .chip { height: 28px; min-height: 28px; box-sizing: border-box; }
+
+
+/* ---- Balanced ledger proportions with right-edge tabs: keep the centered
+   ledger width and generous card/row breathing room without wasting vertical space. ---- */
+:root[data-style="atelier"] .main { padding-inline: var(--sp-8) 208px; }
+:root[data-style="atelier"] .brand { inset-inline-start: var(--sp-8); inset-block-start: 16px; }
+:root[data-style="atelier"] .top { max-width: 1320px; margin: 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-4) var(--sp-4) var(--sp-2); min-height: 64px; }
+:root[data-style="atelier"] .top .crumbs { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; padding-inline-start: 224px; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-style="atelier"] .top .search { flex: 0 1 480px; width: min(480px, 100%); margin: 0; }
+:root[data-style="atelier"] .page { max-width: 1320px; margin: 0 auto; padding: var(--sp-3) var(--sp-4) var(--sp-8); gap: var(--sp-6); }
+:root[data-style="atelier"] .page.list { padding-top: var(--sp-2); padding-bottom: var(--sp-4); gap: var(--sp-3); }
+/* Narrower ledgers keep the vertical breathing room but give the table
+   its width back: the loosened side padding is what a 1280px window in a
+   wide-script language cannot spare. */
+@media (max-width: 1360px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-4) 208px; }
+  :root[data-style="atelier"] .page { padding-inline: var(--sp-2); }
+  :root[data-style="atelier"] .top .crumbs { padding-inline-start: 232px; }
+  [data-style="atelier"] .page.list .tbl th { padding: var(--sp-2); } [data-style="atelier"] .page.list .tbl td { padding: var(--sp-1) var(--sp-2); }
+}
+@media (max-width: 1279px) {
+  :root[data-style="atelier"] .main { padding-inline: var(--sp-4) 208px; }
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
+  :root[data-style="atelier"] .page { padding-bottom: 72px; }
+}
+@media (max-width: 1120px) {
+  /* The title row drops under the brand stamp: clear its whole height. */
+  :root[data-style="atelier"] .top { padding-top: 80px; }
+  :root[data-style="atelier"] .top .crumbs { padding-inline-start: 0; }
+}
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
+}
+
+/* ---- Fixed top utility bar & locked header:
+   Move the run-mode / language / zoom / account dock out of the bottom-right
+   corner (where it collided with Settings / Run mode tabs on short screens)
+   into the open top bar above Overview, and lock the header on all pages. ---- */
+@media (min-width: 861px) {
+  :root[data-style="atelier"] .brand {
+    position: fixed;
+    z-index: 25;
+    inset-block-start: 2px;
+    inset-inline-start: var(--sp-8);
+    height: 52px;
+    padding: 0;
+  }
+  :root[data-style="atelier"] .side .foot {
+    position: fixed;
+    z-index: 23;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inset-inline: 0;
+    width: auto;
+    height: 56px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    padding-inline: calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px)) 216px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-4);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border: 0;
+    border-radius: 0;
+    text-align: start;
+  }
+  :root[data-style="atelier"] .side .foot .foot-more {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-shrink: 0;
+  }
+  :root[data-style="atelier"] .side .foot .live {
+    margin: 0;
+    white-space: nowrap;
+  }
+  :root[data-style="atelier"] .side .foot .account-dock {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    width: auto;
+  }
+  :root[data-style="atelier"] .side .foot .lang-zoom,
+  :root[data-style="atelier"] .side .foot .acct-row {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    flex-wrap: nowrap;
+  }
+  :root[data-style="atelier"] .side .foot .account-dock > *,
+  :root[data-style="atelier"] .side .foot .lang-zoom > *,
+  :root[data-style="atelier"] .side .foot .acct-row > * {
+    width: auto;
+    flex: none;
+  }
+  :root[data-style="atelier"] .side .foot select {
+    width: auto;
+    max-width: 10rem;
+  }
+  :root[data-style="atelier"] .side .foot .acct-user {
+    max-width: 11rem;
+  }
+  :root[data-style="atelier"] .side .foot .lang-zoom > .icon-btn,
+  :root[data-style="atelier"] .side .foot .acct-row > .acct-out {
+    width: var(--ctl-h);
+  }
+  :root[data-style="atelier"] .nav {
+    inset-block-start: 68px;
+  }
+  :root[data-style="atelier"] .main {
+    padding-top: 56px;
+    box-sizing: border-box;
+  }
+  :root[data-style="atelier"] .top {
+    position: sticky;
+    top: 56px;
+    z-index: 20;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: var(--sp-4) var(--sp-4) var(--sp-3);
+    min-height: 56px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  }
+  :root[data-style="atelier"] .top .crumbs {
+    padding-inline-start: 0;
+  }
+  :root[data-style="atelier"] .main:has(> .page.list) {
+    height: calc(100vh / var(--zoom, 1));
+    max-height: calc(100vh / var(--zoom, 1));
+    min-height: 0;
+    overflow: hidden;
+  }
+  :root[data-style="atelier"] .main:has(> .page.list) > .top {
+    top: 0;
+    flex-shrink: 0;
+  }
+  :root[data-style="atelier"] .page.list {
+    padding-top: var(--sp-2);
+    padding-bottom: var(--sp-4);
+  }
+}
+@media (min-width: 861px) and (max-width: 1279px) {
+  :root[data-style="atelier"] .brand { inset-inline-start: var(--sp-6); }
+  :root[data-style="atelier"] .side .foot { padding: 0; padding-inline: calc(var(--sp-6) + 232px + var(--atelier-logo-extra, 0px)) 212px; gap: var(--sp-2); }
+  :root[data-style="atelier"] .top { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+}
+@media (min-width: 861px) and (max-width: 1120px) {
+  :root[data-style="atelier"] .side .foot { padding: 0; padding-inline: calc(var(--sp-6) + 224px + var(--atelier-logo-extra, 0px)) 64px; }
+  :root[data-style="atelier"] .side .foot select { max-width: 8rem; }
+  :root[data-style="atelier"] .side .foot .acct-user { max-width: 8rem; }
+}
+@media (min-width: 1600px) {
+  :root[data-style="atelier"] .brand { inset-inline-start: calc(var(--sp-8) + max(0px, (100% - 1320px - 240px) / 2)); }
+  :root[data-style="atelier"] .side .foot { padding-inline-start: calc(var(--sp-8) + 244px + var(--atelier-logo-extra, 0px) + max(0px, (100% - 1320px - 240px) / 2)); padding-inline-end: calc(216px + max(0px, (100% - 1320px - 240px) / 2)); }
+}
+
+/* ---- right-to-left: the tabs and the binding sit on the other side ---- */
+:root[dir="rtl"][data-style="atelier"] .side .nav a, :root[dir="rtl"][data-style="atelier"] .shell.mini .nav a { box-shadow: 3px 3px 8px rgba(70, 40, 10, .28); }
+:root[dir="rtl"][data-style="atelier"] .side .nav a.on { box-shadow: 4px 4px 10px rgba(70, 40, 10, .3), inset -4px 0 0 var(--tab, var(--accent)); }
+:root[dir="rtl"][data-style="atelier"] .card, :root[dir="rtl"][data-style="atelier"] .modal {
+  box-shadow: 0 2px 0 var(--panel) inset, -4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), -8px 12px 0 -4px var(--panel-2), -8px 12px 0 -3px var(--border-strong);
+  background-image: radial-gradient(circle, var(--bg) 0 4.5px, var(--border-strong) 5px 5.8px, transparent 6.4px), linear-gradient(to left, transparent 36px, color-mix(in srgb, var(--accent) 45%, transparent) 36px 37.5px, transparent 37.5px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--accent) 10%, transparent) 27px 28px);
+  background-position: calc(100% - 7px) 14px, 0 0, 0 0; }

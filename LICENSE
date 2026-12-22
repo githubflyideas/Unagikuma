@@ -1,0 +1,97 @@
+Unagikuma Source-Available License, Version 1.0
+
+Copyright (c) 2026 githubflyideas. All rights reserved except as stated here.
+
+Licensor:       githubflyideas
+Licensed Work:  Unagikuma, the version this License is distributed with and
+                later versions, unless a later version is distributed with
+                a different license.
+
+This License replaces the Business Source License 1.1 under which the
+releases from v2.7.0 to v3.1.5 were published. This License never turns
+into an open source license: there is no change date and no change license.
+Releases that were published under an earlier license stay under it, as
+that license says.
+
+1. What you may do
+
+   You may copy, study and modify the Licensed Work, and make copies of it
+   for others, in each case under this License. You may use the Licensed
+   Work for evaluation, development, testing and other non-production
+   purposes without limit.
+
+   You may make production use of the Licensed Work only (a) within the
+   limits that the Licensed Work enforces when no licence file issued by
+   the Licensor is installed (no more than 5 administrator accounts; on a single
+   installation no more than 500 monitors; in a cluster no more than 500
+   monitors in the shared configuration and no more than 50 in each
+   site's own configuration, and no more than 3 nodes, the master
+   included; in each case not counting the gateway monitors the Licensed
+   Work adds by itself), or (b) within the limits stated in a licence file
+   the Licensor issued to you, or (c) under a separate written agreement
+   with the Licensor.
+
+2. What you may not do
+
+   a. You may not modify, disable or circumvent the limits, the licence
+      checks, the registered-only features or the trial periods of the
+      Licensed Work, and may not make production use of a version in which
+      any of them has been modified, disabled or circumvented.
+
+   b. You may not offer the Licensed Work, or a product or service that
+      includes it, to third parties on a hosted, managed, embedded, OEM or
+      white-label basis, or as a theme, style or branding pack of your own,
+      except under a separate written agreement with the Licensor. Hosting
+      or using the Licensed Work for the internal purposes of an
+      organization is not offering it to third parties; an organization
+      includes its affiliates under common control.
+
+   c. You may not remove or alter the copyright notices and this License
+      from any copy, and may not present a modified copy as the Licensor's.
+
+3. Copies and changes
+
+   Every copy of the Licensed Work, original or modified, and every
+   derivative work of it, is subject to this License. You must give this
+   License to everyone you give a copy to, and display it with each copy.
+   If you receive the Licensed Work from a third party, this License applies
+   to your use of it.
+
+4. Third-party components
+
+   The Licensed Work includes components of others under their own licenses,
+   listed in THIRD_PARTY_LICENSES.txt. This License does not change those
+   licenses and does not apply to those components.
+
+5. Termination
+
+   If your use does not comply with this License, your rights under it end
+   automatically, and you must buy a commercial license from the Licensor or
+   stop using the Licensed Work. They end for every version of the Licensed
+   Work, not only for the one you used. The Licensor may restore them in
+   writing.
+
+6. Trademarks
+
+   This License gives no right in any trademark, name or logo of the
+   Licensor, including "Unagikuma", except to state where the Licensed Work
+   came from.
+
+7. Contributions
+
+   Unless you and the Licensor agree otherwise in writing, a contribution you
+   send to the Licensor for inclusion in the Licensed Work may be used,
+   changed and distributed by the Licensor under this License or under any
+   other license, including a commercial one.
+
+8. No warranty
+
+   TO THE EXTENT PERMITTED BY APPLICABLE LAW, THE LICENSED WORK IS PROVIDED
+   "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING THE
+   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+   NON-INFRINGEMENT. THE LICENSOR IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR
+   OTHER LIABILITY ARISING FROM THE LICENSED WORK OR ITS USE.
+
+For a commercial license, an OEM or reseller agreement, or any use this
+License does not allow, contact the Licensor at
+https://github.com/githubflyideas/unagikuma.

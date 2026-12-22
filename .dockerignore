@@ -1,0 +1,11 @@
+.git
+.github
+data
+bin
+dist
+dist-demo
+node_modules
+e2e
+*.db
+*.db-wal
+*.db-shm

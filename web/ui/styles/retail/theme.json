@@ -1,0 +1,24 @@
+{
+  "id": "retail",
+  "registered": true,
+  "order": 20,
+  "chrome": "side",
+  "names": {
+    "ar": "سلسلة متاجر",
+    "bn": "চেইন স্টোর",
+    "de": "Ladenkette",
+    "en": "Chain Store",
+    "es": "Cadena de tiendas",
+    "fr": "Chaîne de magasins",
+    "hi": "चेन स्टोर",
+    "id": "Jaringan Toko",
+    "ja": "チェーンストア",
+    "ko": "체인 스토어",
+    "pt": "Rede de lojas",
+    "ru": "Сеть магазинов",
+    "ur": "چین اسٹور",
+    "vi": "Chuỗi cửa hàng",
+    "zh": "连锁店",
+    "zh-TW": "連鎖店"
+  }
+}

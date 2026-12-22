@@ -1,0 +1,24 @@
+{
+  "id": "atelier",
+  "registered": true,
+  "order": 40,
+  "chrome": "side",
+  "names": {
+    "ar": "ورشة الحرفي",
+    "bn": "কারিগরের কর্মশালা",
+    "de": "Handwerkerwerkstatt",
+    "en": "Craftsman Workshop",
+    "es": "Taller artesano",
+    "fr": "Atelier d'artisan",
+    "hi": "शिल्पकार कार्यशाला",
+    "id": "Bengkel Perajin",
+    "ja": "職人の工房",
+    "ko": "장인 공방",
+    "pt": "Oficina artesanal",
+    "ru": "Мастерская ремесленника",
+    "ur": "کاریگر کی ورکشاپ",
+    "vi": "Xưởng thủ công",
+    "zh": "匠心工坊",
+    "zh-TW": "匠心工坊"
+  }
+}

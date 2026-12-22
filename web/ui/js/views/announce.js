@@ -1,0 +1,144 @@
+// Notices and status: announced changes, the status pages and the daily
+// status report: what is told to people, apart from the alerts themselves.
+import { html, useState } from '../lib.js';
+import { t, tn, tip } from '../i18n.js';
+import { get, post, put, me, ifMatch, listOf } from '../api.js';
+import { NoticesTab } from './notices.js';
+import { useFetch, Loading, ErrorBox, toast, toastError, useDocTitle, Field } from '../ui.js';
+
+// viaText names where a report goes: the alert channels, the system ones,
+// or a policy named in the settings.
+function viaText(policy) {
+  if (policy === 'default') return t('ui.report.via_alert');
+  if (!policy || policy === 'system') return t('ui.report.via_system');
+  return policy;
+}
+
+// Report times offered when more reports a day are chosen.
+const SPREAD = { 1: ['10:00'], 2: ['09:00', '17:00'], 3: ['08:00', '13:00', '18:00'], 4: ['08:00', '12:00', '16:00', '20:00'] };
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+// WeeklySettings switches the weekly report on, sets its day and time, and
+// previews it.
+function WeeklySettings() {
+  const tun = useFetch(() => listOf('/tunables'), []);
+  const wk = useFetch(() => get('/reports/weekly'), []);
+  const [busy, setBusy] = useState(false);
+  if (!tun.data || !wk.data) return null;
+  const val = (k) => (tun.data.find(x => x.key === k) || {}).value || '';
+  const setTun = async (set) => {
+    try { await put('/tunables', { set, unset: [] }); tun.reload(); wk.reload(); } catch (e) { toastError(e); }
+  };
+  const [day, at] = (val('notify.weekly-report-at') || 'mon 09:00').split(' ');
+  const send = async () => {
+    setBusy(true);
+    try { await post('/reports/weekly/send'); toast(t('ui.report.sent')); } catch (e) { toastError(e); }
+    setBusy(false);
+  };
+  return html`<div class="card"><div class="hd"><h3>${t('ui.report.weekly')}</h3><div class="spacer"></div>
+      <button class="btn sm" onClick=${send} disabled=${busy}>${t('ui.report.weekly_send')}</button></div>
+    <div class="bd form">
+      <div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
+        <label class="switch"><input type="checkbox" checked=${val('notify.weekly-report') === 'on'} onChange=${(e) => setTun({ 'notify.weekly-report': e.target.checked ? 'on' : 'off' })} /> ${t('ui.report.weekly_enabled')}</label>
+        <select value=${day} onChange=${(e) => setTun({ 'notify.weekly-report-at': e.target.value + ' ' + at })} aria-label=${t('ui.report.weekly_day')} style=${{ width: 'auto' }}>
+          ${WEEKDAYS.map(d => html`<option value=${d}>${t('ui.per.day.' + d)}</option>`)}</select>
+        <input type="time" value=${at} onChange=${(e) => e.target.value && setTun({ 'notify.weekly-report-at': day + ' ' + e.target.value })} aria-label=${t('ui.report.at')} style=${{ width: 'auto' }} />
+      </div>
+      <p class="small muted" style=${{ margin: 0 }}>${t('ui.report.weekly_hint')}</p>
+      ${wk.data.title && html`<div class="card"><div class="hd"><h3>${wk.data.title}</h3></div><div class="bd"><pre class="report">${wk.data.body}</pre></div></div>`}
+    </div></div>`;
+}
+
+// ReportSettings sets when the report goes out and through which of the
+// channels it goes to; a person can still switch it off for themselves in
+// the user list.
+function ReportSettings({ r, onChange }) {
+  const tun = useFetch(() => listOf('/tunables'), []);
+  const chs = useFetch(() => listOf('/channels'), []);
+  if (!tun.data || !chs.data) return null;
+  const val = (k) => (tun.data.find(x => x.key === k) || {}).value || '';
+  const setTun = async (set) => {
+    try { await put('/tunables', { set, unset: [] }); tun.reload(); onChange(); } catch (e) { toastError(e); }
+  };
+  // One to four report times a day; a new count spreads them over the day.
+  const times = (val('notify.daily-report-at') || '10:00').split(',').map(x => x.trim()).filter(Boolean);
+  const setTimes = (list) => setTun({ 'notify.daily-report-at': [...new Set(list)].sort().join(',') });
+  const spread = (n) => n <= times.length ? times.slice(0, n) : [...times, ...SPREAD[n].filter(x => !times.includes(x))].slice(0, n);
+  // The channels of the policy the report goes through.
+  const chans = chs.data.filter(c => r.policy === 'default' ? c.alert : r.policy === 'system' ? c.system : c.used_by.includes(r.policy));
+  const takes = (c) => /-(sms|voice)$/.test(c.kind) ? c.opts.report === 'yes' : c.opts.report !== 'no';
+  const setTakes = async (c, on) => {
+    const opts = { ...c.opts };
+    if (/-(sms|voice)$/.test(c.kind)) { if (on) opts.report = 'yes'; else delete opts.report; } else if (on) delete opts.report; else opts.report = 'no';
+    try {
+      await post('/channels', { name: c.name, kind: c.opts.preset ? 'webhook:' + c.opts.preset : c.kind, opts }, ifMatch(c.etag));
+      chs.reload(); onChange();
+    } catch (e) { toastError(e); }
+  };
+  return html`<div class="card"><div class="hd"><h3>${t('ui.report.settings')}</h3></div><div class="bd form">
+    <div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
+      <label class="switch"><input type="checkbox" checked=${val('notify.daily-report') !== 'off'} onChange=${(e) => setTun({ 'notify.daily-report': e.target.checked ? 'on' : 'off' })} /> ${t('ui.report.enabled')}</label>
+      <label class="small">${t('ui.report.times')} <select value=${String(times.length)} onChange=${(e) => setTimes(spread(Number(e.target.value)))} style=${{ width: 'auto' }}>
+        ${[1, 2, 3, 4].map(n => html`<option value=${String(n)}>${tn('ui.report.times_n', n)}</option>`)}</select></label>
+      ${times.map((tm, i) => html`<input type="time" value=${tm} aria-label=${t('ui.report.at')} style=${{ width: 'auto' }}
+        onChange=${(e) => e.target.value && setTimes(times.map((x, j) => j === i ? e.target.value : x))} />`)}
+    </div>
+    <${Field} label=${t('ui.report.channels_of')} hint=${chans.length ? t('ui.report.channels_hint') : ''}>
+      ${chans.length ? html`<div class="row" style=${{ gap: 'var(--sp-4)', flexWrap: 'wrap' }}>${chans.map(c => html`<label class="switch"><input type="checkbox" checked=${takes(c)} onChange=${(e) => setTakes(c, e.target.checked)} /> <span class="ltr">${c.name}</span></label>`)}</div>`
+        : html`<span class="small muted">${t('ui.report.channels_none')}</span>`}<//>
+  </div></div>`;
+}
+
+// ReportTab previews the daily status report, on every monitor; people and
+// channels can switch it off for themselves (Contacts, the channel form).
+function ReportTab() {
+  const rep = useFetch(() => get('/reports/daily'), []);
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try { await post('/reports/daily/send', {}); toast(t('ui.report.sent')); } catch (e) { toastError(e); }
+    setBusy(false);
+  };
+  if (!rep.data) return rep.error ? html`<${ErrorBox} error=${rep.error} />` : html`<${Loading} />`;
+  const r = rep.data;
+  return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+    <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${r.enabled
+      ? t('ui.report.intro', { at: r.at.split(',').join(', '), via: viaText(r.policy) })
+      : html`<span class="warn-text">${t('ui.report.off', { where: t('ui.nav.advanced') + ' › ' + t('ui.set.tab.tunables') })}</span>`}</p>
+      <button class="btn" onClick=${rep.reload}>${t('ui.report.refresh')}</button>
+      <button class="btn primary" onClick=${send} disabled=${busy || !r.enabled}>${t('ui.report.send')}</button></div>
+    ${me.role === 'admin' && html`<${ReportSettings} r=${r} onChange=${rep.reload} />`}
+    <p class="small muted" style=${{ margin: 0 }}>${t('ui.report.opt_out_hint')}</p>
+    <div class="card"><div class="hd"><h3 class=${r.ok ? '' : 'crit-text'}>${r.title}</h3></div>
+      <div class="bd"><pre class="report">${r.body}</pre></div></div>
+    ${me.role === 'admin' && html`<${WeeklySettings} />`}
+  </div>`;
+}
+
+// ScreensTab opens or shares the on-duty wall screen, then opens the
+// managers' summary, which is a page of the console (/summary) and not
+// something to cast.
+function ScreensTab() {
+  return html`<div class="links2"><${LinkCard} page="wall" k="wall" /><${LinkCard} page="summary" k="sum" /></div>`;
+}
+
+// Change notices went to Alerts and notifications; this page is about
+// what the public and the duty room see.
+export const NOTICE_TABS = [['pages', 'ui.notice.tab'], ['report', 'ui.report.tab'], ['screens', 'ui.notice.screens_tab']];
+
+export function Notices({ tab }) {
+  useDocTitle(t('ui.nav.notices'));
+  return html`<div class="page">
+    <div class="tabs">${NOTICE_TABS.map(([k, label]) => html`<a href=${'#/notices/' + k} class=${tab === k ? 'on' : ''} title=${tip(label)}>${t(label)}</a>`)}</div>
+    ${tab === 'report' ? html`<${ReportTab} />` : tab === 'screens' ? html`<${ScreensTab} />` : html`<${NoticesTab} />`}
+  </div>`;
+}
+
+// LinkCard opens a read-only page (the wall screen or the managers'
+// summary) here.
+export function LinkCard({ page, k }) {
+  return html`<div class="card"><div class="hd"><h2>${t('ui.look.' + k)}</h2></div><div class="bd col" style=${{ gap: 'var(--sp-3)' }}>
+    <p class="small muted" style=${{ margin: 0 }}>${t('ui.look.' + k + '_hint')}</p>
+    <div class="row"><a class="btn" href=${'/' + page} target="_blank" rel="noopener">${t('ui.look.' + k + '_open')}</a></div>
+  </div></div>`;
+}
