@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.41 — 2026-12-22
+
+**Fixed**
+- Monitor list status sorting now counts each site's observation: a monitor that is fine here but failing or silent at one or two nodes sorts with the problems (more failing nodes first) instead of with the healthy rows.
+
 ## v3.9.40 — 2026-12-22
 
 **Fixed**
