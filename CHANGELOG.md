@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.44 — 2026-12-22
+
+**Changed**
+- The fault-location path map is now the first card on the Overview, above the headline counts: where a failure is comes before everything else.
+
 ## v3.9.43 — 2026-12-22
 
 **Changed**

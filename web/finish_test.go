@@ -95,3 +95,22 @@ func TestNodesCardCountsEveryRowItShows(t *testing.T) {
 		t.Error("the Nodes card does not count every row it lists")
 	}
 }
+
+// The fault path map is the first thing on the overview: where a failure
+// is comes before the headline counts and every other card.
+func TestOverviewPathMapIsFirst(t *testing.T) {
+	s := readUI(t, "js/views/overview.js")
+	i := strings.Index(s, "export function Overview()")
+	if i < 0 {
+		t.Fatal("no Overview")
+	}
+	body := s[i:]
+	path := strings.Index(body, "ui.ov.path_title")
+	head := strings.Index(body, "<${Headline}")
+	if path < 0 || head < 0 || path > head {
+		t.Error("the fault path map is not above the headline on the overview")
+	}
+	if strings.Count(body, "ui.ov.path_title") != 1 {
+		t.Error("the fault path map card is duplicated on the overview")
+	}
+}

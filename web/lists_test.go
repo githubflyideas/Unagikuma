@@ -9,7 +9,7 @@ import (
 // Problems, events and the overview's Needs attention list keep their
 // dense layout: a problem's age, notifications and report on one line,
 // tight event rows, and an overview list that scrolls inside its card
-// above the path map.
+// inside its card.
 func TestListsStayDense(t *testing.T) {
 	ui, err := FS()
 	if err != nil {
@@ -38,8 +38,8 @@ func TestListsStayDense(t *testing.T) {
 		t.Errorf("the overview's Needs attention list does not scroll inside the window: %s", d)
 	}
 	ov := read("js/views/overview.js")
-	if a, b := strings.Index(ov, `class="ov-o2"`), strings.Index(ov, `class="ov-path"`); a < 0 || b < 0 || a > b {
-		t.Error("Needs attention should come before the path map")
+	if a, b := strings.Index(ov, `class="ov-path"`), strings.Index(ov, `class="ov-o2"`); a < 0 || b < 0 || a > b {
+		t.Error("the path map should come before Needs attention")
 	}
 }
 

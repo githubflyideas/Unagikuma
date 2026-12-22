@@ -444,8 +444,12 @@ export function Overview() {
   const d = ov.data;
   const rows = mons.data ? mons.data.items : [];
   const cluster = d.layout === 'cluster';
-  // What needs attention comes first; the path map, which explains it, follows.
+  // The path map comes first: where a failure is, before the counts.
   return html`<div class="page">
+    <${Card} class="ov-path" title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
+      <${FaultPath} paths=${d.paths || []} rows=${rows} />
+      <${Story} s=${storyOf(d, rows)} />
+    <//>
     <${Headline} counts=${d.counts} own=${{ unhandled: d.unhandled, confirming: d.confirming }} />
     <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
     <div class="grid g-side ov-grid">
@@ -470,10 +474,6 @@ export function Overview() {
         ${d.pending_notifications > 0 && html`<div class="banner info ov-o8">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
       </div>
     </div>
-    <${Card} class="ov-path" title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
-      <${FaultPath} paths=${d.paths || []} rows=${rows} />
-      <${Story} s=${storyOf(d, rows)} />
-    <//>
   </div>`;
 }
 
