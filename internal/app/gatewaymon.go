@@ -16,6 +16,10 @@ import (
 // the address on the internet chosen as the internet gateway. Each gets a
 // ping monitor of its own, added once the user has monitors of their own, at the head of the list. A monitor the user deletes stays
 // deleted; one whose gateway moves follows it.
+//
+// A gateway is this machine's own, so the monitors live in the site-local
+// zone: never in the shared configuration, never synced to other nodes.
+// Every node of a cluster seeds its own, for its own gateway.
 
 // gatewayMonitor is one of the monitors added for a gateway.
 type gatewayMonitor struct {
@@ -39,13 +43,16 @@ var gatewayMonitors = []gatewayMonitor{
 		return ""
 	}},
 	{name: "internet-gateway", setting: "auto_monitor_internet_gateway", title: "sys.auto_internet_gateway", addr: func(a *App) string {
-		return a.cfg.current().Config.Tunables.Raw("localnet.exit-target")
+		return a.EffectiveConfig().Tunables.Raw("localnet.exit-target")
 	}},
 }
 
 // hasOwnMonitors reports whether the configuration has a monitor other
 // than the gateway ones.
 func hasOwnMonitors(c *config.Config) bool {
+	if c == nil {
+		return false
+	}
 	for _, m := range c.Monitors {
 		own := true
 		for _, g := range gatewayMonitors {
@@ -70,11 +77,12 @@ func (a *App) runGatewayMonitors(ctx context.Context) {
 }
 
 func (a *App) ensureGatewayMonitors() {
-	if a.editable() != nil {
-		return // a node of a cluster runs its master's configuration
+	cur := a.EffectiveConfig()
+	if cur == nil || !cur.Tunables.Bool("localnet.gateway-monitors") {
+		return
 	}
-	cur := a.Config()
-	if !cur.Config.Tunables.Bool("localnet.gateway-monitors") || !hasOwnMonitors(cur.Config) {
+	a.migrateSharedGatewayMonitors()
+	if !hasOwnMonitors(cur) && !hasOwnMonitors(a.appliedSiteLocal()) {
 		return // a new installation starts with the first-run guide, not with these
 	}
 	for _, g := range gatewayMonitors {
@@ -82,38 +90,73 @@ func (a *App) ensureGatewayMonitors() {
 		if addr == "" {
 			continue
 		}
-		before, _ := a.store.Setting(g.setting)
-		if before == addr {
+		if cur.FindMonitor(g.name) != nil {
+			// A shared record of that name: the user's own, or a seeded
+			// copy an older master has not migrated yet. Either way it
+			// shadows a site-local one, so seed nothing here.
 			continue
 		}
-		_, exists := a.Config().File.Record(g.name)
+		before, _ := a.store.Setting(g.setting)
+		local, exists := a.siteLocalRecord(g.name)
+		if before == addr && exists {
+			continue
+		}
 		if before != "" && !exists {
 			continue // deleted by the user
 		}
 		if before == "" && exists {
-			// A record of that name the user wrote: leave it to them.
+			// A record of that name the user wrote here: leave it to them.
 			_ = a.store.SetSetting(g.setting, addr)
 			continue
 		}
 		spec := config.RecordSpec{Name: g.name, Interval: "1m", Type: "PING", Target: addr, First: true,
 			Opts: []config.Opt{{Key: "attempts", Value: "1"}, {Key: "title", Value: i18n.T(a.messageLang(), g.title)}}}
-		change := func(f *config.File) error {
-			if r, ok := f.Record(g.name); ok {
-				// The gateway moved: only the address changes, the user's
-				// own settings stay.
-				spec = config.RecordSpec{Name: r.Name, Interval: r.Interval, Type: r.Type, Target: addr, Opts: r.Opts}
-			}
-			return f.UpsertRecord(spec)
+		if exists {
+			// The gateway moved: only the address changes, the user's
+			// own settings stay.
+			spec = config.RecordSpec{Name: local.Name, Interval: local.Interval, Type: local.Type, Target: addr, Opts: local.Opts}
 		}
-		if _, err := a.editConfigCapExempt("system", "gateway monitor", change); err != nil {
+		if err := a.editSiteLocal("system", func(f *config.File) error { return f.UpsertRecord(spec) }); err != nil {
 			a.log.Warn("could not add the gateway monitor", "monitor", g.name, "err", err)
 			continue
 		}
 		_ = a.store.SetSetting(g.setting, addr)
 		if before == "" {
-			// The monitor is new here (not a gateway that moved):
-			// say so where the user will see it.
 			a.noteGatewayMonitorAdded(g, addr)
+		}
+	}
+}
+
+// migrateSharedGatewayMonitors moves seeded gateway monitors out of the
+// shared configuration into this site's own zone and deletes the shared
+// copies, so they stop syncing to other nodes (each seeds its own).
+// Only the configuration authority can delete from the shared file;
+// followers receive the deletion by sync and then seed their own.
+// A record counts as seeded when its marker is stored, the same test
+// the seeding and the list rank make.
+func (a *App) migrateSharedGatewayMonitors() {
+	if a.editable() != nil {
+		return
+	}
+	for _, g := range gatewayMonitors {
+		if addr, _ := a.store.Setting(g.setting); addr == "" {
+			continue
+		}
+		rec, ok := a.Config().File.Record(g.name)
+		if !ok {
+			continue
+		}
+		if _, exists := a.siteLocalRecord(g.name); !exists {
+			spec := config.RecordSpec{Name: rec.Name, Interval: rec.Interval, Type: rec.Type, Target: rec.Target, Opts: rec.Opts, First: true}
+			if err := a.editSiteLocal("system", func(f *config.File) error { return f.UpsertRecord(spec) }); err != nil {
+				a.log.Warn("could not move the gateway monitor to this site", "monitor", g.name, "err", err)
+				continue
+			}
+		}
+		if _, err := a.editConfigCapExempt("system", "gateway monitor is site-local", func(f *config.File) error {
+			return f.DeleteRecord(g.name)
+		}); err != nil {
+			a.log.Warn("could not remove the shared gateway monitor", "monitor", g.name, "err", err)
 		}
 	}
 }

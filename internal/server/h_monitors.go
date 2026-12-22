@@ -228,6 +228,19 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 	return out
 }
 
+// findMonitor is a monitor of the shared configuration or of this
+// site's own zone (the seeded gateway monitors live there).
+func (s *Server) findMonitor(name string) *config.Monitor {
+	if m := s.app.EffectiveConfig().FindMonitor(name); m != nil {
+		return m
+	}
+	return s.app.SiteLocalMonitor(name)
+}
+
+func (s *Server) isSiteLocal(name string) bool {
+	return s.app.EffectiveConfig().FindMonitor(name) == nil && s.app.SiteLocalMonitor(name) != nil
+}
+
 // monitors lists rows filtered by a simple query: words match name, title,
 // target or group; key:value terms filter status, type, tag, group, depth,
 // scope, failures (or failed), attempts, retry (or retry_s); a leading
@@ -581,6 +594,12 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	cur := s.app.EffectiveConfigState()
 	m := cur.Config.FindMonitor(name)
+	localText := ""
+	if m == nil {
+		if m = s.app.SiteLocalMonitor(name); m != nil {
+			localText = s.app.SiteLocal()
+		}
+	}
 	out := map[string]any{"row": row}
 	// The path from this host to the target, for the diagram: the gateway
 	// for every check, the internet exit only for internet targets.
@@ -605,7 +624,12 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	out["parent_states"] = ps
 	if m != nil {
-		lines := strings.Split(cur.Text, "\n")
+		text0 := cur.Text
+		file := "monitors.conf"
+		if localText != "" {
+			text0, file = localText, app.SiteLocalFile
+		}
+		lines := strings.Split(text0, "\n")
 		text := strings.Join(lines[m.Lines[0]-1:m.Lines[1]], "\n")
 		opts := map[string]string{}
 		for k, v := range m.Opts {
@@ -616,7 +640,7 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 			// The record's text is the configuration: administrators only.
 			out["opts"] = redactOpts(opts)
 		} else {
-			out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": "monitors.conf"}
+			out["record"] = map[string]any{"text": text, "line": m.Lines[0], "file": file}
 		}
 		out["description"] = m.Description
 		out["timeout_s"] = m.Timeout.Seconds()
@@ -917,11 +941,11 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
-	if s.app.EffectiveConfig().FindMonitor(name) == nil || !seesMonitor(r, name) {
+	if s.findMonitor(name) == nil || !seesMonitor(r, name) {
 		return nil, notFound("monitor")
 	}
 	spec := req.spec()
-	if cur := s.app.EffectiveConfig().FindMonitor(name); cur != nil {
+	if cur := s.findMonitor(name); cur != nil {
 		restored := keepHidden(&spec, cur.Opts, cur.Target)
 		if restored && readOnly(r) && (!sameTargetEndpoint(cur.Target, spec.Target) || specOpt(spec, "proxy") != cur.Opts["proxy"]) {
 			return nil, errSecretAdmin
@@ -948,6 +972,16 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 	if err := checkCompositeMembers(r, spec); err != nil {
 		return nil, err
 	}
+	if s.isSiteLocal(name) {
+		del := ""
+		if spec.Name != name {
+			del = name
+		}
+		if err := s.app.EditSiteLocalRecord(authOf(r).user, &spec, del); err != nil {
+			return nil, s.configError(err)
+		}
+		return map[string]any{"name": spec.Name, "id": s.app.Store().MonitorID(spec.Name), "site_local": true}, nil
+	}
 	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
 		if spec.Name != name {
 			if err := f.RenameRecord(name, spec.Name); err != nil {
@@ -964,11 +998,17 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 
 func (s *Server) monitorDelete(w http.ResponseWriter, r *http.Request) (any, error) {
 	name := s.monitorParam(r)
-	if s.app.EffectiveConfig().FindMonitor(name) == nil || !seesMonitor(r, name) {
+	if s.findMonitor(name) == nil || !seesMonitor(r, name) {
 		return nil, notFound("monitor")
 	}
 	if !s.allowsMonitor(authOf(r), name) {
 		return nil, errOutsideAreas
+	}
+	if s.isSiteLocal(name) {
+		if err := s.app.EditSiteLocalRecord(authOf(r).user, nil, name); err != nil {
+			return nil, s.configError(err)
+		}
+		return map[string]any{"name": name, "site_local": true}, nil
 	}
 	st, err := s.editConfig(r, "delete "+name, s.ifMatch(r, name, func(f *config.File) error { return f.DeleteRecord(name) }))
 	if err != nil {
@@ -992,9 +1032,8 @@ func (s *Server) monitorBulkDelete(w http.ResponseWriter, r *http.Request) (any,
 	if len(req.Names) == 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no monitors given")
 	}
-	cfg := s.app.EffectiveConfig()
 	for _, name := range req.Names {
-		if cfg.FindMonitor(name) == nil || !seesMonitor(r, name) {
+		if s.findMonitor(name) == nil || !seesMonitor(r, name) {
 			return nil, notFound("monitor")
 		}
 		if !s.allowsMonitor(authOf(r), name) {
@@ -1003,8 +1042,24 @@ func (s *Server) monitorBulkDelete(w http.ResponseWriter, r *http.Request) (any,
 	}
 	msg := "delete " + strings.Join(req.Names, ", ")
 	auditOf(r).target = strings.Join(req.Names, ", ")
+	var shared, local []string
+	for _, name := range req.Names {
+		if s.isSiteLocal(name) {
+			local = append(local, name)
+		} else {
+			shared = append(shared, name)
+		}
+	}
+	for _, name := range local {
+		if err := s.app.EditSiteLocalRecord(authOf(r).user, nil, name); err != nil {
+			return nil, s.configError(err)
+		}
+	}
+	if len(shared) == 0 {
+		return map[string]any{"site_local": true}, nil
+	}
 	st, err := s.editConfig(r, msg, func(f *config.File) error {
-		for _, name := range req.Names {
+		for _, name := range shared {
 			if want := req.ETags[name]; want != "" {
 				if cur := s.etagOf(f, name); cur == "" || !etagListHas(want, cur) {
 					return errPrecondition{cur}
@@ -1047,12 +1102,11 @@ func (s *Server) monitorBulkPause(w http.ResponseWriter, r *http.Request) (any, 
 	if len(req.Names) == 0 {
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "no monitors given")
 	}
-	cfg := s.app.EffectiveConfig()
 	etags := s.recordETags()
 	var names, skipped []string
 	seen := map[string]bool{}
 	for _, name := range req.Names {
-		m := cfg.FindMonitor(name)
+		m := s.findMonitor(name)
 		if m == nil || !seesMonitor(r, name) {
 			return nil, notFound("monitor")
 		}

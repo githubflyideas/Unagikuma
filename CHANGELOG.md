@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.9.43 — 2026-12-22
+
+**Changed**
+- Monitor list site chips are plain status again: clicking a chip no longer jumps to that node's sign-in page (the row opens the monitor detail; the detail table still links to the node).
+- The seeded lan-gateway and internet-gateway monitors are site-local: each node seeds its own, for its own gateway, instead of the master's copies syncing to followers. Seeded copies already in the shared configuration move to the master's site-local zone and are deleted from the shared file, so followers drop them on sync and seed their own.
+
 ## v3.9.42 — 2026-12-22
 
 **Changed**

@@ -256,3 +256,61 @@ func safeFileName(s string) string {
 	}
 	return b.String()
 }
+
+// editSiteLocal applies a structured change to the site-local zone.
+func (a *App) editSiteLocal(author string, change func(f *config.File) error) error {
+	cur := a.SiteLocal()
+	if strings.TrimSpace(cur) == "" {
+		cur = "$FILE revision=1\n"
+	}
+	f, diags := config.Parse(a.siteLocalPath(), []byte(withFileHeader(cur)))
+	if config.HasErrors(diags) {
+		return errors.New("this site's own configuration has errors; fix it before changing it")
+	}
+	if err := change(f); err != nil {
+		return err
+	}
+	_, diags, err := a.setSiteLocal(string(f.Bytes()), author)
+	if err != nil && len(diags) > 0 {
+		return &InvalidError{Diags: diags}
+	}
+	return err
+}
+
+// siteLocalRecord is a record of the site-local zone as written.
+func (a *App) siteLocalRecord(name string) (config.Record, bool) {
+	text := a.SiteLocal()
+	if strings.TrimSpace(text) == "" {
+		return config.Record{}, false
+	}
+	f, diags := config.Parse(a.siteLocalPath(), []byte(withFileHeader(text)))
+	if config.HasErrors(diags) {
+		return config.Record{}, false
+	}
+	return f.Record(name)
+}
+
+// SiteLocalMonitor is a monitor of the site-local zone, nil when the
+// zone has none of that name.
+func (a *App) SiteLocalMonitor(name string) *config.Monitor {
+	lc := a.appliedSiteLocal()
+	if lc == nil {
+		return nil
+	}
+	return lc.FindMonitor(name)
+}
+
+// EditSiteLocalRecord upserts or deletes a site-local monitor record.
+func (a *App) EditSiteLocalRecord(author string, spec *config.RecordSpec, deleteName string) error {
+	return a.editSiteLocal(author, func(f *config.File) error {
+		if deleteName != "" {
+			if err := f.DeleteRecord(deleteName); err != nil {
+				return err
+			}
+		}
+		if spec != nil {
+			return f.UpsertRecord(*spec)
+		}
+		return nil
+	})
+}

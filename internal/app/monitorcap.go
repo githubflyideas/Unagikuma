@@ -71,6 +71,9 @@ func (a *App) localMonitorCount(cfg *config.Config, local *config.Config) int {
 		if cfg != nil && cfg.FindMonitor(m.Name) != nil {
 			continue
 		}
+		if a.seeded(m.Name) {
+			continue // the seeded gateway monitors never count
+		}
 		n++
 	}
 	return n
