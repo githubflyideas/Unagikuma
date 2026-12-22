@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.42 — 2026-12-22
+
+**Changed**
+- Docker is one line: no NET_RAW needed, restart policy in the examples, HTTPS by default, the setup token shown once in `docker logs` on first run, compose presets time zone and volume, upgrade and bind-mount notes in the README, one image name (ghcr.io/route66traffic66-star/unagikuma), and UNAGIKUMA_LISTEN is honoured instead of being overridden by the entrypoint.
+
 ## v3.9.41 — 2026-12-22
 
 **Fixed**

@@ -1,6 +1,6 @@
 # Unagikuma from source: docker build -t unagikuma .
 #
-#   docker run -d --name unagikuma -p 8077:8077 -v unagikuma-data:/data unagikuma
+#   docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data ghcr.io/route66traffic66-star/unagikuma:latest
 #
 # The data (databases, key, monitors.conf) is the /data volume. ICMP ping
 # needs `--cap-add NET_RAW`; without it a ping check knocks on TCP ports.
@@ -25,10 +25,10 @@ RUN apk add --no-cache ca-certificates tzdata \
  && adduser -S -u 10001 -G unagikuma -h /data unagikuma \
  && mkdir -p /data && chown unagikuma:unagikuma /data
 COPY --from=build /out/unagikuma /usr/local/bin/unagikuma
-ENV UNAGIKUMA_DATA=/data
+ENV UNAGIKUMA_DATA=/data UNAGIKUMA_LISTEN=:8077 UNAGIKUMA_SETUP_TOKEN_LOG=1 TZ=Asia/Tokyo
 USER 10001:10001
 VOLUME /data
 EXPOSE 8077
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:8077/healthz || exit 1
-ENTRYPOINT ["unagikuma", "server", "--listen", ":8077"]
+ENTRYPOINT ["unagikuma", "server"]
