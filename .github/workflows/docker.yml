@@ -3,12 +3,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
-permissions:
-  contents: read
-  packages: write
 jobs:
   image:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

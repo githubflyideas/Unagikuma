@@ -41,7 +41,7 @@ func TestDockerfileIsMultiStageAndUnprivileged(t *testing.T) {
 	if n := len(regexp.MustCompile(`(?m)^FROM `).FindAllString(d, -1)); n < 2 {
 		t.Errorf("the Dockerfile has %d stage(s), want a build stage and a run stage", n)
 	}
-	for _, want := range []string{"CGO_ENABLED=0", "-trimpath", "USER ", "VOLUME", "EXPOSE 8077", "HEALTHCHECK", "UNAGIKUMA_DATA", "ENTRYPOINT", "--listen"} {
+	for _, want := range []string{"CGO_ENABLED=0", "-trimpath", "USER ", "VOLUME", "EXPOSE 8077", "HEALTHCHECK", "UNAGIKUMA_DATA", "ENTRYPOINT", "UNAGIKUMA_LISTEN"} {
 		if !strings.Contains(d, want) {
 			t.Errorf("the Dockerfile lacks %s", want)
 		}
