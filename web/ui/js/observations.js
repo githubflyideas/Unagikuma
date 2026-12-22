@@ -21,11 +21,13 @@ const siteLabel = (r) => r.title || r.node_id;
 const siteTip = (r) => r.title && r.title !== r.node_id ? r.title + ' (' + r.node_id + ')' : r.node_id;
 const NAMED_MAX = 3;
 const markOf = (r) => r.stale ? '⊘' : r.status === 'up' ? '✓' : r.status === 'down' ? '✗' : r.status === 'paused' ? '⏸' : '?';
-// siteName links to the node's own sign-in page in a new tab when its
-// address is known; the monitor row itself still opens the detail.
+// List-row chips are plain status: no click target of their own, the
+// row opens the monitor detail. Only the detail table links a site
+// name to that node's own sign-in page in a new tab.
+const siteChip = (r) => html`<span class="obs-site" title=${siteTip(r)}>${siteLabel(r)}</span>`;
 const siteName = (r) => r.url
   ? html`<a class="obs-site" href=${r.url} target="_blank" rel="noopener noreferrer" title=${siteTip(r)} onClick=${(e) => e.stopPropagation()}>${siteLabel(r)} <span aria-hidden="true">↗</span></a>`
-  : html`<span class="obs-site" title=${siteTip(r)}>${siteLabel(r)}</span>`;
+  : siteChip(r);
 const clsOf = (r) => r.stale ? 'muted' : r.status === 'up' ? 'ok-text' : r.status === 'down' ? 'err-text' : 'muted';
 export function ObservationMarks({ snapshot }) {
  const rows = snapshot?.rows || [];
@@ -34,14 +36,14 @@ export function ObservationMarks({ snapshot }) {
    if (bad.length > 0 && bad.length <= NAMED_MAX) {
      const okN = rows.length - bad.length;
      return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${bad.map((r, i) =>
-       html`${i > 0 ? ' ' : ''}${siteName(r)} <b class=${clsOf(r)}>${markOf(r)}</b>`)}${okN > 0 && html` <b class="ok-text">✓</b>${okN}`}</span>`;
+       html`${i > 0 ? ' ' : ''}${siteChip(r)} <b class=${clsOf(r)}>${markOf(r)}</b>`)}${okN > 0 && html` <b class="ok-text">✓</b>${okN}`}</span>`;
    }
    const n = (m) => rows.filter(r => markOf(r) === m).length;
    return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${['✓', '✗', '⏸', '⊘'].filter(m => n(m)).map((m, i) =>
      html`${i > 0 ? ' ' : ''}<b class=${m === '✓' ? 'ok-text' : m === '✗' ? 'err-text' : 'muted'}>${m}</b>${n(m)}`)}</span>`;
  }
  return html`<span class="tag obs nowrap" title=${observationSummary(snapshot)}>${rows.map((r, i) =>
-   html`${i > 0 ? ' ' : ''}${siteName(r)} <b class=${clsOf(r)}>${markOf(r)}</b>`)}</span>`;
+   html`${i > 0 ? ' ' : ''}${siteChip(r)} <b class=${clsOf(r)}>${markOf(r)}</b>`)}</span>`;
 }
 export function ObservationCell({ value: r }) {
  if (!r) return html`<span class="muted">?</span>`;

@@ -106,3 +106,20 @@ func TestMonitorRowSiteChipsOnTheirOwnLine(t *testing.T) {
 		}
 	}
 }
+
+// Monitor list site chips are plain status, never a jump to a node's
+// sign-in page; only the monitor detail table keeps that link.
+func TestListSiteChipsAreNotLinks(t *testing.T) {
+	obs := readUI(t, "js/observations.js")
+	a := strings.Index(obs, "export function ObservationMarks")
+	b := strings.Index(obs, "export function ObservationCell")
+	if a < 0 || b < 0 || b < a {
+		t.Fatal("ObservationMarks not found")
+	}
+	if seg := obs[a:b]; strings.Contains(seg, "siteName") || strings.Contains(seg, "<a ") || strings.Contains(seg, "↗") {
+		t.Errorf("list site chips link out again: %s", seg)
+	}
+	if !strings.Contains(obs[b:], "siteName(r)") {
+		t.Error("the detail table lost its node sign-in link")
+	}
+}

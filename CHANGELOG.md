@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.43 — 2026-12-22
+
+**Changed**
+- Monitor list site chips are plain status again: clicking a chip no longer jumps to that node's sign-in page (the row opens the monitor detail; the detail table still links to the node).
+
 ## v3.9.42 — 2026-12-22
 
 **Changed**
