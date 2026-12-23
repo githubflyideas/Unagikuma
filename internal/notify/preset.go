@@ -112,12 +112,42 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 			o[f.Key] = strings.TrimRight(o[f.Key], "/")
 		}
 	}
-	plain := p.fitted(m, o, false)
+	// A preset whose body carries only the title (the SMS services)
+	// would drop the other sites' states: name them in the title, so a
+	// cluster alert still says who sees what. Presets carrying the body
+	// or text already include the line.
+	titleWithSites := ""
+	if line := observationsLine(m); line != "" &&
+		!strings.Contains(p.Body, ".Body") && !strings.Contains(p.Body, ".Text") &&
+		!strings.Contains(p.Body, "Observations") {
+		suffix := " (" + ObservationText(m.Lang, m.Observations, m.Site) + ")"
+		title, _ := textOf(o, m)
+		if p.Limits.Title > 0 {
+			if room := p.Limits.Title - len([]rune(suffix)); room >= 0 && len([]rune(title)) > room {
+				title = string([]rune(title)[:room])
+			}
+		}
+		titleWithSites = title + suffix
+	}
+	fitted := func(escapeJSON bool) map[string]any {
+		d := p.fitted(m, o, escapeJSON)
+		if titleWithSites != "" {
+			t := titleWithSites
+			if escapeJSON {
+				esc := map[string]any{"Title": t}
+				escapeForJSON(esc)
+				t = esc["Title"].(string)
+			}
+			d["Title"] = t
+		}
+		return d
+	}
+	plain := fitted(false)
 	u, err := renderTemplate(p.URL, plain)
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := renderTemplate(p.Body, p.fitted(m, o, p.ContentType == "json"))
+	body, err := renderTemplate(p.Body, fitted(p.ContentType == "json"))
 	if err != nil {
 		return nil, nil, err
 	}

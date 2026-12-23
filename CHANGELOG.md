@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.46 — 2026-12-23
+
+**Fixed**
+- Webhook alerts in a cluster now always name every site's state, like every other channel. A webhook with a custom `body=` that never mentions `{{.Body}}`, `{{.Text}}` or `{{.ObservationsText}}` gains `observations` and `observations_text` fields (JSON), an `observations_text` field (form), or the line at the end (text); title-only SMS presets name the sites in the title. A body that already carries the sites is sent exactly as written.
+
 ## v3.9.45 — 2026-12-23
 
 **Changed**

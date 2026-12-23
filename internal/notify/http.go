@@ -260,7 +260,7 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 		if err != nil {
 			return nil, nil, err
 		}
-		body = []byte(out)
+		body = []byte(ensureWebhookObservations(out, ct, m))
 	} else {
 		title, text := textOf(o, m)
 		payload := map[string]any{
@@ -306,6 +306,49 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 		}
 		return nil
 	}, nil
+}
+
+// ensureWebhookObservations keeps the cluster promise on a webhook with
+// a custom body template: a body that never mentions the sites' states
+// (no {{.Body}}, {{.Text}} or {{.ObservationsText}}) still carries them —
+// as fields on a JSON object or form, as a last line on plain text. A
+// body that already names them is left exactly as written.
+func ensureWebhookObservations(out, ct string, m *Message) string {
+	line := observationsLine(m)
+	if line == "" || strings.Contains(out, line) ||
+		strings.Contains(out, ObservationText(m.Lang, m.Observations, m.Site)) {
+		return out
+	}
+	switch ct {
+	case "form":
+		if strings.Contains(out, url.QueryEscape(line)) {
+			return out
+		}
+		sep := "&"
+		if strings.TrimSpace(out) == "" {
+			sep = ""
+		}
+		return out + sep + "observations_text=" + url.QueryEscape(line)
+	case "text":
+		return strings.TrimRight(out, "\n") + "\n" + line
+	default: // json
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(out), &obj); err != nil || obj == nil {
+			return out // not a JSON object: never break the receiver's shape
+		}
+		if _, ok := obj["observations"]; ok {
+			return out
+		}
+		obs, _ := json.Marshal(m.Observations)
+		obj["observations"] = obs
+		text, _ := json.Marshal(line)
+		obj["observations_text"] = text
+		b, err := json.Marshal(obj)
+		if err != nil {
+			return out
+		}
+		return string(b)
+	}
 }
 
 // respCap bounds how much of a response is read.

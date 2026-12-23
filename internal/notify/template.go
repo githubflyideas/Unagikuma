@@ -182,6 +182,19 @@ func channelText(o map[string]string, m *Message) (title, body string) {
 	return title, body
 }
 
+// observationsLine is the "every site's state" line an alert carries in
+// a cluster, or "" on a single machine.
+func observationsLine(m *Message) string {
+	if m.Observations == nil || len(m.Observations.Rows) < 2 {
+		return ""
+	}
+	obs := ObservationText(m.Lang, m.Observations, m.Site)
+	if obs == "" {
+		return ""
+	}
+	return i18n.T(m.Lang, "msg.observations", "table", obs)
+}
+
 // templateLines turns the two characters \n into a line break, outside
 // {{ }}: a configuration value is one line, a message has several.
 func templateLines(src string) string {
