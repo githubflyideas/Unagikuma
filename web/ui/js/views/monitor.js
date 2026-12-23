@@ -245,7 +245,7 @@ export function MonitorDetail({ name }) {
   useLive(['state', 'incident'], d.reload, 600);
   useLive(['heartbeat'], beats.reload, 4000);
   useLive(['event'], tl.reload, 1000);
-  if (!d.data) return html`<div class="page">${d.error ? html`<${ErrorBox} error=${d.error} retry=${d.reload} />` : html`<${Loading} />`}</div>`;
+  if (!d.data) return html`<div class="page mon-detail">${d.error ? html`<${ErrorBox} error=${d.error} retry=${d.reload} />` : html`<${Loading} />`}</div>`;
   const { row, uptime } = d.data;
   const check = async () => {
     try { await checkNow(name, row.title); d.reload(); } catch (e) { toastError(e); }
@@ -269,7 +269,7 @@ export function MonitorDetail({ name }) {
     try { await del('/monitors/' + enc(name), ifMatch(row.etag)); toast(t('ui.mon.deleted')); go('/monitors'); } catch (e) { toastError(e); }
   };
   const status = row.status;
-  return html`<div class="page">
+  return html`<div class="page mon-detail">
     <div class="row">
       <a href="#/monitors" class="muted">← ${t('ui.nav.monitors')}</a>
     </div>

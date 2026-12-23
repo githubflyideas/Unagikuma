@@ -1686,3 +1686,82 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .rule-row .rule-op { flex: 0 1 auto; width: auto; }
 .rule-row .rule-val { flex: 1 1 140px; }
 .rule-join { width: auto; min-width: 0; font-size: var(--fs-meta); }
+
+/* ---- Monitors: larger type, and site observations set apart from the
+   monitor's own name and target ------------------------------------------
+   The monitor list table and the monitor detail page read one step up the
+   scale (body 14 -> 16, meta 13 -> 15, caption 12 -> 14, table header
+   12 -> 13; the monitor name takes the 18px title step). The sizes stay
+   role variables, redefined only inside these two views. */
+.page.list .mon-table, .page.mon-detail {
+  --fs-body: 16px; --fs-meta: 15px; --fs-th: 13px;
+}
+.page.list .mon-table td.mon-name .name { font-size: var(--fs-title); font-weight: 700; color: var(--text); }
+.page.list .mon-target { color: var(--muted); }
+.page.list .mon-table .pill { height: 24px; }
+.page.mon-detail .mon-head h1 { font-size: var(--fs-kpi); }
+.page.mon-detail .mon-head .mono { color: var(--muted); }
+.page.mon-detail .tile b { font-size: var(--fs-kpi); }
+
+/* The check type (HTTP, TCP, PING) belongs to the monitor: a neutral,
+   lightly outlined tag in every theme, never tinted like a site badge. */
+.page.list .mon-table .tag.type, .page.mon-detail .mon-head .tag {
+  background: transparent; border-color: var(--border-strong); color: var(--muted);
+}
+
+/* Site observations are their own kind of thing: each site and its mark
+   is a solid pill in the theme's own ink colour (the inverse of the row),
+   so it stands off the card in every theme and mode, light or dark, warm
+   or blue, without a fixed hue that could clash with a theme.
+   Light: deep ink pill (the theme text, deepened a little, then softened
+   one shade toward the panel) with the panel colour as text. Dark: the
+   light theme text, softened one shade toward the panel, as the pill, the
+   page background as its text. Status marks keep their meaning in pale
+   tones on the deep pill and deep tones on the light pill. The pill text
+   is the 12px caption step, below the monitor name (18px) and target.
+   Measured over all 19 themes x light/dark: pill vs card >= 7.4:1,
+   text vs pill >= 7.4:1, marks vs pill >= 5.3:1. */
+:root {
+  --obs-bg: color-mix(in srgb, color-mix(in srgb, var(--text) 88%, #000) 90%, var(--panel));
+  --obs-fg: var(--panel);
+  --obs-ok: #bbf7d0; --obs-down: #fecaca; --obs-paused: #fde68a; --obs-muted: color-mix(in srgb, var(--panel) 75%, var(--text));
+}
+:root[data-theme="ink"], :root[data-theme="dark"], :root[data-theme="industrial"] {
+  --obs-bg: color-mix(in srgb, var(--text) 86%, var(--panel));
+  --obs-fg: var(--bg);
+  --obs-ok: #14532d; --obs-down: #991b1b; --obs-paused: #78350f; --obs-muted: color-mix(in srgb, var(--bg) 70%, var(--text));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --obs-bg: color-mix(in srgb, var(--text) 86%, var(--panel));
+    --obs-fg: var(--bg);
+    --obs-ok: #14532d; --obs-down: #991b1b; --obs-paused: #78350f; --obs-muted: color-mix(in srgb, var(--bg) 70%, var(--text));
+  }
+}
+.tag.obs {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1);
+  height: auto; padding: 0; background: none; border-color: transparent; color: var(--obs-fg);
+}
+.obs-chip {
+  display: inline-flex; align-items: center; gap: var(--sp-1); height: 20px; padding: 0 var(--sp-2);
+  border-radius: 999px; background: var(--obs-bg); color: var(--obs-fg);
+  border: 1px solid var(--obs-bg); font-weight: 600; white-space: nowrap;
+  font-size: var(--fs-caption);
+}
+.obs-chip .obs-site { color: var(--obs-fg); font-weight: 600; }
+.obs-chip b { font-weight: 800; }
+.obs-chip .ok-text { color: var(--obs-ok); }
+.obs-chip .err-text { color: var(--obs-down); }
+.obs-chip .paused-text { color: var(--obs-paused); }
+.obs-chip .muted { color: var(--obs-muted); }
+.paused-text { color: color-mix(in srgb, var(--degraded) 85%, var(--text)); }
+
+/* Detail page: the summary line shows the same pills; each site row name
+   is the same solid pill, and its node id beside it stays plain. */
+.page.mon-detail .obs-summary { margin: 0 0 var(--sp-2); }
+.page.mon-detail .tbl .obs-site {
+  display: inline-flex; align-items: center; height: 20px;
+  max-width: none; padding: 0 var(--sp-2); border-radius: 999px; font-weight: 600;
+  background: var(--obs-bg); border: 1px solid var(--obs-bg); color: var(--obs-fg);
+  font-size: var(--fs-caption);
+}

@@ -100,15 +100,15 @@ func TestMonitorRowSiteChipsOnTheirOwnLine(t *testing.T) {
 	if strings.Contains(css, ".page.list .mon-name .sub { display: inline") {
 		t.Error("the monitor sub-line is inline again, wrapping only when squeezed")
 	}
-	for _, want := range []string{".tag.obs {", "var(--link) 14%", ".tag.type {", "var(--accent2) 14%", ".tag.group { border-style: dashed; }"} {
+	for _, want := range []string{".tag.obs {", "--obs-bg: color-mix(in srgb, color-mix(in srgb, var(--text) 88%, #000) 90%, var(--panel))", ".tag.type {", "var(--accent2) 14%", ".tag.group { border-style: dashed; }"} {
 		if !strings.Contains(css, want) {
 			t.Errorf("app.css lacks %s", want)
 		}
 	}
 }
 
-// Monitor list site chips are plain status, never a jump to a node's
-// sign-in page; only the monitor detail table keeps that link.
+// Site chips are plain status, never a jump to a node's sign-in page,
+// in the monitor list and in the monitor detail table alike.
 func TestListSiteChipsAreNotLinks(t *testing.T) {
 	obs := readUI(t, "js/observations.js")
 	a := strings.Index(obs, "export function ObservationMarks")
@@ -119,7 +119,9 @@ func TestListSiteChipsAreNotLinks(t *testing.T) {
 	if seg := obs[a:b]; strings.Contains(seg, "siteName") || strings.Contains(seg, "<a ") || strings.Contains(seg, "↗") {
 		t.Errorf("list site chips link out again: %s", seg)
 	}
-	if !strings.Contains(obs[b:], "siteName(r)") {
-		t.Error("the detail table lost its node sign-in link")
+	for _, bad := range []string{"siteName", "<a ", "↗", "target=\"_blank\""} {
+		if strings.Contains(obs, bad) {
+			t.Errorf("observations.js still links a site out (%s)", bad)
+		}
 	}
 }

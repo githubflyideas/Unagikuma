@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.9.45 — 2026-12-23
+
+**Changed**
+- Monitor detail: the site names in "Observations by site" are plain status, like the monitor list chips; they no longer link to a node's sign-in page (the ↗ is gone).
+- Monitors list and monitor detail read one step larger. The monitor name is 18px bold in the list (24px on the detail page), larger than the site pills, whose text is 12px.
+- Multi-node site observations are solid pills in each theme's own ink, one pill per site, in the monitor list and on the detail page: deep ink with light text in light themes, light ink with dark text in dark themes, across all 19 themes. The check type tag (HTTP, TCP, PING) is a neutral outline so it belongs to the monitor.
+
 ## v3.9.44 — 2026-12-22
 
 **Changed**
