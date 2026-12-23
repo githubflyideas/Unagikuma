@@ -4,6 +4,7 @@
 
 **Fixed**
 - Webhook alerts in a cluster now always name every site's state, like every other channel. A webhook with a custom `body=` that never mentions `{{.Body}}`, `{{.Text}}` or `{{.ObservationsText}}` gains `observations` and `observations_text` fields (JSON), an `observations_text` field (form), or the line at the end (text); title-only SMS presets name the sites in the title. A body that already carries the sites is sent exactly as written.
+- Branding is registered-only again, as its Buy me a coffee page says: the product name, logo, browser icon and status page footer can be previewed unregistered but not kept, and a stored brand waits unused until registration. v3.9.39 had opened it by mistake.
 
 ## v3.9.45 — 2026-12-23
 

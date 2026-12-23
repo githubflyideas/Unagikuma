@@ -13,8 +13,10 @@ import (
 )
 
 // Branding puts an installation's own name, logo and browser icon in
-// place of the product's. It is free; the values are kept in the
-// settings table, so they go with backups.
+// place of the product's. It is registered-only (the Buy me a coffee
+// page): unregistered, the product's own name and images show, and a
+// stored brand waits unused until registration. The values are kept
+// in the settings table, so they go with backups.
 
 // ProductName is the name shown when no other is set.
 const ProductName = "Unagikuma"
@@ -49,7 +51,7 @@ type Brand struct {
 	Name    string `json:"name"`
 	Logo    bool   `json:"logo"`
 	Icon    bool   `json:"icon"`
-	Allowed bool   `json:"allowed"` // always true: branding is free
+	Allowed bool   `json:"allowed"` // registered: branding may be kept
 }
 
 // BrandSettings reports the stored brand.
@@ -60,7 +62,7 @@ func (a *App) BrandSettings() Brand {
 	return Brand{Name: name, Logo: logo != "", Icon: icon != "", Allowed: a.brandAllowed()}
 }
 
-func (a *App) brandAllowed() bool { return true }
+func (a *App) brandAllowed() bool { return a.license != nil && a.license.State().Registered }
 
 // BrandName is the name in use: the installation's own when it has
 // one, the product's otherwise.

@@ -204,8 +204,9 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := decodeJSON(r, 4<<10, &req); err != nil {
 		return nil, err
 	}
-	// Branding (the name and images) is free. A registered style or
-	// colour theme still needs a registered installation.
+	// Branding (the name and images), a registered style and a
+	// registered colour theme all need a registered installation.
+	// Clearing a stored name stays possible unregistered.
 	if req.Style != nil {
 		v := *req.Style
 		if v != styleClassic && !s.styleKnown(v) {
@@ -235,6 +236,9 @@ func (s *Server) brandPut(w http.ResponseWriter, r *http.Request) (any, error) {
 		defer s.app.EmitBrand()
 	}
 	if req.Name != nil {
+		if strings.TrimSpace(*req.Name) != "" && !s.app.License().State().Registered {
+			return nil, registrationError(s)
+		}
 		if err := s.app.SetBrandName(*req.Name); err != nil {
 			return nil, brandError(err)
 		}
@@ -332,6 +336,9 @@ func (s *Server) brandImagePut(w http.ResponseWriter, r *http.Request) (any, err
 	k, err := brandImageOf(r)
 	if err != nil {
 		return nil, err
+	}
+	if !s.app.License().State().Registered {
+		return nil, registrationError(s)
 	}
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
 	if err != nil {

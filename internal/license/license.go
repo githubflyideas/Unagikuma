@@ -102,8 +102,9 @@ var Licensees = []string{LicenseeIndividual, LicenseeOrganization}
 // administrator accounts (other roles are registered-only); a single
 // installation up to FreeSingle monitors, a cluster up to FreeShared
 // shared monitors plus FreeSite of each site's own, and up to FreeNodes
-// nodes (the master is one of them). Branding is free. The audit log,
-// ACME certificates, account roles and the extra colour themes and
+// nodes (the master is one of them). Branding (name, logo, icon and
+// status page footer), the audit log, ACME certificates, account
+// roles and the extra colour themes and
 // interface styles are registered-only. Everything else is free. A
 // licence never gives less than this.
 const (

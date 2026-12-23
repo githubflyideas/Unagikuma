@@ -54,8 +54,9 @@ var brandUI = fstest.MapFS{
 	"styles/harbour/style.css":  {Data: []byte(":root[data-style=harbour] {}")},
 }
 
-// Branding is free: an unregistered installation sets its name and
-// images and they show. The fixture's styles are free too.
+// Branding is registered-only (the Buy me a coffee page): an
+// unregistered installation is refused the name and images, and the
+// product's own show. The fixture's styles are free.
 func TestBranding(t *testing.T) {
 	e := newEnv(t, testBind, brandUI)
 	e.setup()
@@ -69,8 +70,8 @@ func TestBranding(t *testing.T) {
 		t.Fatalf("public: %d %+v", c, pub)
 	}
 
-	// Unregistered: branding is free and shows at once.
-	if c := e.do("PUT", "/api/v1/branding", map[string]string{"name": "Harbour Ops"}, nil); c != 200 {
+	// Unregistered: branding is refused and nothing shows.
+	if c := e.do("PUT", "/api/v1/branding", map[string]string{"name": "Harbour Ops"}, nil); c != 402 {
 		t.Fatalf("name unregistered: %d", c)
 	}
 	var bg struct {
@@ -79,21 +80,21 @@ func TestBranding(t *testing.T) {
 		Allowed bool
 		Style   string
 	}
-	if c := e.do("GET", "/api/v1/branding", nil, &bg); c != 200 || bg.Name != "Harbour Ops" || !bg.Allowed {
+	if c := e.do("GET", "/api/v1/branding", nil, &bg); c != 200 || bg.Name != "" || bg.Allowed {
 		t.Fatalf("branding unregistered: %d %+v", c, bg)
 	}
 	logo := pngOf(t, 64, 64)
-	if c, b := e.raw("PUT", "/api/v1/branding/logo", logo, "image/png"); c != 200 {
+	if c, b := e.raw("PUT", "/api/v1/branding/logo", logo, "image/png"); c != 402 {
 		t.Fatalf("logo unregistered: %d %s", c, b)
 	}
-	if c, b := e.raw("GET", "/logo.png", nil, ""); c != 200 || !bytes.Equal(b, logo) {
-		t.Fatalf("logo shown unregistered: %d", c)
+	if c, b := e.raw("GET", "/logo.png", nil, ""); c != 200 || string(b) != "product logo" {
+		t.Fatalf("logo shown unregistered: %d %q", c, b)
 	}
 	_ = e.do("GET", "/api/v1/brand", nil, &pub)
-	if pub.Name != "Harbour Ops" {
+	if pub.Name != "Unagikuma" {
 		t.Fatalf("name shown unregistered: %q", pub.Name)
 	}
-	// Clear it again so the registered half starts clean.
+	// Clearing stays possible unregistered.
 	if c := e.do("PUT", "/api/v1/branding", map[string]string{"name": ""}, nil); c != 200 {
 		t.Fatalf("clear name: %d", c)
 	}

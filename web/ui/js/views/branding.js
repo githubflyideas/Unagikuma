@@ -88,7 +88,7 @@ function ImageField({ kind, has, allowed, label, hint, onDone, round }) {
   return html`<${Field} label=${label} hint=${hint}>
     <div class="row brand-img">
       ${pvLogo ? html`<img src=${pvLogo} alt="" />` : has ? html`<img src=${'api/v1/branding/' + kind + '/preview?r=' + round} alt="" />` : html`<span class="brand-none small muted">${t('ui.brand.none')}</span>`}
-      <label class="btn sm">${preview ? t('ui.brand.try') : t('ui.brand.upload')}<input type="file" accept="image/png,image/jpeg,image/gif" hidden disabled=${busy} onChange=${upload} /></label>
+      <label class="btn sm" aria-disabled=${String(!allowed && !preview)}>${preview ? t('ui.brand.try') : t('ui.brand.upload')}<input type="file" accept="image/png,image/jpeg,image/gif" hidden disabled=${busy || (!allowed && !preview)} onChange=${upload} /></label>
       ${pvLogo ? html`<button type="button" class="btn sm ghost" onClick=${() => setPreviewLogo('')}>${t('ui.style.preview_stop')}</button>`
         : has && html`<button type="button" class="btn sm ghost" onClick=${remove}>${t('ui.brand.remove')}</button>`}
     </div>
@@ -211,7 +211,7 @@ export function Branding() {
       <form class="form grid" onSubmit=${(e) => { e.preventDefault(); saveName(); saveFoot(); }}>
         ${!b.themes_allowed && html`<div class="banner warning"><div class="spacer">${t('ui.brand.locked')}</div><a class="btn sm" href="#/settings/registration">${t('ui.set.tab.registration')}</a></div>`}
         <${Field} label=${t('ui.brand.name')} hint=${t('ui.brand.name_hint')}>
-          <div class="row nowrap"><input type="text" name="brand-name" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product}
+          <div class="row nowrap"><input type="text" name="brand-name" class="w-md" value=${name === null ? b.name : name} placeholder=${b.product} disabled=${!b.allowed}
             onInput=${(e) => setName(capChars(e, 40))} onBlur=${saveName} /></div><//>
         <${ImageField} kind="logo" allowed=${b.allowed} has=${b.logo} label=${t('ui.brand.logo')} hint=${t('ui.brand.logo_hint')} onDone=${reload} round=${round} />
         <${ImageField} kind="icon" allowed=${b.allowed} has=${b.icon} label=${t('ui.brand.icon')} hint=${t('ui.brand.icon_hint')} onDone=${reload} round=${round} />
