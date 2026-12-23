@@ -81,7 +81,7 @@ The first installation takes port 8077; the next takes the next free port (see [
 
 ### In a container
 
-The [`Dockerfile`](../Dockerfile) builds the server from source in two stages and runs it as an unprivileged user; the data is the `/data` volume:
+No container image is published for now. The [`Dockerfile`](../Dockerfile) builds the server from source in two stages and runs it as an unprivileged user; the data is the `/data` volume. The included `compose.yaml` builds the same local image (`docker compose up -d --build`):
 
 ```sh
 docker build -t unagikuma .

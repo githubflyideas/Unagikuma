@@ -1,6 +1,7 @@
 services:
   unagikuma:
-    image: ghcr.io/route66traffic66-star/unagikuma:latest
+    build: .
+    image: unagikuma:local
     container_name: unagikuma
     restart: unless-stopped
     ports:

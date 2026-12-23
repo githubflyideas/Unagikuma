@@ -1,5 +1,10 @@
 # Changelog
 
+## v3.9.47 — 2026-12-23
+
+**Changed**
+- No Docker image is published for now: the image-publishing workflow is removed, and the README, manual and `compose.yaml` build the image locally from source instead of pulling one. The Dockerfile and compose file stay for self-builds.
+
 ## v3.9.46 — 2026-12-23
 
 **Fixed**

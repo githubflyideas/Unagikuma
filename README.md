@@ -58,15 +58,16 @@ On Windows, double-click `unagikuma.exe`: no console window opens, it runs behin
 
 > Opening it from another computer? Use `https://<server-address>:8077` and enter the **Setup token** from the file `setup-token` in the data directory. The log says where that file is.
 
-**Docker** (amd64/arm64):
+**Docker** (build it yourself; no image is published for now):
 
 ```sh
-docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data ghcr.io/route66traffic66-star/unagikuma:latest
+docker build -t unagikuma .
+docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data unagikuma
 ```
 
-Or `docker compose up -d` with the included `compose.yaml`. Then open https://localhost:8077 (HTTPS by default; the browser warns once about the self-signed certificate). From another computer, the setup token is in `docker logs unagikuma`.
+Or `docker compose up -d --build` with the included `compose.yaml`, which builds the same local image. Then open https://localhost:8077 (HTTPS by default; the browser warns once about the self-signed certificate). From another computer, the setup token is in `docker logs unagikuma`.
 
-Upgrade: `docker pull ghcr.io/route66traffic66-star/unagikuma:latest && docker rm -f unagikuma` and run the same command again (or `docker compose pull && docker compose up -d`); data stays in the volume. Using a bind mount instead of the volume? `chown -R 10001:10001 <dir>` first — the image runs as that user.
+Upgrade: update the source, rebuild (`docker build -t unagikuma .` or `docker compose up -d --build`), and recreate the container; data stays in the volume. Using a bind mount instead of the volume? `chown -R 10001:10001 <dir>` first — the image runs as that user.
 
 ## Verifying downloads
 

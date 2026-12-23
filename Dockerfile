@@ -1,6 +1,8 @@
 # Unagikuma from source: docker build -t unagikuma .
 #
-#   docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data ghcr.io/route66traffic66-star/unagikuma:latest
+#   docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data unagikuma
+#
+# No image is published for now; build it from this source tree.
 #
 # The data (databases, key, monitors.conf) is the /data volume. ICMP ping
 # needs `--cap-add NET_RAW`; without it a ping check knocks on TCP ports.

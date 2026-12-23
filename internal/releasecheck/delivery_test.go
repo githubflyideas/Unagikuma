@@ -87,3 +87,21 @@ func TestReleaseBuildsPinTheBaselineAMD64Level(t *testing.T) {
 		t.Error("scripts/dist.sh lets the build host's GOAMD64 leak into the other architectures")
 	}
 }
+
+// No container image is published for now: there is no image-publishing
+// workflow, and the user-facing Docker instructions build locally instead
+// of pulling a published image.
+func TestNoPublishedDockerImageIsClaimed(t *testing.T) {
+	if _, err := os.Stat("../../.github/workflows/docker.yml"); !os.IsNotExist(err) {
+		t.Error(".github/workflows/docker.yml exists: image publishing is off for now")
+	}
+	for _, f := range []string{"README.md", "docs/manual.md", "compose.yaml", "Dockerfile"} {
+		s := readRepo(t, f)
+		if strings.Contains(s, "ghcr.io") || strings.Contains(s, "docker pull") || strings.Contains(s, "docker compose pull") {
+			t.Errorf("%s still tells users to pull a published image", f)
+		}
+	}
+	if c := readRepo(t, "compose.yaml"); !strings.Contains(c, "build: .") {
+		t.Error("compose.yaml does not build the local image")
+	}
+}
