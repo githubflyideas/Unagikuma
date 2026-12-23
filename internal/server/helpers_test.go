@@ -308,6 +308,7 @@ func checkAnswer(method, path string, code int, ctype string, body []byte) strin
 }
 
 var dumpMu sync.Mutex
+
 // The OpenAPI document, parsed once for checkAnswer.
 var specDoc = sync.OnceValue(func() map[string]any {
 	var d map[string]any
@@ -316,4 +317,3 @@ var specDoc = sync.OnceValue(func() map[string]any {
 	}
 	return d
 })
-
