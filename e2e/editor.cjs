@@ -172,6 +172,7 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
       MSSQL: { database: 'shop', query: 'SELECT count(*) FROM orders' },
       AMQP: { vhost: 'shop', queue: 'orders' },
       KAFKA: { topic: 'orders' },
+      MQTT: { topic: 'sensors/1', 'json-path': '$.temperature' },
       MONGODB: { field: 'connections.current' },
     })) {
       await step(`${type}: an account, what is asked, and a limit on the answer`, async () => {
@@ -190,6 +191,24 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
         for (const [k, v] of Object.entries({ user: 'monitor', crit: '> 100', ...asked })) assert.equal(o[k], v, k);
       });
     }
+    await step('a round trip is asked for, judged by its time, and gone with its switch', async () => {
+      await add('KAFKA');
+      await fill('target', '10.7.0.3');
+      const names = () => opt('field').locator('option').evaluateAll((l) => l.map((o) => o.value));
+      await fill('topic', 'beat');
+      assert.ok(!(await names()).includes('roundtrip'), 'a time without a round trip');
+      await opt('roundtrip').locator('input').first().check();
+      assert.ok((await names()).includes('roundtrip'));
+      await fill('message', 'ping');
+      await fill('crit', '> 500ms');
+      await fill('name', 'beat');
+      await save();
+      const o = await saved('beat');
+      assert.deepEqual([o.topic, o.roundtrip, o.message, o.crit], ['beat', 'yes', 'ping', '> 500ms']);
+      await edit('beat');
+      await opt('roundtrip').locator('input').first().uncheck();
+      assert.equal(await opt('message').count(), 0);
+    });
     await step('a query that writes is refused at its field', async () => {
       await add('ORACLE');
       await fill('target', '10.7.0.2');

@@ -182,7 +182,10 @@ function HeaderRows({ opts, onReplace }) {
 function OptControl({ s, value, set, dflt, env }) {
   switch (s.kind) {
     case 'choice': {
-      const list = s.values.includes(value) || !value ? s.values : [...s.values, value];
+      // A value named like a switch is there with the switch only: the time
+      // of a round trip, when one is made.
+      const known = s.values.filter((v) => v === value || !(env.specs || []).some((x) => x.key === v && x.kind === 'switch') || (!!env.val(v) && !isOff(env.val(v))));
+      const list = known.includes(value) || !value ? known : [...known, value];
       return html`<select value=${value} required=${s.required} onChange=${(e) => set(e.target.value)}>
         ${!(s.required && value) && html`<option value="">${dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : t('ui.optv.unset')}</option>`}
         ${list.map((v) => html`<option value=${v}>${valueLabel(s, v)}</option>`)}</select>`;

@@ -97,6 +97,8 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 					out["user"], out["password"], out["query"] = "u", "p", "SELECT 1 FROM DUAL"
 				case "AMQP":
 					out["user"], out["queue"] = "u", "q"
+				case "MQTT":
+					out["topic"] = "t"
 				case "MONGODB":
 					out["user"], out["field"] = "u", "connections.current"
 				}
@@ -256,6 +258,16 @@ func TestOptionSpecsMatchTheValidation(t *testing.T) {
 				ok("the default", s.Default)
 			}
 			for _, v := range s.Values {
+				// The time of a round trip is a number when one is made.
+				if with := specWith(base, "roundtrip", "yes"); v == "roundtrip" {
+					if typ == "KAFKA" {
+						with["topic"] = "t"
+					}
+					if e := specErrors(t, typ, specWith(with, s.Key, v)); len(e) > 0 {
+						t.Errorf("%s %s: %q is refused: %v", typ, s.Key, v, e)
+					}
+					continue
+				}
 				ok("the value", v)
 			}
 			switch s.Kind {

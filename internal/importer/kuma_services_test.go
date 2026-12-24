@@ -24,7 +24,8 @@ func TestKumaServices(t *testing.T) {
 		paused bool
 		why    string
 	}{
-		{"mqtt", `"type":"mqtt","hostname":"mqtts://b.example","port":8883,"mqttUsername":"u","mqttPassword":"PW","mqttTopic":"sensors/1"`, "MQTT", "b.example:8883", map[string]string{"user": "u", "tls": "yes"}, "PW", true, "sensors/1"},
+		{"mqtt", `"type":"mqtt","hostname":"mqtts://b.example","port":8883,"mqttUsername":"u","mqttPassword":"PW","mqttTopic":"sensors/1","mqttSuccessMessage":"online"`, "MQTT", "b.example:8883", map[string]string{"user": "u", "tls": "yes", "topic": "sensors/1", "keyword": "online"}, "PW", false, ""},
+		{"mqtt json", `"type":"mqtt","hostname":"b.example","port":1883,"mqttTopic":"s/+","mqttCheckType":"json-query","mqttSuccessMessage":"x","jsonPath":"$.t","jsonPathOperator":"<","expectedValue":"30"`, "MQTT", "b.example:1883", map[string]string{"topic": "s/+", "json-path": "$.t", "json-expect-num": "<30"}, "", false, ""},
 		{"mqtt ws", `"type":"mqtt","hostname":"wss://b.example","port":443`, "", "", nil, "", false, "wss://"},
 		{"steam", `"type":"steam","hostname":"g.example","port":27015`, "STEAM", "g.example:27015", nil, "", false, ""},
 		{"minecraft", `"type":"gamedig","game":"minecraft","hostname":"g.example","port":25565`, "MINECRAFT", "g.example:25565", nil, "", false, ""},
@@ -38,7 +39,9 @@ func TestKumaServices(t *testing.T) {
 
 		{"mongodb", `"type":"mongodb","databaseConnectionString":"mongodb://mon:P%40W@m1.example:27018/shop?authSource=users&tls=true","databaseQuery":"{\"ping\": 1}"`, "MONGODB", "m1.example:27018", map[string]string{"user": "mon", "auth-source": "users", "tls": "yes"}, "P@W", false, ""},
 		{"mongodb set", `"type":"mongodb","databaseConnectionString":"mongodb://mon:PW@m1.example:27017,m2.example:27017/?replicaSet=rs0"`, "MONGODB", "m1.example:27017", map[string]string{"user": "mon"}, "PW", false, "first one"},
-		{"mongodb command", `"type":"mongodb","databaseConnectionString":"mongodb://m1.example","databaseQuery":"{\"dbStats\":1}"`, "MONGODB", "m1.example", nil, "", true, "command"},
+		{"mongodb command", `"type":"mongodb","databaseConnectionString":"mongodb://m1.example","databaseQuery":"{\"dbStats\":1}"`, "MONGODB", "m1.example", map[string]string{"command": `{"dbStats":1}`}, "", false, ""},
+		{"mongodb command judged", `"type":"mongodb","databaseConnectionString":"mongodb://m1.example/shop","databaseQuery":"{\"dbStats\":1}","jsonPath":"$.ok","expectedValue":"1"`, "MONGODB", "m1.example", map[string]string{"command": `{"dbStats":1}`, "database": "shop", "json-path": "$.ok", "json-expect": "1"}, "", false, ""},
+		{"mongodb command that writes", `"type":"mongodb","databaseConnectionString":"mongodb://m1.example","databaseQuery":"{\"insert\":\"t\",\"documents\":[{\"a\":1}]}"`, "MONGODB", "m1.example", nil, "", true, "only commands that read"},
 		{"mongodb srv", `"type":"mongodb","databaseConnectionString":"mongodb+srv://mon:PW@c.example/"`, "", "", nil, "", false, "DNS"},
 
 		{"sql server", `"type":"sqlserver","databaseConnectionString":"Server=db.example,1433;Database=shop;User Id=sa;Password='P;W=''1';Encrypt=true;TrustServerCertificate=Yes"`, "MSSQL", "db.example:1433", map[string]string{"user": "sa", "database": "shop"}, "P;W='1", false, ""},
@@ -48,7 +51,8 @@ func TestKumaServices(t *testing.T) {
 		{"sql server nothing", `"type":"sqlserver","databaseConnectionString":"nonsense"`, "", "", nil, "", false, "no server"},
 
 		{"kafka", `"type":"kafka-producer","kafkaProducerBrokers":["k1.example:9094","k2.example:9094"],"kafkaProducerTopic":"orders","kafkaProducerSsl":1,"kafkaProducerSaslOptions":{"mechanism":"scram-sha-512","username":"u","password":"PW"}`, "KAFKA", "k1.example:9094", map[string]string{"user": "u", "mechanism": "scram-sha-512", "topic": "orders", "tls": "yes"}, "PW", false, "first one"},
-		{"kafka as text", `"type":"kafka-producer","kafkaProducerBrokers":"[\"k1.example:9092\"]","kafkaProducerTopic":"orders","kafkaProducerSaslOptions":"{\"mechanism\":\"None\"}"`, "KAFKA", "k1.example:9092", map[string]string{"topic": "orders"}, "", false, "sends no message"},
+		{"kafka as text", `"type":"kafka-producer","kafkaProducerBrokers":"[\"k1.example:9092\"]","kafkaProducerTopic":"orders","kafkaProducerSaslOptions":"{\"mechanism\":\"None\"}"`, "KAFKA", "k1.example:9092", map[string]string{"topic": "orders", "roundtrip": "yes"}, "", false, "reads it back"},
+		{"kafka message", `"type":"kafka-producer","kafkaProducerBrokers":["k1.example:9092"],"kafkaProducerTopic":"beat","kafkaProducerMessage":"{\"ok\":true}","kafkaProducerAllowAutoTopicCreation":true`, "KAFKA", "k1.example:9092", map[string]string{"topic": "beat", "roundtrip": "yes", "message": `{"ok":true}`}, "", false, "create the topic"},
 		{"kafka aws", `"type":"kafka-producer","kafkaProducerBrokers":["k"],"kafkaProducerSaslOptions":{"mechanism":"aws"}`, "", "", nil, "", false, "aws"},
 		{"rabbitmq", `"type":"rabbitmq","rabbitmqNodes":["https://r1.example:15672/","https://r2.example:15672/"],"rabbitmqUsername":"u","rabbitmqPassword":"PW"`, "HTTP", "https://r1.example:15672/api/health/checks/alarms/", nil, "u:PW", false, "first one"},
 		{"websocket", `"type":"websocket-upgrade","url":"wss://w.example/live?x=1"`, "WEBSOCKET", "w.example:443", map[string]string{"tls": "yes", "path": "/live?x=1"}, "", false, ""},

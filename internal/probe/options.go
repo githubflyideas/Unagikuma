@@ -44,8 +44,11 @@ func OptionsFor(typ string) []string {
 		add(tlsOpts...)
 	case "SFTP":
 		add("user", "password", "key", "fingerprint")
-	case "SMTP", "MQTT":
+	case "SMTP":
 		add("user", "password")
+		add(tlsOpts...)
+	case "MQTT":
+		add("user", "password", "topic", "roundtrip", "message", "keyword", "json-path", "json-expect", "json-expect-num", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "WEBSOCKET":
 		add("path")
@@ -54,13 +57,13 @@ func OptionsFor(typ string) []string {
 		add("service", "user", "password", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "AMQP":
-		add("user", "password", "vhost", "queue", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("user", "password", "vhost", "queue", "roundtrip", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "KAFKA":
-		add("user", "password", "mechanism", "topic", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("user", "password", "mechanism", "topic", "roundtrip", "message", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "MONGODB":
-		add("user", "password", "auth-source", "role", "field", "database", "collection", "filter", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("user", "password", "auth-source", "role", "field", "database", "collection", "filter", "command", "json-path", "json-expect", "json-expect-num", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "MSSQL":
 		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")

@@ -19,9 +19,12 @@ import (
 // MongoDB. Without credentials the check ends at the greeting every server
 // answers. With user= it signs in (SCRAM-SHA-256, or SCRAM-SHA-1 where the
 // account has no other). role= holds the member to its part in the replica
-// set. The number to judge comes from field=, a number of serverStatus, or
-// from collection= and filter=, how many documents match. The check only
-// sends commands that read.
+// set. The number to judge comes from field=, a number of serverStatus,
+// from collection= and filter=, how many documents match, or from the reply
+// to a command= (proto_mongo_cmd.go). The check only sends commands that
+// read.
+
+const mongoMaxReply = 1 << 20
 
 func mongoCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
 	m := &mongoConn{conn: conn, ctx: ctx}
@@ -59,6 +62,8 @@ func mongoCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
 		return m.status(o.str("field", ""), r)
 	case o.has("collection"):
 		return m.count(o, r)
+	case o.has("command"):
+		return m.command(o, r)
 	}
 	return r
 }
@@ -119,7 +124,7 @@ func (m *mongoConn) run(what, db string, cmd *bsonDoc, r Result) ([]byte, Result
 		return nil, protoFail(r, what, err), false
 	}
 	n := int64(binary.LittleEndian.Uint32(h))
-	if n < 16+5+5 || n > maxFrame || binary.LittleEndian.Uint32(h[12:]) != 2013 {
+	if n < 16+5+5 || n > mongoMaxReply || binary.LittleEndian.Uint32(h[12:]) != 2013 {
 		return nil, failKeep(r, ReasonProtoError, "not a MongoDB server: the reply is not an OP_MSG"), false
 	}
 	body := make([]byte, n-16)
@@ -311,8 +316,11 @@ func validateMongo(o opts) error {
 		if !o.has("database") {
 			return errors.New("collection needs database=")
 		}
-	} else if o.has("filter") || o.has("database") {
+	} else if o.has("filter") || o.has("database") && !o.has("command") {
 		return errors.New("database and filter need collection=")
+	}
+	if err := validateMongoCommand(o); err != nil {
+		return err
 	}
 	if o.has("database") && !mongoDBRe.MatchString(o.str("database", "")) {
 		return errors.New("database is not a database name")

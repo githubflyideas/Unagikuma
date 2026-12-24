@@ -118,7 +118,10 @@ func bsonField(doc []byte, name string) (byte, []byte, bool) {
 
 // bsonPath follows a dotted path into nested documents.
 func bsonPath(doc []byte, path string) (byte, []byte, bool) {
-	parts := strings.Split(path, ".")
+	return bsonWalk(doc, strings.Split(path, "."))
+}
+
+func bsonWalk(doc []byte, parts []string) (byte, []byte, bool) {
 	for i, p := range parts {
 		t, v, ok := bsonField(doc, p)
 		if !ok {

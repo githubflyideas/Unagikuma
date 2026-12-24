@@ -109,3 +109,48 @@ func TestOperatorCannotUseSecretsThroughDefault(t *testing.T) {
 		t.Fatalf("operator pause: %d", c)
 	}
 }
+
+// What acts in a service with an account the administrator saved, or writes
+// into it, is an administrator's to set: as a type of its own and as proto=
+// of a TCP check. The same check without it is anyone's.
+func TestAdminOnlyOptions(t *testing.T) {
+	admin := newEnv(t, testBind, nil)
+	admin.setup()
+	admin.register()
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "op", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("user: %d", c)
+	}
+	op := admin.loginAs("op", "secret123")
+	add := func(name, typ, target string, opts map[string]string) int {
+		return op.do("POST", "/api/v1/monitors", map[string]any{"record": map[string]any{"name": name, "type": typ, "target": target, "opts": opts}}, nil)
+	}
+	account := func(kv ...string) map[string]string {
+		o := map[string]string{"user": "mon", "password": "plainpassword", "group": "ops"}
+		for i := 0; i < len(kv); i += 2 {
+			o[kv[i]] = kv[i+1]
+		}
+		return o
+	}
+	for typ, asks := range map[string][]map[string]string{
+		"POSTGRES": {account("query", "SELECT 1")}, "MYSQL": {account("query", "SELECT 1")}, "MSSQL": {account("query", "SELECT 1")},
+		"ORACLE":  {account("query", "SELECT 1 FROM DUAL")},
+		"MONGODB": {account("collection", "c", "database", "d"), account("command", `{"dbStats":1}`)},
+		"AMQP":    {account("roundtrip", "yes")},
+		"KAFKA":   {account("topic", "t", "roundtrip", "yes"), account("topic", "t", "roundtrip", "yes", "message", "x")},
+		"MQTT":    {account("topic", "t", "roundtrip", "yes")},
+	} {
+		for i, o := range asks {
+			if c := add("a", typ, "10.0.0.9", o); c != 403 {
+				t.Errorf("%s %d: an operator got %d, want 403", typ, i, c)
+			}
+			o["proto"] = strings.ToLower(typ)
+			if c := add("a", "TCP", "10.0.0.9:9999", o); c != 403 {
+				t.Errorf("TCP proto=%s %d: an operator got %d, want 403", o["proto"], i, c)
+			}
+		}
+		name := "b-" + strings.ToLower(typ)
+		if c := add(name, typ, "10.0.0.9", account()); c != 200 {
+			t.Errorf("%s: an operator got %d for a plain login", typ, c)
+		}
+	}
+}

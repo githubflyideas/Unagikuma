@@ -343,6 +343,7 @@ select.btn { width: auto; }
 
 .tabs a:hover { text-decoration: none; }
 .switch { display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; }
+.switch b { font-weight: 600; }
 
 /* ---- notices ---- */
 .banner { padding: var(--sp-3) var(--sp-4); border: 1px solid; display: flex; gap: var(--sp-3); }

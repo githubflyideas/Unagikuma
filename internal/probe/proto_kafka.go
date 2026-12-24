@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strings"
 )
 
@@ -17,14 +18,16 @@ import (
 // metadata: its brokers, and of the topic (or of all of them) the
 // partitions that have no leader or lack replicas. The request never
 // creates a topic, and the addresses the broker lists are not connected to.
+// roundtrip=yes also writes a message and reads it back (proto_kafka_io.go).
 
 const (
 	kafkaMaxReply    = 4 << 20 // metadata of tens of thousands of partitions
+	kafkaMaxAnswer   = 1 << 20 // any other
 	kafkaMaxElements = 200_000 // brokers, topics, partitions and replicas together
 )
 
 // kafkaFields are the numbers of a cluster that value rules can judge.
-var kafkaFields = []string{"brokers", "partitions", "offline", "under_replicated"}
+var kafkaFields = []string{"brokers", "partitions", "offline", "under_replicated", roundtripField}
 
 // kafkaNeedsMetadata reports whether the check goes past ApiVersions.
 func kafkaNeedsMetadata(o opts) bool {
@@ -93,7 +96,7 @@ func (c *kafkaConn) call(api, version int16, body []byte, what string, r Result)
 		return nil, protoFail(r, what, err), false
 	}
 	n := int64(binary.BigEndian.Uint32(h[:]))
-	if n < 4 || n > kafkaMaxReply || (api == 18 && (n < 10 || n > maxFrame)) {
+	if n < 4 || n > kafkaMaxReply || (api == 18 && (n < 10 || n > kafkaMaxAnswer)) {
 		return nil, failKeep(r, ReasonProtoError, "not a Kafka broker: the reply has length %d", n), false
 	}
 	if _, err := io.ReadFull(c.conn, h[4:]); err != nil {
@@ -203,7 +206,7 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 	if !ok || version < 4 || v[0] > 7 {
 		return failKeep(r, ReasonProtoError, "this Kafka broker speaks no Metadata version the check uses (needs Kafka 0.11 or newer)")
 	}
-	topic, field := o.str("topic", ""), o.str("field", "")
+	topic, field := o.str("topic", ""), judgedField(o, "kafka")
 	all := topic == "" && (field == "partitions" || field == "offline" || field == "under_replicated" || kafkaNamesPartitions(o))
 	var req []byte
 	switch {
@@ -247,12 +250,6 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 		}
 		r.Detail += fmt.Sprintf("; %s: %d partitions, %d without a leader, %d under-replicated", name, m.partitions, m.offline, m.under)
 	}
-	if field == "" {
-		field = "brokers"
-		if topic != "" {
-			field = "under_replicated"
-		}
-	}
 	r = namedValues(r, vals, field)
 	judged := rulesSet(o) && (field == "offline" || strings.Contains(o.str("warn", "")+" "+o.str("crit", ""), "offline"))
 	if topic != "" && m.offline > 0 && !judged {
@@ -260,14 +257,22 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 		// a rule about just that takes the judgement over.
 		return failKeep(r, ReasonAssertFailed, "Kafka topic %s: %d of %d partitions have no leader", topic, m.offline, m.partitions)
 	}
-	return r
+	if !o.on("roundtrip") {
+		return r
+	}
+	took, res, ok := c.roundtrip(o, topic, m.lead, r)
+	if !ok {
+		return res
+	}
+	r.Detail += fmt.Sprintf("; a message was written and read in %.1f ms", took)
+	return namedValues(r, map[string]float64{roundtripField: took}, field)
 }
 
 // kafkaNamesPartitions reports whether a condition names a number that only
 // the topics' metadata holds.
 func kafkaNamesPartitions(o opts) bool {
 	rules := o.str("warn", "") + " " + o.str("crit", "")
-	for _, f := range kafkaFields[1:] {
+	for _, f := range kafkaFields[1:4] {
 		if strings.Contains(rules, f) {
 			return true
 		}
@@ -279,6 +284,7 @@ type kafkaMeta struct {
 	brokers, controller        int
 	partitions, offline, under int
 	topicError                 int16
+	lead                       []kafkaPart // a partition of each of the leaders
 }
 
 func kafkaParseMetadata(b []byte, version int16, topic string) (kafkaMeta, error) {
@@ -305,7 +311,7 @@ func kafkaParseMetadata(b []byte, version int16, topic string) (kafkaMeta, error
 		}
 		for range rd.count() {
 			perr := rd.i16()
-			rd.i32()
+			index := rd.i32()
 			leader := rd.i32()
 			if version >= 7 {
 				rd.i32() // leader epoch
@@ -321,6 +327,8 @@ func kafkaParseMetadata(b []byte, version int16, topic string) (kafkaMeta, error
 			m.partitions++
 			if leader < 0 || perr == 5 {
 				m.offline++
+			} else if len(m.lead) < kafkaMaxTries && !slices.ContainsFunc(m.lead, func(p kafkaPart) bool { return p.leader == leader }) {
+				m.lead = append(m.lead, kafkaPart{index, leader})
 			}
 			if inSync < replicas {
 				m.under++
@@ -391,7 +399,9 @@ func (k *kafkaReader) i32s() int {
 
 // kafkaError names the errors a sign-in or a metadata request meets.
 func kafkaError(code int16) string {
-	names := map[int16]string{3: "unknown topic", 5: "leader not available", 17: "invalid topic name", 29: "not authorized for the topic", 31: "not authorized for the cluster",
+	names := map[int16]string{1: "the offset is out of range", 2: "the message arrived damaged", 7: "the replicas did not answer in time", 10: "the message is too large for the topic",
+		19: "not enough replicas are in sync", 20: "not enough replicas were in sync to keep it", 56: "the disk of the broker failed", 87: "the topic does not accept the message",
+		3: "unknown topic", 5: "leader not available", 17: "invalid topic name", 29: "not authorized for the topic", 31: "not authorized for the cluster",
 		33: "unsupported SASL mechanism", 34: "the sign-in is not allowed at this point", 35: "unsupported version", 58: "wrong user or password"}
 	if n, ok := names[code]; ok {
 		return n

@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Imported | 40 monitors, 10 notification channels, 9 notification policies, 1 maintenance window, 1 status page, 1 account |
-| Needs a look | 10 items (imported; see below) |
+| Needs a look | 9 items (imported; see below) |
 | Not imported | 4 items (see below for what to do) |
 
 Added to `monitors.conf`.
@@ -38,7 +38,7 @@ Added to `monitors.conf`.
 | mail-server-smtp | SMTP | mail.example.com:25 |  |
 | minecraft-server | Game server | mc.example.com:25565 |  |
 | mongo | MongoDB | mongodb://mongo.example.com:27017 |  |
-| mqtt-sensors \* | MQTT | mqtt.example.com:1883 |  |
+| mqtt-sensors | MQTT | mqtt.example.com:1883 |  |
 | mssql | SQL Server | Server=mssql.example.com,1433;Database=x;User Id=sa;Password=… |  |
 | nightly-backup | Push | waits for a push |  |
 | old-site-paused \* | HTTP | https://old.example.com/ |  |
@@ -92,26 +92,23 @@ _* needs a look: see below._
 2. **gRPC users (gRPC) → grpc-users**  
    It uses the standard gRPC health check instead of a keyword match. It was imported paused: the check made here is not the one Uptime Kuma ran.  
    To do: Read the notes above, then resume it if this check is what you want.
-3. **MQTT sensors (MQTT) → mqtt-sensors**  
-   It connects and signs in to the broker; Uptime Kuma also waited for a message on the topic sensors/#. It was imported paused: the check made here is not the one Uptime Kuma ran.  
-   To do: To hear of a device that went silent, have it call a push URL (a Push monitor). Read the notes above, then resume it if this check is what you want.
-4. **Old site (paused) (HTTP) → old-site-paused**  
+3. **Old site (paused) (HTTP) → old-site-paused**  
    It was paused in Uptime Kuma, so it is imported paused.  
    To do: Resume it when you want it checked.
-5. **RADIUS (RADIUS) → radius**  
+4. **RADIUS (RADIUS) → radius**  
    It checks that the server answers with the shared secret; it does not log in as a user. It was imported paused: the check made here is not the one Uptime Kuma ran.  
    To do: Read the notes above, then resume it if this check is what you want.
-6. **Tailscale node (Tailscale ping) → tailscale-node**  
+5. **Tailscale node (Tailscale ping) → tailscale-node**  
    It runs tailscale ping on the machine that makes the check, as Uptime Kuma did.  
    To do: That machine needs tailscale and a connection to your tailnet.
-7. **Channel "Team Slack" → team-slack**  
+6. **Channel "Team Slack" → team-slack**  
    Messages go to the webhook's own channel; the channel override (#alerts) is not used.
-8. **Channel "Generic webhook" → generic-webhook**  
+7. **Channel "Generic webhook" → generic-webhook**  
    The message body differs from Uptime Kuma's.  
    To do: Check that the receiving side understands it (Alerts & notifications › Channels › Test).
-9. **Channel "Ops email" → ops-email**  
+8. **Channel "Ops email" → ops-email**  
    Copy (CC/BCC) addresses are sent to as normal recipients.
-10. **Status page "Public status" → public**  
+9. **Status page "Public status" → public**  
    Its monitors are shown in one list; the sections of the Uptime Kuma page are not kept.
 
 ## Not imported

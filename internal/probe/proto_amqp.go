@@ -7,13 +7,16 @@ import (
 	"io"
 	"net"
 	"strings"
+	"time"
 )
 
 // AMQP 0-9-1 (RabbitMQ, LavinMQ, Qpid). Without credentials the check ends
 // at connection.start, which shows that a broker answers. With user= it
 // signs in (SASL PLAIN), opens the virtual host, and with queue= asks for
 // that queue with a passive declaration, which creates nothing and takes no
-// message: how many messages wait, and how many consumers there are.
+// message: how many messages wait, and how many consumers there are. With
+// roundtrip=yes it sends a message through a queue of its own, which only
+// this connection sees and which ends with it.
 
 const (
 	amqpFrameMax  = 128 << 10 // what is offered; the broker's frames stay below it
@@ -21,7 +24,7 @@ const (
 )
 
 // amqpFields are the numbers of a queue that value rules can judge.
-var amqpFields = []string{"messages", "consumers"}
+var amqpFields = []string{"messages", "consumers", roundtripField}
 
 func amqpCheck(conn net.Conn, o opts, r Result) Result {
 	if _, err := conn.Write([]byte("AMQP\x00\x00\x09\x01")); err != nil {
@@ -60,6 +63,7 @@ type amqpConn struct {
 	conn   net.Conn
 	o      opts
 	frames int
+	open   bool // the channel
 }
 
 // amqpMethod is a method's class and number as one figure (0 for none).
@@ -76,50 +80,61 @@ func amqpLong(s string) []byte {
 	return append(binary.BigEndian.AppendUint32(nil, uint32(len(s))), s...)
 }
 
+// amqpFrameOf is one frame: a method (1), the head (2) or the body (3) of a
+// message.
+func amqpFrameOf(typ byte, channel uint16, body []byte) []byte {
+	b := binary.BigEndian.AppendUint16([]byte{typ}, channel)
+	b = binary.BigEndian.AppendUint32(b, uint32(len(body)))
+	return append(append(b, body...), 0xce)
+}
+
+func amqpMethodOf(class, method uint16, args []byte) []byte {
+	return append(binary.BigEndian.AppendUint16(binary.BigEndian.AppendUint16(nil, class), method), args...)
+}
+
 // send writes one method frame.
 func (c *amqpConn) send(channel uint16, class, method uint16, args []byte) error {
-	b := []byte{1}
-	b = binary.BigEndian.AppendUint16(b, channel)
-	b = binary.BigEndian.AppendUint32(b, uint32(4+len(args)))
-	b = binary.BigEndian.AppendUint16(b, class)
-	b = binary.BigEndian.AppendUint16(b, method)
-	b = append(append(b, args...), 0xce)
-	_, err := c.conn.Write(b)
+	_, err := c.conn.Write(amqpFrameOf(1, channel, amqpMethodOf(class, method, args)))
 	return err
 }
 
 // errAMQP is a reply that is not AMQP.
 var errAMQP = errors.New("the reply is not an AMQP method")
 
-// read returns the next method; heartbeats are passed over.
-func (c *amqpConn) read() ([]byte, error) {
+// frame returns the next frame; heartbeats are passed over.
+func (c *amqpConn) frame() (byte, []byte, error) {
 	for {
 		if c.frames++; c.frames > amqpMaxFrames {
-			return nil, errors.New("too many frames")
+			return 0, nil, errors.New("too many frames")
 		}
 		var h [7]byte
 		if _, err := io.ReadFull(c.conn, h[:]); err != nil {
-			return nil, err
+			return 0, nil, err
 		}
 		n := binary.BigEndian.Uint32(h[3:])
 		if n > amqpFrameMax {
-			return nil, errAMQP
+			return 0, nil, errAMQP
 		}
 		b := make([]byte, n+1)
 		if _, err := io.ReadFull(c.conn, b); err != nil {
-			return nil, err
+			return 0, nil, err
 		}
 		if b[n] != 0xce {
-			return nil, errAMQP
+			return 0, nil, errAMQP
 		}
-		switch {
-		case h[0] == 8:
-			continue
-		case h[0] != 1 || n < 4:
-			return nil, errAMQP
+		if h[0] != 8 {
+			return h[0], b[:n], nil
 		}
-		return b[:n], nil
 	}
+}
+
+// read returns the next method.
+func (c *amqpConn) read() ([]byte, error) {
+	typ, b, err := c.frame()
+	if err == nil && (typ != 1 || len(b) < 4) {
+		err = errAMQP
+	}
+	return b, err
 }
 
 // expect reads the next method and returns its arguments when it is the
@@ -217,17 +232,32 @@ func (c *amqpConn) login(args []byte, r Result) Result {
 	defer c.close()
 	r.Detail = "AMQP login ok, virtual host " + vhost
 	if q := c.o.str("queue", ""); q != "" {
-		return c.queue(q, r)
+		if r = c.queue(q, r); r.Vote != VoteOK {
+			return r
+		}
+	}
+	if c.o.on("roundtrip") {
+		return c.roundtrip(r)
 	}
 	return r
 }
 
+// channel opens the one channel of the check.
+func (c *amqpConn) channel(r Result) (Result, bool) {
+	if c.open {
+		return r, true
+	}
+	if err := c.send(1, 20, 10, []byte{0}); err != nil {
+		return protoFail(r, "channel", err), false
+	}
+	_, res, ok := c.expect(20, 11, "channel", r)
+	c.open = ok
+	return res, ok
+}
+
 // queue asks for one queue without creating it.
 func (c *amqpConn) queue(name string, r Result) Result {
-	if err := c.send(1, 20, 10, []byte{0}); err != nil {
-		return protoFail(r, "channel", err)
-	}
-	if _, res, ok := c.expect(20, 11, "channel", r); !ok {
+	if res, ok := c.channel(r); !ok {
 		return res
 	}
 	a := append([]byte{0, 0}, amqpShort(name)...)
@@ -246,7 +276,67 @@ func (c *amqpConn) queue(name string, r Result) Result {
 	n := p[1+int(p[0]):]
 	vals := map[string]float64{"messages": float64(binary.BigEndian.Uint32(n)), "consumers": float64(binary.BigEndian.Uint32(n[4:]))}
 	r.Detail = fmt.Sprintf("AMQP queue %s: %d messages ready, %d consumers", name, uint32(vals["messages"]), uint32(vals["consumers"]))
-	return namedValues(r, vals, c.o.str("field", "messages"))
+	return namedValues(r, vals, judgedField(c.o, "amqp"))
+}
+
+// roundtrip sends a message to a queue of its own and receives it.
+func (c *amqpConn) roundtrip(r Result) Result {
+	if res, ok := c.channel(r); !ok {
+		return res
+	}
+	// The broker names the queue; exclusive and auto-delete end it with the
+	// connection, whatever becomes of the check.
+	if err := c.send(1, 50, 10, []byte{0, 0, 0, 4 | 8, 0, 0, 0, 0}); err != nil {
+		return protoFail(r, "temporary queue", err)
+	}
+	p, res, ok := c.expect(50, 11, "temporary queue", r)
+	if !ok {
+		return res
+	}
+	if len(p) < 1 || p[0] == 0 || len(p) < 1+int(p[0]) {
+		return failKeep(r, ReasonProtoError, "AMQP broker sent a short queue.declare-ok")
+	}
+	name := string(p[1 : 1+int(p[0])])
+	a := append([]byte{0, 0}, amqpShort(name)...)
+	if err := c.send(1, 60, 20, append(a, 0, 2, 0, 0, 0, 0)); err != nil { // no confirmation of what is received
+		return protoFail(r, "consumer", err)
+	}
+	if _, res, ok = c.expect(60, 21, "consumer", r); !ok {
+		return res
+	}
+	text := roundtripText(c.o)
+	begin := time.Now()
+	pub := append(append([]byte{0, 0, 0}, amqpShort(name)...), 1) // to the queue itself; returned when it cannot be
+	msg := amqpFrameOf(1, 1, amqpMethodOf(60, 40, pub))
+	head := append(binary.BigEndian.AppendUint64([]byte{0, 60, 0, 0}, uint64(len(text))), 0, 0)
+	msg = append(append(msg, amqpFrameOf(2, 1, head)...), amqpFrameOf(3, 1, []byte(text))...)
+	if _, err := c.conn.Write(msg); err != nil {
+		return protoFail(r, "message", err)
+	}
+	if _, res, ok = c.expect(60, 60, "message", r); !ok {
+		if strings.Contains(res.Detail, "method 60.50") {
+			return failKeep(r, ReasonAssertFailed, "the AMQP broker returned the message: it could not be delivered to the temporary queue")
+		}
+		return res
+	}
+	typ, b, err := c.frame()
+	if err == nil && (typ != 2 || len(b) < 12 || binary.BigEndian.Uint64(b[4:]) != uint64(len(text))) {
+		err = errors.New("the message that came back is not the one sent")
+	}
+	for got := ""; err == nil && got != text; {
+		if typ, b, err = c.frame(); err != nil {
+			break
+		}
+		if got += string(b); typ != 3 || len(b) == 0 || !strings.HasPrefix(text, got) {
+			err = errors.New("the message that came back is not the one sent")
+		}
+	}
+	if err != nil {
+		return protoFail(r, "message", err)
+	}
+	took := ms(time.Since(begin))
+	r.Detail += fmt.Sprintf("; a message was sent and received in %.1f ms", took)
+	return namedValues(r, map[string]float64{roundtripField: took}, judgedField(c.o, "amqp"))
 }
 
 // close says goodbye; the answer is not waited for.

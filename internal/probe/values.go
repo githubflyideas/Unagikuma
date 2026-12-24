@@ -27,7 +27,13 @@ func valueFields(o opts) valuerule.Fields {
 	} else if strings.EqualFold(o.str("proto", ""), "redis") {
 		p = redisProfile()
 	} else if names := protoFields(strings.ToLower(o.str("proto", ""))); names != nil {
-		return func(name string) (valuerule.Field, bool) { return valuerule.Field{}, slices.Contains(names, name) }
+		return func(name string) (valuerule.Field, bool) {
+			f := valuerule.Field{}
+			if name == roundtripField {
+				f.Unit = "ms"
+			}
+			return f, slices.Contains(names, name)
+		}
 	}
 	if p == nil {
 		return nil
@@ -80,6 +86,9 @@ func ValueUnit(s Spec) string {
 	}
 	if strings.EqualFold(s.Type, "HTTP") {
 		return appUnit(opts(s.Opts))
+	}
+	if p := strings.ToLower(s.Opts["proto"]); strings.EqualFold(s.Type, "TCP") && slices.Contains(roundtripProtos, p) {
+		return protoUnit(opts(s.Opts), p)
 	}
 	if strings.EqualFold(s.Type, "TCP") && strings.EqualFold(s.Opts["proto"], "redis") {
 		if f, ok := redisField(opts(s.Opts)); ok {

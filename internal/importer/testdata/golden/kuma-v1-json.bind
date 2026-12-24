@@ -60,7 +60,7 @@ ipv6-web-port                          1m IN TCP       [2001:db8::10]:443 title=
 mail-mx                                1m IN DNS       8.8.8.8 title="Mail MX" query=example.com qtype=MX retry=1m attempts=1 timeout=48s disabled=yes
 minecraft-server                       1m IN MINECRAFT mc.example.com:25565 title="Minecraft server" retry=1m attempts=1 timeout=48s disabled=yes
 mongo                                  1m IN MONGODB   mongo.example.com:27017 title=Mongo retry=1m attempts=1 timeout=48s disabled=yes
-mqtt-sensors                           1m IN MQTT      mqtt.example.com:1883 title="MQTT sensors" retry=1m attempts=1 timeout=48s disabled=yes
+mqtt-sensors                           1m IN MQTT      mqtt.example.com:1883 title="MQTT sensors" topic=sensors/# keyword=ok retry=1m attempts=1 timeout=48s disabled=yes
 mssql                                  1m IN MSSQL     mssql.example.com:1433 title=MSSQL user=sa password=${secret:kuma_mssql_password} database=x ssl=yes retry=1m attempts=1 timeout=48s disabled=yes
 nightly-backup                            IN PUSH      title="Nightly backup" period=1d disabled=yes policy=notify-ops-email
 old-site-paused                        1m IN HTTP      https://old.example.com/ title="Old site (paused)" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-team-slack

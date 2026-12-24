@@ -1758,8 +1758,8 @@ func checkKey(typ, target string, opts map[string]string) string {
 	// One device or server is asked for many things: what is asked is part
 	// of what tells two checks apart.
 	key := typ + "|" + strings.ToLower(withoutDefaultPort(typ, target))
-	for _, k := range map[string][]string{"SNMP": {"oid", "port", "sensor", "value"}, "KAFKA": {"topic", "field"}, "AMQP": {"vhost", "queue"},
-		"MONGODB": {"database", "collection", "filter", "field"}, "MSSQL": {"database", "query"}, "WEBSOCKET": {"path"}, "GRPC": {"service"}}[typ] {
+	for _, k := range map[string][]string{"SNMP": {"oid", "port", "sensor", "value"}, "KAFKA": {"topic", "field", "roundtrip"}, "AMQP": {"vhost", "queue", "roundtrip"}, "MQTT": {"topic", "keyword", "json-path", "roundtrip"},
+		"MONGODB": {"database", "collection", "filter", "field", "command", "json-path"}, "MSSQL": {"database", "query"}, "WEBSOCKET": {"path"}, "GRPC": {"service"}}[typ] {
 		if opts[k] != "" {
 			key += "|" + k + "=" + opts[k]
 		}

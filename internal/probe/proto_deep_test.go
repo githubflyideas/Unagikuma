@@ -118,7 +118,7 @@ func flood(c net.Conn) {
 }
 
 func TestDeepSurvivesBadPeers(t *testing.T) {
-	for _, p := range []string{"amqp", "kafka", "mongodb", "mssql", "oracle"} {
+	for _, p := range []string{"amqp", "kafka", "mongodb", "mssql", "oracle", "mqtt"} {
 		for name, peer := range map[string]func(net.Conn){"silent": silent, "drip": drip, "flood": flood, "closes": func(net.Conn) {}} {
 			t.Run(p+" "+name, func(t *testing.T) {
 				t.Parallel()
@@ -277,6 +277,7 @@ type fakeKafka struct {
 	apis     map[int16]int16
 	mechs    []string
 	reply    func(api int16, corr []byte) []byte // overrides, with its length
+	replyTo  func(api int16, corr, body []byte) []byte
 	asked    chan []byte
 }
 
@@ -295,6 +296,12 @@ func (f *fakeKafka) serve(c net.Conn) {
 		body := req[10+int(binary.BigEndian.Uint16(req[8:])):]
 		if f.reply != nil {
 			if b := f.reply(api, corr); b != nil {
+				_, _ = c.Write(b)
+				continue
+			}
+		}
+		if f.replyTo != nil {
+			if b := f.replyTo(api, corr, body); b != nil {
 				_, _ = c.Write(b)
 				continue
 			}
@@ -519,6 +526,13 @@ func TestMongoDeep(t *testing.T) {
 		{"field not there", srv(good, false, nil), deepOpts("mongodb", "field", "a.b.c"), ReasonNoData, "no a.b.c", 0},
 		{"field is a document", srv(good, false, nil), deepOpts("mongodb", "field", "connections"), ReasonNoData, "not a number", 0},
 		{"count", srv(good, false, nil), deepOpts("mongodb", "database", "shop", "collection", "orders"), ReasonOK, "5 documents", 5},
+		{"command", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`), ReasonOK, "serverStatus ok", -1},
+		{"command, number", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`, "json-path", "$.connections.current", "crit", "> 100"), ReasonOK, "$.connections.current = 12", 12},
+		{"command, expected", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`, "json-path", "$.ok", "json-expect", "1"), ReasonOK, "", 1},
+		{"command, not expected", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`, "json-path", "$.connections.current", "json-expect-num", "< 5"), ReasonAssertFailed, "is 12, expected", 0},
+		{"command, not there", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`, "json-path", "$.a[0].b"), ReasonNoData, "has no $.a[0].b", 0},
+		{"command, a document", srv(good, false, nil), deepOpts("mongodb", "command", `{"serverStatus":1}`, "json-path", "$.connections", "crit", "> 1"), ReasonNoData, "not a number", 0},
+		{"command, may not", srv(good, false, map[string][]byte{"count": refused}), deepOpts("mongodb", "command", `{"count":"orders"}`, "database", "shop"), ReasonNoData, "may not run count", 0},
 		{"wrong password", srv(good, false, nil), map[string]string{"proto": "mongodb", "user": "mon", "password": "x"}, ReasonAuthError, "Authentication failed", 0},
 		{"impostor", srv(liar, false, nil), deepOpts("mongodb"), ReasonAuthError, "does not know the password", 0},
 		{"may not count", srv(good, false, map[string][]byte{"count": refused}), deepOpts("mongodb", "database", "shop", "collection", "orders"), ReasonNoData, "may not read the collection", 0},
@@ -794,7 +808,10 @@ func TestDeepSettings(t *testing.T) {
 		deepOpts("kafka", "mechanism", "gssapi"), deepOpts("kafka", "topic", "a b"), deepOpts("kafka", "topic", strings.Repeat("t", 250)), deepOpts("kafka", "field", "lag"), {"proto": "kafka", "mechanism": "plain"},
 		deepOpts("mongodb", "field", "a", "collection", "c", "database", "d"), deepOpts("mongodb", "collection", "c"), deepOpts("mongodb", "database", "d"), deepOpts("mongodb", "filter", "{}"),
 		deepOpts("mongodb", "field", "a..b"), deepOpts("mongodb", "field", "$x"), deepOpts("mongodb", "database", "a/b", "collection", "c"), deepOpts("mongodb", "database", "d", "collection", "$cmd"),
-		deepOpts("mongodb", "database", "d", "collection", "c", "filter", `{"$where":"1"}`), deepOpts("mongodb", "role", "master"), deepOpts("mongodb", "warn", "> 1"), {"proto": "mongodb", "auth-source": "x"},
+		deepOpts("mongodb", "database", "d", "collection", "c", "filter", `{"$where":"1"}`), deepOpts("mongodb", "role", "master"),
+		deepOpts("mongodb", "command", `{"dropDatabase":1}`), deepOpts("mongodb", "command", `{"aggregate":"c","pipeline":[{"$out":"x"}]}`), deepOpts("mongodb", "command", `{}`), deepOpts("mongodb", "command", `ping`),
+		deepOpts("mongodb", "command", `{"ping":1,"$db":"other"}`), deepOpts("mongodb", "command", `{"ping":1}`, "field", "a"), deepOpts("mongodb", "json-path", "$.a"), deepOpts("mongodb", "command", `{"count":"c","query":{"$where":"1"}}`),
+		deepOpts("mongodb", "command", `{"dbStats":1}`, "crit", "> 1"), deepOpts("mongodb", "command", `{"dbStats":1}`, "json-expect", "1"), deepOpts("mongodb", "warn", "> 1"), {"proto": "mongodb", "auth-source": "x"},
 		{"proto": "mssql", "query": "SELECT 1"}, {"proto": "mssql", "database": "d"}, deepOpts("mssql", "query", "DELETE FROM t"), deepOpts("mssql", "crit", "> 1"), deepOpts("mssql", "ssl", "maybe"),
 		deepOpts("mssql", "ssl", "yes", "tls", "yes"), deepOpts("mssql", "database", long), {"proto": "mssql", "user": long}, deepOpts("mssql", "role", "primary"),
 		{"proto": "oracle", "query": "SELECT 1 FROM DUAL"}, {"proto": "oracle", "user": "u"}, {"proto": "oracle", "password": "x"}, {"proto": "oracle", "user": long, "password": "x"}, deepOpts("oracle", "crit", "> 1"),
@@ -813,7 +830,8 @@ func TestDeepSettings(t *testing.T) {
 	for _, o := range []map[string]string{
 		deepOpts("amqp", "vhost", "/", "queue", "订单", "field", "consumers", "crit", "< 1"), deepOpts("amqp", "queue", "q", "crit", "messages > 1000 or consumers = 0"),
 		deepOpts("kafka", "mechanism", "SCRAM-SHA-512", "topic", "a.b_c-1", "crit", "offline > 0 or brokers < 3"), {"proto": "kafka", "topic": "t"},
-		deepOpts("mongodb", "field", "opcounters.insert", "change", "50%"), deepOpts("mongodb", "role", "secondary", "database", "d", "collection", "c.d", "filter", `{"a":1}`, "crit", "> 0"),
+		deepOpts("mongodb", "field", "opcounters.insert", "change", "50%"), deepOpts("mongodb", "command", `{"dbStats":1,"scale":1024}`, "database", "shop", "json-path", "$.dataSize", "crit", "> 5000"), deepOpts("mongodb", "command", `{"replsetgetstatus":1}`, "json-path", "$.members[0].state", "json-expect-num", "<= 2"),
+		deepOpts("mongodb", "role", "secondary", "database", "d", "collection", "c.d", "filter", `{"a":1}`, "crit", "> 0"),
 		deepOpts("mssql", "database", "d", "query", "SELECT count(*) FROM t", "ssl", "yes", "crit", "> 10"), {"proto": "mssql"},
 		deepOpts("oracle", "service", "ORCLPDB1.lan", "query", "SELECT count(*) FROM t", "warn", "> 5", "crit", "> 10"), {"proto": "oracle"},
 	} {

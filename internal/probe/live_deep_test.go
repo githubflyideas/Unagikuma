@@ -37,6 +37,15 @@ func TestLiveDeep(t *testing.T) {
 		{"kafka 4 plain", "127.0.0.1:9411", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "orders", "field": "partitions"}, "", 6, "6 partitions"},
 		{"kafka 4 scram", "127.0.0.1:9411", o{"proto": "kafka", "user": "scr", "password": pw, "mechanism": "scram-sha-512", "field": "offline"}, "", 0, "all topics"},
 
+		{"rabbitmq round trip", "127.0.0.1:5673", o{"proto": "amqp", "user": "root", "password": pw, "roundtrip": "yes"}, "", -1, "sent and received"},
+		{"rabbitmq round trip and queue", "127.0.0.1:5673", o{"proto": "amqp", "user": "root", "password": pw, "queue": "orders", "roundtrip": "yes"}, "", 3, "3 messages ready, 0 consumers; a message was sent"},
+		{"rabbitmq round trip not allowed", "127.0.0.1:5673", o{"proto": "amqp", "user": "ro", "password": pw, "roundtrip": "yes"}, ReasonAuthError, -1, "refused"},
+		{"kafka 3 round trip", "127.0.0.1:9391", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "orders", "roundtrip": "yes"}, "", -1, "written and read"},
+		{"kafka 4 round trip", "127.0.0.1:9411", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "orders", "roundtrip": "yes", "message": "ping"}, "", -1, "written and read"},
+		{"kafka 4 round trip packed", "127.0.0.1:9411", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "packed", "roundtrip": "yes"}, "", -1, "written and read"},
+		{"kafka 4 round trip compacted", "127.0.0.1:9411", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "compacted", "roundtrip": "yes"}, "", -1, "written and read"},
+		{"kafka 4 round trip no topic", "127.0.0.1:9411", o{"proto": "kafka", "user": "mon", "password": pw, "topic": "not-there", "roundtrip": "yes"}, ReasonAssertFailed, -1, "no topic not-there"},
+
 		{"mongodb 8 answers", "127.0.0.1:27018", o{"proto": "mongodb"}, "", -1, "hello ok"},
 		{"mongodb 8 login", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw}, "", -1, "login ok, standalone"},
 		{"mongodb 8 role", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw, "role": "primary"}, ReasonAssertFailed, -1, "standalone, expected primary"},
@@ -46,6 +55,10 @@ func TestLiveDeep(t *testing.T) {
 		{"mongodb 8 not allowed", "127.0.0.1:27018", o{"proto": "mongodb", "user": "app", "password": pw, "auth-source": "shop", "field": "connections.current"}, ReasonNoData, -1, "clusterMonitor"},
 		{"mongodb 8 wrong password", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": "x"}, ReasonAuthError, -1, "refused the login"},
 		{"mongodb 8 no field", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw, "field": "no.such"}, ReasonNoData, -1, "no.such"},
+		{"mongodb 8 command", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw, "command": `{"dbStats":1}`, "database": "shop", "json-path": "$.objects"}, "", 3, "dbStats ok, $.objects = 3"},
+		{"mongodb 8 command text", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw, "command": `{"connectionStatus":1}`, "json-path": "$.authInfo.authenticatedUsers[0].user", "json-expect": "mon"}, "", -1, "= mon"},
+		{"mongodb 8 command refused", "127.0.0.1:27018", o{"proto": "mongodb", "user": "app", "password": pw, "auth-source": "shop", "command": `{"serverStatus":1}`}, ReasonNoData, -1, "may not run serverStatus"},
+		{"mongodb 8 no replica set", "127.0.0.1:27018", o{"proto": "mongodb", "user": "mon", "password": pw, "command": `{"replSetGetStatus":1}`}, ReasonAssertFailed, -1, "not running with --replSet"},
 		{"mongodb 4 sha1", "127.0.0.1:27014", o{"proto": "mongodb", "user": "old", "password": pw, "field": "asserts.msg"}, "", 0, "asserts.msg"},
 		{"mongodb 4 sha1 wrong", "127.0.0.1:27014", o{"proto": "mongodb", "user": "old", "password": "x"}, ReasonAuthError, -1, "refused the login"},
 

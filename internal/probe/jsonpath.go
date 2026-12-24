@@ -2,6 +2,7 @@ package probe
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
@@ -159,4 +160,22 @@ func jsonText(v any) string {
 	}
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// validateJSONOpts checks json-path= and what is expected there, for a
+// check that reads JSON or a document like it.
+func validateJSONOpts(o opts) error {
+	if o.has("json-path") {
+		if _, err := parseJSONPath(o.str("json-path", "")); err != nil {
+			return err
+		}
+	} else if o.has("json-expect") || o.has("json-expect-num") {
+		return errors.New("json-expect needs json-path")
+	}
+	if o.has("json-expect-num") {
+		if _, err := parseNumExpect(o.str("json-expect-num", "")); err != nil {
+			return err
+		}
+	}
+	return textAndNumber(o, "json-expect", "json-expect-num")
 }

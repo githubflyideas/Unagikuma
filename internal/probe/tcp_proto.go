@@ -33,7 +33,9 @@ var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "pass
 	// A number read from the service (Redis INFO) and the rules judging it.
 	"field": true, "query": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true,
 	// What a broker or a document store is asked about.
-	"vhost": true, "queue": true, "mechanism": true, "topic": true, "auth-source": true, "collection": true, "filter": true}
+	"vhost": true, "queue": true, "mechanism": true, "topic": true, "auth-source": true, "collection": true, "filter": true, "command": true,
+	// What a broker carries: a message sent through it, or one that arrives.
+	"roundtrip": true, "message": true, "keyword": true, "json-path": true, "json-expect": true, "json-expect-num": true}
 
 // protoOnly names the options that belong to certain protocols.
 var protoOnly = []struct {
@@ -44,13 +46,14 @@ var protoOnly = []struct {
 	{"role", []string{"redis", "mongodb"}}, {"service", []string{"grpc", "oracle"}},
 	{"database", []string{"postgres", "mysql", "mssql", "mongodb"}}, {"ssl", []string{"postgres", "mysql", "mssql"}},
 	{"query", []string{"postgres", "mysql", "mssql", "oracle"}}, {"field", []string{"redis", "amqp", "kafka", "mongodb"}},
-	{"vhost", []string{"amqp"}}, {"queue", []string{"amqp"}}, {"mechanism", []string{"kafka"}}, {"topic", []string{"kafka"}},
-	{"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}},
+	{"vhost", []string{"amqp"}}, {"queue", []string{"amqp"}}, {"mechanism", []string{"kafka"}}, {"topic", []string{"kafka", "mqtt"}},
+	{"roundtrip", roundtripProtos}, {"message", []string{"kafka", "mqtt"}}, {"keyword", []string{"mqtt"}}, {"json-path", []string{"mqtt", "mongodb"}}, {"json-expect", []string{"mqtt", "mongodb"}}, {"json-expect-num", []string{"mqtt", "mongodb"}},
+	{"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}}, {"command", []string{"mongodb"}},
 }
 
 // protoNumber lists the protocols whose check can read a number that the
 // value rules judge.
-var protoNumber = map[string]bool{"redis": true, "postgres": true, "mysql": true, "mssql": true, "oracle": true, "amqp": true, "kafka": true, "mongodb": true}
+var protoNumber = map[string]bool{"redis": true, "postgres": true, "mysql": true, "mssql": true, "oracle": true, "amqp": true, "kafka": true, "mongodb": true, "mqtt": true}
 
 func protoWords(list []string) string {
 	out := "proto=" + list[0]
@@ -147,6 +150,9 @@ func validateProto(o opts) error {
 			return fmt.Errorf("role must be %s or %s", strings.Join(roles[:len(roles)-1], ", "), roles[len(roles)-1])
 		}
 	}
+	if err := validateRoundtrip(o, p); err != nil {
+		return err
+	}
 	if err := validateAsked(o, p); err != nil {
 		return err
 	}
@@ -169,9 +175,6 @@ func validateAsked(o opts, p string) error {
 				return fmt.Errorf("%s needs user= (the check signs in to ask for it)", k)
 			}
 		}
-		if o.has("field") && !o.has("queue") {
-			return errors.New("field needs queue=")
-		}
 	case "kafka":
 		if v := strings.ToLower(o.str("mechanism", "plain")); v != "plain" && v != "scram-sha-256" && v != "scram-sha-512" {
 			return errors.New("mechanism must be plain, scram-sha-256 or scram-sha-512")
@@ -182,6 +185,8 @@ func validateAsked(o opts, p string) error {
 		if o.has("topic") && !kafkaTopic.MatchString(o.str("topic", "")) {
 			return errors.New("topic must be a topic name (letters, digits and . _ -, at most 249)")
 		}
+	case "mqtt":
+		return validateMQTT(o)
 	case "mongodb":
 		return validateMongo(o)
 	case "mssql":
@@ -397,11 +402,13 @@ func validateNumber(o opts, proto string) error {
 	case sql:
 		judged, where = o.has("query"), "judges the number a query returns: set query="
 	case proto == "amqp":
-		judged, where = o.has("queue"), "judges a queue: set queue="
+		judged, where = o.has("queue") || o.on("roundtrip"), "judges a queue or the time of a round trip: set queue= or roundtrip=yes"
+	case proto == "mqtt":
+		judged, where = o.has("topic"), "judges a message: set topic="
 	case proto == "kafka":
 		judged = true
 	case proto == "mongodb":
-		judged, where = o.has("field") || o.has("collection"), "judges a number of serverStatus or a count: set field= or collection="
+		judged, where = o.has("field") || o.has("collection") || o.has("json-path"), "judges a number of serverStatus, a count or a number in the reply to a command: set field=, collection= or command= with json-path="
 	}
 	for _, k := range []string{"warn", "crit", "change", "compare", "min", "for", "direction"} {
 		if !o.has(k) {
@@ -414,7 +421,10 @@ func validateNumber(o opts, proto string) error {
 			return fmt.Errorf("%s= %s", k, where)
 		}
 	}
-	unit := ""
+	if err := validateRoundtripRules(o, proto); err != nil {
+		return err
+	}
+	unit := protoUnit(o, proto)
 	switch {
 	case !judged:
 		return nil

@@ -232,20 +232,27 @@ func typeSpecs(typ string) []OptSpec {
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "AMQP":
 		out := account(text("vhost", SectionCheck, "shop").needs("user"), text("queue", SectionCheck, "orders").needs("user"),
-			choice("field", SectionCheck, "messages", amqpFields...).needs("queue").help("field.amqp"))
+			toggle("roundtrip", SectionCheck).needs("user").help("roundtrip.amqp"),
+			choice("field", SectionCheck, "", amqpFields...).needs("queue|roundtrip").help("field.amqp"))
 		out[2].Default = "/"
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "KAFKA":
 		out := account(choice("mechanism", SectionCheck, "plain", "plain", "scram-sha-256", "scram-sha-512").needs("user"),
 			text("topic", SectionCheck, "orders"),
+			toggle("roundtrip", SectionCheck).needs("topic").help("roundtrip.kafka"),
+			text("message", SectionCheck, "ping").needs("roundtrip"),
 			choice("field", SectionCheck, "", kafkaFields...).help("field.kafka"))
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "MONGODB":
 		out := account(text("auth-source", SectionCheck, "admin").needs("user"),
 			text("field", SectionCheck, "connections.current").help("field.mongodb").oneOf("reading"),
 			text("collection", SectionCheck, "orders").oneOf("reading"),
-			text("database", SectionCheck, "shop").needs("collection").must().help("database.mongodb"),
+			text("command", SectionCheck, `{"dbStats":1}`).oneOf("reading"),
+			text("database", SectionCheck, "shop").needs("collection|command").help("database.mongodb"),
 			text("filter", SectionCheck, `{"status":"failed"}`).needs("collection"),
+			text("json-path", SectionCheck, "$.dataSize").needs("command").help("json-path.mongodb"),
+			text("json-expect", SectionCheck, "up").needs("json-path"),
+			text("json-expect-num", SectionCheck, "< 500").needs("json-path"),
 			choice("role", SectionJudge, "", mongoRoles...).help("role.mongodb"))
 		out[2].Default = "admin"
 		return append(append(out, valueRules()...), tlsSpecs()...)
@@ -254,8 +261,17 @@ func typeSpecs(typ string) []OptSpec {
 			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
 		out = append(out, valueRules()...)
 		return append(append(out, toggle("ssl", SectionConnect).needs("user,!tls").help("ssl.mssql")), tlsSpecs()...)
-	case "SMTP", "MQTT":
+	case "SMTP":
 		return append(login(), tlsSpecs()...)
+	case "MQTT":
+		out := account(text("topic", SectionCheck, "sensors/1").help("topic.mqtt"),
+			toggle("roundtrip", SectionCheck).needs("topic").help("roundtrip.mqtt"),
+			text("message", SectionCheck, "ping").needs("roundtrip"),
+			text("keyword", SectionCheck, "online").needs("topic,!roundtrip").help("keyword.mqtt"),
+			text("json-path", SectionCheck, "$.temperature").needs("topic,!roundtrip").help("json-path.mqtt"),
+			text("json-expect", SectionCheck, "up").needs("json-path"),
+			text("json-expect-num", SectionCheck, "< 500").needs("json-path"))
+		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "WEBSOCKET":
 		p := text("path", SectionCheck, "/socket")
 		p.Default = "/"

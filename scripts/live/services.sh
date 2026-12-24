@@ -3,7 +3,7 @@
 # DNS (BIND), NTP (chrony), SSH and SFTP (OpenSSH), SIP (Asterisk), SMTP and
 # WebSocket (Mailpit) and gRPC (etcd) on 127.0.0.1, for TestLiveServices (go
 # test -tags live -run TestLiveServices ./internal/probe). Needs root, Docker
-# and the packages (apt-get install mosquitto freeradius snmpd bind9 chrony
+# and the packages (apt-get install mosquitto mosquitto-clients freeradius snmpd bind9 chrony
 # openssh-server asterisk). "services.sh stop" ends them.
 D=/tmp/live/services PW=Unagi-Test-1 # of services that listen on this machine only
 docker rm -f live-mail live-etcd >/dev/null 2>&1
@@ -13,7 +13,9 @@ set -e
 rm -rf "$D" && mkdir -p "$D" && chmod 755 /tmp/live "$D"
 
 mosquitto_passwd -b -c "$D/mqtt.pw" mon $PW
-printf 'listener 18830 127.0.0.1\nallow_anonymous false\npassword_file %s\n' "$D/mqtt.pw" >"$D/mqtt.conf"
+mosquitto_passwd -b "$D/mqtt.pw" ro $PW
+printf 'user mon\ntopic readwrite live/#\ntopic read $SYS/#\nuser ro\ntopic read live/#\n' >"$D/mqtt.acl"
+printf 'listener 18830 127.0.0.1\nallow_anonymous false\npassword_file %s\nacl_file %s\nsys_interval 1\n' "$D/mqtt.pw" "$D/mqtt.acl" >"$D/mqtt.conf"
 chmod 644 "$D"/mqtt.*
 mosquitto -c "$D/mqtt.conf" >"$D/mqtt.log" 2>&1 &
 echo $! >"$D/mqtt.pid"
@@ -81,4 +83,6 @@ echo $! >"$D/sip.pid"
 docker run -d --name live-mail -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 -e MP_SMTP_AUTH="mon:$PW" -e MP_SMTP_AUTH_ALLOW_INSECURE=1 axllent/mailpit >/dev/null
 docker run -d --name live-etcd -p 127.0.0.1:2379:2379 quay.io/coreos/etcd:v3.5.21 etcd --listen-client-urls http://0.0.0.0:2379 --advertise-client-urls http://127.0.0.1:2379 >/dev/null
 sleep 6
+mosquitto_pub -p 18830 -u mon -P $PW -t live/temperature -m 21.5 -r
+mosquitto_pub -p 18830 -u mon -P $PW -t live/json -m '{"t":21.5}' -r
 echo started

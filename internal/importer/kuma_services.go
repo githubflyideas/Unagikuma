@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/githubflyideas/unagikuma/internal/probe"
 )
 
 // The Uptime Kuma monitors of one service each: brokers, databases, game
@@ -18,9 +20,13 @@ type kumaServices struct {
 	MQTTUser       string     `json:"mqttUsername"`
 	MQTTPass       string     `json:"mqttPassword"`
 	MQTTTopic      string     `json:"mqttTopic"`
+	MQTTExpect     string     `json:"mqttSuccessMessage"`
+	MQTTCheck      string     `json:"mqttCheckType"`
 	RadiusSecret   string     `json:"radiusSecret"`
 	Game           string     `json:"game"`
 	KafkaTopic     string     `json:"kafkaProducerTopic"`
+	KafkaMessage   string     `json:"kafkaProducerMessage"`
+	KafkaCreates   flag       `json:"kafkaProducerAllowAutoTopicCreation"`
 	KafkaBrokers   stringList `json:"kafkaProducerBrokers"`
 	KafkaSSL       flag       `json:"kafkaProducerSsl"`
 	KafkaSASL      kafkaSASL  `json:"kafkaProducerSaslOptions"`
@@ -66,6 +72,7 @@ func (s *kafkaSASL) UnmarshalJSON(b []byte) error {
 // kumaDBServices reads the columns of a database for them.
 func kumaDBServices(r row) kumaServices {
 	s := kumaServices{DBQuery: r.str("database_query"), MQTTUser: r.str("mqtt_username"), MQTTPass: r.str("mqtt_password"), MQTTTopic: r.str("mqtt_topic"),
+		MQTTExpect: r.str("mqtt_success_message"), MQTTCheck: r.str("mqtt_check_type"), KafkaMessage: r.str("kafka_producer_message"), KafkaCreates: flag(r.bool("kafka_producer_allow_auto_topic_creation")),
 		RadiusSecret: r.str("radius_secret"), Game: r.str("game"), KafkaTopic: r.str("kafka_producer_topic"), KafkaSSL: flag(r.bool("kafka_producer_ssl")),
 		RabbitUser: r.str("rabbitmq_username"), RabbitPass: r.str("rabbitmq_password"), SMTPSecurity: r.str("smtp_security"),
 		ManualStatus: r.optInt("manual_status"), SystemService: r.str("system_service_name"), WSIgnoreAccept: flag(r.bool("ws_ignore_sec_websocket_accept_header"))}
@@ -173,7 +180,13 @@ func (b *kumaSpec) mqtt() bool {
 		b.add("tls", "yes")
 	}
 	if m.MQTTTopic != "" {
-		b.degraded("It connects and signs in to the broker; Uptime Kuma also waited for a message on the topic "+m.MQTTTopic+".", "To hear of a device that went silent, have it call a push URL (a Push monitor).")
+		b.add("topic", m.MQTTTopic)
+		if m.MQTTCheck == "json-query" {
+			b.add("json-path", m.JSONPath)
+			b.jsonCompare()
+		} else {
+			b.add("keyword", m.MQTTExpect)
+		}
 	}
 	return true
 }
@@ -219,7 +232,19 @@ func (b *kumaSpec) mongodb() bool {
 		}
 	}
 	if c := strings.Join(strings.Fields(m.DBQuery), ""); c != "" && !strings.HasPrefix(strings.ReplaceAll(c, `"`, ""), "{ping:") {
-		b.degraded("It signs in; the command Uptime Kuma ran is not carried over.", "Set field= for a number of serverStatus, or collection= and filter= to count documents.")
+		opts := map[string]string{"proto": "mongodb", "command": m.DBQuery}
+		if probe.Validate(probe.Spec{Type: "TCP", Target: "db:27017", Opts: opts}) != nil {
+			b.degraded("It signs in; the command Uptime Kuma ran is not carried over: only commands that read are run.", "Set field= for a number of serverStatus, collection= and filter= to count documents, or a command= that reads.")
+			return true
+		}
+		b.add("command", m.DBQuery)
+		if db := strings.Trim(u.Path, "/"); db != "" {
+			b.add("database", db)
+		}
+		if m.JSONPath != "" {
+			b.add("json-path", m.JSONPath)
+			b.jsonCompare()
+		}
 	}
 	return true
 }
@@ -356,7 +381,15 @@ func (b *kumaSpec) kafka() bool {
 	if m.KafkaSSL {
 		b.add("tls", "yes")
 	}
-	b.it.attention("It asks for the topic and whether its partitions have a leader; it sends no message, as Uptime Kuma did.", "")
+	if m.KafkaTopic == "" {
+		return true
+	}
+	b.add("roundtrip", "yes")
+	b.add("message", m.KafkaMessage)
+	b.it.attention("It writes the message to the topic, as Uptime Kuma did, and reads it back.", "The account needs to read the topic as well. Without that, remove roundtrip= and the check asks for the topic and its leaders only.")
+	if m.KafkaCreates {
+		b.it.attention("Uptime Kuma let the broker create the topic; this check does not, and fails while it does not exist.", "")
+	}
 	return true
 }
 

@@ -694,11 +694,13 @@ export function MonitorEditor({ name }) {
     : (f.type === 'UDP' && (optVal('template') === 'raw' || (!optVal('template') && !/:[a-zA-Z]/.test(f.target.trim())))) ? 'raw'
     : isSNMPInlineOID ? 'snmp'
     : null;
+  const isOn = (k) => ['yes', 'true', 'on', '1'].includes(optVal(k));
+  const judgesTime = isOn('roundtrip') && (optVal('field') === 'roundtrip' || (!optVal('field') && !(f.type === 'AMQP' && optVal('queue').trim())));
   const showLimits = (f.type === 'APP' && !!optVal('app') && (optVal('app') !== 'metrics' || !!optVal('field').trim()))
     || (f.type === 'REDIS' && (!!optVal('field') || !!optVal('warn') || !!optVal('crit')))
     || (SQL_TYPES.includes(f.type) && !!optVal('query').trim())
-    || (f.type === 'AMQP' && !!optVal('queue').trim()) || (f.type === 'KAFKA' && (!!optVal('user') || !!optVal('topic') || !!optVal('field')))
-    || (f.type === 'MONGODB' && (!!optVal('field').trim() || !!optVal('collection').trim()))
+    || (f.type === 'AMQP' && (!!optVal('queue').trim() || isOn('roundtrip'))) || (f.type === 'MQTT' && !!optVal('topic').trim()) || (f.type === 'KAFKA' && (!!optVal('user') || !!optVal('topic') || !!optVal('field')))
+    || (f.type === 'MONGODB' && (!!optVal('field').trim() || !!optVal('collection').trim() || !!optVal('json-path').trim()))
     || (hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit'))))
     || (f.type === 'PING' && !!optVal('value'))
     || (showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')));
@@ -765,7 +767,7 @@ export function MonitorEditor({ name }) {
   // What the options' conditions ask about the check itself.
   const cond = { https: /^https:/i.test(f.target.trim()) || f.target.includes('${'), number: showLimits, raw: assertMode === 'raw', assert: false, labels: false };
   const setKeys = new Set(f.opts.filter(o => o.v !== '').map(o => o.k));
-  const env = { val: optVal, set: setOwnMany, errorOf, defaults: schema.data.defaults, opts: f.opts, self: name, monitors: (mons.data && mons.data.items) || [],
+  const env = { val: optVal, set: setOwnMany, errorOf, defaults: schema.data.defaults, opts: f.opts, specs, self: name, monitors: (mons.data && mons.data.items) || [],
     setHeaders: (pairs) => replaceOpts(new Set(f.opts.filter(o => o.k.startsWith('header.')).map(o => o.k)), pairs) };
   const inSection = (sec) => specs.filter(s => s.section === sec && !ownSet.has(s.key) && (setKeys.has(s.key) || optApplies(s.needs, specs, optVal, cond)));
   const rules = [assertMode && f.opts.some(o => ownSet.has(o.k) && !['warn', 'crit', 'for'].includes(o.k)) && t('ui.assert.section'), (optVal('warn') || optVal('crit')) && t('ui.val.section')].filter(Boolean);
@@ -820,7 +822,7 @@ export function MonitorEditor({ name }) {
             <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
           ${optVal('query').trim() && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
         </div>`}
-        ${['AMQP', 'KAFKA', 'MONGODB'].includes(f.type) && showLimits && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
+        ${['AMQP', 'KAFKA', 'MONGODB', 'MQTT'].includes(f.type) && showLimits && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${judgesTime ? { unit: 'ms' } : null} />`}
         ${f.type === 'REDIS' && html`<${RedisField} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} />`}
         ${f.type === 'APP' && html`<${AppFields} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} probe=${probe} />`}
         ${f.type === 'DNS' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>

@@ -217,7 +217,7 @@ func secretMonitors(cfg *config.Config) map[string]string {
 	return out
 }
 
-var errSecretAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change records that use ${secret:…}, ${env:…} or run an SQL query: they act with credentials the administrator saved")
+var errSecretAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change records that use ${secret:…} or ${env:…}, run an SQL query or send a message through a broker: they act with credentials the administrator saved")
 
 // secretRecords maps every record that uses a secret or an environment
 // variable, or runs an SQL query, to its entity tag.
@@ -243,13 +243,16 @@ func secretRecords(f *config.File) map[string]string {
 }
 
 // readsDatabase reports whether an option makes a check read what a
-// database holds: an SQL query, or a count of a MongoDB collection.
+// database holds (an SQL query, a count of a MongoDB collection), or write
+// into a broker: what only an administrator may set.
 func readsDatabase(typ, key string) bool {
 	switch strings.ToUpper(typ) {
 	case "POSTGRES", "MYSQL", "MSSQL", "ORACLE":
 		return key == "query"
 	case "MONGODB":
-		return key == "collection" || key == "filter"
+		return key == "collection" || key == "filter" || key == "command"
+	case "AMQP", "KAFKA", "MQTT": // it writes a message into the service
+		return key == "roundtrip" || key == "message"
 	}
 	return false
 }
