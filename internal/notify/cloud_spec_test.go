@@ -185,32 +185,6 @@ func TestJiraServiceManagementSpecShapes(t *testing.T) {
 	}
 }
 
-func TestKeepSpecShapes(t *testing.T) {
-	params := map[string]string{"api-key": "key-1"}
-	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
-	var got capturedReq
-	srv := specServer(t, 202, `{}`, &got)
-	defer srv.Close()
-	if a := specDeliver(t, srv, "keep", params, msg); !a.OK {
-		t.Fatalf("success rejected: %+v", a)
-	}
-	if got.path != "/alerts/event" || got.header.Get("X-Api-Key") != "key-1" || got.body["status"] != "firing" || got.body["severity"] != "critical" ||
-		got.body["fingerprint"] != "unagikuma-home:e1:7" || !strings.Contains(got.body["name"].(string), "T") {
-		t.Fatalf("firing off-contract: %s %v", got.path, got.body)
-	}
-	msg.Kind = "RECOVERY"
-	var got2 capturedReq
-	srv2 := specServer(t, 202, `{}`, &got2)
-	defer srv2.Close()
-	if a := specDeliver(t, srv2, "keep", params, msg); !a.OK || got2.body["status"] != "resolved" || got2.body["fingerprint"] != "unagikuma-home:e1:7" {
-		t.Fatalf("resolved off-contract: %+v %v", a, got2.body)
-	}
-}
-
-// ServerChan has three generations with different endpoints, chosen by
-// sendkey shape: Turbo (SCT…) sctapi.ftqq.com, ServerChan³ (sctp<uid>t…)
-// <uid>.push.ft07.com, Max (scx-<uid>-…) <uid>.max.ft07.com. A key sent
-// to the wrong generation's endpoint is refused there.
 func TestServerChanKeyRouting(t *testing.T) {
 	cases := []struct{ key, host, path string }{
 		{"SCT12345", "sctapi.ftqq.com", "/SCT12345.send"},

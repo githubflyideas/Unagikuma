@@ -17,7 +17,7 @@
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**
-- The Opsgenie and LunaSea channels. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
+- The Opsgenie, LunaSea, MessageBird, Pushbullet and Keep channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.

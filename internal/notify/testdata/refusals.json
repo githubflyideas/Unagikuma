@@ -155,11 +155,6 @@
   "reply": "{\"code\":\"verify.token\",\"message\":\"Invalid access_token\"}"
  },
  {
-  "kind": "messagebird",
-  "status": 401,
-  "reply": "{\"errors\":[{\"code\":2,\"description\":\"Request not allowed (incorrect access_key)\",\"parameter\":\"access_key\"}]}"
- },
- {
   "kind": "newrelic",
   "status": 403,
   "reply": "{}"
@@ -213,11 +208,6 @@
   "kind": "pumble",
   "status": 404,
   "reply": "{\"message\":\"Not found\",\"localizedMessage\":\"Not found\",\"code\":404100}"
- },
- {
-  "kind": "pushbullet",
-  "status": 401,
-  "reply": "{\"error\":{\"code\":\"invalid_access_token\",\"type\":\"invalid_request\",\"message\":\"Access token is missing or invalid.\",\"cat\":\"(=^･ω･^)y＝\"},\"error_code\":\"invalid_access_token\"}"
  },
  {
   "kind": "pushdeer",

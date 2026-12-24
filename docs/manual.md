@@ -315,8 +315,8 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | E-mail through an API | `gmail-api`, `msgraph-mail`, `webhook preset=sendgrid`, `resend`, `brevo` | for Gmail and Microsoft 365, which no longer take a password over SMTP: the app's credentials (below); for the others an `api-key=` |
 | SMS and calls | `aliyun-sms`, `aliyun-voice`, `tencent-sms`, `tencent-voice`, `twilio-sms`, `twilio-voice`, `webhook preset=clicksend` | the provider's keys, and for Aliyun and Tencent Cloud an approved template |
 | PagerDuty, Datadog | `webhook preset=pagerduty`, `datadog` | `routing-key=`, `api-key=` (Datadog: also `site=`) |
-| Jira Service Management, Keep | `webhook preset=jsm`, `keep` | `api-key=` (Keep: also `server=` for a self-hosted Keep) |
-| ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `pushbullet`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
+| Jira Service Management | `webhook preset=jsm` | `api-key=` |
+| ntfy, Gotify, Bark, Pushover, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
 | Apprise | `webhook preset=apprise` | `server=` of an Apprise API and the `key=` of a configuration saved there (`tag=` picks some of its services) |
 | Team chat | `webhook preset=rocketchat`, `zohocliq`, `pumble`, `stackfield`, `webex`, `zulip`, `nextcloudtalk`, `clickup`, `signal`, `threema` | the incoming webhook `url=`, or the bot token and the room, stream or channel |
 | China, Japan, Korea | `webhook preset=kook`, `onebot`, `milky` (QQ), `wxpusher`, `pushdeer`, `wpush`, `spug`, `yzj`, `flashduty`, `chatwork`, `kakaowork`, `dooray`, `jandi`, `onechat` | the bot token or webhook `url=`, and the room or group |
@@ -325,7 +325,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | Issues | `webhook preset=github`, `gitea` | `token=`, `repo=owner/name`; each alert opens an issue |
 | Automation | `webhook preset=zapier`, `n8n`, `ifttt` | the catch-hook `url=`, or the IFTTT `key=` and `event=` |
 | WhatsApp | `webhook preset=whatsapp` (Meta Cloud API), `zapi`, `zenvia`, `waha`, `evolution`, `openwa`, `whapi`, `callmebot`, `onesender`, `360messenger` | the token, the instance or phone number id, and `to=` |
-| SMS | `webhook preset=infobip`, `plivo`, `telnyx`, `vonage`, `messagebird`, `sevenio`, `46elks`, `octopush`, `freemobile`, `smsc`, `smseagle`, `smsgateway`, `unifonic`, `taqnyat`, `ooredoo`, `zenvia`, `serwersms`, `smspartner`, `promosms`, `smsmanager`, `smsplanet`, `cellsynt`, `gtx`, `bearsms`, `egosms` | the provider's keys, `from=` and `to=` (several numbers separated by commas) |
+| SMS | `webhook preset=infobip`, `plivo`, `telnyx`, `vonage`, `sevenio`, `46elks`, `octopush`, `freemobile`, `smsc`, `smseagle`, `smsgateway`, `unifonic`, `taqnyat`, `ooredoo`, `zenvia`, `serwersms`, `smspartner`, `promosms`, `smsmanager`, `smsplanet`, `cellsynt`, `gtx`, `bearsms`, `egosms` | the provider's keys, `from=` and `to=` (several numbers separated by commas) |
 | E-mail APIs | `webhook preset=sendgrid`, `brevo`, `resend`, `turbosmtp` | `api-key=`, `from=`, `to=` |
 | Other push apps | `webhook preset=homeassistant`, `gorush`, `techulus`, `pushy`, `notifery`, `notifyapp`, `signalgrid` | the server or the app's key |
 | Anything else | `webhook` | `url=`; the message as JSON, or your own `body=` |
@@ -347,7 +347,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 
 Five services report success for a key or address that does not exist, so a test cannot detect a wrong one; confirm that the message arrived: ntfy, PagerDuty, Datadog, AlertNow and Zapier.
 
-**Services that have ended.** Opsgenie (Atlassian shuts it down on 5 April 2027; use `jsm`) and LunaSea (its notification service closed on 30 April 2025) are no longer supported. A file that still names one loads with the warning `retired_channel`; that channel sends nothing, every other channel and monitor keeps working.
+**Services that have ended.** Opsgenie (Atlassian shuts it down on 5 April 2027; use `jsm`) and LunaSea (its notification service closed on 30 April 2025) are no longer supported, nor are MessageBird, Pushbullet and Keep, whose services are being wound down or no longer answer. A file that still names one loads with the warning `retired_channel`; that channel sends nothing, every other channel and monitor keeps working.
 
 ### What is sent, and changing it
 

@@ -25,7 +25,7 @@
 - **每次修改都有记录。** 审计日志记下谁改了什么、改之前和改之后的内容,哈希链能发现记录被改动。查看审计日志需要注册。
 - **35 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
 - **不用反向代理的 HTTPS。** 设置 › HTTPS 在同一端口用 TLS 提供控制台：自签证书（一年，自动续期）或上传自己的 PEM，免费；注册后可用 Let's Encrypt 自动证书。明文 HTTP 可跳转到 HTTPS。 新安装默认使用自签证书（可在该页下载并在你的设备上信任）；已有安装保持原设置，`--http` 可锁定明文 HTTP。
-- **130 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
+- **127 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Jira Service Management、Datadog；ntfy、Gotify、Bark、Pushover、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。
 - **状态页**,让你的用户随时了解服务状态。
 - **轻松迁移。** 可以把 Uptime Kuma、Nagios、Checkmate 或 Gatus 里的监控搬过来,网页上或命令行都行。

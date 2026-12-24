@@ -303,31 +303,6 @@
     "docs": "https://developers.google.com/workspace/chat/quickstart/webhooks"
   },
   {
-    "name": "pushbullet",
-    "label": "Pushbullet",
-    "fields": [
-      {
-        "key": "token",
-        "type": "secret",
-        "required": true,
-        "placeholder": "o.…"
-      }
-    ],
-    "method": "POST",
-    "url": "https://api.pushbullet.com/v2/pushes",
-    "headers": {
-      "Access-Token": "{{.token}}"
-    },
-    "content_type": "json",
-    "body": "{\"type\":\"note\",\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\"}",
-    "limits": {
-      "title": 250,
-      "body": 8000
-    },
-    "group": "push",
-    "docs": "https://docs.pushbullet.com/"
-  },
-  {
     "name": "line",
     "label": "LINE (Messaging API)",
     "fields": [
@@ -1703,42 +1678,6 @@
       "equals": "0"
     },
     "each": "to"
-  },
-  {
-    "name": "messagebird",
-    "label": "MessageBird SMS",
-    "fields": [
-      {
-        "key": "api-key",
-        "type": "secret",
-        "required": true,
-        "placeholder": "live_…"
-      },
-      {
-        "key": "from",
-        "type": "text",
-        "required": true,
-        "placeholder": "Unagikuma"
-      },
-      {
-        "key": "to",
-        "type": "text",
-        "required": true,
-        "placeholder": "31612345678,8613800000000"
-      }
-    ],
-    "method": "POST",
-    "url": "https://rest.messagebird.com/messages",
-    "headers": {
-      "Authorization": "AccessKey {{index . \"api-key\"}}"
-    },
-    "content_type": "json",
-    "body": "{\"originator\":\"{{.from}}\",\"recipients\":[{{range $i, $n := split \",\" .to}}{{if $i}},{{end}}\"{{$n}}\"{{end}}],\"body\":\"{{.Title}}\"}",
-    "limits": {
-      "title": 1377
-    },
-    "group": "sms",
-    "docs": "https://developers.messagebird.com/api/sms-messaging/"
   },
   {
     "name": "sevenio",
@@ -3570,30 +3509,5 @@
     },
     "group": "incident",
     "docs": "https://developer.atlassian.com/cloud/jira/service-desk-ops/rest/v2/api-group-alerts/"
-  },
-  {
-    "name": "keep",
-    "label": "Keep",
-    "fields": [
-      {
-        "key": "server",
-        "type": "url",
-        "default": "https://api.keephq.dev"
-      },
-      {
-        "key": "api-key",
-        "type": "secret",
-        "required": true
-      }
-    ],
-    "method": "POST",
-    "url": "{{.server}}/alerts/event",
-    "content_type": "json",
-    "headers": {
-      "X-API-KEY": "{{index . \"api-key\"}}"
-    },
-    "body": "{\"name\":\"{{.Title}}\",\"status\":\"{{if eq .Kind \"RECOVERY\"}}resolved{{else}}firing{{end}}\",\"severity\":\"{{if eq .Kind \"RECOVERY\"}}info{{else if eq .Priority \"low\"}}warning{{else}}critical{{end}}\",\"message\":\"{{.Text}}\",\"description\":\"{{.Body}}\",\"source\":[\"unagikuma\"],\"fingerprint\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\"}",
-    "group": "incident",
-    "docs": "https://docs.keephq.dev/overview/alertseverityandstatus"
   }
 ]

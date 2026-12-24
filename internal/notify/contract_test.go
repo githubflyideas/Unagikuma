@@ -142,7 +142,6 @@ var contracts = []struct {
 	{"googlechat", "webhook", map[string]string{"preset": "googlechat", "url": "https://chat.googleapis.com/v1/spaces/x/messages?key=k"}, jsonField("text"), limit{runes: 4096}},
 	{"pagerduty", "webhook", map[string]string{"preset": "pagerduty", "routing-key": "k"}, jsonField("payload", "summary"), limit{runes: 1024}},
 	{"jsm", "webhook", map[string]string{"preset": "jsm", "api-key": "k"}, func(s seen) string { return jsonField("description")(s) + jsonField("note")(s) }, limit{runes: 15000}},
-	{"pushbullet", "webhook", map[string]string{"preset": "pushbullet", "token": "t"}, jsonField("body"), limit{}},
 	{"line", "webhook", map[string]string{"preset": "line", "token": "t", "to": "U1"}, func(s seen) string {
 		var d struct{ Messages []struct{ Text string } }
 		_ = json.Unmarshal(s.body, &d)
@@ -277,7 +276,6 @@ func TestServiceRepliesAreUnderstood(t *testing.T) {
 		{"serverchan wrong key (recorded)", preset("serverchan", map[string]string{"sendkey": "k"}), 400, `{"message":"[AUTH]错误的Key","code":40001,"info":"错误的Key","scode":461}`, nil, false, true, 0, "错误的Key"},
 		{"pushplus wrong token (recorded)", preset("pushplus", map[string]string{"token": "t"}), 200, `{"code":903,"data":"无效的用户token","msg":"用户令牌不正确"}`, nil, false, true, 0, "code=903 用户令牌不正确"},
 		{"bark unknown device (recorded)", preset("bark", map[string]string{"device-key": "k"}), 400, `{"code":400,"message":"failed to get device token","timestamp":1}`, nil, false, true, 0, "failed to get device token"},
-		{"pushbullet wrong token (recorded)", preset("pushbullet", map[string]string{"token": "t"}), 401, `{"error":{"code":"invalid_access_token","type":"invalid_request","message":"Access token is missing or invalid."},"error_code":"invalid_access_token"}`, nil, false, true, 0, "Access token is missing or invalid"},
 		{"line wrong token (recorded)", preset("line", map[string]string{"token": "t", "to": "U1"}), 401, `{"message":"Authentication failed. Confirm that the access token in the authorization header is valid."}`, nil, false, true, 0, "Authentication failed"},
 		{"clicksend wrong key (recorded)", preset("clicksend", map[string]string{"username": "u", "api-key": "k", "to": "+61411111111"}), 401, `{"http_code":401,"response_code":"UNAUTHORIZED","response_msg":"Authorization failed.","data":null}`, nil, false, true, 0, "Authorization failed"},
 		{"clicksend refused number", preset("clicksend", map[string]string{"username": "u", "api-key": "k", "to": "+61411111111"}), 200, `{"http_code":200,"response_code":"SUCCESS","response_msg":"Messages queued for delivery.","data":{"messages":[{"status":"INVALID_RECIPIENT"}]}}`, nil, false, false, 0, "INVALID_RECIPIENT"},
@@ -439,7 +437,7 @@ func TestTwilioCallScript(t *testing.T) {
 	}
 }
 
-// The requests of the presets added for Pushbullet, LINE, ClickSend,
+// The requests of the presets added for LINE, ClickSend,
 // Datadog and Apprise, as their documentation asks for them.
 func TestNewPresetRequests(t *testing.T) {
 	s := newStandIn(t)
@@ -452,12 +450,7 @@ func TestNewPresetRequests(t *testing.T) {
 		return s.last(t)
 	}
 	var d map[string]any
-	r := send("pushbullet", map[string]string{"token": "o.tok"}, aProblem("en"))
-	_ = json.Unmarshal(r.body, &d)
-	if r.path != "/v2/pushes" || r.header.Get("Access-Token") != "o.tok" || d["type"] != "note" || d["title"] == "" || d["body"] == "" {
-		t.Errorf("pushbullet: %s %v %s", r.path, r.header, r.body)
-	}
-	r = send("line", map[string]string{"token": "tok", "to": "Uabc"}, aProblem("en"))
+	r := send("line", map[string]string{"token": "tok", "to": "Uabc"}, aProblem("en"))
 	_ = json.Unmarshal(r.body, &d)
 	if r.path != "/v2/bot/message/push" || r.header.Get("Authorization") != "Bearer tok" || d["to"] != "Uabc" || d["messages"].([]any)[0].(map[string]any)["type"] != "text" {
 		t.Errorf("line: %s %v %s", r.path, r.header, r.body)

@@ -25,7 +25,7 @@
 - **変更はすべて記録されます。** 監査ログには、誰が何をどう変えたか(変更前と変更後)が残り、ハッシュの連鎖で記録の改ざんを検出できます。閲覧には登録が必要です。
 - **監視タイプは 35 種類。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、スクリプトチェック、Docker、gRPC、Redis、PostgreSQL、MySQL、ドメイン有効期限、さらに SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS のサービスチェック。システムサービスの監視、手動で決めるステータス、ほかの監視の組み合わせもできます。
 - **リバースプロキシなしの HTTPS。** 設定 › HTTPS で同じポートから TLS でコンソールを配信：自己署名証明書（1年、自動更新）または自分の PEM アップロードは無料。登録後は Let's Encrypt の自動証明書も使えます。平文 HTTP から HTTPS へリダイレクトできます。 新規インストールは自己署名証明書で始まります（そのページでダウンロードして端末で信頼できます）。既存のインストールは設定を維持し、`--http` で平文 HTTP に固定できます。
-- **通知の送り方は 130 通り。** メール、SMS、音声通話。Feishu、DingTalk、WeCom、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat。PagerDuty、Jira Service Management、Keep、Datadog。ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise。任意の Webhook も使えます。チャンネルごとにメッセージテンプレートを持てます。
+- **通知の送り方は 127 通り。** メール、SMS、音声通話。Feishu、DingTalk、WeCom、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat。PagerDuty、Jira Service Management、Datadog。ntfy、Gotify、Bark、Pushover、ServerChan、PushPlus、Apprise。任意の Webhook も使えます。チャンネルごとにメッセージテンプレートを持てます。
 - **交渉した TLS が見えます。** HTTPS や TLS のチェックごとに、合意したバージョン、暗号スイート、鍵交換、証明書の署名を表示し、弱い設定に印を付け、ポスト量子鍵交換が成立したときはそれも示します。設定は不要です。
 - **ステータスページ**で、利用者にいつでも状況を伝えられます。
 - **乗り換えもかんたん。** Uptime Kuma、Nagios、Checkmate、Gatus から、Web 画面でもコマンドラインでも監視を取り込めます。

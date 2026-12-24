@@ -12,7 +12,10 @@ const CauseRetired = "retired"
 // stops the monitoring of everything else.
 var retired = map[string]RetiredError{
 	// www.atlassian.com/software/opsgenie/migration
-	"opsgenie": {"Opsgenie", "Atlassian shuts it down on 5 April 2027; use a Jira Service Management channel (preset=jsm) instead"},
+	"opsgenie":    {"Opsgenie", "Atlassian shuts it down on 5 April 2027; use a Jira Service Management channel (preset=jsm) instead"},
+	"messagebird": {"MessageBird", "its API is being replaced by Bird; use another SMS channel instead"},
+	"pushbullet":  {"Pushbullet", "its iPhone and Mac apps have ended; use another push channel such as ntfy, Bark or Pushover instead"},
+	"keep":        {"Keep", "its hosted service no longer answers; use another incident channel instead"},
 	// www.lunasea.app
 	"lunasea": {"LunaSea", "its notification service was shut down on 30 April 2025; use another push channel such as ntfy, Bark or Pushover instead"},
 }
