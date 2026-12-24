@@ -1214,6 +1214,10 @@ func (b *builder) udpServiceTarget(m *Monitor, r Record, p Pos, explicitInterval
 var protoPorts = map[string]string{"REDIS": "6379", "POSTGRES": "5432", "MYSQL": "3306", "GRPC": "50051",
 	"SMTP": "25", "WEBSOCKET": "80", "MQTT": "1883", "AMQP": "5672", "MONGODB": "27017", "SSH": "22", "KAFKA": "9092", "MSSQL": "1433", "ORACLE": "1521", "MINECRAFT": "25565", "SFTP": "22"}
 
+// DefaultPort is the port a service check of typ asks when its target names
+// none, "" for a type without one of its own.
+func DefaultPort(typ string) string { return protoPorts[typ] }
+
 func portOr(u *UDPTarget) int {
 	if u == nil {
 		return 0

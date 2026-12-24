@@ -35,7 +35,7 @@ func TestKumaImportAPI(t *testing.T) {
 	}
 	before := e.app.Config().Serial
 	code, prev := post("")
-	if code != 200 || prev["monitors"].(float64) != 10 || !strings.Contains(prev["text"].(string), "IN CHANNEL feishu") {
+	if code != 200 || prev["monitors"].(float64) != 11 || !strings.Contains(prev["text"].(string), "IN CHANNEL feishu") {
 		t.Fatalf("preview: %d %v", code, prev)
 	}
 	if e.app.Config().Serial != before || e.app.SecretStore().Has("kuma_channel_url") {

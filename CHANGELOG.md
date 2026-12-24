@@ -31,9 +31,13 @@
 - The Opsgenie, LunaSea, MessageBird, Pushbullet and Keep channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**
+- SQL Server, RabbitMQ (AMQP), Kafka and MongoDB monitors can sign in with `user=` and `password=` and read a number for `warn=`, `crit=` and the other rules: an SQL `query=`; the messages and consumers of a `queue=`; brokers, partitions without a leader and under-replicated partitions, per `topic=`; a number of `serverStatus` or a count of a `collection=`. MongoDB can also be held to a `role=`. The password of SQL Server is sent over an encrypted connection only.
+- Import from Uptime Kuma brings over MongoDB, SQL Server, Kafka, RabbitMQ, MQTT, WebSocket, RADIUS, Steam, Minecraft, system service and manual monitors, which were left out; SMTP and Tailscale monitors become checks of their own kind instead of a TCP and a ping check; SNMP monitors keep their OID and comparison. In the test data of versions 1.23 and 2.0 this is 36 instead of 30 and 40 instead of 32 monitors.
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- A TCP monitor with `proto=postgres` or `proto=mysql` and a `query=` could be added by users who are not administrators; the rule for SQL queries covered only the types POSTGRES and MYSQL.
+- Importing two SNMP monitors of one device kept only the first, whatever they asked for.
 - Thirteen services report a refused message under HTTP 200, which was recorded as delivered: CallMeBot, Cellsynt, EgoSMS, SerwerSMS, seven.io, Signalgrid, SMSC, SmsManager, SMSPLANET, Stackfield, VK, Vonage and YZJ. Their answers are now read as documented; so are those of Apprise, BearSMS, Dooray, Gorush, Infobip, Milky, OneBot, SMSEagle, Splunk On-Call and Unifonic. A preset with a success field no longer takes an answer without that field as a success.
 - GoAlert: all incidents shared one deduplication key, so a second incident was merged into the first.
 - VK: several alerts to one chat in the same second carried the same `random_id`, by which VK discards repeated messages.

@@ -21,7 +21,7 @@ func TestKumaJSON(t *testing.T) {
 	}
 	noSecretsInText(t, res)
 	_, cfg := apply(t, base, res)
-	if res.Monitors != 10 || res.Channels != 2 {
+	if res.Monitors != 11 || res.Channels != 2 {
 		t.Fatalf("monitors %d channels %d", res.Monitors, res.Channels)
 	}
 	site := cfg.FindMonitor("www.example.com") // the Chinese-named monitor has no ASCII name: named after its host
@@ -60,7 +60,10 @@ func TestKumaJSON(t *testing.T) {
 		}
 	}
 	notes := strings.Join(res.Notes, "\n")
-	for _, want := range []string{"MongoDB", "upside-down", "Mail (Email), Pager (PagerDuty)", "health check"} {
+	if m := cfg.FindMonitor("mongo"); m == nil || m.Written != "MONGODB" {
+		t.Errorf("mongodb: %+v", m)
+	}
+	for _, want := range []string{"upside-down", "Mail (Email), Pager (PagerDuty)", "health check"} {
 		if !strings.Contains(notes, want) {
 			t.Errorf("notes lack %q:\n%s", want, notes)
 		}

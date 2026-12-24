@@ -2,7 +2,7 @@
 
 ; ====================================================================
 ; Imported from Uptime Kuma 2.x (kuma) on 2026-10-30 09:00
-; 32 monitors, 10 notification channels, 9 notification policies, 1
+; 40 monitors, 10 notification channels, 9 notification policies, 1
 ; maintenance window, 1 status page, 1 account
 ; Names were made from the original names; title= keeps the original.
 ; Every imported monitor starts paused (disabled=yes): resume it to start checking.
@@ -47,29 +47,37 @@ gateway   1m IN PING gw.example.com title=Gateway retry=1m attempts=1 timeout=48
 website-2 1m IN HTTP https://staging.example.com title=Website retry=1m attempts=1 timeout=48s tags=env:staging group=Staging disabled=yes policy=notify-team-slack
 
 ; --- Not in a group
-a-very-long-monitor-name-that-goes-on  1m IN HTTP     https://long.example.com/ title="A very long monitor name that goes on and on to test truncation…" retry=1m attempts=1 timeout=48s disabled=yes description="A very long monitor name that goes on and on to test truncation of record names in the generated file"
-admin-basic-auth                       1m IN HTTP     https://admin.example.com/ title="Admin (basic auth)" basic=${secret:kuma_admin_basic_auth_basic} retry=1m attempts=1 timeout=48s disabled=yes policy=notify-ops-email
-api-v2-health                          1m IN HTTP     https://api.example.com/v2/health title="API: v2 / health ✓" retry=1m attempts=1 timeout=48s disabled=yes description="Checks the v2 API"
-billing-db                             1m IN POSTGRES pg.example.com:5432 title="Billing DB" user=billing database=billing ssl=yes password=${secret:kuma_billing_db_password} retry=1m attempts=1 timeout=48s disabled=yes
-cache                                  1m IN REDIS    cache.example.com:6379 title=Cache password=${secret:kuma_cache_password} retry=1m attempts=1 timeout=48s disabled=yes
-core-router                           20s IN PING     10.0.0.1 title="Core router" retry=1m attempts=4 timeout=48s tags=critical disabled=yes policy=notify-ntfy-phone-ops-telegram
-cron-heartbeat                            IN PUSH     title="Cron heartbeat" period=5m disabled=yes
-dns-default-resolver                   1m IN DNS      1.1.1.1 title="DNS default resolver" query=example.org qtype=AAAA retry=1m attempts=1 timeout=48s disabled=yes
-dns-example.com-a                      1m IN DNS      1.1.1.1 title="DNS example.com A" query=example.com retry=1m attempts=1 timeout=48s disabled=yes
-grpc-users                             1m IN GRPC     users.example.com:443 title="gRPC users" service=users.v1.Users tls=yes retry=1m attempts=1 timeout=48s disabled=yes
-ipv6-web-port                          1m IN TCP      [2001:db8::10]:443 title="IPv6 web port" retry=1m attempts=1 timeout=48s disabled=yes
-mail-mx                                1m IN DNS      8.8.8.8 title="Mail MX" query=example.com qtype=MX retry=1m attempts=1 timeout=48s disabled=yes
-mail-server-smtp                       1m IN TCP      mail.example.com:25 title="Mail server SMTP" retry=1m attempts=1 timeout=48s disabled=yes
-nightly-backup                            IN PUSH     title="Nightly backup" period=1d disabled=yes policy=notify-ops-email
-old-site-paused                        1m IN HTTP     https://old.example.com/ title="Old site (paused)" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-team-slack
-orders-db                              1m IN MYSQL    db.example.com:3306 title="Orders DB" user=app database=orders password=${secret:kuma_orders_db_password} retry=1m attempts=1 timeout=48s disabled=yes
-private-api-returns-401                1m IN HTTP     https://api.example.com/private title="Private API returns 401" expect=401 retry=1m attempts=1 timeout=48s disabled=yes
-redis-container                        1m IN DOCKER   redis title="Redis container" retry=1m attempts=1 timeout=48s disabled=yes
-shop-tls                               1m IN HTTP     https://shop.example.com/ title="Shop TLS" cert-days=62 retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
-ssh-bastion                            2m IN TCP      10.0.0.5:22 title="SSH bastion" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-wecom-bot
-switch-uptime-snmp                     1m IN SNMP     10.0.0.2 title="Switch uptime SNMP" community=${secret:kuma_switch_uptime_snmp_community} retry=1m attempts=1 timeout=48s disabled=yes
-tailscale-node                         1m IN PING     node1 title="Tailscale node" retry=1m attempts=1 timeout=48s disabled=yes
-webhook-receiver-post                  1m IN HTTP     https://hooks.example.com/in title="Webhook receiver POST" method=POST body="{\"ping\":true}" expect=200-299,301,302 insecure=yes no-follow=yes retry=1m attempts=1 timeout=48s disabled=yes policy=notify-webhook-custom-body
+a-very-long-monitor-name-that-goes-on  1m IN HTTP      https://long.example.com/ title="A very long monitor name that goes on and on to test truncation…" retry=1m attempts=1 timeout=48s disabled=yes description="A very long monitor name that goes on and on to test truncation of record names in the generated file"
+admin-basic-auth                       1m IN HTTP      https://admin.example.com/ title="Admin (basic auth)" basic=${secret:kuma_admin_basic_auth_basic} retry=1m attempts=1 timeout=48s disabled=yes policy=notify-ops-email
+api-v2-health                          1m IN HTTP      https://api.example.com/v2/health title="API: v2 / health ✓" retry=1m attempts=1 timeout=48s disabled=yes description="Checks the v2 API"
+billing-db                             1m IN POSTGRES  pg.example.com:5432 title="Billing DB" user=billing database=billing ssl=yes password=${secret:kuma_billing_db_password} retry=1m attempts=1 timeout=48s disabled=yes
+cache                                  1m IN REDIS     cache.example.com:6379 title=Cache password=${secret:kuma_cache_password} retry=1m attempts=1 timeout=48s disabled=yes
+core-router                           20s IN PING      10.0.0.1 title="Core router" retry=1m attempts=4 timeout=48s tags=critical disabled=yes policy=notify-ntfy-phone-ops-telegram
+cron-heartbeat                            IN PUSH      title="Cron heartbeat" period=5m disabled=yes
+dns-default-resolver                   1m IN DNS       1.1.1.1 title="DNS default resolver" query=example.org qtype=AAAA retry=1m attempts=1 timeout=48s disabled=yes
+dns-example.com-a                      1m IN DNS       1.1.1.1 title="DNS example.com A" query=example.com retry=1m attempts=1 timeout=48s disabled=yes
+grpc-users                             1m IN GRPC      users.example.com:443 title="gRPC users" service=users.v1.Users tls=yes retry=1m attempts=1 timeout=48s disabled=yes
+ipv6-web-port                          1m IN TCP       [2001:db8::10]:443 title="IPv6 web port" retry=1m attempts=1 timeout=48s disabled=yes
+mail-mx                                1m IN DNS       8.8.8.8 title="Mail MX" query=example.com qtype=MX retry=1m attempts=1 timeout=48s disabled=yes
+mail-server-smtp                       1m IN SMTP      mail.example.com:25 title="Mail server SMTP" retry=1m attempts=1 timeout=48s disabled=yes
+minecraft-server                       1m IN MINECRAFT mc.example.com:25565 title="Minecraft server" retry=1m attempts=1 timeout=48s disabled=yes
+mongo                                  1m IN MONGODB   mongo.example.com:27017 title=Mongo retry=1m attempts=1 timeout=48s disabled=yes
+mqtt-sensors                           1m IN MQTT      mqtt.example.com:1883 title="MQTT sensors" retry=1m attempts=1 timeout=48s disabled=yes
+mssql                                  1m IN MSSQL     mssql.example.com:1433 title=MSSQL user=sa password=${secret:kuma_mssql_password} database=x ssl=yes retry=1m attempts=1 timeout=48s disabled=yes
+nightly-backup                            IN PUSH      title="Nightly backup" period=1d disabled=yes policy=notify-ops-email
+old-site-paused                        1m IN HTTP      https://old.example.com/ title="Old site (paused)" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-team-slack
+orders-db                              1m IN MYSQL     db.example.com:3306 title="Orders DB" user=app database=orders password=${secret:kuma_orders_db_password} retry=1m attempts=1 timeout=48s disabled=yes
+private-api-returns-401                1m IN HTTP      https://api.example.com/private title="Private API returns 401" expect=401 retry=1m attempts=1 timeout=48s disabled=yes
+rabbitmq                               1m IN HTTP      https://rabbit.example.com:15672/api/health/checks/alarms/ title=RabbitMQ basic=${secret:kuma_rabbitmq_basic} retry=1m attempts=1 timeout=48s disabled=yes
+radius                                 1m IN RADIUS    radius.example.com title=RADIUS secret=${secret:kuma_radius_secret} retry=1m attempts=1 timeout=48s disabled=yes
+redis-container                        1m IN DOCKER    redis title="Redis container" retry=1m attempts=1 timeout=48s disabled=yes
+shop-tls                               1m IN HTTP      https://shop.example.com/ title="Shop TLS" cert-days=62 retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
+ssh-bastion                            2m IN TCP       10.0.0.5:22 title="SSH bastion" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-wecom-bot
+steam-game-server                      1m IN STEAM     steam.example.com:27015 title="Steam game server" retry=1m attempts=1 timeout=48s disabled=yes
+switch-uptime-snmp                     1m IN SNMP      10.0.0.2 title="Switch uptime SNMP" community=${secret:kuma_switch_uptime_snmp_community} oid=1.3.6.1.2.1.1.3.0 expect-num="> 0" retry=1m attempts=1 timeout=48s disabled=yes
+tailscale-node                         1m IN TAILSCALE node1 title="Tailscale node" retry=1m attempts=1 timeout=48s disabled=yes
+webhook-receiver-post                  1m IN HTTP      https://hooks.example.com/in title="Webhook receiver POST" method=POST body="{\"ping\":true}" expect=200-299,301,302 insecure=yes no-follow=yes retry=1m attempts=1 timeout=48s disabled=yes policy=notify-webhook-custom-body
+websocket                              1m IN WEBSOCKET ws.example.com:443 title=Websocket tls=yes retry=1m attempts=1 timeout=48s disabled=yes
 
 ; --- Maintenance windows (from Uptime Kuma)
 weekly-patch-window IN MAINT "Weekly patch window" select=name:login-page,website every=sun start=02:00 duration=2h

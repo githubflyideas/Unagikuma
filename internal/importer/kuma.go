@@ -193,6 +193,7 @@ type kumaMonitor struct {
 	SNMPVersion      string          `json:"snmpVersion"`
 	SNMPOID          string          `json:"snmpOid"`
 	RadiusPassword   string          `json:"radiusPassword"`
+	kumaServices
 }
 
 // flag accepts Kuma's booleans, written as true/false or 1/0.
@@ -376,8 +377,8 @@ func (c *kumaConvert) monitor(m *kumaMonitor) {
 	group := res.cleanShared(&it, "group name", k.groupPath(m))
 	it.Group = group
 	key := checkKey(spec.Type, spec.Target, optMap(spec.Opts))
-	if spec.Type == "PUSH" {
-		key = "PUSH|" + strings.ToLower(m.Name) // nothing to compare but the name
+	if spec.Type == "PUSH" || spec.Type == "MANUAL" {
+		key = spec.Type + "|" + strings.ToLower(m.Name) // nothing to compare but the name
 	}
 	if prev, dup := k.have[key]; dup {
 		c.duplicate(m, spec, it, group, prev)
@@ -634,18 +635,7 @@ func redactConn(s string) string {
 // unsupported says why a Kuma monitor type has no equivalent and what to
 // use instead.
 var unsupported = map[string][2]string{
-	"mqtt":              {"Unagikuma has no MQTT check.", "Check the broker port with a TCP monitor, or have the device call a push URL (a Push monitor)."},
-	"gamedig":           {"Unagikuma has no game-server query.", "Check the server's port with a TCP or UDP monitor."},
-	"steam":             {"Unagikuma has no Steam server query.", "Check the server's port with a TCP or UDP monitor."},
-	"mongodb":           {"Unagikuma has no MongoDB check.", "Check port 27017 with a TCP monitor, or run a script check (EXEC)."},
-	"sqlserver":         {"Unagikuma has no SQL Server check.", "Check port 1433 with a TCP monitor, or run a script check (EXEC)."},
-	"radius":            {"Unagikuma cannot log in to RADIUS.", "Check that the server answers with a UDP monitor on port radius (1812)."},
-	"kafka-producer":    {"Unagikuma cannot send Kafka messages.", "Check the broker port with a TCP monitor."},
-	"websocket-upgrade": {"Unagikuma has no WebSocket check.", "Check the server with an HTTP or TCP monitor."},
-	"rabbitmq":          {"Unagikuma has no RabbitMQ check.", "Check the management API with an HTTP monitor, or port 5672 with a TCP monitor."},
-	"globalping":        {"Globalping is an outside service that Unagikuma does not use.", "Add probe nodes in the places you want to check from (Settings › Nodes)."},
-	"manual":            {"A manual monitor has nothing to check.", "Use a Push monitor, or announce work under Notices & status."},
-	"system-service":    {"Unagikuma does not watch system services directly.", "Run a script check (EXEC), for example check_procs, or check the service's port."},
+	"globalping": {"Globalping is an outside service that Unagikuma does not use.", "Add probe nodes in the places you want to check from (Settings › Nodes)."},
 }
 
 func (k *kumaImport) secretName(rec, key string) string {
@@ -749,16 +739,8 @@ func (b *kumaSpec) byType() bool {
 		return b.http()
 	case "port":
 		b.target("TCP", net.JoinHostPort(m.Hostname, strconv.Itoa(m.Port)))
-	case "smtp":
-		b.target("TCP", net.JoinHostPort(m.Hostname, strconv.Itoa(max(m.Port, 25))))
-		b.it.Type = "TCP port"
-		b.it.attention("Imported as a check that the mail port answers; the SMTP conversation is not checked.", "")
 	case "ping":
 		b.target("PING", m.Hostname)
-	case "tailscale-ping":
-		b.target("PING", m.Hostname)
-		b.it.Type = "Ping"
-		b.degraded("It is pinged directly, not through Tailscale.", "Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there.")
 	case "snmp":
 		b.snmp()
 	case "dns":
@@ -772,6 +754,9 @@ func (b *kumaSpec) byType() bool {
 	case "push":
 		b.push()
 	default:
+		if ok, known := b.service(); known {
+			return ok
+		}
 		return b.drop("Unagikuma has no “"+m.Type+"” check.", "Add a similar check by hand (HTTP, TCP, ping or a script check).")
 	}
 	return true
@@ -902,7 +887,32 @@ func (b *kumaSpec) snmp() {
 	if m.RadiusPassword != "" { // Uptime Kuma keeps the community there
 		b.add("community", b.k.secret(b.name, "community", m.RadiusPassword))
 	}
-	b.degraded("It checks that the device answers SNMP; the OID value comparison is not carried over.", "")
+	b.snmpValue()
+}
+
+// snmpValue carries over the OID and what its value is held against.
+func (b *kumaSpec) snmpValue() {
+	m := b.m
+	if v := strings.TrimPrefix(m.SNMPVersion, "v"); v == "1" {
+		b.add("version", "1")
+	} else if v == "3" {
+		b.degraded("Its SNMP version 3 login is not carried over; the check asks with version 2c.", "Set version=3, user= and the passwords.")
+	}
+	oid := strings.TrimPrefix(m.SNMPOID, ".")
+	if oid == "" {
+		return
+	}
+	b.add("oid", oid)
+	_, isNumber := strconv.ParseFloat(m.ExpectedValue, 64)
+	switch op := m.JSONOp; {
+	case m.ExpectedValue == "":
+	case isNumber == nil && (op == ">" || op == ">=" || op == "<" || op == "<=" || op == "!=" || op == "=="):
+		b.add("expect-num", op+" "+m.ExpectedValue)
+	case op == "==" || op == "":
+		b.add("expect", m.ExpectedValue)
+	default:
+		b.degraded("It reads the OID; the comparison “"+op+" "+m.ExpectedValue+"” is not carried over.", "Set a rule on the value.")
+	}
 }
 
 func (b *kumaSpec) dns() {
@@ -1745,7 +1755,28 @@ func checkKey(typ, target string, opts map[string]string) string {
 	case "EXEC":
 		return "EXEC|" + target + "|" + opts["address"]
 	}
-	return typ + "|" + strings.ToLower(target)
+	// One device or server is asked for many things: what is asked is part
+	// of what tells two checks apart.
+	key := typ + "|" + strings.ToLower(withoutDefaultPort(typ, target))
+	for _, k := range map[string][]string{"SNMP": {"oid", "port", "sensor", "value"}, "KAFKA": {"topic", "field"}, "AMQP": {"vhost", "queue"},
+		"MONGODB": {"database", "collection", "filter", "field"}, "MSSQL": {"database", "query"}, "WEBSOCKET": {"path"}, "GRPC": {"service"}}[typ] {
+		if opts[k] != "" {
+			key += "|" + k + "=" + opts[k]
+		}
+	}
+	return key
+}
+
+var udpPorts = map[string]string{"NTP": "123", "SNMP": "161", "SYSLOG": "514", "SIP": "5060", "RADIUS": "1812", "STEAM": "27015"}
+
+// withoutDefaultPort writes a target the short way, so that "db" and
+// "db:1433" are the same server.
+func withoutDefaultPort(typ, target string) string {
+	host, port, err := net.SplitHostPort(target)
+	if err != nil || port == "" || (port != config.DefaultPort(typ) && port != udpPorts[typ]) {
+		return target
+	}
+	return host
 }
 
 // existingChecks maps the checks of a configuration to monitor names.
@@ -1758,14 +1789,24 @@ func existingChecks(cfg *config.Config) map[string]string {
 		typ, target := m.Written, m.Target
 		if m.Written != "UDP" && m.UDP != nil {
 			target = m.UDP.Host // DNS, NTP, SNMP: the address as written
+			if p := strconv.Itoa(m.UDP.Port); m.Written != "DNS" && p != udpPorts[m.Written] {
+				target = net.JoinHostPort(m.UDP.Host, p)
+			}
 		}
 		key := checkKey(typ, target, m.Opts)
-		if m.Type == "PUSH" {
-			key = "PUSH|" + strings.ToLower(m.Title)
+		if m.Type == "PUSH" || m.Type == "MANUAL" {
+			key = m.Type + "|" + strings.ToLower(titleOr(m.Title, m.Name))
 		}
 		out[key] = m.Name
 	}
 	return out
+}
+
+func titleOr(title, name string) string {
+	if title != "" {
+		return title
+	}
+	return name
 }
 
 func (n *namer) release(name string) { delete(n.used, name) }

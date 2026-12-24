@@ -4,9 +4,9 @@
 
 | | |
 |---|---|
-| Imported | 32 monitors, 10 notification channels, 9 notification policies, 1 maintenance window, 1 status page, 1 account |
+| Imported | 40 monitors, 10 notification channels, 9 notification policies, 1 maintenance window, 1 status page, 1 account |
 | Needs a look | 10 items (imported; see below) |
-| Not imported | 12 items (see below for what to do) |
+| Not imported | 4 items (see below for what to do) |
 
 Added to `monitors.conf`.
 
@@ -35,17 +35,25 @@ Added to `monitors.conf`.
 | grpc-users \* | gRPC | users.example.com:443 |  |
 | ipv6-web-port | TCP port | [2001:db8::10]:443 |  |
 | mail-mx | DNS | example.com |  |
-| mail-server-smtp \* | TCP port | mail.example.com:25 |  |
+| mail-server-smtp | SMTP | mail.example.com:25 |  |
+| minecraft-server | Game server | mc.example.com:25565 |  |
+| mongo | MongoDB | mongodb://mongo.example.com:27017 |  |
+| mqtt-sensors \* | MQTT | mqtt.example.com:1883 |  |
+| mssql | SQL Server | Server=mssql.example.com,1433;Database=x;User Id=sa;Password=… |  |
 | nightly-backup | Push | waits for a push |  |
 | old-site-paused \* | HTTP | https://old.example.com/ |  |
 | orders-db | MySQL | mysql://db.example.com:3306/orders |  |
 | private-api-returns-401 | HTTP | https://api.example.com/private |  |
+| rabbitmq | RabbitMQ |  |  |
+| radius \* | RADIUS | radius.example.com |  |
 | redis-container | Docker | container redis |  |
 | shop-tls | HTTP | https://shop.example.com/ |  |
 | ssh-bastion | TCP port | 10.0.0.5:22 |  |
-| switch-uptime-snmp \* | SNMP | 10.0.0.2:161 |  |
-| tailscale-node \* | Ping | node1 |  |
+| steam-game-server | Steam game server | steam.example.com:27015 |  |
+| switch-uptime-snmp | SNMP | 10.0.0.2:161 |  |
+| tailscale-node \* | Tailscale ping | node1 |  |
 | webhook-receiver-post | HTTP | https://hooks.example.com/in |  |
+| websocket | WebSocket | wss://ws.example.com/ |  |
 
 ## Also imported
 
@@ -84,17 +92,18 @@ _* needs a look: see below._
 2. **gRPC users (gRPC) → grpc-users**  
    It uses the standard gRPC health check instead of a keyword match. It was imported paused: the check made here is not the one Uptime Kuma ran.  
    To do: Read the notes above, then resume it if this check is what you want.
-3. **Mail server SMTP (TCP port) → mail-server-smtp**  
-   Imported as a check that the mail port answers; the SMTP conversation is not checked.
+3. **MQTT sensors (MQTT) → mqtt-sensors**  
+   It connects and signs in to the broker; Uptime Kuma also waited for a message on the topic sensors/#. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+   To do: To hear of a device that went silent, have it call a push URL (a Push monitor). Read the notes above, then resume it if this check is what you want.
 4. **Old site (paused) (HTTP) → old-site-paused**  
    It was paused in Uptime Kuma, so it is imported paused.  
    To do: Resume it when you want it checked.
-5. **Switch uptime SNMP (SNMP) → switch-uptime-snmp**  
-   It checks that the device answers SNMP; the OID value comparison is not carried over. It was imported paused: the check made here is not the one Uptime Kuma ran.  
+5. **RADIUS (RADIUS) → radius**  
+   It checks that the server answers with the shared secret; it does not log in as a user. It was imported paused: the check made here is not the one Uptime Kuma ran.  
    To do: Read the notes above, then resume it if this check is what you want.
-6. **Tailscale node (Ping) → tailscale-node**  
-   It is pinged directly, not through Tailscale. It was imported paused: the check made here is not the one Uptime Kuma ran.  
-   To do: Run Unagikuma (or a probe node) on a machine in your tailnet if the name only resolves there. Read the notes above, then resume it if this check is what you want.
+6. **Tailscale node (Tailscale ping) → tailscale-node**  
+   It runs tailscale ping on the machine that makes the check, as Uptime Kuma did.  
+   To do: That machine needs tailscale and a connection to your tailnet.
 7. **Channel "Team Slack" → team-slack**  
    Messages go to the webhook's own channel; the channel override (#alerts) is not used.
 8. **Channel "Generic webhook" → generic-webhook**  
@@ -107,40 +116,16 @@ _* needs a look: see below._
 
 ## Not imported
 
-1. **Minecraft server (Game server)**  
-   Why: Unagikuma has no game-server query.  
-   To do: Check the server's port with a TCP or UDP monitor.
-2. **Mongo (MongoDB)**  
-   Why: Unagikuma has no MongoDB check.  
-   To do: Check port 27017 with a TCP monitor, or run a script check (EXEC).
-3. **MQTT sensors (MQTT)**  
-   Why: Unagikuma has no MQTT check.  
-   To do: Check the broker port with a TCP monitor, or have the device call a push URL (a Push monitor).
-4. **MSSQL (SQL Server)**  
-   Why: Unagikuma has no SQL Server check.  
-   To do: Check port 1433 with a TCP monitor, or run a script check (EXEC).
-5. **Old host must be down (HTTP)**  
+1. **Old host must be down (HTTP)**  
    Why: It is in upside-down mode (it is up when the service is down). Unagikuma has no such mode, so it would report the opposite.  
    To do: If you still need it, add it by hand as a normal check and decide what “up” should mean.
-6. **RabbitMQ (RabbitMQ)**  
-   Why: Unagikuma has no RabbitMQ check.  
-   To do: Check the management API with an HTTP monitor, or port 5672 with a TCP monitor.
-7. **RADIUS (RADIUS)**  
-   Why: Unagikuma cannot log in to RADIUS.  
-   To do: Check that the server answers with a UDP monitor on port radius (1812).
-8. **Steam game server (Steam game server)**  
-   Why: Unagikuma has no Steam server query.  
-   To do: Check the server's port with a TCP or UDP monitor.
-9. **Websocket (WebSocket)**  
-   Why: Unagikuma has no WebSocket check.  
-   To do: Check the server with an HTTP or TCP monitor.
-10. **Group "Empty group"**  
+2. **Group "Empty group"**  
    Why: The group has no monitors that were imported.  
    To do: Nothing to do: groups appear here as soon as a monitor uses them (group=).
-11. **Channels: Pushover (Pushover), Teams (Microsoft Teams), Gotify (Gotify), PagerDuty (PagerDuty), Unused Matrix (Matrix)**  
+3. **Channels: Pushover (Pushover), Teams (Microsoft Teams), Gotify (Gotify), PagerDuty (PagerDuty), Unused Matrix (Matrix)**  
    Why: No imported monitor uses them.  
    To do: Add them under Alerts & notifications › Channels if you still need them.
-12. **Maintenance "Manual maintenance"**  
+4. **Maintenance "Manual maintenance"**  
    Why: It is switched on and off by hand, which has no schedule to copy. It was on when exported.  
    To do: Silence the monitors (Problems › Silence) or announce the work under Notices & status › Changes.
 

@@ -180,6 +180,7 @@ func kumaDBMonitors(db *sql.DB, monitors []row) []kumaMonitor {
 			AuthMethod: r.str("auth_method"), Bearer: r.str("bearer_token"), JSONOp: r.str("json_path_operator"), PushToken: r.str("push_token"),
 			SNMPVersion: r.str("snmp_version"), SNMPOID: r.str("snmp_oid"), RadiusPassword: r.str("radius_password"),
 			ProxyID: r.optInt("proxy_id"), DockerHost: r.optInt("docker_host"), Parent: r.optInt("parent"),
+			kumaServices: kumaDBServices(r),
 		}
 		if n := r.optInt("maxredirects"); n != nil {
 			v := int(*n)
