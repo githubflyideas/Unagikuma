@@ -6581,6 +6581,10 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "accepts_any": {
+                            "type": "boolean",
+                            "description": "The service answers success to a key that does not exist: only the arrival of the message proves the channel."
+                          },
                           "docs": {
                             "type": "string"
                           },
@@ -6798,6 +6802,10 @@
                               "type": "string"
                             },
                             "type": "object"
+                          },
+                          "retired": {
+                            "type": "string",
+                            "description": "Set when the channel's service is no longer supported, with the reason. Nothing is sent through it."
                           },
                           "retries": {
                             "type": "integer"
@@ -7595,6 +7603,10 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
+                    "cause": {
+                      "type": "string",
+                      "description": "Why the delivery failed, in one word: credentials, gone, security, recipient, refused, quota, rate, service, timeout, connect, name, certificate, proxy, redirect, reply or retired. The service's own words are in error."
+                    },
                     "channel": {
                       "type": "string"
                     },
@@ -7640,12 +7652,7 @@
                         }
                       },
                       "required": [
-                        "filtered",
-                        "input",
-                        "issues",
-                        "kept",
-                        "mode",
-                        "no_recipients"
+                        "mode"
                       ],
                       "type": "object"
                     },
@@ -7657,6 +7664,10 @@
                     },
                     "ok": {
                       "type": "boolean"
+                    },
+                    "partial": {
+                      "type": "string",
+                      "description": "Which recipients did not get a message that others got."
                     },
                     "response": {
                       "type": "string"
@@ -12396,6 +12407,10 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "cause": {
+                                  "type": "string",
+                                  "description": "Why the delivery failed, in one word: credentials, gone, security, recipient, refused, quota, rate, service, timeout, connect, name, certificate, proxy, redirect, reply or retired. The service's own words are in error."
+                                },
                                 "channel": {
                                   "type": "string"
                                 },
@@ -12407,6 +12422,10 @@
                                 },
                                 "ok": {
                                   "type": "boolean"
+                                },
+                                "partial": {
+                                  "type": "string",
+                                  "description": "Which recipients did not get a message that others got."
                                 },
                                 "permanent": {
                                   "type": "boolean"
@@ -12458,6 +12477,10 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "cause": {
+                                  "type": "string",
+                                  "description": "Why the delivery failed, in one word: credentials, gone, security, recipient, refused, quota, rate, service, timeout, connect, name, certificate, proxy, redirect, reply or retired. The service's own words are in error."
+                                },
                                 "channel": {
                                   "type": "string"
                                 },
@@ -12469,6 +12492,10 @@
                                 },
                                 "ok": {
                                   "type": "boolean"
+                                },
+                                "partial": {
+                                  "type": "string",
+                                  "description": "Which recipients did not get a message that others got."
                                 },
                                 "permanent": {
                                   "type": "boolean"
@@ -19113,6 +19140,10 @@
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "cause": {
+                                  "type": "string",
+                                  "description": "Why the delivery failed, in one word: credentials, gone, security, recipient, refused, quota, rate, service, timeout, connect, name, certificate, proxy, redirect, reply or retired. The service's own words are in error."
+                                },
                                 "channel": {
                                   "type": "string"
                                 },
@@ -19124,6 +19155,10 @@
                                 },
                                 "ok": {
                                   "type": "boolean"
+                                },
+                                "partial": {
+                                  "type": "string",
+                                  "description": "Which recipients did not get a message that others got."
                                 },
                                 "permanent": {
                                   "type": "boolean"

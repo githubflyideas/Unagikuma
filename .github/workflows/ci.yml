@@ -64,7 +64,9 @@ jobs:
         run: |
           make build
           npm install --no-save --no-package-lock --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.63.0
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node e2e/editor.cjs bin/unagikuma
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          node e2e/editor.cjs bin/unagikuma
+          node e2e/channels.cjs bin/unagikuma
   os:
     strategy:
       fail-fast: false

@@ -42,7 +42,7 @@ func jsonCode(kind, ok string, fields ...string) checkFunc {
 			if v, has := jsonPath(m, f); has && codeText(v) != ok {
 				var msg any = replyReason(body)
 				rule := serviceCodes[kind][codeText(v)]
-				return &failure{msg: fmt.Sprintf("%s=%s %v", f, codeText(v), msg), permanent: rule.permanent, retryAfter: rule.wait}
+				return &failure{msg: fmt.Sprintf("%s=%s %v", f, codeText(v), msg), permanent: rule.permanent, retryAfter: rule.wait, cause: rule.cause}
 			}
 		}
 		return nil
@@ -301,10 +301,7 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 		if err := status2xx(status, h, b); err != nil {
 			return err
 		}
-		if match != "" && !strings.Contains(string(b), match) {
-			return fmt.Errorf("response does not contain %q", match)
-		}
-		return nil
+		return matches(match, b)
 	}, nil
 }
 
@@ -351,13 +348,21 @@ func ensureWebhookObservations(out, ct string, m *Message) string {
 	}
 }
 
+// matches checks success-match=: the answer must contain the text.
+func matches(match string, body []byte) error {
+	if match != "" && !strings.Contains(string(body), match) {
+		return &failure{msg: fmt.Sprintf("response does not contain %q", match), cause: CauseReply}
+	}
+	return nil
+}
+
 // respCap bounds how much of a response is read.
 const respCap = 64 << 10
 
 func (s *Sender) do(req *http.Request, check checkFunc, a Attempt) Attempt {
 	resp, err := s.client().Do(req)
 	if err != nil {
-		a.Error = shortNetError(err)
+		classify(&a, unreached(err))
 		return a
 	}
 	defer resp.Body.Close()
@@ -372,6 +377,16 @@ func (s *Sender) do(req *http.Request, check checkFunc, a Attempt) Attempt {
 	return a
 }
 
+// isStatusText reports the bare words of an HTTP error status.
+func isStatusText(s string) bool {
+	for c := 400; c < 600; c++ {
+		if s != "" && s == http.StatusText(c) {
+			return true
+		}
+	}
+	return false
+}
+
 func shortNetError(err error) string {
 	var ue *url.Error
 	if e, ok := err.(*url.Error); ok {
@@ -381,6 +396,11 @@ func shortNetError(err error) string {
 	case ue != nil && ue.Timeout():
 		return "timeout"
 	case ue != nil:
+		if msg := ue.Err.Error(); isStatusText(msg) {
+			// What Go makes of a proxy that does not open the tunnel: the
+			// words of its status and nothing else.
+			return "the proxy answered: " + msg
+		}
 		return ue.Err.Error()
 	}
 	return err.Error()

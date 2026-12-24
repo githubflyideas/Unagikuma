@@ -1,0 +1,422 @@
+[
+ {
+  "kind": "dingtalk",
+  "status": 200,
+  "reply": "{\"errcode\":300005,\"errmsg\":\"token is not exist\"}"
+ },
+ {
+  "kind": "discord",
+  "status": 404,
+  "reply": "{\"message\": \"Unknown Webhook\", \"code\": 10015}"
+ },
+ {
+  "kind": "feishu",
+  "status": 200,
+  "reply": "{\"code\":19001,\"data\":{},\"msg\":\"param invalid: incoming webhook access token invalid\"}"
+ },
+ {
+  "kind": "slack",
+  "status": 404,
+  "reply": "no_team"
+ },
+ {
+  "kind": "telegram",
+  "status": 404,
+  "reply": "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}"
+ },
+ {
+  "kind": "360messenger",
+  "status": 401,
+  "reply": "{\"success\":false,\"statusCode\":401,\"errorCode\":-1,\"errorTitle\":\"INVALID_API_KEY\",\"message\":\"Invalid API key.\",\"timestamp\":\"2026-12-24 12:36:28\",\"path\":\"/v2/sendMessage\"}"
+ },
+ {
+  "kind": "46elks",
+  "status": 401,
+  "reply": "API access requires Basic HTTP authentication. Read documentation or examples."
+ },
+ {
+  "kind": "bark",
+  "status": 400,
+  "reply": "{\"code\":400,\"message\":\"failed to get device token: failed to get [***] device token from database\",\"timestamp\":1798115788}"
+ },
+ {
+  "kind": "brevo",
+  "status": 401,
+  "reply": "{\"message\":\"Key not found\",\"code\":\"unauthorized\"}\n"
+ },
+ {
+  "kind": "callmebot",
+  "status": 201,
+  "reply": "ERROR: apikey can not be <b>empty</b> or it has an <b>invalid format</b>\n"
+ },
+ {
+  "kind": "cellsynt",
+  "status": 200,
+  "reply": "Error: Invalid username/password"
+ },
+ {
+  "kind": "chatwork",
+  "status": 401,
+  "reply": "{\"errors\":[\"Invalid API Token\"]}"
+ },
+ {
+  "kind": "clicksend",
+  "status": 401,
+  "reply": "{\"http_code\":401,\"response_code\":\"UNAUTHORIZED\",\"response_msg\":\"Authorization failed.\",\"data\":null}"
+ },
+ {
+  "kind": "clickup",
+  "status": 400,
+  "reply": "{\"err\":\"Invalid workspace ID\",\"ECODE\":\"SHARD_034\"}"
+ },
+ {
+  "kind": "datadog",
+  "status": 403,
+  "reply": "{\"errors\":[\"Forbidden\",\"API key is missing or invalid\"]}"
+ },
+ {
+  "kind": "dooray",
+  "status": 404,
+  "reply": ""
+ },
+ {
+  "kind": "egosms",
+  "status": 200,
+  "reply": "That user does not exist or user not active"
+ },
+ {
+  "kind": "flashduty",
+  "status": 401,
+  "reply": "{\"request_id\":\"50a845ce00f6f64555cb99007daf8c1a\",\"error\":{\"code\":\"Unauthorized\",\"message\":\"invalid parameters, integration key is invalid\"}}"
+ },
+ {
+  "kind": "freemobile",
+  "status": 403,
+  "reply": ""
+ },
+ {
+  "kind": "googlechat",
+  "status": 400,
+  "reply": "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}"
+ },
+ {
+  "kind": "grafanaoncall",
+  "status": 403,
+  "reply": "Integration key was not found. Permission denied."
+ },
+ {
+  "kind": "gtx",
+  "status": 401,
+  "reply": "wrong API key"
+ },
+ {
+  "kind": "ifttt",
+  "status": 401,
+  "reply": "{\"errors\":[{\"message\":\"You sent an invalid key.\"}]}"
+ },
+ {
+  "kind": "ilert",
+  "status": 400,
+  "reply": "{\"status\":400,\"message\":\"HTTP 400 invalid API key\",\"code\":\"API_KEY_REQUIRED\"}"
+ },
+ {
+  "kind": "incidentio",
+  "status": 404,
+  "reply": "{\"type\":\"not_found\",\"status\":404,\"request_id\":\"vXV_It6N\",\"errors\":[{\"code\":\"resource_not_found\",\"message\":\"Resource not found\"}]}\n"
+ },
+ {
+  "kind": "infobip",
+  "status": 401,
+  "reply": "{\"requestError\":{\"serviceException\":{\"messageId\":\"UNAUTHORIZED\",\"text\":\"Invalid login details\"}}}"
+ },
+ {
+  "kind": "jsm",
+  "status": 422,
+  "reply": "{\"message\":\"Key format is not valid!\",\"requestId\":\"f01b30d5-e06a-42dc-988b-b85fe217c8ea\",\"took\":0.0}"
+ },
+ {
+  "kind": "kakaowork",
+  "status": 200,
+  "reply": "{\"error\":{\"code\":\"invalid_authentication\",\"message\":\"invalid bearer token value\"},\"success\":false}"
+ },
+ {
+  "kind": "kook",
+  "status": 401,
+  "reply": "{\"code\":401,\"message\":\"系统检测到您的登录环境异常，为保证您的账号安全，请重新登录\",\"data\":{\"name\":\"Unauthorized\",\"status\":401}}"
+ },
+ {
+  "kind": "line",
+  "status": 401,
+  "reply": "{\"message\":\"Authentication failed. Confirm that the access token in the authorization header is valid.\"}"
+ },
+ {
+  "kind": "max",
+  "status": 401,
+  "reply": "{\"code\":\"verify.token\",\"message\":\"Invalid access_token\"}"
+ },
+ {
+  "kind": "messagebird",
+  "status": 401,
+  "reply": "{\"errors\":[{\"code\":2,\"description\":\"Request not allowed (incorrect access_key)\",\"parameter\":\"access_key\"}]}"
+ },
+ {
+  "kind": "newrelic",
+  "status": 403,
+  "reply": "{}"
+ },
+ {
+  "kind": "notifery",
+  "status": 401,
+  "reply": "{\"error\":\"Unauthorized\"}"
+ },
+ {
+  "kind": "notifyapp",
+  "status": 403,
+  "reply": "{\"error\":\"Forbidden\",\"message\":\"Invalid token for this device or device not found\"}"
+ },
+ {
+  "kind": "octopush",
+  "status": 401,
+  "reply": "{\"code\":401,\"message\":\"Authentication failure.\"}"
+ },
+ {
+  "kind": "onechat",
+  "status": 401,
+  "reply": "{\n  \"message\": \"Authorization not match.\", \n  \"status\": \"fail\"\n}\n"
+ },
+ {
+  "kind": "ooredoo",
+  "status": 401,
+  "reply": "<ams:fault xmlns:ams=\"http://wso2.org/…\"><ams:code>900901</ams:code><ams:message>Invalid Credentials</ams:message><ams:description>Access failure for API: /bulk_sms/v2, version: v2 status: (900901) - Invalid Credentials. Make sure you have given the correct access token</ams:description></ams:faul…"
+ },
+ {
+  "kind": "pagerduty",
+  "status": 400,
+  "reply": "Invalid routing key"
+ },
+ {
+  "kind": "pagertree",
+  "status": 404,
+  "reply": "Not Found"
+ },
+ {
+  "kind": "plivo",
+  "status": 401,
+  "reply": "Could not verify your access level for that URL.\nYou have to login with proper credentials"
+ },
+ {
+  "kind": "promosms",
+  "status": 200,
+  "reply": "{\"response\":{\"status\":400,\"price\":0,\"sentSmsCount\":0,\"contentId\":null,\"recipientsResults\":[]}}"
+ },
+ {
+  "kind": "pumble",
+  "status": 404,
+  "reply": "{\"message\":\"Not found\",\"localizedMessage\":\"Not found\",\"code\":404100}"
+ },
+ {
+  "kind": "pushbullet",
+  "status": 401,
+  "reply": "{\"error\":{\"code\":\"invalid_access_token\",\"type\":\"invalid_request\",\"message\":\"Access token is missing or invalid.\",\"cat\":\"(=^･ω･^)y＝\"},\"error_code\":\"invalid_access_token\"}"
+ },
+ {
+  "kind": "pushdeer",
+  "status": 200,
+  "reply": "{\"code\":80501,\"error\":\"错误的Key\"}"
+ },
+ {
+  "kind": "pushover",
+  "status": 400,
+  "reply": "{\"token\":\"invalid\",\"errors\":[\"application token is invalid, see https://pushover.net/…\"],\"status\":0,\"request\":\"d2bf5df1-62b4-40e2-b444-14264e14a89e\"}"
+ },
+ {
+  "kind": "pushplus",
+  "status": 200,
+  "reply": "{\"code\":903,\"data\":\"无效的用户token\",\"msg\":\"用户令牌不正确\"}"
+ },
+ {
+  "kind": "pushy",
+  "status": 403,
+  "reply": "{\"code\":\"INVALID_API_KEY\",\"error\":\"We could not find an app with the specified Secret API Key.\"}"
+ },
+ {
+  "kind": "resend",
+  "status": 401,
+  "reply": "{\"message\":\"API key is invalid\",\"name\":\"validation_error\",\"statusCode\":401}"
+ },
+ {
+  "kind": "sendgrid",
+  "status": 401,
+  "reply": "{\"errors\":[{\"message\":\"The provided authorization grant is invalid, expired, or revoked\",\"field\":null,\"help\":null}]}"
+ },
+ {
+  "kind": "serverchan",
+  "status": 400,
+  "reply": "{\"message\":\"[AUTH]\\u9519\\u8bef\\u7684Key\",\"code\":40001,\"info\":\"\\u9519\\u8bef\\u7684Key\",\"args\":[null],\"scode\":461}"
+ },
+ {
+  "kind": "serwersms",
+  "status": 200,
+  "reply": "{\"error\":{\"code\":1001,\"type\":\"InvalidUser\",\"message\":\"Nieprawid\\u0142owy login lub has\\u0142o\"}}"
+ },
+ {
+  "kind": "sevenio",
+  "status": 200,
+  "reply": "900"
+ },
+ {
+  "kind": "signalgrid",
+  "status": 200,
+  "reply": "{\"ruuid\":\"2432858585a9c322f7f20e20beab69bddd0c3df8\",\"text\":\"Parameter error: client_key is invalid\",\"code\":\"400\",\"node\":null,\"time\":\"0ms\"}"
+ },
+ {
+  "kind": "signl4",
+  "status": 404,
+  "reply": "{\r\n  \"code\": 3004,\r\n  \"requestId\": \"bfc903b6-eacf-49fd-9f59-26f8db30c83a\",\r\n  \"details\": \"No matching event source found.\",\r\n  \"message\": \"Error raising event.\"\r\n}"
+ },
+ {
+  "kind": "smsc",
+  "status": 200,
+  "reply": "{\n\"error\": \"authorise error\",\n\"error_code\": 2\n}"
+ },
+ {
+  "kind": "smsmanager",
+  "status": 200,
+  "reply": "ERROR|103|The username or password you entered is incorrect\n"
+ },
+ {
+  "kind": "smspartner",
+  "status": 403,
+  "reply": "{\"success\":false,\"code\":10,\"message\":\"Clef API incorrecte\",\"currency\":\"EUR\"}"
+ },
+ {
+  "kind": "smsplanet",
+  "status": 200,
+  "reply": "{\"errorCode\":201,\"errorMsg\":\"Nieprawidłowy token API. Sprawdź czy token jest prawidłowo wysyłany.\"}"
+ },
+ {
+  "kind": "splunk",
+  "status": 404,
+  "reply": ""
+ },
+ {
+  "kind": "spug",
+  "status": 200,
+  "reply": "{\"code\": 404, \"msg\": \"模板编码错误，请核对并注意大小写，连续多次错误将触发IP限流\"}"
+ },
+ {
+  "kind": "squadcast",
+  "status": 404,
+  "reply": "{\"meta\":{\"error\":\"alert source or service not found, or organization inactive\",\"request_id\":\"0ea21349-6eda-42f9-8916-187f70680bb8\"}}\n"
+ },
+ {
+  "kind": "stackfield",
+  "status": 200,
+  "reply": "{\"Result\":\"4034\",\"ErrorText\":\"Invalid request.\"}"
+ },
+ {
+  "kind": "taqnyat",
+  "status": 401,
+  "reply": "{\"statusCode\":401,\"message\":\"invalid credentials information\"}"
+ },
+ {
+  "kind": "teams",
+  "status": 401,
+  "reply": "{\"error\":{\"code\":\"WorkflowNotFound\",\"message\":\"The workflow '00000000000000000000000000000000' could not be found.\"}}"
+ },
+ {
+  "kind": "techulus",
+  "status": 401,
+  "reply": "{\"success\":false,\"message\":\"Invalid API key, authentication failed\"}"
+ },
+ {
+  "kind": "telnyx",
+  "status": 401,
+  "reply": "{\"errors\":[{\"code\":\"10009\",\"meta\":{\"url\":\"https://developers.telnyx.com/…\"},\"title\":\"Authentication failed\",\"source\":{\"pointer\":\"/\"},\"detail\":\"Could not find any usable credentials in the request.\"}]}"
+ },
+ {
+  "kind": "threema",
+  "status": 401,
+  "reply": ""
+ },
+ {
+  "kind": "turbosmtp",
+  "status": 401,
+  "reply": "{\"error\":3,\"message\":\"Wrong credentials specified\"}"
+ },
+ {
+  "kind": "unifonic",
+  "status": 401,
+  "reply": "{\"success\":false,\"message\":\"Missing or Invalid AppSid\",\"errorCode\":\"ER-1\",\"Status\":\"Bad Request\",\"data\":{}}"
+ },
+ {
+  "kind": "vk",
+  "status": 200,
+  "reply": "{\"error\":{\"error_code\":5,\"error_msg\":\"User authorization failed: invalid access_token (4).\"}}"
+ },
+ {
+  "kind": "vkteams",
+  "status": 200,
+  "reply": "{\"ok\": false, \"description\": \"Invalid token\"}"
+ },
+ {
+  "kind": "vonage",
+  "status": 200,
+  "reply": "{\"message-count\":\"1\",\"messages\":[{\"status\":\"4\",\"error-text\":\"Bad Credentials\"}]}"
+ },
+ {
+  "kind": "webex",
+  "status": 401,
+  "reply": "{\"message\":\"The request requires a valid access token set in the Authorization request header.\",\"errors\":[{\"description\":\"The request requires a valid access token set in the Authorization request header.\"}],\"trackingId\":\"ROUTERGW_178b2a8e-de1f-42b9-b34f-8be6787e3682\"}"
+ },
+ {
+  "kind": "whapi",
+  "status": 404,
+  "reply": "{\"error\":\"Channel not found\",\"requestId\":\"84ac74c6-8183-49d8-8932-d6909ccc521a\"}"
+ },
+ {
+  "kind": "whatsapp",
+  "status": 401,
+  "reply": "{\"error\":{\"message\":\"Invalid OAuth access token - Cannot parse access token\",\"type\":\"OAuthException\",\"code\":190,\"fbtrace_id\":\"ARrJbuo8e6kkQ7mNL9dqloX\"}}"
+ },
+ {
+  "kind": "wpush",
+  "status": 200,
+  "reply": "{\"code\":401,\"data\":null,\"message\":\"API Key 错误\",\"success\":false}"
+ },
+ {
+  "kind": "wxpusher",
+  "status": 200,
+  "reply": "{\"code\":1001,\"msg\":\"用户不存在，请检查你的SPT，你可以访问下面的链接查看使用说明：https://wxpusher.zjiecode.com/…\",\"data\":null,\"success\":false}"
+ },
+ {
+  "kind": "yzj",
+  "status": 200,
+  "reply": "{\"data\":null,\"error\":\"Token\\u9A8C\\u8BC1\\u5931\\u8D25\",\"errorCode\":1001013,\"success\":false}"
+ },
+ {
+  "kind": "zapi",
+  "status": 404,
+  "reply": "{\"error\":\"Instance not found\"}"
+ },
+ {
+  "kind": "zenvia",
+  "status": 401,
+  "reply": "{\"message\":\"Authentication required\"}"
+ },
+ {
+  "kind": "zohocliq",
+  "status": 401,
+  "reply": "{\"code\":\"oauthtoken_invalid\",\"message\":\"Invalid OAuth token passed.\"}\n\n"
+ },
+ {
+  "kind": "wecom",
+  "status": 200,
+  "reply": "{\"errcode\":93000,\"errmsg\":\"invalid webhook url, hint: [1798115784614780333543368], from ip: 192.0.2.1, more info at https://open.work.weixin.qq.com/…\"}"
+ },
+ {
+  "kind": "heii",
+  "status": 404,
+  "reply": "{\"error\":{\"code\":404,\"message\":\"Not Found\"}}"
+ }
+]

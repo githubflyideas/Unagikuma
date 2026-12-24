@@ -24,7 +24,8 @@ FUZZ := internal/config:FuzzConfig internal/config:FuzzSelector internal/cluster
 	internal/cluster:FuzzDecodeJoin internal/cluster:FuzzCompatible internal/probe:FuzzParseDNS \
 	internal/probe:FuzzBER internal/probe:FuzzJSONPath internal/probe:FuzzUDPReplies \
 	internal/schedule:FuzzCron internal/schedule:FuzzEvery internal/importer:FuzzKuma internal/backup:FuzzRestore \
-	internal/config:FuzzWriteBack internal/config:FuzzUpsertRoundTrip internal/config:FuzzRoundTrip internal/importer:FuzzNagios
+	internal/config:FuzzWriteBack internal/config:FuzzUpsertRoundTrip internal/config:FuzzRoundTrip internal/importer:FuzzNagios \
+	internal/notify:FuzzReply
 fuzz:
 	@for f in $(FUZZ); do pkg=$${f%%:*}; fn=$${f##*:}; echo "== $$fn"; \
 	  $(GO) test -run='^$$' -fuzz="^$$fn$$" -fuzztime=$(FUZZTIME) ./$$pkg || exit 1; done

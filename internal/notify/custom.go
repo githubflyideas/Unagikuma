@@ -36,10 +36,10 @@ func isCustomKind(kind string) bool { return kind == "custom-sms" || kind == "cu
 
 // sendCustom sends to every number, one request each; it succeeds when
 // one number got it, as the provider channels do.
-func (s *Sender) sendCustom(ctx context.Context, ch Channel, m *Message) ([]Bounce, error) {
+func (s *Sender) sendCustom(ctx context.Context, ch Channel, m *Message) (string, error) {
 	phones := phonesOf(ch.Opts)
 	if len(phones) == 0 {
-		return nil, errors.New("no phone numbers")
+		return "", errors.New("no phone numbers")
 	}
 	var errs []string
 	agg := failure{permanent: true}
@@ -60,12 +60,13 @@ func (s *Sender) sendCustom(ctx context.Context, ch Channel, m *Message) ([]Boun
 				sent++
 				continue
 			}
-			err = &failure{msg: a.Error, permanent: a.Permanent, retryAfter: a.RetryAfter}
+			err = &failure{msg: a.Error, permanent: a.Permanent, retryAfter: a.RetryAfter, cause: a.Cause}
 		}
 		var f *failure
 		if errors.As(err, &f) {
 			agg.permanent = agg.permanent && f.permanent
 			agg.retryAfter = max(agg.retryAfter, f.retryAfter)
+			agg.cause = f.cause
 		} else {
 			agg.permanent = false
 		}
@@ -73,7 +74,7 @@ func (s *Sender) sendCustom(ctx context.Context, ch Channel, m *Message) ([]Boun
 	}
 	if sent == 0 {
 		agg.msg = strings.Join(errs, "; ")
-		return nil, &agg
+		return "", &agg
 	}
-	return nil, nil
+	return partial(sent, len(phones), errs), nil
 }

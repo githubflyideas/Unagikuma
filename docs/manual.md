@@ -314,24 +314,40 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | E-mail | `email` | an SMTP server or the local `sendmail` (below) |
 | E-mail through an API | `gmail-api`, `msgraph-mail`, `webhook preset=sendgrid`, `resend`, `brevo` | for Gmail and Microsoft 365, which no longer take a password over SMTP: the app's credentials (below); for the others an `api-key=` |
 | SMS and calls | `aliyun-sms`, `aliyun-voice`, `tencent-sms`, `tencent-voice`, `twilio-sms`, `twilio-voice`, `webhook preset=clicksend` | the provider's keys, and for Aliyun and Tencent Cloud an approved template |
-| PagerDuty, Opsgenie, Datadog | `webhook preset=pagerduty`, `opsgenie`, `datadog` | `routing-key=`, `api-key=` (Datadog: also `site=`) |
+| PagerDuty, Datadog | `webhook preset=pagerduty`, `datadog` | `routing-key=`, `api-key=` (Datadog: also `site=`) |
 | Jira Service Management, Keep | `webhook preset=jsm`, `keep` | `api-key=` (Keep: also `server=` for a self-hosted Keep) |
 | ntfy, Gotify, Bark, Pushover, Pushbullet, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `pushbullet`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
 | Apprise | `webhook preset=apprise` | `server=` of an Apprise API and the `key=` of a configuration saved there (`tag=` picks some of its services) |
 | Team chat | `webhook preset=rocketchat`, `zohocliq`, `pumble`, `stackfield`, `webex`, `zulip`, `nextcloudtalk`, `clickup`, `signal`, `threema` | the incoming webhook `url=`, or the bot token and the room, stream or channel |
 | China, Japan, Korea | `webhook preset=kook`, `onebot`, `milky` (QQ), `wxpusher`, `pushdeer`, `wpush`, `spug`, `yzj`, `flashduty`, `chatwork`, `kakaowork`, `dooray`, `jandi`, `onechat` | the bot token or webhook `url=`, and the room or group |
 | Russia, Iran | `webhook preset=vkteams`, `vk`, `max`, `bitrix24`, `bale` | the bot token and `chat=` |
-| Incident and on-call | `webhook preset=alerta`, `alertnow`, `goalert`, `grafanaoncall`, `pagertree`, `signl4`, `splunk`, `squadcast`, `heii`, `ilert`, `incidentio`, `newrelic`, `halopsa`, `flowtriq`, `gitlab` | the integration `url=` or key. Recoveries resolve the alert they opened, keyed by the incident |
+| Incident and on-call | `webhook preset=alerta`, `alertnow`, `goalert`, `grafanaoncall`, `pagertree`, `signl4`, `splunk`, `squadcast`, `heii` (HeyOnCall), `ilert`, `incidentio`, `newrelic`, `halopsa`, `flowtriq`, `gitlab` | the integration `url=` or key. Recoveries resolve the alert they opened, keyed by the incident |
 | Issues | `webhook preset=github`, `gitea` | `token=`, `repo=owner/name`; each alert opens an issue |
 | Automation | `webhook preset=zapier`, `n8n`, `ifttt` | the catch-hook `url=`, or the IFTTT `key=` and `event=` |
 | WhatsApp | `webhook preset=whatsapp` (Meta Cloud API), `zapi`, `zenvia`, `waha`, `evolution`, `openwa`, `whapi`, `callmebot`, `onesender`, `360messenger` | the token, the instance or phone number id, and `to=` |
-| SMS | `webhook preset=infobip`, `plivo`, `telnyx`, `vonage`, `messagebird`, `sevenio`, `46elks`, `octopush`, `freemobile`, `smsc`, `smseagle`, `smsgateway`, `unifonic`, `taqnyat`, `ooredoo`, `zenvia`, `serwersms`, `smspartner`, `promosms`, `smsmanager`, `smsplanet`, `cellsynt`, `gtx`, `bearsms`, `egosms` | the provider's keys, `from=` and `to=` (several numbers separated by commas where the service takes them) |
+| SMS | `webhook preset=infobip`, `plivo`, `telnyx`, `vonage`, `messagebird`, `sevenio`, `46elks`, `octopush`, `freemobile`, `smsc`, `smseagle`, `smsgateway`, `unifonic`, `taqnyat`, `ooredoo`, `zenvia`, `serwersms`, `smspartner`, `promosms`, `smsmanager`, `smsplanet`, `cellsynt`, `gtx`, `bearsms`, `egosms` | the provider's keys, `from=` and `to=` (several numbers separated by commas) |
 | E-mail APIs | `webhook preset=sendgrid`, `brevo`, `resend`, `turbosmtp` | `api-key=`, `from=`, `to=` |
-| Other push apps | `webhook preset=homeassistant`, `gorush`, `lunasea`, `techulus`, `pushy`, `notifery`, `notifyapp`, `signalgrid` | the server or the app's key |
+| Other push apps | `webhook preset=homeassistant`, `gorush`, `techulus`, `pushy`, `notifery`, `notifyapp`, `signalgrid` | the server or the app's key |
 | Anything else | `webhook` | `url=`; the message as JSON, or your own `body=` |
 | Your own SMS or voice gateway | `custom-sms`, `custom-voice` | `url=` and `phones=`; one request per number, `{{.Phone}}` and `{{.Title}}` in the address, `header.Name=value` and `body=` (default `{"phone":"{{.Phone}}","message":"{{.Title}}"}`), `success-match=` |
 
-**Alerts & notifications › Channels** has a form for each, and **Test** sends a message through it. Two services accept any key and only refuse it later, so their test cannot tell a wrong key: PagerDuty and Datadog.
+**Alerts & notifications › Channels** has a form for each: the required fields first, with an example of their format, and a link to the documentation of the service.
+
+**Several recipients.** `to=` takes a list separated by commas. A service that accepts one recipient per request gets one request each, up to 50 per channel; the delivery succeeds when one of them received it, and the notification record names those that did not. A `callmebot` key belongs to a single number, so that channel takes one.
+
+**Testing.** **Test** sends a message through the channel. A delivery counts as successful only when the answer of the service says so: many services answer HTTP 200 to a refused message. When it fails, the console states the cause and what to do, with the words of the service below. The API returns it as `cause`:
+
+| `cause` | Meaning |
+|---------|---------|
+| `credentials`, `gone`, `security` | the key was refused; the webhook or robot does not exist; the robot's own rules (signature, keyword, allowed addresses) |
+| `recipient`, `refused`, `quota` | an unknown recipient; the message or a setting is not accepted; the balance or allowance is used up |
+| `rate`, `service`, `timeout` | too many messages; the service is failing; no answer in time |
+| `connect`, `name`, `certificate`, `proxy`, `redirect` | no connection; the host name does not resolve; the certificate is not accepted; the proxy did not take the request; the address redirects elsewhere |
+| `reply`, `retired` | the answer does not confirm the message; the service is no longer supported |
+
+Five services report success for a key or address that does not exist, so a test cannot detect a wrong one; confirm that the message arrived: ntfy, PagerDuty, Datadog, AlertNow and Zapier.
+
+**Services that have ended.** Opsgenie (Atlassian shuts it down on 5 April 2027; use `jsm`) and LunaSea (its notification service closed on 30 April 2025) are no longer supported. A file that still names one loads with the warning `retired_channel`; that channel sends nothing, every other channel and monitor keeps working.
 
 ### What is sent, and changing it
 
@@ -665,7 +681,7 @@ unagikuma import kuma --dry-run /path/to/uptime-kuma/data/kuma.db
 unagikuma import kuma /path/to/uptime-kuma/data/kuma.db
 ```
 
-A JSON backup from Uptime Kuma 1.x works too, but has no accounts, maintenance windows or status pages. What comes over: HTTP, keyword, JSON query, TCP port, ping, DNS, push (the push URLs keep working: only the server address changes), Docker, gRPC, Redis, PostgreSQL and MySQL monitors with their intervals, retries, groups (nested groups become `Parent / Child`), tags and paused state; notifications (Feishu, DingTalk, WeCom, Telegram, Slack, Discord, webhook, SMTP, ntfy, Gotify, Pushover, Teams, PagerDuty, Matrix, Mattermost, Google Chat, Bark, ServerChan, PushPlus, Opsgenie) as channels with their credentials stored as secrets; weekly, monthly, cron and one-time maintenance windows; status pages; and accounts with their passwords (on a new installation the first one becomes the administrator). Monitors Unagikuma cannot run (game servers, upside-down mode, …) are listed with a suggested replacement.
+A JSON backup from Uptime Kuma 1.x works too, but has no accounts, maintenance windows or status pages. What comes over: HTTP, keyword, JSON query, TCP port, ping, DNS, push (the push URLs keep working: only the server address changes), Docker, gRPC, Redis, PostgreSQL and MySQL monitors with their intervals, retries, groups (nested groups become `Parent / Child`), tags and paused state; notifications (Feishu, DingTalk, WeCom, Telegram, Slack, Discord, webhook, SMTP, ntfy, Gotify, Pushover, Teams, PagerDuty, Matrix, Mattermost, Google Chat, Bark, ServerChan, PushPlus) as channels with their credentials stored as secrets; weekly, monthly, cron and one-time maintenance windows; status pages; and accounts with their passwords (on a new installation the first one becomes the administrator). Monitors Unagikuma cannot run (game servers, upside-down mode, …) are listed with a suggested replacement.
 
 **From Nagios** (and Icinga 1, Naemon). Point it at `nagios.cfg`, so the files it names (`cfg_file=`, `cfg_dir=`, `resource_file=`) are read the way Nagios reads them:
 

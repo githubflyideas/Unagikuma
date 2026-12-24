@@ -4,6 +4,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"hash/fnv"
+	"io"
 	"net/url"
 	"strconv"
 	"strings"
@@ -267,6 +269,16 @@ var funcs = template.FuncMap{
 	"json": func(v any) string {
 		b, _ := json.Marshal(v)
 		return string(b)
+	},
+	// idnumber turns a delivery's id into a number of 31 bits: the same
+	// for a second try, another for another message (0 without one).
+	"idnumber": func(id string) uint32 {
+		if id == "" {
+			return 0
+		}
+		h := fnv.New32a()
+		_, _ = io.WriteString(h, id)
+		return max(h.Sum32()&0x7fffffff, 1)
 	},
 	"urlquery":   url.QueryEscape,
 	"pathescape": url.PathEscape,

@@ -22,10 +22,16 @@ type Preset struct {
 	Headers     map[string]string `json:"headers"`
 	Body        string            `json:"body"`
 	ContentType string            `json:"content_type"` // json | form | text
-	Success     struct {
-		Field  string `json:"field"`
-		Equals string `json:"equals"`
-	} `json:"success"`
+	Success     successRule       `json:"success"`
+	// Each names the field that holds the recipients, for a service that
+	// takes one per request: a list is sent as one request each.
+	Each string `json:"each"`
+	// AcceptsAny: the service answers success to a key or address that does
+	// not exist, so a test that passes proves nothing about it.
+	AcceptsAny bool `json:"accepts_any"`
+	// One: the service's key belongs to a single recipient, so a list
+	// cannot work and is refused.
+	One bool `json:"one"`
 	// Limits are the longest title, body and whole text the service
 	// takes, in characters (BodyBytes in bytes); 0 = not limited.
 	Limits struct {
@@ -112,6 +118,10 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 			o[f.Key] = strings.TrimRight(o[f.Key], "/")
 		}
 	}
+	// "a, b" is written with a blank by many; it is no part of a number.
+	if strings.Contains(o["to"], ",") {
+		o["to"] = strings.Join(recipientsOf(o["to"]), ",")
+	}
 	// A preset whose body carries only the title (the SMS services)
 	// would drop the other sites' states: name them in the title, so a
 	// cluster alert still says who sees what. Presets carrying the body
@@ -166,8 +176,5 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 			req.Header.Set(name, v)
 		}
 	}
-	if p.Success.Field == "" {
-		return req, status2xx, nil
-	}
-	return req, jsonCode("", p.Success.Equals, p.Success.Field), nil
+	return req, p.Success.check(p.Name, p.Group != "automation", o["success-match"]), nil
 }

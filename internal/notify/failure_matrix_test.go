@@ -153,22 +153,38 @@ func TestEveryKindNotReachedIsNotPermanent(t *testing.T) {
 }
 
 // A reply that says nothing, is not JSON, or carries the service's own
-// failure code is not "delivered". (A JSON reply without the code field is
-// taken as delivered: some services leave it out when all went well.)
+// failure code is not "delivered". Nor is a JSON reply without the field the
+// service's documentation puts in every success, unless the rule says that
+// some versions leave it out.
 func TestEveryPresetWithASuccessRuleReadsItsReply(t *testing.T) {
 	for _, ki := range matrixKinds() {
 		name, ok := strings.CutPrefix(ki.Kind, "webhook:")
-		if !ok || presets[name].Success.Field == "" {
+		if !ok || presets[name].Success.none() {
 			continue
 		}
+		r := presets[name].Success
 		ch, _ := matrixChannel(t, ki)
-		var v any = "failed-" + presets[name].Success.Equals
-		parts := strings.Split(presets[name].Success.Field, ".")
-		for i := len(parts) - 1; i >= 0; i-- {
-			v = map[string]any{parts[i]: v}
+		replies := []string{" ", "not json"}
+		if r.Status != 0 {
+			replies = nil
 		}
-		wrong, _ := json.Marshal(v)
-		for _, reply := range []string{" ", "not json", string(wrong)} {
+		if r.Field != "" && !r.Optional {
+			replies = append(replies, `{"unrelated":1}`)
+		}
+		if r.Field != "" && r.Equals != "*" {
+			var v any = "failed-" + r.Equals
+			parts := strings.Split(r.Field, ".")
+			for i := len(parts) - 1; i >= 0; i-- {
+				if parts[i] == "*" {
+					v = []any{v}
+				} else {
+					v = map[string]any{parts[i]: v}
+				}
+			}
+			wrong, _ := json.Marshal(v)
+			replies = append(replies, string(wrong))
+		}
+		for _, reply := range replies {
 			s := newStandIn(t)
 			s.reply = reply
 			a := s.sender().Send(context.Background(), ch, aProblem("en"))

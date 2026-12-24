@@ -50,9 +50,13 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 		a.Latency = time.Since(start)
 		a.Error = scrub(a.Error, secretsOf(ch))
 		a.Response = scrub(a.Response, secretsOf(ch))
+		a.Partial = scrub(a.Partial, secretsOf(ch))
 	}()
 	if err := ValidateChannel(ch.Kind, ch.Opts); err != nil {
 		a.Error = err.Error()
+		if IsRetired(err) {
+			a.Permanent, a.Cause = true, CauseRetired
+		}
 		return a
 	}
 	m = scrubMessage(m)
@@ -83,7 +87,7 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 	}
 	if isCustomKind(ch.Kind) {
 		var err error
-		a.Bounces, err = s.sendCustom(ctx, ch, m)
+		a.Partial, err = s.sendCustom(ctx, ch, m)
 		a.OK = err == nil
 		if err != nil {
 			classify(&a, err)
@@ -100,12 +104,15 @@ func (s *Sender) Send(ctx context.Context, ch Channel, m *Message) (a Attempt) {
 	}
 	if isCloudKind(ch.Kind) {
 		var err error
-		a.Bounces, err = s.sendCloud(ctx, ch, m)
+		a.Bounces, a.Partial, err = s.sendCloud(ctx, ch, m)
 		a.OK = err == nil
 		if err != nil {
 			classify(&a, err)
 		}
 		return a
+	}
+	if p := presets[ch.Opts["preset"]]; ch.Kind == "webhook" && p != nil && p.Each != "" {
+		return s.sendEach(ctx, ch, m, p.Each, recipientsOf(ch.Opts[p.Each]), a)
 	}
 	req, check, err := s.build(ctx, ch, m)
 	if err != nil {
@@ -131,12 +138,15 @@ func secretsOf(ch Channel) []string {
 
 // KindInfo describes a channel kind for the UI picker.
 type KindInfo struct {
-	Kind   string  `json:"kind"`
-	Label  string  `json:"label"`
-	Preset bool    `json:"preset,omitempty"`
-	Group  string  `json:"group,omitempty"`
-	Docs   string  `json:"docs,omitempty"` // the service's API documentation
-	Fields []Field `json:"fields"`
+	Kind   string `json:"kind"`
+	Label  string `json:"label"`
+	Preset bool   `json:"preset,omitempty"`
+	Group  string `json:"group,omitempty"`
+	Docs   string `json:"docs,omitempty"` // the service's API documentation
+	// AcceptsAny: the service takes a message for a key that does not
+	// exist, so only its arrival proves the channel.
+	AcceptsAny bool    `json:"accepts_any,omitempty"`
+	Fields     []Field `json:"fields"`
 }
 
 // Field is one form field of a channel kind. Labels are translated by the
@@ -186,11 +196,11 @@ var nativeKinds = []KindInfo{
 	{Kind: "feishu", Label: "Feishu / Lark", Fields: []Field{{Key: "url", Type: "secret", Required: true, Placeholder: "https://open.feishu.cn/open-apis/bot/v2/hook/…"}, {Key: "secret", Type: "secret"}, {Key: "at", Type: "text", Placeholder: "all | ou_xxxxxxxx"}, tplField}},
 	{Kind: "dingtalk", Label: "DingTalk", Fields: []Field{{Key: "url", Type: "secret", Required: true, Placeholder: "https://oapi.dingtalk.com/robot/send?access_token=…"}, {Key: "secret", Type: "secret"}, atField, tplField}},
 	{Kind: "wecom", Label: "WeCom", Fields: []Field{{Key: "url", Type: "secret", Required: true, Placeholder: "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=…"}, atField, tplField}},
-	{Kind: "telegram", Label: "Telegram", Fields: []Field{{Key: "token", Type: "secret", Required: true}, {Key: "chat", Type: "text", Required: true}, {Key: "api", Type: "url", Default: "https://api.telegram.org"}, tplField}},
+	{Kind: "telegram", Label: "Telegram", Fields: []Field{{Key: "token", Type: "secret", Required: true, Placeholder: "123456789:AAE…"}, {Key: "chat", Type: "text", Required: true, Placeholder: "-1001234567890 | @channel"}, {Key: "api", Type: "url", Default: "https://api.telegram.org"}, tplField}},
 	{Kind: "slack", Label: "Slack", Fields: []Field{{Key: "url", Type: "secret", Required: true, Placeholder: "https://hooks.slack.com/services/…"}, tplField}},
 	{Kind: "discord", Label: "Discord", Fields: []Field{{Key: "url", Type: "secret", Required: true, Placeholder: "https://discord.com/api/webhooks/…"}, tplField}},
-	{Kind: "email", Label: "Email", Fields: []Field{{Key: "via", Type: "select", Options: []string{"smtp", "sendmail"}, Default: "smtp"}, {Key: "host", Type: "text"}, {Key: "port", Type: "number", Default: "587"}, {Key: "username", Type: "text"}, {Key: "password", Type: "secret"}, {Key: "tls", Type: "select", Options: []string{"starttls", "tls", "none"}}, {Key: "program", Type: "text", Placeholder: "/usr/sbin/sendmail"}, {Key: "from", Type: "text"}, {Key: "to", Type: "email-list", Required: true}, tplField}},
-	{Kind: "webhook", Label: "Custom webhook", Fields: []Field{{Key: "url", Type: "url", Required: true}, {Key: "method", Type: "select", Options: []string{"POST", "PUT", "GET"}, Default: "POST"}, {Key: "content-type", Type: "select", Options: []string{"json", "form", "text"}, Default: "json"}, {Key: "body", Type: "textarea", Examples: webhookExamples}, {Key: "success-match", Type: "text"}}},
+	{Kind: "email", Label: "Email", Fields: []Field{{Key: "via", Type: "select", Options: []string{"smtp", "sendmail"}, Default: "smtp"}, {Key: "host", Type: "text", Placeholder: "smtp.example.com"}, {Key: "port", Type: "number", Default: "587"}, {Key: "username", Type: "text"}, {Key: "password", Type: "secret"}, {Key: "tls", Type: "select", Options: []string{"starttls", "tls", "none"}}, {Key: "program", Type: "text", Placeholder: "/usr/sbin/sendmail"}, {Key: "from", Type: "text", Placeholder: "alerts@example.com"}, {Key: "to", Type: "email-list", Required: true, Placeholder: "ops@example.com,oncall@example.com"}, tplField}},
+	{Kind: "webhook", Label: "Custom webhook", Fields: []Field{{Key: "url", Type: "url", Required: true, Placeholder: "https://hook.example.com/alert"}, {Key: "method", Type: "select", Options: []string{"POST", "PUT", "GET"}, Default: "POST"}, {Key: "content-type", Type: "select", Options: []string{"json", "form", "text"}, Default: "json"}, {Key: "body", Type: "textarea", Examples: webhookExamples}, {Key: "success-match", Type: "text"}}},
 	{Kind: "log", Label: "Log only", Fields: nil},
 }
 
@@ -206,7 +216,7 @@ func Kinds() []KindInfo {
 	sort.Strings(names)
 	for _, n := range names {
 		p := presets[n]
-		out = append(out, KindInfo{Kind: "webhook:" + n, Label: p.Label, Preset: true, Group: p.Group, Docs: p.Docs, Fields: append(append([]Field(nil), p.Fields...), tplField)})
+		out = append(out, KindInfo{Kind: "webhook:" + n, Label: p.Label, Preset: true, Group: p.Group, Docs: p.Docs, AcceptsAny: p.AcceptsAny, Fields: append(append([]Field(nil), p.Fields...), tplField)})
 	}
 	// A contact group is resolved by the engine, not sent here.
 	out = append(out, KindInfo{Kind: "group", Label: "Contact group", Fields: []Field{{Key: "members", Type: "text", Required: true, Placeholder: "ops-feishu,ops-sms"}}})
@@ -217,9 +227,9 @@ func Kinds() []KindInfo {
 		if d, ok := nativeDocs[out[i].Kind]; ok {
 			out[i].Docs = d
 		}
-		if out[i].Fields == nil {
-			out[i].Fields = []Field{} // JSON [] rather than null
-		}
+		// What must be filled in comes first. (JSON [] rather than null.)
+		out[i].Fields = append([]Field{}, out[i].Fields...)
+		sort.SliceStable(out[i].Fields, func(a, b int) bool { return out[i].Fields[a].Required && !out[i].Fields[b].Required })
 	}
 	return out
 }
@@ -246,11 +256,17 @@ func isSecretField(kind, key string) bool {
 // ValidateChannel checks a channel's options.
 func ValidateChannel(kind string, opts map[string]string) error {
 	if kind == "webhook" && opts["preset"] != "" {
+		if r, ok := retired[opts["preset"]]; ok {
+			return r
+		}
 		p, ok := presets[opts["preset"]]
 		if !ok {
 			return fmt.Errorf("unknown preset %q", opts["preset"])
 		}
 		if err := validateNetwork(opts); err != nil {
+			return err
+		}
+		if err := p.checkRecipients(opts); err != nil {
 			return err
 		}
 		return validateFields(p.Fields, opts, map[string]bool{"preset": true, "template": true, "success-match": true, "proxy": true, "ca-file": true, "insecure": true})
@@ -430,14 +446,16 @@ func withoutHandles(v string) string {
 
 // nativeDocs is the API documentation of the built-in kinds.
 var nativeDocs = map[string]string{
-	"aliyun-sms":   "https://help.aliyun.com/zh/sms/developer-reference/api-dysmsapi-2017-05-25-sendsms",
-	"dingtalk":     "https://open.dingtalk.com/document/robots/custom-robot-access",
-	"discord":      "https://discord.com/developers/docs/resources/webhook",
-	"feishu":       "https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot",
-	"slack":        "https://api.slack.com/messaging/webhooks",
-	"telegram":     "https://core.telegram.org/bots/api",
-	"tencent-sms":  "https://cloud.tencent.com/document/product/382/55981",
-	"twilio-sms":   "https://www.twilio.com/docs/messaging/api/message-resource",
-	"twilio-voice": "https://www.twilio.com/docs/voice/api/call-resource",
-	"wecom":        "https://developer.work.weixin.qq.com/document/path/91770",
+	"aliyun-voice":  "https://help.aliyun.com/zh/vms/developer-reference/api-dyvmsapi-2017-05-25-singlecallbytts",
+	"tencent-voice": "https://cloud.tencent.com/document/product/1128/51558",
+	"aliyun-sms":    "https://help.aliyun.com/zh/sms/developer-reference/api-dysmsapi-2017-05-25-sendsms",
+	"dingtalk":      "https://open.dingtalk.com/document/robots/custom-robot-access",
+	"discord":       "https://discord.com/developers/docs/resources/webhook",
+	"feishu":        "https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot",
+	"slack":         "https://api.slack.com/messaging/webhooks",
+	"telegram":      "https://core.telegram.org/bots/api",
+	"tencent-sms":   "https://cloud.tencent.com/document/product/382/55981",
+	"twilio-sms":    "https://www.twilio.com/docs/messaging/api/message-resource",
+	"twilio-voice":  "https://www.twilio.com/docs/voice/api/call-resource",
+	"wecom":         "https://developer.work.weixin.qq.com/document/path/91770",
 }

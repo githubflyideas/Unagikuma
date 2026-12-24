@@ -3,6 +3,7 @@ package config
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"net/url"
@@ -1400,7 +1401,15 @@ func (b *builder) channel(r Record) {
 	}
 	if b.opt.ValidateChannel != nil {
 		if err := b.opt.ValidateChannel(c.Kind, c.Opts); err != nil {
-			b.errf(r.NamePos, "invalid_channel", "%s: %v", c.Name, err)
+			// Some channels loaded in an earlier version and cannot
+			// deliver, such as one whose service has ended. They must
+			// not keep the rest of the file from loading.
+			var soft interface{ WarningCode() string }
+			if errors.As(err, &soft) {
+				b.warnf(r.NamePos, soft.WarningCode(), "%s: %v", c.Name, err)
+			} else {
+				b.errf(r.NamePos, "invalid_channel", "%s: %v", c.Name, err)
+			}
 		}
 	}
 	if b.opt.ChannelWarnings != nil {

@@ -67,9 +67,9 @@ func sendEmail(ctx context.Context, o map[string]string, m *Message) ([]Bounce, 
 			msg = "every recipient was refused as unknown"
 		}
 		if len(refused) > 0 && final {
-			return bounces, &failure{msg: msg, permanent: true}
+			return bounces, &failure{msg: msg, permanent: true, cause: CauseRecipient}
 		}
-		return bounces, errors.New(msg)
+		return bounces, &failure{msg: msg, cause: CauseRecipient}
 	}
 	w, err := c.Data()
 	if err != nil {
@@ -116,23 +116,23 @@ func smtpConnect(ctx context.Context, o map[string]string) (c *smtp.Client, clos
 		conn, err = d.DialContext(ctx, "tcp", addr)
 	}
 	if err != nil {
-		return nil, nil, fmt.Errorf("connect %s: %v", addr, rootCause(err))
+		return nil, nil, &failure{msg: fmt.Sprintf("connect %s: %v", addr, rootCause(err)), cause: netCause(err)}
 	}
 	_ = conn.SetDeadline(deadline)
 	c, err = smtp.NewClient(conn, host)
 	if err != nil {
 		conn.Close()
-		return nil, nil, fmt.Errorf("SMTP greeting: %v", err)
+		return nil, nil, &failure{msg: fmt.Sprintf("SMTP greeting: %v", err), cause: smtpCause(err)}
 	}
 	closeAll = func() { c.Close(); conn.Close() }
 	if mode == "starttls" {
 		if okExt, _ := c.Extension("STARTTLS"); !okExt {
 			closeAll()
-			return nil, nil, errors.New("server does not offer STARTTLS (set tls=none only for a local relay)")
+			return nil, nil, &failure{msg: "server does not offer STARTTLS (set tls=none only for a local relay)", cause: CauseCertificate}
 		}
 		if err := c.StartTLS(tlsCfg); err != nil {
 			closeAll()
-			return nil, nil, fmt.Errorf("STARTTLS: %v", err)
+			return nil, nil, &failure{msg: fmt.Sprintf("STARTTLS: %v", err), cause: CauseCertificate}
 		}
 	}
 	if user := o["username"]; user != "" {
@@ -157,7 +157,7 @@ func isFinalSMTP(err error) bool {
 // smtpFailure is what a step of the dialogue got back; a 5xx will not change
 // by sending again.
 func smtpFailure(what string, err error) error {
-	return &failure{msg: what + ": " + err.Error(), permanent: isFinalSMTP(err)}
+	return &failure{msg: what + ": " + err.Error(), permanent: isFinalSMTP(err), cause: smtpCause(err)}
 }
 
 // isUnknownRecipient tells "no such mailbox" (a bounce that will repeat

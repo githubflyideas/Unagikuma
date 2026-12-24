@@ -141,7 +141,7 @@ var contracts = []struct {
 	{"mattermost", "webhook", map[string]string{"preset": "mattermost", "url": "https://mm.example.com/hooks/x"}, jsonField("text"), limit{runes: 16383}},
 	{"googlechat", "webhook", map[string]string{"preset": "googlechat", "url": "https://chat.googleapis.com/v1/spaces/x/messages?key=k"}, jsonField("text"), limit{runes: 4096}},
 	{"pagerduty", "webhook", map[string]string{"preset": "pagerduty", "routing-key": "k"}, jsonField("payload", "summary"), limit{runes: 1024}},
-	{"opsgenie", "webhook", map[string]string{"preset": "opsgenie", "api-key": "k"}, func(s seen) string { return jsonField("description")(s) + jsonField("note")(s) }, limit{runes: 15000}},
+	{"jsm", "webhook", map[string]string{"preset": "jsm", "api-key": "k"}, func(s seen) string { return jsonField("description")(s) + jsonField("note")(s) }, limit{runes: 15000}},
 	{"pushbullet", "webhook", map[string]string{"preset": "pushbullet", "token": "t"}, jsonField("body"), limit{}},
 	{"line", "webhook", map[string]string{"preset": "line", "token": "t", "to": "U1"}, func(s seen) string {
 		var d struct{ Messages []struct{ Text string } }
@@ -275,8 +275,7 @@ func TestServiceRepliesAreUnderstood(t *testing.T) {
 		{"server error", slack, 503, `<html>upstream</html>`, nil, false, false, 0, "HTTP 503"},
 		{"pushover wrong token (recorded)", preset("pushover", map[string]string{"token": "t", "user-key": "u"}), 400, `{"token":"invalid","errors":["application token is invalid, see https://pushover.net/api"],"status":0}`, nil, false, true, 0, "application token is invalid"},
 		{"serverchan wrong key (recorded)", preset("serverchan", map[string]string{"sendkey": "k"}), 400, `{"message":"[AUTH]错误的Key","code":40001,"info":"错误的Key","scode":461}`, nil, false, true, 0, "错误的Key"},
-		{"pushplus wrong token (recorded)", preset("pushplus", map[string]string{"token": "t"}), 200, `{"code":903,"data":"无效的用户token","msg":"用户令牌不正确"}`, nil, false, false, 0, "code=903 用户令牌不正确"},
-		{"opsgenie wrong key (recorded)", preset("opsgenie", map[string]string{"api-key": "k"}), 401, `{"message":"Could not authenticate","took":0.001}`, nil, false, true, 0, "Could not authenticate"},
+		{"pushplus wrong token (recorded)", preset("pushplus", map[string]string{"token": "t"}), 200, `{"code":903,"data":"无效的用户token","msg":"用户令牌不正确"}`, nil, false, true, 0, "code=903 用户令牌不正确"},
 		{"bark unknown device (recorded)", preset("bark", map[string]string{"device-key": "k"}), 400, `{"code":400,"message":"failed to get device token","timestamp":1}`, nil, false, true, 0, "failed to get device token"},
 		{"pushbullet wrong token (recorded)", preset("pushbullet", map[string]string{"token": "t"}), 401, `{"error":{"code":"invalid_access_token","type":"invalid_request","message":"Access token is missing or invalid."},"error_code":"invalid_access_token"}`, nil, false, true, 0, "Access token is missing or invalid"},
 		{"line wrong token (recorded)", preset("line", map[string]string{"token": "t", "to": "U1"}), 401, `{"message":"Authentication failed. Confirm that the access token in the authorization header is valid."}`, nil, false, true, 0, "Authentication failed"},
@@ -329,7 +328,7 @@ func TestSMSProviderErrorsAreClassified(t *testing.T) {
 func TestTemplateSetsTheMessageText(t *testing.T) {
 	tpl := "{{.Icon}} {{.KindText}}：{{.Name}} {{.StatusText}}\n原因：{{.ReasonText}} — {{.Detail}}\n持续 {{.DurationText}}，负责人 {{.owner}}{{.Nobody}}\n{{.DetailURL}}"
 	for _, c := range contracts {
-		if c.name == "pagerduty" || c.name == "opsgenie" || c.name == "webhook" {
+		if c.name == "pagerduty" || c.name == "jsm" || c.name == "webhook" {
 			continue // carry the title, or their own fields
 		}
 		o := map[string]string{"template": tpl}

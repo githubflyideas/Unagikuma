@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { t, tip, fmtTime } from '../i18n.js';
 import { get, qs, me } from '../api.js';
-import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle, useRoute, go } from '../ui.js';
+import { useFetch, useLive, Loading, ErrorBox, Empty, Dot, msText, enc, href, useDocTitle, useRoute, go, causeText } from '../ui.js';
 
 import { HistorySite } from './history-site.js';
 
@@ -194,7 +194,9 @@ function NotificationsTab() {
           <td>${(d.attempts || []).map(a => html`<div class="small">
             <span class=${a.ok ? 'ok-text' : 'err-text'}>${a.ok ? '✓' : '✗'}</span> <b>${a.channel}</b>
             <span class="muted">${msText(a.latency_ms)}${a.status ? ' · HTTP ' + a.status : ''}</span>
+            ${causeText(a.cause) && html`<div>${causeText(a.cause)}</div>`}
             ${a.error && html`<div class="err-text ltr">${a.error}</div>`}
+            ${a.partial && html`<div class="warn-text">${t('ui.ch.test_partial')} <span class="ltr">${a.partial}</span></div>`}
           </div>`)}</td>
         </tr>`)}</tbody>
       </table>`}

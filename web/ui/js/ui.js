@@ -1,6 +1,6 @@
 // Shared components and hooks.
 import { html, useState, useEffect, useRef, useCallback, useLayoutEffect } from './lib.js';
-import { t, ago, fmtTime, fmtNum, detailText } from './i18n.js';
+import { t, has, ago, fmtTime, fmtNum, detailText } from './i18n.js';
 import { onLive, onConnection } from './live.js';
 import { post } from './api.js';
 
@@ -116,6 +116,13 @@ export function useTick(ms = 15000) {
 // ---- toasts ----
 
 let toastSet = null;
+// causeText is why a delivery failed and what to do about it, for a cause
+// the server named.
+export function causeText(cause) {
+  const key = 'ui.ch.cause.' + cause;
+  return cause && has(key) ? t(key) : '';
+}
+
 export function toast(msg, kind) {
   if (toastSet) {
     const id = Math.random();

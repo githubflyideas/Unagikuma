@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -235,7 +234,7 @@ func TestWebhookJSONEscaping(t *testing.T) {
 }
 
 func TestPresets(t *testing.T) {
-	if len(presets) != 114 {
+	if len(presets) != 112 {
 		t.Fatalf("%d presets", len(presets))
 	}
 	cap := &capture{}
@@ -253,7 +252,7 @@ func TestPresets(t *testing.T) {
 		"matrix":     {"homeserver": srv.URL, "token": "mt", "room": "!abc:example.org"},
 		"mattermost": {"url": srv.URL + "/mm"},
 		"pagerduty":  {"routing-key": "rk"},
-		"opsgenie":   {"api-key": "ak", "region": "eu"},
+		"jsm":        {"api-key": "ak"},
 		"googlechat": {"url": srv.URL + "/gc"},
 	}
 	okBodies := map[string]string{"bark": `{"code":200}`, "pushover": `{"status":1}`, "serverchan": `{"code":0}`, "pushplus": `{"code":200}`}
@@ -287,9 +286,9 @@ func TestPresets(t *testing.T) {
 	}
 	m := problem()
 	m.Kind = "RECOVERY"
-	s.Send(context.Background(), Channel{Kind: "webhook", Opts: map[string]string{"preset": "opsgenie", "api-key": "ak"}}, m)
-	if req, _ := cap.last(); !strings.HasSuffix(req.URL.Path, "/v2/alerts/unagikuma-home:epoch-test:42/close") || req.URL.Query().Get("orig_host") != "api.opsgenie.com" {
-		t.Errorf("opsgenie close: %v", req.URL)
+	s.Send(context.Background(), Channel{Kind: "webhook", Opts: map[string]string{"preset": "jsm", "api-key": "ak"}}, m)
+	if req, _ := cap.last(); !strings.HasSuffix(req.URL.Path, "/integration/v2/alerts/unagikuma-home:epoch-test:42/close") || req.URL.Query().Get("orig_host") != "api.atlassian.com" {
+		t.Errorf("jsm close: %v", req.URL)
 	}
 	if err := ValidateChannel("webhook", map[string]string{"preset": "ntfy"}); err == nil {
 		t.Error("missing topic accepted")
@@ -329,7 +328,7 @@ func TestValidateChannel(t *testing.T) {
 	if err := ValidateChannel("feishu", map[string]string{"url": "${secret:hook}"}); err != nil {
 		t.Errorf("references must pass: %v", err)
 	}
-	if len(Kinds()) != 11+len(cloudKinds)+len(mailAPIKinds)+1+114 {
+	if len(Kinds()) != 11+len(cloudKinds)+len(mailAPIKinds)+1+112 {
 		t.Errorf("kinds %d", len(Kinds()))
 	}
 }
@@ -478,7 +477,9 @@ func TestEveryPreset(t *testing.T) {
 			case f.Type == "select":
 				o[f.Key] = f.Options[len(f.Options)-1]
 			case f.Key == "to":
-				o[f.Key] = "+8613800000000, +8613900000000"
+				if o[f.Key] = "+8613800000000, +8613900000000"; p.One {
+					o[f.Key] = "+8613800000000"
+				}
 			case f.Required:
 				o[f.Key] = "v-" + f.Key
 			}
@@ -487,22 +488,7 @@ func TestEveryPreset(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		// A reply that satisfies the success rule, built from its path.
-		cap.resp = ""
-		if fld := p.Success.Field; fld != "" {
-			v := any(p.Success.Equals)
-			if n, err := strconv.Atoi(p.Success.Equals); err == nil {
-				v = n
-			} else if b, err := strconv.ParseBool(p.Success.Equals); err == nil {
-				v = b
-			}
-			parts := strings.Split(fld, ".")
-			for i := len(parts) - 1; i >= 0; i-- {
-				v = map[string]any{parts[i]: v}
-			}
-			b, _ := json.Marshal(v)
-			cap.resp = string(b)
-		}
+		cap.resp = presetReply(name)
 		for _, kind := range []string{"PROBLEM", "RECOVERY"} {
 			m := problem()
 			m.Kind = kind
@@ -566,5 +552,34 @@ func TestSMSPrefix(t *testing.T) {
 	}
 	if err := ValidateChannel("feishu", map[string]string{"url": "https://x", "prefix": "[x]"}); err == nil {
 		t.Fatal("prefix accepted on a chat channel")
+	}
+}
+
+// The form is built from this list: a required field never waits behind an
+// optional one, a service with a public documentation links to it, and a
+// link goes to a page on the web.
+func TestKindsAreReadyForAForm(t *testing.T) {
+	// No public documentation answers (24 December 2026).
+	noDocs := map[string]bool{"webhook:alertnow": true, "webhook:dooray": true, "webhook:bale": true, "webhook:onesender": true, "webhook:ooredoo": true,
+		"webhook:smsgateway": true, "webhook:bearsms": true, "webhook:egosms": true,
+		"email": true, "webhook": true, "log": true, "group": true, "custom-sms": true, "custom-voice": true}
+	for _, k := range Kinds() {
+		optional := ""
+		if k.Fields == nil {
+			t.Errorf("%s: fields is null in the API", k.Kind)
+		}
+		for _, f := range k.Fields {
+			if !f.Required {
+				optional = f.Key
+			} else if optional != "" {
+				t.Errorf("%s: %s is required and stands after %s", k.Kind, f.Key, optional)
+			}
+		}
+		if (k.Docs == "") != noDocs[k.Kind] {
+			t.Errorf("%s: documentation %q", k.Kind, k.Docs)
+		}
+		if k.Docs != "" && !strings.HasPrefix(k.Docs, "https://") {
+			t.Errorf("%s: %s", k.Kind, k.Docs)
+		}
 	}
 }

@@ -66,6 +66,11 @@ type Attempt struct {
 	// Permanent: the failure will repeat (wrong token, refused message);
 	// the channel is not tried again for this message.
 	Permanent bool `json:"permanent,omitempty"`
+	// Cause is why it failed, in one word (the Cause… constants).
+	Cause string `json:"cause,omitempty"`
+	// Partial says who did not get a message that others got; the delivery
+	// as a whole is a success then.
+	Partial string `json:"partial,omitempty"`
 	// RetryAfter is how long the service asked to wait before the next
 	// request (rate limit); zero when it did not say.
 	RetryAfter time.Duration `json:"-"`
@@ -94,6 +99,8 @@ type attemptJSON struct {
 	Response  string  `json:"response,omitempty"`
 	Latency   int64   `json:"latency,omitempty"` // nanoseconds, as stored before
 	Permanent bool    `json:"permanent,omitempty"`
+	Cause     string  `json:"cause,omitempty"`
+	Partial   string  `json:"partial,omitempty"`
 	// RetryAfterS is the wait the service asked for, in seconds.
 	RetryAfterS float64 `json:"retry_after_s,omitempty"`
 }
@@ -102,7 +109,7 @@ type attemptJSON struct {
 func (a Attempt) MarshalJSON() ([]byte, error) {
 	return json.Marshal(attemptJSON{Channel: a.Channel, OK: a.OK, Error: a.Error, Status: a.Status,
 		LatencyMS: float64(a.Latency) / float64(time.Millisecond), Response: a.Response,
-		Permanent: a.Permanent, RetryAfterS: a.RetryAfter.Seconds()})
+		Permanent: a.Permanent, Cause: a.Cause, Partial: a.Partial, RetryAfterS: a.RetryAfter.Seconds()})
 }
 
 // UnmarshalJSON reads both forms, so attempts stored earlier keep their
@@ -113,7 +120,7 @@ func (a *Attempt) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	*a = Attempt{Channel: j.Channel, OK: j.OK, Error: j.Error, Status: j.Status, Response: j.Response,
-		Latency: time.Duration(j.LatencyMS * float64(time.Millisecond)), Permanent: j.Permanent,
+		Latency: time.Duration(j.LatencyMS * float64(time.Millisecond)), Permanent: j.Permanent, Cause: j.Cause, Partial: j.Partial,
 		RetryAfter: time.Duration(j.RetryAfterS * float64(time.Second))}
 	if j.Latency != 0 {
 		a.Latency = time.Duration(j.Latency)

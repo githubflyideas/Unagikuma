@@ -25,13 +25,13 @@ import (
 
 var mailAPIKinds = []KindInfo{
 	{Kind: "gmail-api", Label: "Gmail API", Docs: "https://developers.google.com/gmail/api/reference/rest/v1/users.messages/send", Fields: []Field{
-		{Key: "client-id", Type: "text", Required: true}, {Key: "client-secret", Type: "secret", Required: true},
-		{Key: "refresh-token", Type: "secret", Required: true},
-		{Key: "from", Type: "text", Required: true, Placeholder: "alerts@example.com"}, {Key: "to", Type: "email-list", Required: true},
+		{Key: "client-id", Type: "text", Required: true, Placeholder: "….apps.googleusercontent.com"}, {Key: "client-secret", Type: "secret", Required: true, Placeholder: "GOCSPX-…"},
+		{Key: "refresh-token", Type: "secret", Required: true, Placeholder: "1//…"},
+		{Key: "from", Type: "text", Required: true, Placeholder: "alerts@example.com"}, {Key: "to", Type: "email-list", Required: true, Placeholder: "ops@example.com,oncall@example.com"},
 		{Key: "endpoint", Type: "url", Default: "https://gmail.googleapis.com"}, {Key: "token-url", Type: "url", Default: "https://oauth2.googleapis.com/token"}, tplField}},
 	{Kind: "msgraph-mail", Label: "Microsoft 365 mail", Docs: "https://learn.microsoft.com/graph/api/user-sendmail", Fields: []Field{
-		{Key: "tenant", Type: "text", Required: true}, {Key: "client-id", Type: "text", Required: true}, {Key: "client-secret", Type: "secret", Required: true},
-		{Key: "from", Type: "text", Required: true, Placeholder: "alerts@example.com"}, {Key: "to", Type: "email-list", Required: true},
+		{Key: "tenant", Type: "text", Required: true, Placeholder: "contoso.onmicrosoft.com"}, {Key: "client-id", Type: "text", Required: true, Placeholder: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"}, {Key: "client-secret", Type: "secret", Required: true},
+		{Key: "from", Type: "text", Required: true, Placeholder: "alerts@example.com"}, {Key: "to", Type: "email-list", Required: true, Placeholder: "ops@example.com,oncall@example.com"},
 		{Key: "endpoint", Type: "url", Default: "https://graph.microsoft.com"}, {Key: "login", Type: "url", Default: "https://login.microsoftonline.com"}, tplField}},
 }
 
@@ -224,7 +224,7 @@ func (s *Sender) call(ctx context.Context, method, endpoint, bearer, contentType
 	}
 	resp, err := s.client().Do(req)
 	if err != nil {
-		return 0, nil, nil, errors.New(shortNetError(err))
+		return 0, nil, nil, unreached(err)
 	}
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, respCap))

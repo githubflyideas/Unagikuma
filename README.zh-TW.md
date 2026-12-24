@@ -28,7 +28,7 @@
 - **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等），或自動發現的任意 Prometheus /metrics 頁面）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
 - **不只是活著或掛了，還有斷言。** HTTP、原始 TCP/UDP 與 SNMP 回覆可加最多六條內容斷言（本文、JSON 路徑、hex、pattern），以 all-or-any 連結，在編輯器中以列建立；數值限制也接受範圍與等號。
 - **不用反向代理的 HTTPS。** 設定 › HTTPS 在同一連接埠用 TLS 提供主控台：自簽憑證（一年，自動續期）或上傳自己的 PEM，免費；註冊後可用 Let's Encrypt 自動憑證。明文 HTTP 可跳轉到 HTTPS。 新安裝預設使用自簽憑證（可在該頁下載並在你的裝置上信任）；已有安裝保持原設定，`--http` 可鎖定明文 HTTP。
-- **132 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Opsgenie、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
+- **130 種通知方式。** 電子郵件、簡訊和語音電話；飛書、釘釘、企業微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Jira Service Management、Keep、Datadog；ntfy、Gotify、Bark、Pushover、Pushbullet、ServerChan、PushPlus、Apprise；以及任意 Webhook。每個通道都可以有自己的訊息範本。
 - **狀態頁**，讓你的使用者隨時了解服務狀態。
 - **輕鬆遷移。** 可以把 Uptime Kuma、Nagios、Checkmate、Gatus 或另一台 Unagikuma 裡的監控搬過來，網頁上或命令列都行。
 - **備份簡單。** 可以只下載設定，也可以把全部內容下載成一個加密壓縮檔，在同一頁還原。

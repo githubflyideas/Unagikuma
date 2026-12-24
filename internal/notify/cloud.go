@@ -32,34 +32,34 @@ import (
 
 var cloudKinds = []KindInfo{
 	{Kind: "aliyun-sms", Label: "Aliyun SMS", Fields: []Field{
-		{Key: "access-key-id", Type: "text", Required: true}, {Key: "access-key-secret", Type: "secret", Required: true},
-		{Key: "sign-name", Type: "text", Required: true}, {Key: "template-code", Type: "text", Required: true, Placeholder: "SMS_123456789"},
+		{Key: "access-key-id", Type: "text", Required: true, Placeholder: "LTAI…"}, {Key: "access-key-secret", Type: "secret", Required: true},
+		{Key: "sign-name", Type: "text", Required: true, Placeholder: "某某科技"}, {Key: "template-code", Type: "text", Required: true, Placeholder: "SMS_123456789"},
 		{Key: "phones", Type: "text", Required: true, Placeholder: "13800000000,13900000000"},
 		{Key: "params", Type: "text", Default: defaultSMSParams, Placeholder: "name|status"},
 		{Key: "endpoint", Type: "url", Default: "https://dysmsapi.aliyuncs.com"}}},
 	{Kind: "aliyun-voice", Label: "Aliyun voice call", Fields: []Field{
-		{Key: "access-key-id", Type: "text", Required: true}, {Key: "access-key-secret", Type: "secret", Required: true},
-		{Key: "tts-code", Type: "text", Required: true, Placeholder: "TTS_123456789"}, {Key: "phones", Type: "text", Required: true},
+		{Key: "access-key-id", Type: "text", Required: true, Placeholder: "LTAI…"}, {Key: "access-key-secret", Type: "secret", Required: true},
+		{Key: "tts-code", Type: "text", Required: true, Placeholder: "TTS_123456789"}, {Key: "phones", Type: "text", Required: true, Placeholder: "13800000000,13900000000"},
 		{Key: "show-number", Type: "text"}, {Key: "params", Type: "text", Default: defaultSMSParams},
 		{Key: "endpoint", Type: "url", Default: "https://dyvmsapi.aliyuncs.com"}}},
 	{Kind: "tencent-sms", Label: "Tencent Cloud SMS", Fields: []Field{
-		{Key: "secret-id", Type: "text", Required: true}, {Key: "secret-key", Type: "secret", Required: true},
-		{Key: "app-id", Type: "text", Required: true}, {Key: "sign-name", Type: "text", Required: true},
-		{Key: "template-id", Type: "text", Required: true}, {Key: "phones", Type: "text", Required: true, Placeholder: "+8613800000000"},
+		{Key: "secret-id", Type: "text", Required: true, Placeholder: "AKID…"}, {Key: "secret-key", Type: "secret", Required: true},
+		{Key: "app-id", Type: "text", Required: true, Placeholder: "1400006666"}, {Key: "sign-name", Type: "text", Required: true, Placeholder: "某某科技"},
+		{Key: "template-id", Type: "text", Required: true, Placeholder: "449739"}, {Key: "phones", Type: "text", Required: true, Placeholder: "+8613800000000,+8613900000000"},
 		{Key: "params", Type: "text", Default: defaultSMSParams}, {Key: "region", Type: "text", Default: "ap-guangzhou"},
 		{Key: "endpoint", Type: "url", Default: "https://sms.tencentcloudapi.com"}}},
 	{Kind: "tencent-voice", Label: "Tencent Cloud voice call", Fields: []Field{
-		{Key: "secret-id", Type: "text", Required: true}, {Key: "secret-key", Type: "secret", Required: true},
-		{Key: "app-id", Type: "text", Required: true}, {Key: "template-id", Type: "text", Required: true},
-		{Key: "phones", Type: "text", Required: true}, {Key: "params", Type: "text", Default: defaultSMSParams},
+		{Key: "secret-id", Type: "text", Required: true, Placeholder: "AKID…"}, {Key: "secret-key", Type: "secret", Required: true},
+		{Key: "app-id", Type: "text", Required: true, Placeholder: "1400006666"}, {Key: "template-id", Type: "text", Required: true, Placeholder: "1234"},
+		{Key: "phones", Type: "text", Required: true, Placeholder: "+8613800000000,+8613900000000"}, {Key: "params", Type: "text", Default: defaultSMSParams},
 		{Key: "region", Type: "text", Default: "ap-guangzhou"}, {Key: "endpoint", Type: "url", Default: "https://vms.tencentcloudapi.com"}}},
 	{Kind: "twilio-sms", Label: "Twilio SMS", Fields: []Field{
-		{Key: "account-sid", Type: "text", Required: true}, {Key: "auth-token", Type: "secret", Required: true},
-		{Key: "from", Type: "text", Required: true}, {Key: "phones", Type: "text", Required: true, Placeholder: "+15550100"},
+		{Key: "account-sid", Type: "text", Required: true, Placeholder: "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, {Key: "auth-token", Type: "secret", Required: true},
+		{Key: "from", Type: "text", Required: true, Placeholder: "+15557122661"}, {Key: "phones", Type: "text", Required: true, Placeholder: "+15558675310,+15558675311"},
 		{Key: "api", Type: "url", Default: "https://api.twilio.com"}, tplField, prefixField}},
 	{Kind: "twilio-voice", Label: "Twilio voice call", Fields: []Field{
-		{Key: "account-sid", Type: "text", Required: true}, {Key: "auth-token", Type: "secret", Required: true},
-		{Key: "from", Type: "text", Required: true}, {Key: "phones", Type: "text", Required: true},
+		{Key: "account-sid", Type: "text", Required: true, Placeholder: "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}, {Key: "auth-token", Type: "secret", Required: true},
+		{Key: "from", Type: "text", Required: true, Placeholder: "+15557122661"}, {Key: "phones", Type: "text", Required: true, Placeholder: "+15558675310,+15558675311"},
 		{Key: "api", Type: "url", Default: "https://api.twilio.com"}, tplField}},
 }
 
@@ -118,11 +118,11 @@ func statusText(m *Message) string {
 // number neither blocks the others nor hides which one it was; it
 // succeeds when at least one number got it. Numbers the provider calls
 // invalid come back as bounces.
-func (s *Sender) sendCloud(ctx context.Context, ch Channel, m *Message) ([]Bounce, error) {
+func (s *Sender) sendCloud(ctx context.Context, ch Channel, m *Message) ([]Bounce, string, error) {
 	o := ch.Opts
 	phones := phonesOf(o)
 	if len(phones) == 0 {
-		return nil, errors.New("no phone numbers")
+		return nil, "", errors.New("no phone numbers")
 	}
 	var errs []string
 	var bounces []Bounce
@@ -138,9 +138,13 @@ func (s *Sender) sendCloud(ctx context.Context, ch Channel, m *Message) ([]Bounc
 			return
 		case errors.As(err, &be):
 			bounces = append(bounces, be.Bounce)
+			if agg.cause == "" {
+				agg.cause = CauseRecipient
+			}
 		case errors.As(err, &f):
 			agg.permanent = agg.permanent && f.permanent
 			agg.retryAfter = max(agg.retryAfter, f.retryAfter)
+			agg.cause = f.cause
 		default:
 			agg.permanent = false
 		}
@@ -150,7 +154,7 @@ func (s *Sender) sendCloud(ctx context.Context, ch Channel, m *Message) ([]Bounc
 	if !strings.HasPrefix(ch.Kind, "twilio-") {
 		var err error
 		if vals, err = smsParams(o, m); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 	}
 	for _, p := range phones {
@@ -188,14 +192,14 @@ func (s *Sender) sendCloud(ctx context.Context, ch Channel, m *Message) ([]Bounc
 			}
 			send(s.twilio(ctx, o, p, res, f))
 		default:
-			return nil, fmt.Errorf("unknown kind %s", ch.Kind)
+			return nil, "", fmt.Errorf("unknown kind %s", ch.Kind)
 		}
 	}
 	if sent == 0 {
 		agg.msg = strings.Join(errs, "; ")
-		return bounces, &agg
+		return bounces, "", &agg
 	}
-	return bounces, nil
+	return bounces, partial(sent, len(phones), errs), nil
 }
 
 // sayLang maps a message language to the language Twilio reads it in.
@@ -418,7 +422,7 @@ func (s *Sender) doJSON(req *http.Request, out any) error {
 	req.Header.Set("User-Agent", "unagikuma")
 	resp, err := s.client().Do(req)
 	if err != nil {
-		return err
+		return unreached(err)
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))

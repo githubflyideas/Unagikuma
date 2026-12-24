@@ -1,7 +1,7 @@
 package notify
 
-// Spec-shape tests for the five cloud presets whose endpoints are fixed
-// (Pushover, ServerChan, PushPlus, PagerDuty, Opsgenie). Each mock asserts
+// Spec-shape tests for the cloud presets whose endpoints are fixed
+// (Pushover, ServerChan, PushPlus, PagerDuty, Jira Service Management). Each mock asserts
 // the request matches the vendor's documented contract (method, path,
 // auth placement, required fields) and replies with the vendor's
 // documented response shapes — success and error — so a preset drifting
@@ -10,7 +10,7 @@ package notify
 // pushover.net/api, pushplus.plus/doc/guide/api.html,
 // doc2.ft07.com ServerChan API/SDK docs,
 // developer.pagerduty.com Events API v2 (trigger + overview),
-// docs.opsgenie.com Alert API.
+// developer.atlassian.com JSM Ops alerts API.
 
 import (
 	"encoding/json"
@@ -154,40 +154,6 @@ func TestPagerDutySpecShapes(t *testing.T) {
 	}
 }
 
-func TestOpsgenieSpecShapes(t *testing.T) {
-	params := map[string]string{"api-key": "key-1"}
-	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
-	var got capturedReq
-	srv := specServer(t, 202, `{"result":"Request will be processed","took":0.1,"requestId":"r1"}`, &got)
-	defer srv.Close()
-	a := specDeliver(t, srv, "opsgenie", params, msg)
-	if !a.OK {
-		t.Fatalf("documented 202 success rejected: %+v", a)
-	}
-	if got.path != "/v2/alerts" || got.auth != "GenieKey key-1" || !strings.Contains(got.body["message"].(string), "T") ||
-		got.body["alias"] != "unagikuma-home:e1:7" || got.body["priority"] != "P1" || strings.Contains(got.body["description"].(string), "B") == false {
-		t.Fatalf("create off-contract: %s auth %q %v", got.path, got.auth, got.body)
-	}
-	// Recovery closes by alias, per the documented close endpoint.
-	msg.Kind = "RECOVERY"
-	var got2 capturedReq
-	srv2 := specServer(t, 202, `{"result":"Request will be processed","took":0.1,"requestId":"r2"}`, &got2)
-	defer srv2.Close()
-	a = specDeliver(t, srv2, "opsgenie", params, msg)
-	if !a.OK || got2.path != "/v2/alerts/unagikuma-home:e1:7/close" || !strings.Contains(got2.rawQuery, "identifierType=alias") {
-		t.Fatalf("close off-contract: %+v %s?%s", a, got2.path, got2.rawQuery)
-	}
-	// Documented error shape: non-2xx with a message field; 400 permanent.
-	var got3 capturedReq
-	srv3 := specServer(t, 400, `{"message":"Invalid API key","took":0.01,"requestId":"r3"}`, &got3)
-	defer srv3.Close()
-	msg.Kind = "PROBLEM"
-	a = specDeliver(t, srv3, "opsgenie", params, msg)
-	if a.OK || !a.Permanent || !strings.Contains(a.Error, "Invalid API key") {
-		t.Fatalf("documented error shape mishandled: %+v", a)
-	}
-}
-
 func TestJiraServiceManagementSpecShapes(t *testing.T) {
 	params := map[string]string{"api-key": "key-1"}
 	msg := Message{Kind: "PROBLEM", Title: "T", Body: "B", DeliveryID: "d1", GlobalIncidentID: "home:e1:7"}
@@ -208,6 +174,14 @@ func TestJiraServiceManagementSpecShapes(t *testing.T) {
 	if a := specDeliver(t, srv2, "jsm", params, msg); !a.OK || got2.path != "/jsm/ops/integration/v2/alerts/unagikuma-home:e1:7/close" ||
 		!strings.Contains(got2.rawQuery, "identifierType=alias") {
 		t.Fatalf("close off-contract: %+v %s?%s", a, got2.path, got2.rawQuery)
+	}
+	// Documented error shape: non-2xx with a message field; 400 permanent.
+	var got3 capturedReq
+	srv3 := specServer(t, 400, `{"message":"Invalid API key","took":0.01,"requestId":"r3"}`, &got3)
+	defer srv3.Close()
+	msg.Kind = "PROBLEM"
+	if a := specDeliver(t, srv3, "jsm", params, msg); a.OK || !a.Permanent || !strings.Contains(a.Error, "Invalid API key") {
+		t.Fatalf("documented error shape mishandled: %+v", a)
 	}
 }
 

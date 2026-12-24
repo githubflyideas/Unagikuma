@@ -70,6 +70,7 @@ func scrubAttempts(as []notify.Attempt) {
 		as[i].Channel = notify.ScrubText(as[i].Channel)
 		as[i].Error = notify.ScrubText(as[i].Error)
 		as[i].Response = notify.ScrubText(as[i].Response)
+		as[i].Partial = notify.ScrubText(as[i].Partial)
 		for j := range as[i].Bounces {
 			as[i].Bounces[j].Address = notify.ScrubText(as[i].Bounces[j].Address)
 			as[i].Bounces[j].Reason = notify.ScrubText(as[i].Bounces[j].Reason)

@@ -18,18 +18,26 @@ import (
 
 // presetReply is what the preset's service answers when it took the message.
 func presetReply(name string) string {
-	p := presets[name]
-	if p.Success.Field == "" {
+	r := presets[name].Success
+	if r.Text != "" {
+		return r.Text + " 1"
+	}
+	if r.Field == "" {
 		return "{}"
 	}
-	var v any = p.Success.Equals
-	if n, err := strconv.Atoi(p.Success.Equals); err == nil {
+	first, _, _ := strings.Cut(r.Equals, "|")
+	var v any = first
+	if n, err := strconv.Atoi(first); err == nil {
 		v = n
-	} else if b, err := strconv.ParseBool(p.Success.Equals); err == nil {
+	} else if b, err := strconv.ParseBool(first); err == nil {
 		v = b
 	}
-	parts := strings.Split(p.Success.Field, ".")
+	parts := strings.Split(r.Field, ".")
 	for i := len(parts) - 1; i >= 0; i-- {
+		if parts[i] == "*" {
+			v = []any{v}
+			continue
+		}
 		v = map[string]any{parts[i]: v}
 	}
 	b, _ := json.Marshal(v)

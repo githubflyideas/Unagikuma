@@ -283,6 +283,10 @@ running. Warnings (for example a timeout not shorter than the interval) do
 not stop a file from being applied. Among them: `conflicting_auth` (an
 HTTP monitor sets both `basic=` and `bearer=`; `bearer=` is sent) and
 `standby_scheme_added` (a node's `standby=` is a bare `host:port`; it is
-read as `https://host:port`) and `template_problem` (a channel's
+read as `https://host:port`), `template_problem` (a channel's
 `template=`, `body=`, `params=` or `url=` does not parse or uses a name
-that does not exist; the built-in text is sent and the name is empty).
+that does not exist; the built-in text is sent and the name is empty),
+`retired_channel` (the channel's service has ended and is no longer
+supported; the channel sends nothing) and `one_recipient` (`to=` lists
+several recipients where the key of the service belongs to one; the
+channel sends nothing).

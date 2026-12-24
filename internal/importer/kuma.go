@@ -1064,7 +1064,7 @@ var kumaChannelLabels = map[string]string{
 	"telegram": "Telegram", "slack": "Slack", "discord": "Discord", "webhook": "Webhook", "feishu": "Feishu", "DingDing": "DingTalk",
 	"WeCom": "WeCom", "smtp": "Email", "ntfy": "ntfy", "gotify": "Gotify", "pushover": "Pushover", "teams": "Microsoft Teams",
 	"PagerDuty": "PagerDuty", "matrix": "Matrix", "mattermost": "Mattermost", "GoogleChat": "Google Chat", "Bark": "Bark",
-	"ServerChan": "ServerChan", "PushPlus": "PushPlus", "Opsgenie": "Opsgenie",
+	"ServerChan": "ServerChan", "PushPlus": "PushPlus",
 }
 
 func kumaChannelLabel(n kumaNotification) string {
@@ -1088,6 +1088,10 @@ func (k *kumaImport) channel(n kumaNotification, existing *config.Config, it *It
 	}
 	ch := &kumaChannel{k: k, c: c, it: it}
 	typ := ch.str("type")
+	if r, ok := kumaRetired[typ]; ok {
+		it.Why, it.Todo = r[0], r[1]
+		return nil
+	}
 	kind := kumaChannelKinds[typ]
 	if kind == "" {
 		it.Why = "Unagikuma cannot send to “" + typ + "”."
@@ -1120,8 +1124,16 @@ func (k *kumaImport) channel(n kumaNotification, existing *config.Config, it *It
 var kumaChannelKinds = map[string]string{"telegram": "telegram", "slack": "slack", "discord": "discord", "webhook": "webhook", "feishu": "feishu",
 	"DingDing": "dingtalk", "WeCom": "wecom", "smtp": "email", "ntfy": "webhook:ntfy", "gotify": "webhook:gotify", "pushover": "webhook:pushover",
 	"teams": "webhook:teams", "PagerDuty": "webhook:pagerduty", "matrix": "webhook:matrix", "mattermost": "webhook:mattermost",
-	"GoogleChat": "webhook:googlechat", "Bark": "webhook:bark", "ServerChan": "webhook:serverchan", "PushPlus": "webhook:pushplus",
-	"Opsgenie": "webhook:opsgenie"}
+	"GoogleChat": "webhook:googlechat", "Bark": "webhook:bark", "ServerChan": "webhook:serverchan", "PushPlus": "webhook:pushplus"}
+
+// kumaRetired are the types of services that have ended or have a
+// published last day: they are not imported, with what to do instead.
+var kumaRetired = map[string][2]string{
+	"Opsgenie": {"Opsgenie is not supported: Atlassian shuts it down on 5 April 2027.",
+		"Add a Jira Service Management channel under Alerts & notifications › Channels, then add it to the monitor's policy."},
+	"lunasea": {"LunaSea is not supported: its notification service was shut down on 30 April 2025.",
+		"Add another push channel, such as ntfy, Bark or Pushover, under Alerts & notifications › Channels, then add it to the monitor's policy."},
+}
 
 // kumaField is one setting copied as it is: to option key, from Kuma field.
 type kumaField struct {
@@ -1216,7 +1228,7 @@ func (ch *kumaChannel) fill(typ string) bool {
 	}
 	fill, ok := map[string]func() bool{
 		"telegram": ch.telegram, "slack": ch.slack, "webhook": ch.webhook, "WeCom": ch.wecom, "smtp": ch.smtp,
-		"ntfy": ch.ntfy, "gotify": ch.gotify, "teams": ch.teams, "matrix": ch.matrix, "Bark": ch.bark, "Opsgenie": ch.opsgenie,
+		"ntfy": ch.ntfy, "gotify": ch.gotify, "teams": ch.teams, "matrix": ch.matrix, "Bark": ch.bark,
 	}[typ]
 	return !ok || fill()
 }
@@ -1393,17 +1405,6 @@ func (ch *kumaChannel) bark() bool {
 	u.Path = ""
 	ch.plain("server", u.String())
 	ch.secret("device-key", key)
-	return true
-}
-
-func (ch *kumaChannel) opsgenie() bool {
-	if ch.missing("opsgenieApiKey") {
-		return false
-	}
-	ch.secret("api-key", ch.str("opsgenieApiKey"))
-	if r := ch.str("opsgenieRegion"); r != "" {
-		ch.plain("region", strings.ToLower(r))
-	}
 	return true
 }
 

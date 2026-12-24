@@ -7,12 +7,25 @@
 - A refused monitor names the option at fault, in the language of the console and beside its field. `POST /api/v1/monitors`, `PUT /api/v1/monitors/{name}` and `POST /api/v1/probe` return it as `option`.
 - Credentials an administrator enters in the monitor form are stored encrypted, and `monitors.conf` refers to them as `${secret:mon_…}`. As with every record that uses a secret, only administrators can then change that monitor. Clients of the API get this with `"encrypt_credentials": true`; without it a record is kept as sent.
 - SSH and Minecraft monitors no longer offer TLS certificate options, which their checks never evaluate. Files that set them still load.
+- The channel form shows the required fields first, with an example of their format, and links to the documentation of the service. Message template, sending times, proxy and the preview of the request are in closed sections that name what is set in them.
+- A failed test or delivery states its cause and what to do about it, in the language of the console, with the words of the service below. The API returns it as `cause`. A wrong key that a service refuses under HTTP 200 (PushPlus, PushDeer, WPush, WxPusher, Spug and others) is no longer retried: the next channel takes over at once.
+- A successful test reads "accepted by the service". Five services (ntfy, PagerDuty, Datadog, AlertNow, Zapier) accept any key, and the form says so.
+- For services that accept one recipient per request, `to=` sends one request to each of up to 50 recipients. Recipients that did not get a message others got are recorded as `partial`, also for custom SMS and voice gateways and the SMS providers.
+- `success-match=` applies to presets as well; until now it was accepted and ignored.
+- WhatsApp uses version 26.0 of the Graph API; 21.0 is available only until January 2027.
+- Heii On-Call is now HeyOnCall, at its new address. The old address only redirects, which is not followed, so these channels did not deliver.
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
+
+**Removed**
+- The Opsgenie and LunaSea channels. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Thirteen services report a refused message under HTTP 200, which was recorded as delivered: CallMeBot, Cellsynt, EgoSMS, SerwerSMS, seven.io, Signalgrid, SMSC, SmsManager, SMSPLANET, Stackfield, VK, Vonage and YZJ. Their answers are now read as documented; so are those of Apprise, BearSMS, Dooray, Gorush, Infobip, Milky, OneBot, SMSEagle, Splunk On-Call and Unifonic. A preset with a success field no longer takes an answer without that field as a success.
+- GoAlert: all incidents shared one deduplication key, so a second incident was merged into the first.
+- VK: several alerts to one chat in the same second carried the same `random_id`, by which VK discards repeated messages.
 - RADIUS and SFTP monitors could not be created from the visible fields of the form: the shared secret and the user name are now fields of their own.
 - A refused configuration is reported by its first error. It was reported by its first diagnostic, which could be a warning about another monitor; past a monitor or node limit, such a warning also turned the 402 answer into a 400.
 - The help for `accept-from` suggested the value `any`, which is refused; the values are `connected`, `same-ip` and `any-port`.

@@ -5,7 +5,7 @@ import { t, tip, has, currentLang } from '../i18n.js';
 import { get, post, del, put, ifMatch, me, listOf } from '../api.js';
 import { ContactsTab, IssueDot, NewAddresses, addressKey } from './contacts.js';
 import { PeriodsTab } from './periods.js';
-import { useFetch, Loading, ErrorBox, Empty, Field, Modal, toast, toastError, errText, confirmDialog, useDocTitle, Pick } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Empty, Field, Modal, toast, toastError, errText, confirmDialog, useDocTitle, Pick, causeText } from '../ui.js';
 
 // kindLabel is a kind's name in the reader's language where it has one.
 function kindLabel(k) {
@@ -143,9 +143,8 @@ function PeriodField({ label, value, onChange, periods }) {
 }
 
 // RequestPanel shows what the channel sends for an example problem, in
-// the receiving service's own format (credentials masked), next to a link
-// to that service's API documentation. Nothing is sent.
-function RequestPanel({ kind, opts, docs }) {
+// the receiving service's own format (credentials masked). Nothing is sent.
+function RequestPanel({ kind, opts }) {
   const [pv, setPv] = useState(null);
   const key = kind + JSON.stringify(opts);
   useEffect(() => {
@@ -161,8 +160,8 @@ function RequestPanel({ kind, opts, docs }) {
       + (p.query || []).map(([k, v]) => '  ' + k + '=' + v).join('\n') + ((p.query || []).length ? '\n' : '')
       + (p.headers || []).map(([k, v]) => k + ': ' + v).join('\n') + '\n\n' + (p.body || '');
   }
-  return html`<details class="req-preview" open>
-    <summary>${t('ui.ch.req_title')}${docs && html` · <a href=${docs} target="_blank" rel="noopener noreferrer" onClick=${(e) => e.stopPropagation()}>${t('ui.ch.req_docs')}</a>`}</summary>
+  return html`<details class="req-preview adv-opts opt-sec">
+    <summary>${t('ui.ch.req_title')}</summary>
     ${!pv ? html`<div class="small muted">…</div>`
       : !pv.ok ? html`<div class="small err-text">${pv.error}</div>`
       : !pv.http ? html`<div class="small muted">${t(kind === 'email' ? 'ui.ch.req_email' : 'ui.ch.req_none')}</div>${p && html`<pre class="mono small">${p.title + '\n' + p.text}</pre>`}`
@@ -193,6 +192,12 @@ function HeadersField({ opts, setOpts }) {
     <textarea class="ltr mono" rows="3" value=${text} placeholder="Content-Type: application/json" onInput=${(e) => change(e.target.value)}></textarea><//>`;
 }
 
+// Options most channels leave as they are, in closed sections.
+const SECTIONS = [
+  ['message', ['template', 'prefix']],
+  ['delivery', ['period', 'proxy', 'ca-file', 'insecure', 'api', 'endpoint', 'token-url', 'login', 'success-match']],
+];
+
 // The e-mail options that only an SMTP server uses.
 const SMTP_ONLY = ['host', 'port', 'username', 'password', 'tls'];
 
@@ -218,6 +223,11 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
   // Any channel may be limited to a time period ("!name" = outside it).
   const info = { ...found, fields: [...((found && found.fields) || []).filter(shown), { key: 'period', type: 'text', placeholder: 'office-hours' }] };
   const required = (f) => f.required || (kind === 'email' && !viaSendmail && (f.key === 'host' || f.key === 'from'));
+  // The fields shown at once: what must be filled in, then the rest. The
+  // others wait in their sections.
+  const later = SECTIONS.flatMap(([, keys]) => keys);
+  const main = info.fields.filter(f => !later.includes(f.key));
+  main.sort((a, b) => Number(!!required(b)) - Number(!!required(a)));
   const set = (k, v) => setOpts({ ...opts, [k]: v });
   const values = () => {
     // Options this form does not show (retries=, rate=, an option written
@@ -260,7 +270,9 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
     }
     store();
   };
+  const formRef = useRef(null);
   const runTest = async () => {
+    if (formRef.current && !formRef.current.reportValidity()) return; // it says which field
     setTest({ busy: true });
     try {
       const k = kind.startsWith('webhook:') ? 'webhook' : kind;
@@ -269,8 +281,45 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
       setTest({ res: await post('/channels/test', editing && Object.values(o).includes('***') ? { name: initial.name } : { name: name || 'test', kind: k, opts: o }) });
     } catch (e2) { setTest({ err: e2 }); }
   };
+  // One field of the form, by its kind.
+  const renderField = (f) => {
+    const v = opts[f.key] !== undefined ? opts[f.key] : (editing && f.type !== 'select' ? '' : f.default || '');
+    const label = fieldLabel(f.key);
+    if (f.key === 'template') return html`<${TemplateField} label=${label} value=${v.replace(/\\n/g, '\n')} onChange=${(x) => set('template', x)} />`;
+    if (f.key === 'at') return html`<${AtField} label=${label} kind=${kind} value=${v} onChange=${(x) => set('at', x)} people=${people.data && people.data.items} />`;
+    if (f.key === 'prefix') return html`<${PrefixField} label=${label} value=${v} onChange=${(x) => set('prefix', x)} />`;
+    if (f.key === 'members') {
+      const others = (Array.isArray(allChannels.data) ? allChannels.data : (allChannels.data && allChannels.data.items) || [])
+        .filter(c => c.name !== name && c.name !== (initial && initial.name) && c.kind !== 'group').map(c => ({ value: c.name, label: c.name }));
+      return html`<${Field} label=${label} hint=${t('ui.ch.members_pick_hint')}>
+        <${Pick} options=${others} value=${v.split(/[\s,]+/).filter(Boolean)} onChange=${(x) => set('members', x.join(','))} /><//>`;
+    }
+    if (f.key === 'period') return html`<${PeriodField} label=${label} value=${v} onChange=${(x) => set('period', x)} periods=${(periods.data && periods.data.items) || []} />`;
+    if (f.type === 'select') {
+      return html`<${Field} label=${label}><select value=${v} onChange=${(e) => set(f.key, e.target.value)}>${[...(f.default ? [] : ['']), ...(f.options || [])].map(o => html`<option value=${o}>${o || t('ui.optv.unset')}</option>`)}</select><//>`;
+    }
+    if (f.type === 'textarea') {
+      // Ready bodies for common APIs: pick one, then change only the text.
+      const pick = async (e) => {
+        const ex = (f.examples || []).find(x => x.id === e.target.value);
+        e.target.value = '';
+        if (!ex || (v.trim() && !await confirmDialog(t('ui.ch.example_replace')))) return;
+        setOpts({ ...opts, [f.key]: ex.body, 'content-type': 'json' });
+      };
+      const examples = f.examples && f.examples.length > 0 && html`<select value="" onChange=${pick} aria-label=${t('ui.ch.example_pick')} style=${{ marginBottom: 'var(--sp-2)' }}>
+        <option value="">${t('ui.ch.example_pick')}</option>
+        ${f.examples.map(x => html`<option value=${x.id}>${t('ui.ch.example.' + x.id)}</option>`)}</select>`;
+      return html`<${Field} label=${label} hint=${f.key === 'template' ? t('ui.ch.template_hint') : f.key === 'body' && kind.startsWith('custom-') ? t('ui.ch.custom_hint') : f.key === 'body' && kind === 'webhook' ? t('ui.ch.webhook_body_hint') : ''}>${examples || ''}<textarea class="ltr mono" rows="5" value=${f.key === 'template' ? v.replace(/\\n/g, '\n') : v} placeholder=${(f.placeholder || '').replace(/\\n/g, '\n')} onInput=${(e) => set(f.key, e.target.value)}></textarea><//>`;
+    }
+    const hint = f.type === 'secret' ? t('ui.ch.secret_hint') : f.type === 'email-list' ? t('ui.ch.email_list') : f.key === 'period' ? t('ui.ch.period_hint') : f.key === 'members' ? t('ui.ch.members_hint')
+      : f.key === 'at' ? t('ui.ch.at_hint') : f.key === 'program' ? t('ui.ch.program_hint') : f.key === 'from' && viaSendmail ? t('ui.ch.from_sendmail_hint')
+        : (f.key === 'to' && kind !== 'webhook:callmebot') || f.key === 'phones' ? t('ui.ch.to_hint') : '';
+    return html`<${Field} label=${label} hint=${hint}>
+      <input type=${f.type === 'secret' ? 'password' : f.type === 'number' ? 'number' : 'text'} class="ltr" value=${v} required=${!!required(f)}
+        placeholder=${f.placeholder || f.default || ''} autocomplete="off" onInput=${(e) => set(f.key, e.target.value)} /><//>`;
+  };
   return html`<${Modal} title=${editing ? t('ui.ch.edit', { name }) : t('ui.ch.add')} onClose=${onClose}>
-    <form class="form" onSubmit=${save}>
+    <form class="form" ref=${formRef} onSubmit=${save}>
       <div class="two">
         <${Field} label=${t('ui.ch.kind')}>
           ${!editing && html`<div class="kind-tools">
@@ -284,53 +333,34 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
           </select><//>
         <${Field} label=${t('ui.name')} hint=${editing ? (name !== initial.name ? t('ui.ch.rename_hint') : '') : t('ui.ch.name_hint')}><input type="text" class="ltr" value=${name} onInput=${(e) => setName(e.target.value)} required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" placeholder=${t('ui.ch.name_ph')} /><//>
       </div>
-      ${info.fields.map(f => {
-        const v = opts[f.key] !== undefined ? opts[f.key] : (editing ? '' : f.default || '');
-        const label = fieldLabel(f.key) + (required(f) ? ' *' : '');
-        if (f.key === 'template') return html`<${TemplateField} label=${label} value=${v.replace(/\\n/g, '\n')} onChange=${(x) => set('template', x)} />`;
-        if (f.key === 'at') return html`<${AtField} label=${label} kind=${kind} value=${v} onChange=${(x) => set('at', x)} people=${people.data && people.data.items} />`;
-        if (f.key === 'prefix') return html`<${PrefixField} label=${label} value=${v} onChange=${(x) => set('prefix', x)} />`;
-        if (f.key === 'members') {
-          const others = (Array.isArray(allChannels.data) ? allChannels.data : (allChannels.data && allChannels.data.items) || [])
-            .filter(c => c.name !== name && c.name !== (initial && initial.name) && c.kind !== 'group').map(c => ({ value: c.name, label: c.name }));
-          return html`<${Field} label=${label} hint=${t('ui.ch.members_pick_hint')}>
-            <${Pick} options=${others} value=${v.split(/[\s,]+/).filter(Boolean)} onChange=${(x) => set('members', x.join(','))} /><//>`;
-        }
-        if (f.key === 'period') return html`<${PeriodField} label=${label} value=${v} onChange=${(x) => set('period', x)} periods=${(periods.data && periods.data.items) || []} />`;
-        if (f.type === 'select') {
-          return html`<${Field} label=${label}><select value=${v} onChange=${(e) => set(f.key, e.target.value)}>${['', ...(f.options || [])].map(o => html`<option value=${o}>${o || '–'}</option>`)}</select><//>`;
-        }
-        if (f.type === 'textarea') {
-          // Ready bodies for common APIs: pick one, then change only the text.
-          const pick = async (e) => {
-            const ex = (f.examples || []).find(x => x.id === e.target.value);
-            e.target.value = '';
-            if (!ex || (v.trim() && !await confirmDialog(t('ui.ch.example_replace')))) return;
-            setOpts({ ...opts, [f.key]: ex.body, 'content-type': 'json' });
-          };
-          const examples = f.examples && f.examples.length > 0 && html`<select value="" onChange=${pick} aria-label=${t('ui.ch.example_pick')} style=${{ marginBottom: 'var(--sp-2)' }}>
-            <option value="">${t('ui.ch.example_pick')}</option>
-            ${f.examples.map(x => html`<option value=${x.id}>${t('ui.ch.example.' + x.id)}</option>`)}</select>`;
-          return html`<${Field} label=${label} hint=${f.key === 'template' ? t('ui.ch.template_hint') : f.key === 'body' && kind.startsWith('custom-') ? t('ui.ch.custom_hint') : f.key === 'body' && kind === 'webhook' ? t('ui.ch.webhook_body_hint') : ''}>${examples || ''}<textarea class="ltr mono" rows="5" value=${f.key === 'template' ? v.replace(/\\n/g, '\n') : v} placeholder=${(f.placeholder || '').replace(/\\n/g, '\n')} onInput=${(e) => set(f.key, e.target.value)}></textarea><//>`;
-        }
-        const hint = f.type === 'secret' ? t('ui.ch.secret_hint') : f.type === 'email-list' ? t('ui.ch.email_list') : f.key === 'period' ? t('ui.ch.period_hint') : f.key === 'members' ? t('ui.ch.members_hint')
-          : f.key === 'at' ? t('ui.ch.at_hint') : f.key === 'program' ? t('ui.ch.program_hint') : f.key === 'from' && viaSendmail ? t('ui.ch.from_sendmail_hint') : '';
-        return html`<${Field} label=${label} hint=${hint}>
-          <input type=${f.type === 'secret' ? 'password' : f.type === 'number' ? 'number' : 'text'} class="ltr" value=${v} required=${required(f) && !editing}
-            placeholder=${f.type === 'secret' && editing ? '***' : f.placeholder || ''} autocomplete="off" onInput=${(e) => set(f.key, e.target.value)} /><//>`;
+      ${found && found.docs && html`<p class="small ch-docs" style=${{ margin: 0 }}>${t('ui.ch.docs_where')} <a href=${found.docs} target="_blank" rel="noopener noreferrer">${t('ui.ch.docs_link', { name: labelOf(found) })}</a></p>`}
+      ${found && found.accepts_any && html`<div class="banner info small">${t('ui.ch.accepts_any', { name: labelOf(found) })}</div>`}
+      ${main.map(renderField)}
+      ${kind === 'webhook' && html`<${HeadersField} opts=${opts} setOpts=${setOpts} />`}
+      ${SECTIONS.map(([id, keys]) => {
+        const list = info.fields.filter(f => keys.includes(f.key));
+        const headers = id === 'delivery' && kind !== 'webhook' && takesHeaders(kind);
+        if (!list.length && !headers) return null;
+        const set = list.filter(f => opts[f.key] && opts[f.key] !== f.default).map(f => fieldLabel(f.key));
+        if (headers && Object.keys(opts).some(k => k.startsWith('header.'))) set.push(t('ui.ch.headers'));
+        return html`<details class="adv-opts opt-sec" data-section=${id}>
+          <summary>${t('ui.ch.sec.' + id)} <span class=${'small ' + (set.length ? 'opt-set' : 'muted')}>${set.length ? set.join(' · ') : t('ui.sec.defaults')}</span></summary>
+          <div class="form">${list.map(renderField)}${headers && html`<${HeadersField} opts=${opts} setOpts=${setOpts} />`}</div>
+        </details>`;
       })}
-      ${takesHeaders(kind) && html`<${HeadersField} opts=${opts} setOpts=${setOpts} />`}
-      ${kind !== 'group' && html`<${RequestPanel} kind=${kind} opts=${values()} docs=${found && found.docs} />`}
+      ${kind !== 'group' && html`<${RequestPanel} kind=${kind} opts=${values()} />`}
       <label class="switch"><input type="checkbox" checked=${opts.system === 'yes'} onChange=${(e) => set('system', e.target.checked ? 'yes' : '')} /> ${t('ui.ch.system')}</label>
       <p class="small muted" style=${{ margin: 0 }}>${t('ui.ch.system_hint')}</p>
       ${err && html`<div class="banner error">${errText(err)}</div>`}
-      ${test && !test.busy && html`<div class=${'banner ' + (test.err || !test.res.ok ? 'error' : (test.res.warning ? 'warning' : 'ok'))}>
+      ${test && !test.busy && html`<div class=${'banner ' + (test.err || !test.res.ok ? 'error' : (test.res.warning || test.res.partial ? 'warning' : 'ok'))}><div>
         ${test.err ? errText(test.err) : test.res.ok
           ? (test.res.warning === 'connection_only_success' ? t('ui.ch.test_ok_connection') : t('ui.ch.test_ok'))
-          : html`${t('ui.ch.test_failed')}: <span class="ltr">${test.res.error || (test.res.status ? 'HTTP ' + test.res.status : '')}</span>`}
+          : html`<b>${t('ui.ch.test_failed')}</b>${causeText(test.res.cause) && html`<div data-cause=${test.res.cause}>${causeText(test.res.cause)}</div>`}
+            <div class="small" style=${{ marginTop: 'var(--sp-1)' }}>${t('ui.ch.test_answer')} <span class="ltr">${test.res.error || (test.res.status ? 'HTTP ' + test.res.status : '')}</span></div>`}
+        ${test.res && test.res.partial && html`<div class="small" style=${{ marginTop: 'var(--sp-1)' }}>${t('ui.ch.test_partial')} <span class="ltr">${test.res.partial}</span></div>`}
         ${test.res && test.res.diagnostic && test.res.diagnostic.filtered > 0 && html`<div class="small" style=${{ marginTop: 'var(--sp-2)' }}>${t('ui.ch.test_filtered', { n: test.res.diagnostic.filtered, kept: test.res.diagnostic.kept || 0 })}</div>`}
         ${test.res && test.res.diagnostic && test.res.diagnostic.issues && test.res.diagnostic.issues.length > 0 && html`<div class="small" style=${{ marginTop: 'var(--sp-1)' }}>${test.res.diagnostic.issues.map(i => html`<div><span class="rdot"></span> <${IssueLine} i=${i} /></div>`)}</div>`}
-      </div>`}
+      </div></div>`}
       ${initial && initial.issues && initial.issues.length > 0 && html`<div class="banner warning">${initial.issues.map(i => html`<div><span class="rdot"></span> <${IssueLine} i=${i} /></div>`)}</div>`}
       <div class="row">
         <button type="button" class="btn" onClick=${runTest} disabled=${test && test.busy}>${test && test.busy ? html`<span class="spin"></span>` : ''} ${t('ui.ch.test')}</button>
@@ -349,6 +379,16 @@ function IssueLine({ i }) {
   return html`<span>${t('ui.dir.issue.' + i.code, { address: i.address || '', person: i.person ? '@' + i.person : '', n: i.count || 0 })}</span>`;
 }
 
+// RetiredChannel says why a channel sends nothing any more. There is nothing
+// to edit in it: it can only be replaced and deleted.
+function RetiredChannel({ c, onClose }) {
+  return html`<${Modal} title=${c.name} onClose=${onClose}>
+    <div class="form">
+      <div class="banner error"><div>${causeText('retired')}<div class="small ltr" style=${{ marginTop: 'var(--sp-1)' }}>${c.retired}</div></div></div>
+      <div class="row"><div class="spacer"></div><button type="button" class="btn" onClick=${onClose}>${t('ui.close')}</button></div>
+    </div><//>`;
+}
+
 function ChannelsTab() {
   const list = useFetch(() => listOf('/channels'), []);
   const kinds = useFetch(() => listOf('/channel_kinds'), []);
@@ -360,9 +400,9 @@ function ChannelsTab() {
   const test = async (c) => {
     try {
       const r = await post('/channels/test', { name: c.name });
-      if (r.ok) toast(t('ui.ch.test_ok'));
+      if (r.ok) toast([t('ui.ch.test_ok'), r.partial && t('ui.ch.test_partial') + ' ' + r.partial].filter(Boolean).join(' '), r.partial ? 'error' : undefined);
       else {
-        let msg = t('ui.ch.test_failed') + ': ' + (r.error || '');
+        let msg = t('ui.ch.test_failed') + ': ' + [causeText(r.cause), r.error].filter(Boolean).join(' — ');
         if (r.diagnostic && r.diagnostic.filtered > 0) msg += ' (' + t('ui.ch.test_filtered', { n: r.diagnostic.filtered, kept: r.diagnostic.kept || 0 }) + ')';
         toast(msg, 'error');
       }
@@ -378,17 +418,18 @@ function ChannelsTab() {
         <thead><tr><th>${t('ui.name')}</th><th>${t('ui.ch.kind')}</th><th>${t('ui.ch.used')}</th><th></th></tr></thead>
         <tbody>${list.data.map(c => html`<tr>
           <td class="name ltr">${c.name} <${IssueDot} issues=${c.issues} />${c.system && html` <span class="tag">${t('ui.ch.system_tag')}</span>`}</td>
-          <td>${kindLabel(kinds.data.find(k => k.kind === (c.opts.preset ? 'webhook:' + c.opts.preset : c.kind)) || { kind: c.kind, label: c.kind })}</td>
+          <td>${c.retired ? c.opts.preset : kindLabel(kinds.data.find(k => k.kind === (c.opts.preset ? 'webhook:' + c.opts.preset : c.kind)) || { kind: c.kind, label: c.kind })}${c.retired && html` <span class="tag err" title=${c.retired}>${t('ui.ch.retired_tag')}</span>`}</td>
           <td class="small">${c.alert || c.used_by.length || c.system ? [...(c.alert ? [t('ui.ch.alert_tag')] : []), ...c.used_by.filter(n => n !== 'default')].join(', ') : html`<span class="warn-text">${t('ui.ch.unused')}</span>`}</td>
           <td class="right nowrap">
-            <button class="btn sm" onClick=${() => test(c)}>${t('ui.ch.test')}</button>
-            <button class="btn sm" onClick=${() => setEdit(c)}>${t('ui.edit')}</button>
+            ${!c.retired && html`<button class="btn sm" onClick=${() => test(c)}>${t('ui.ch.test')}</button>`}
+            <button class="btn sm" onClick=${() => setEdit(c)}>${t(c.retired ? 'ui.ev.details' : 'ui.edit')}</button>
             <button class="btn sm danger" onClick=${() => remove(c)}>${t('ui.delete')}</button>
           </td>
         </tr>`)}</tbody>
       </table>`}
     </div></div>
-    ${edit && html`<${ChannelForm} kinds=${kinds.data} initial=${edit.name ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); list.reload(); }} />`}
+    ${edit && edit.retired && html`<${RetiredChannel} c=${edit} onClose=${() => setEdit(null)} />`}
+    ${edit && !edit.retired && html`<${ChannelForm} kinds=${kinds.data} initial=${edit.name ? edit : null} onClose=${() => setEdit(null)} onSaved=${() => { setEdit(null); list.reload(); }} />`}
   </div>`;
 }
 

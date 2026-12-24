@@ -6,58 +6,20 @@
 // Needs playwright or playwright-core, and a Chrome or Chromium: the one
 // named in CHROME, else Playwright's own, else the installed Chrome.
 'use strict';
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // a scratch server's self-signed certificate
-process.removeAllListeners('warning');
 const assert = require('node:assert');
-const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
-const os = require('node:os');
 const path = require('node:path');
-let pw;
-try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
+const { base, run, fail } = require('./lib.cjs');
 
-const bin = path.resolve(process.argv[2] || 'bin/unagikuma');
-const port = Number(process.env.E2E_PORT || 18993);
-const base = 'https://127.0.0.1:' + port;
-const PASSWORD = 'e2e-password-1';
-
-async function launch() {
-  if (process.env.CHROME) return pw.chromium.launch({ executablePath: process.env.CHROME });
-  try { return await pw.chromium.launch(); } catch { return pw.chromium.launch({ channel: 'chrome' }); }
-}
-
-async function startServer(dir) {
-  fs.writeFileSync(path.join(dir, 'monitors.conf'), '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-delay=0s\nlogc IN CHANNEL log\ndefault IN POLICY chain=logc\n' +
-    'other IN DNS 10.9.9.9\ndb IN TCP 127.0.0.1:9\ndb2 IN TCP 127.0.0.1:9 title="Second database"\n');
-  const log = fs.openSync(path.join(dir, 'log'), 'w');
-  const child = spawn(bin, ['server', '--data', dir, '--listen', '127.0.0.1:' + port], { stdio: ['ignore', log, log] });
-  for (let i = 0; i < 100; i++) {
-    try { if ((await fetch(base + '/healthz')).ok) return child; } catch { /* not up yet */ }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  child.kill();
-  throw new Error('the server did not start:\n' + fs.readFileSync(path.join(dir, 'log'), 'utf8'));
-}
+const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-delay=0s\nlogc IN CHANNEL log\ndefault IN POLICY chain=logc\n' +
+  'other IN DNS 10.9.9.9\ndb IN TCP 127.0.0.1:9\ndb2 IN TCP 127.0.0.1:9 title="Second database"\n';
 
 (async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unagikuma-e2e-'));
   const web = http.createServer((q, r) => r.end('{"status":"up","queue":12}')).listen(0, '127.0.0.1');
   await new Promise((r) => web.once('listening', r));
   const site = '127.0.0.1:' + web.address().port;
-  const server = await startServer(dir);
-  const browser = await launch();
-  let failed = 0;
-  try {
-    const page = await (await browser.newContext({ viewport: { width: 1440, height: 1000 }, ignoreHTTPSErrors: true, locale: 'en-US' })).newPage();
-    page.setDefaultTimeout(5000);
-    const broken = [];
-    page.on('pageerror', (e) => broken.push(e.message));
-    await page.goto(base + '/');
-    const r = await page.evaluate(async (password) => (await fetch('api/v1/setup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password }) })).status, PASSWORD);
-    assert.equal(r, 200, 'setup');
-    await page.reload(); // signed in now
-
+  await run(CONF, async ({ page, step, dir }) => {
     const opt = (k) => page.locator(`form.card [data-opt~="${k}"]`);
     const fill = (k, v) => opt(k).locator('input').first().fill(v);
     const open = (id) => page.locator(`details[data-section=${id}] > summary`).click();
@@ -79,11 +41,6 @@ async function startServer(dir) {
       await opt(k).locator('.err-text').waitFor();
       assert.match(await opt(k).locator('.err-text').innerText(), text);
     };
-    const step = async (name, f) => {
-      if (failed > 2) return; // the rest would only wait for the same thing
-      try { await f(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message.split('\n').slice(0, 4).join('\n     ')); }
-    };
-
     await step('a missing credential is said at its field, and nothing about another monitor', async () => {
       await add('RADIUS');
       await fill('target', '10.0.0.5');
@@ -216,14 +173,6 @@ async function startServer(dir) {
       await page.locator('form.card button.btn', { hasText: 'Test now' }).click();
       await page.locator('form.card .banner').first().waitFor();
     });
-    assert.deepEqual(broken, [], 'errors on the page');
-  } finally {
-    await browser.close();
-    server.kill();
-    web.close();
-    await new Promise((r) => setTimeout(r, 300));
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-  if (failed) { console.log(failed + ' failed'); process.exit(1); }
-  console.log('e2e: ok');
-})().catch((e) => { console.error(e); process.exit(1); });
+  });
+  web.close();
+})().catch(fail);

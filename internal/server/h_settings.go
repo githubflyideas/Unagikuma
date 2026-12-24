@@ -65,6 +65,9 @@ func (s *Server) channels(w http.ResponseWriter, r *http.Request) (any, error) {
 		ETag    string            `json:"etag"`
 		// Issues are recipients the contact directory flags (red dot).
 		Issues []directory.Issue `json:"issues,omitempty"`
+		// Retired says why the channel's service is no longer supported;
+		// nothing is sent through it.
+		Retired string `json:"retired,omitempty"`
 	}
 	issues := s.app.ChannelIssues()
 	out := []chJSON{}
@@ -102,7 +105,11 @@ func (s *Server) channels(w http.ResponseWriter, r *http.Request) (any, error) {
 		if p := cfg.FindPolicy("default"); p != nil {
 			alert = slices.Contains(p.Chain, c.Name)
 		}
-		out = append(out, chJSON{c.Name, c.Kind, opts, c.Retries, used, alert, c.System, s.recordETags()[c.Name], issues[c.Name]})
+		ended := ""
+		if err := notify.ValidateChannel(c.Kind, c.Opts); notify.IsRetired(err) {
+			ended = err.Error()
+		}
+		out = append(out, chJSON{c.Name, c.Kind, opts, c.Retries, used, alert, c.System, s.recordETags()[c.Name], issues[c.Name], ended})
 	}
 	return out, nil
 }
@@ -139,6 +146,9 @@ func (s *Server) channelSave(w http.ResponseWriter, r *http.Request) (any, error
 	if p, ok := strings.CutPrefix(kind, "webhook:"); ok {
 		kind = "webhook"
 		req.Opts["preset"] = p
+	}
+	if err := notify.ValidateChannel(kind, req.Opts); notify.OnlyWarns(err) {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "%v", err)
 	}
 	existing := s.app.EffectiveConfig().FindChannel(req.Name)
 	if rename {
@@ -453,7 +463,7 @@ func (s *Server) channelTest(w http.ResponseWriter, r *http.Request) (any, error
 				}
 				return map[string]any{
 					"ok": false, "error": msg, "channel": ch.Name,
-					"status": 0, "diagnostic": diag,
+					"status": 0, "diagnostic": diag, "cause": notify.CauseRecipient,
 				}, nil
 			}
 		}
@@ -468,6 +478,12 @@ func (s *Server) channelTest(w http.ResponseWriter, r *http.Request) (any, error
 		"ok": att.OK, "error": att.Error, "channel": att.Channel,
 		"status": att.Status, "response": att.Response, "latency_ms": float64(att.Latency) / float64(time.Millisecond),
 		"diagnostic": diag,
+	}
+	if att.Cause != "" {
+		out["cause"] = att.Cause
+	}
+	if att.Partial != "" {
+		out["partial"] = att.Partial
 	}
 	if mode == "connection" && att.OK {
 		out["warning"] = "connection_only_success"

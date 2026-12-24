@@ -146,3 +146,28 @@ func TestKumaOddInput(t *testing.T) {
 		t.Fatalf("truncated database: %v", err)
 	}
 }
+
+// A notification through a service that has ended is left out with what to
+// use instead; it is not turned into a channel that reaches nobody.
+func TestKumaRetiredNotifications(t *testing.T) {
+	for typ, want := range map[string]string{"Opsgenie": "Jira Service Management", "lunasea": "ntfy"} {
+		data := `{"version":"1.23.0","notificationList":[{"id":9,"name":"Pager","active":true,"config":"{\"type\":\"` + typ + `\",\"opsgenieApiKey\":\"k\",\"opsgenieRegion\":\"us\"}"}],` +
+			`"monitorList":[{"id":1,"type":"http","name":"x","url":"http://x","notificationIDList":{"9":true}}]}`
+		res, err := Kuma([]byte(data), nil, Options{Now: testNow})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Channels != 0 || res.Monitors != 1 {
+			t.Errorf("%s: channels %d monitors %d", typ, res.Channels, res.Monitors)
+		}
+		found := false
+		for _, it := range res.Items {
+			if it.Source == "Pager" {
+				found = it.Status == StatusLeftOut && strings.Contains(it.Why, "not supported") && strings.Contains(it.Todo, want)
+			}
+		}
+		if !found {
+			t.Errorf("%s: %+v", typ, res.Items)
+		}
+	}
+}
