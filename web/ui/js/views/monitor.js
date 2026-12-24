@@ -2,8 +2,9 @@
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { t, tn, dur, fmtTime, fmtNum, currentLang, detailText, axisTimes, has } from '../i18n.js';
 import { get, post, del, ifMatch } from '../api.js';
-import { useFetch, useLive, Card, Loading, ErrorBox, Empty, Pill, Dot, Beats, Ago, Copy, Seg, pct, msText, reasonText, enc, go, toast, toastError, checkNow, confirmDialog, useDocTitle, gwBad } from '../ui.js';
+import { useFetch, useLive, Card, Loading, ErrorBox, Empty, Pill, Dot, Beats, Ago, Copy, Seg, pct, msText, reasonText, enc, go, toast, toastError, checkNow, confirmDialog, useDocTitle, gwBad, Glyph } from '../ui.js';
 import { ObservationTable } from '../observations.js';
+import { StatusMark } from '../headline.js';
 import { IncidentList } from './problems.js';
 import { EventRows } from './events.js';
 
@@ -85,32 +86,52 @@ export function LatencyChart({ name, range }) {
     loadUPlot().then(uPlot => {
       if (cancelled || !box.current) return;
       if (!uPlot) { setFallback(true); return; }
-      const pts = data.data.points || [];
+      // A pause in the checks is a gap in the line, not a slope across it.
+      const raw = data.data.points || [], pts = [];
+      const steps = raw.slice(1).map((p, i) => new Date(p.t) - new Date(raw[i].t)).sort((a, b) => a - b);
+      const gap = steps.length ? steps[Math.floor(steps.length / 2)] * 6 : 0;
+      raw.forEach((p, i) => {
+        const before = i ? new Date(raw[i - 1].t).getTime() : 0;
+        if (i && gap && new Date(p.t) - before > gap) pts.push({ t: before + 1, avg: null, max: null });
+        pts.push(p);
+      });
       const xs = pts.map(p => new Date(p.t).getTime() / 1000);
       const avg = pts.map(p => p.avg);
       const mx = pts.map(p => p.max);
       const long = pts.length > 0 && pts.some(p => p.max !== p.avg);
-      const accent = css('--accent') || '#1f7a4d';
+      const accent = css('--ok-mark') || '#41a85f', muted = css('--muted'), faint = css('--border');
       // A failed check has no latency: a red band marks when it happened.
-      const fails = (data.data.fails || []).map(f => new Date(f).getTime() / 1000);
-      const failColor = css('--critical') || '#c0392b';
+      // Failures next to each other are one band, not a hatching.
+      const fails = (data.data.fails || []).map(f => new Date(f).getTime() / 1000).sort((x, y) => x - y);
+      const failColor = css('--critical-mark') || '#dc3d32';
       const drawFails = (u) => {
         if (!fails.length) return;
-        const { ctx, bbox } = u;
-        ctx.save();
-        ctx.fillStyle = failColor + '55';
-        ctx.strokeStyle = failColor;
+        const { ctx, bbox } = u, px = devicePixelRatio;
+        const bands = [];
         for (const f of fails) {
           const x = Math.round(u.valToPos(f, 'x', true));
           if (x < bbox.left || x > bbox.left + bbox.width) continue;
-          ctx.fillRect(x - 3 * devicePixelRatio, bbox.top, 6 * devicePixelRatio, bbox.height);
-          ctx.beginPath();
-          ctx.moveTo(x, bbox.top);
-          ctx.lineTo(x, bbox.top + bbox.height);
-          ctx.stroke();
+          const last = bands[bands.length - 1];
+          if (last && x - last[1] <= 10 * px) last[1] = x; else bands.push([x, x]);
+        }
+        ctx.save();
+        for (const [x0, x1] of bands) {
+          const l = Math.max(bbox.left, x0 - 2 * px), w = Math.min(bbox.left + bbox.width, x1 + 2 * px) - l;
+          ctx.fillStyle = failColor + '30';
+          ctx.fillRect(l, bbox.top, w, bbox.height);
+          ctx.fillStyle = failColor;
+          ctx.fillRect(l, bbox.top, w, 3 * px);
         }
         ctx.restore();
       };
+      // The area under the line fades out toward the axis.
+      const fade = (hex) => (u) => {
+        if (!(u.bbox.height > 0)) return hex + '1a'; // asked before the first layout
+        const g = u.ctx.createLinearGradient(0, u.bbox.top, 0, u.bbox.top + u.bbox.height);
+        g.addColorStop(0, hex + '4d'); g.addColorStop(1, hex + '05');
+        return g;
+      };
+      const spline = uPlot.paths && uPlot.paths.spline ? uPlot.paths.spline() : undefined;
       const opts = {
         hooks: { drawClear: [drawFails] },
         width: box.current.clientWidth || 600,
@@ -119,13 +140,13 @@ export function LatencyChart({ name, range }) {
         cursor: { drag: { x: true, y: false } },
         scales: { x: { time: true }, y: { range: (u, lo, hi) => [0, Math.max(1, hi * 1.15)] } },
         axes: [
-          { stroke: css('--muted'), grid: { show: false }, ticks: { stroke: css('--border'), width: 1, size: 5 }, space: 96, values: (u, v) => axisTimes(v) },
-          { stroke: css('--muted'), grid: { stroke: css('--border'), width: 1 }, ticks: { show: false }, values: (u, v) => v.map(x => fmtNum(x) + ' ms'), size: 64 },
+          { stroke: muted, grid: { show: false }, ticks: { show: false }, border: { show: true, stroke: faint, width: 1 }, space: 96, size: 30, gap: 8, values: (u, v) => axisTimes(v) },
+          { stroke: muted, grid: { stroke: faint, width: 1, dash: [3, 5] }, ticks: { show: false }, values: (u, v) => v.map(x => fmtNum(x) + ' ms'), size: 64 },
         ],
         series: [
           { label: t('ui.chart.time'), value: (u, v) => v == null ? '–' : fmtTime(new Date(v * 1000)) },
-          { label: t('ui.chart.avg'), stroke: accent, width: 1.5, fill: accent + '22', points: { show: pts.length < 30, size: 5 }, value: (u, v) => v == null ? '–' : msText(v) },
-          ...(long ? [{ label: t('ui.chart.max'), stroke: css('--accent2') || css('--degraded'), width: 1, dash: [4, 4], value: (u, v) => v == null ? '–' : msText(v) }] : []),
+          { label: t('ui.chart.avg'), stroke: accent, width: 2, fill: fade(accent), paths: spline, points: { show: pts.length < 30, size: 5 }, value: (u, v) => v == null ? '–' : msText(v) },
+          ...(long ? [{ label: t('ui.chart.max'), stroke: accent + '80', width: 1, paths: spline, points: { show: false }, value: (u, v) => v == null ? '–' : msText(v) }] : []),
         ],
       };
       plot.current && plot.current.destroy();
@@ -236,6 +257,10 @@ function Evidence({ items }) {
   </table></div>`;
 }
 
+const MARKS = { ok: 'ok', degraded: 'degraded', critical: 'critical' };
+// An availability worth a second look is coloured: under 99 % red.
+const upClass = (v) => (v == null ? '' : v < 0.99 ? 'bad' : v >= 0.999 ? 'good' : '');
+
 export function MonitorDetail({ name }) {
   useDocTitle(name);
   const [range, setRange] = useState('24h');
@@ -270,14 +295,13 @@ export function MonitorDetail({ name }) {
   };
   const status = row.status;
   return html`<div class="page mon-detail">
-    <div class="row">
-      <a href="#/monitors" class="muted">← ${t('ui.nav.monitors')}</a>
-    </div>
-    <div class="card"><div class="bd">
+    <a href="#/monitors" class="mon-back"><${Glyph} name="back" />${t('ui.nav.monitors')}</a>
+    <div class=${'card mon-hero ' + status}><div class="bd">
       <div class="row mon-head" style=${{ alignItems: 'flex-start' }}>
+        <${StatusMark} status=${MARKS[status] || 'paused'} size=${48} />
         <div class="col spacer" style=${{ gap: 'var(--sp-1)', minWidth: 0 }}>
-          <div class="row"><${Pill} status=${status} soft=${row.state_type === 'soft' && status !== 'ok'} /><h1 class="ellipsis">${row.title}</h1>
-            ${row.title !== row.name && html`<span class="muted ltr">${row.name}</span>`}</div>
+          <div class="row"><h1 class="ellipsis">${row.title}</h1><${Pill} status=${status} soft=${row.state_type === 'soft' && status !== 'ok'} />
+            ${row.title !== row.name && html`<span class="muted small ltr">${row.name}</span>`}</div>
           <div class="row small"><span class="tag">${row.written_type}</span><span class="ltr mono">${row.target}</span>
             <span class="tag" title=${t('ui.depth.hint')}>${row.depth}</span>
             ${row.scope && html`<span class="tag">${row.scope}</span>`}
@@ -288,10 +312,10 @@ export function MonitorDetail({ name }) {
           ${d.data.description && html`<p class="muted" style=${{ margin: 'var(--sp-1) 0 0' }}>${d.data.description}</p>`}
         </div>
         <div class="row">
-          <button class="btn" onClick=${check}>${t('ui.mon.check_now')}</button>
-          <button class="btn" onClick=${pause}>${row.disabled ? t('ui.mon.resume') : t('ui.mon.pause')}</button>
-          <a class="btn" href=${'#/monitors/' + enc(name) + '/edit'}>${t('ui.edit')}</a>
-          <button class="btn danger" onClick=${remove}>${t('ui.delete')}</button>
+          <button class="btn primary" onClick=${check}><${Glyph} name="refresh" />${t('ui.mon.check_now')}</button>
+          <a class="btn" href=${'#/monitors/' + enc(name) + '/edit'}><${Glyph} name="edit" />${t('ui.edit')}</a>
+          <button class="btn" onClick=${pause}><${Glyph} name=${row.disabled ? 'play' : 'pause'} />${row.disabled ? t('ui.mon.resume') : t('ui.mon.pause')}</button>
+          <button class="btn danger icon" onClick=${remove} title=${t('ui.delete')} aria-label=${t('ui.delete')}><${Glyph} name="trash" /></button>
         </div>
       </div>
       ${status !== 'ok' && status !== 'pending' && (row.reason || row.unknown_reason) && html`<div class=${'banner ' + (status === 'critical' ? 'error' : 'warning')} style=${{ marginTop: 'var(--sp-3)' }}>
@@ -311,7 +335,7 @@ export function MonitorDetail({ name }) {
         const cov = (d.data.coverage || {})[k];
         const short = uptime[k] == null && cov >= 0.01;
         const so = short ? (d.data.uptime_partial || {})[k] : null;
-        return html`<div class="tile" title=${short ? t(so != null ? 'ui.uptime.so_far' : 'ui.uptime.coverage', { pct: pct(cov, 0) }) : ''}><b class=${so != null ? 'muted' : ''}>${pct(uptime[k] != null ? uptime[k] : so)}</b><span>${t('ui.uptime')} ${k}${short ? html` <span class="muted">· ${t('ui.uptime.coverage_short', { pct: pct(cov, 0) })}</span>` : ''}</span></div>`;
+        return html`<div class="tile" title=${short ? t(so != null ? 'ui.uptime.so_far' : 'ui.uptime.coverage', { pct: pct(cov, 0) }) : ''}><b class=${so != null ? 'muted' : upClass(uptime[k])}>${pct(uptime[k] != null ? uptime[k] : so)}</b><span>${t('ui.uptime')} ${k}${short ? html` <span class="muted">· ${t('ui.uptime.coverage_short', { pct: pct(cov, 0) })}</span>` : ''}</span></div>`;
       })}
       <div class="tile"><b>${msText(row.latency_ms)}</b><span>${t('ui.latency')}</span></div>
       <div class="tile"><b>${d.data.downtime_30d_s ? dur(d.data.downtime_30d_s) : '0'}</b><span>${t('ui.mon.downtime30d')}</span></div>

@@ -7,7 +7,7 @@ import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
 import { onLive } from '../live.js';
 import { ObservationMarks } from '../observations.js';
-import { useFetch, useLive, Loading, ErrorBox, Empty, Pill, Beats, Ago, Seg, pct, msText, reasonText, enc, go, toast, toastError, confirmDialog, useDocTitle, replaceRoute, monitorsPath, Modal, Field, regionTitle } from '../ui.js';
+import { useFetch, useLive, Loading, ErrorBox, Empty, Pill, Beats, Ago, Seg, pct, msText, reasonText, enc, go, toast, toastError, confirmDialog, useDocTitle, replaceRoute, monitorsPath, Modal, Field, regionTitle, Dot, Glyph } from '../ui.js';
 import { QuickAdd } from './editor.js';
 import { Hive, Legend } from './overview.js';
 
@@ -246,11 +246,11 @@ export function Monitors({ query }) {
             <td class="nowrap mon-st" title=${r.last_change ? t('ui.mon.changed') + ': ' + fmtTime(r.last_change) : ''}><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
               ${r.state_type === 'soft' && r.attempt > 0 && r.status !== 'ok' && html` <span class="small muted">${r.attempt}/${r.max_attempts}</span>`}</td>
             <td class="mon-name">
-              <div class="row nowrap mon-line" title=${[r.written_type, r.group, r.target, r.status !== 'ok' && r.reason ? reasonText(r.reason, r.detail) : ''].filter(Boolean).join(' · ')}><a class="name" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
+              <div class="row nowrap mon-line" title=${[r.written_type, r.group, r.target, r.status !== 'ok' && r.reason ? reasonText(r.reason, r.detail) : ''].filter(Boolean).join(' · ')}><span class="mon-nm"><a class="name" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
                 ${r.flags.includes('weak') && html`<span class="tag weak" title=${t('ui.flag.weak_hint')}>${t('ui.flag.weak')}</span>`}
                 ${r.flags.includes('weak_tls') && html`<span class="tag weak" title=${t('ui.flag.weak_tls_hint')}>${t('ui.flag.weak_tls')}</span>`}
                 ${r.flags.includes('held') && html`<span class="tag" title=${t('ui.flag.held_hint')}>${t('ui.flag.held')}</span>`}
-                ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}
+                ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}</span>
                 <span class="tag type">${r.written_type}</span><span class="mon-more">${r.status !== 'ok' && r.reason ? html`<span class=${'mon-reason' + (r.status === 'critical' ? ' err-text' : '')}>${reasonText(r.reason, r.detail)}</span>` : ''}${r.group ? html`<span class="tag group" title=${t('ui.group')}>${r.group}</span>` : ''}<span class="ltr mon-target">${r.target}</span></span>
               </div>
               ${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<div class="mon-sites"><${ObservationMarks} snapshot=${r.observations} /></div>`}
@@ -259,7 +259,7 @@ export function Monitors({ query }) {
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
             <td class="right nowrap mon-up" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
             <td class="nowrap small muted hide-sm hide-md"><${Ago} at=${r.last_change} /></td>
-            <td class="right nowrap act"><a class="btn sm" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()}>${t('ui.edit')}</a></td>
+            <td class="right nowrap act"><a class="btn sm icon" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()} title=${t('ui.edit')} aria-label=${t('ui.edit') + ': ' + r.title}><${Glyph} name="edit" /></a></td>
           </tr>`), [visible, beats.data, sel]);
   return html`<div class="page list">
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
@@ -269,7 +269,7 @@ export function Monitors({ query }) {
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
           <button class="btn" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.add')}</button>`
-        : html`<button class="btn primary" title=${tip('ui.mon.quick_add')} onClick=${() => setQuick(true)}>${t('ui.mon.quick_add')}</button>
+        : html`<button class="btn primary" title=${tip('ui.mon.quick_add')} onClick=${() => setQuick(true)}><${Glyph} name="plus" />${t('ui.mon.quick_add')}</button>
           <a class="btn" href="#/monitors/new" title=${tip('ui.mon.add')}>${t('ui.mon.add')}</a>`}
       ${editing && html`<${Modal} title=${tn('ui.mon.edit_title', picked.length)} onClose=${() => setEditing(null)}>
       <form class="form" onSubmit=${change}>
@@ -295,7 +295,7 @@ export function Monitors({ query }) {
     <div class="row filters">
       <div class="chips">
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>
-        ${CHIPS.filter(s => counts[s]).map(s => html`<button class=${'chip' + (status === s ? ' on' : '')} onClick=${() => setStatus(s)}>${t('status.' + s)} <b>${fmtNum(counts[s])}</b></button>`)}
+        ${CHIPS.filter(s => counts[s]).map(s => html`<button class=${'chip' + (status === s ? ' on' : '')} onClick=${() => setStatus(s)}><${Dot} status=${s} />${t('status.' + s)} <b>${fmtNum(counts[s])}</b></button>`)}
       </div>
       ${groupNames.length > 1 && html`<select value=${termOf('group')} onChange=${(e) => setTerm('group', e.target.value)} aria-label=${t('ui.group')}>
         <option value="">${t('ui.mon.all_groups')}</option>

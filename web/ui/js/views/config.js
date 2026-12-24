@@ -257,7 +257,7 @@ function ImportTab() {
       <p class="small muted" style=${{ margin: 0 }}>${t(source === 'kuma' ? 'ui.import.intro' : source === 'nagios' ? 'ui.import.nagios_intro' : source === 'unagikuma' ? 'ui.import.unagikuma_intro' : 'ui.import.adapter_intro')}</p>
       ${source !== 'nagios'
         ? html`<input key=${source} type="file" accept=${source === 'kuma' ? '.db,.json,application/json,application/vnd.sqlite3' : source === 'checkmate' ? '.json,application/json' : source === 'unagikuma' ? '.conf,.txt,text/plain' : '.yaml,.yml,text/yaml'} onChange=${(e) => { setFile(e.target.files[0] || null); reset(); }} />`
-        : html`<div key="nagios" class="col" style=${{ border: '1px dashed currentColor', padding: 'var(--sp-3)', gap: 'var(--sp-2)' }}
+        : html`<div key="nagios" class="col" style=${{ border: '1px dashed var(--border-strong)', borderRadius: 'var(--radius)', padding: 'var(--sp-3)', gap: 'var(--sp-2)' }}
             onDragOver=${e => e.preventDefault()} onDrop=${e => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
           <input type="file" multiple accept=".cfg,.conf,.txt,text/plain" disabled=${busy} onChange=${e => {
             addFiles(e.target.files);

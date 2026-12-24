@@ -3,6 +3,12 @@
 ## Unreleased
 
 **Changed**
+- A new look for the console. The menu is a dark surface with three groups; pages are white cards on a light canvas; titles, figures and buttons follow one scale. The Matcha accent, the logo, the nineteen colour themes and the three other styles stay. A colour theme keeps the menu colours it defines.
+- Overview: a row of key figures under the path map: the availability of all monitors over 24 hours with the times at which some failed, the median latency and the slowest monitor, the checks per minute, and the notifications sent. The path map is redrawn, and each group of targets shows the share of each state.
+- Monitor list: name, type and address stand in columns. The 24-hour strip shows a healthy slot in green; it was grey, close to the colour of a slot without data. Below 1400px the "changed" column gives its room to the name; the time is the tooltip of the state.
+- Monitor detail: the state leads the page, availability below 99% is shown in red, failures next to each other are one band in the chart, and a pause in the checks is a gap instead of a sloping line.
+- States differ by shape as well as by colour: failed and slow monitors carry a mark in the honeycomb, and stand taller in the 24-hour strip.
+- The sign-in page shows the product beside the form, in the colours of the theme.
 - The monitor form offers a control for every option of all 35 monitor types: a switch, a list, a number with its limits, a time with its unit, a masked credential, a choice of other monitors. Options are grouped (failure conditions, connection settings, timeout and retries, dependencies and alert actions), appear only when they apply, and a closed group names what is set in it. Options without a field are kept and can still be edited as text.
 - A refused monitor names the option at fault, in the language of the console and beside its field. `POST /api/v1/monitors`, `PUT /api/v1/monitors/{name}` and `POST /api/v1/probe` return it as `option`.
 - Credentials an administrator enters in the monitor form are stored encrypted, and `monitors.conf` refers to them as `${secret:mon_…}`. As with every record that uses a secret, only administrators can then change that monitor. Clients of the API get this with `"encrypt_credentials": true`; without it a record is kept as sent.
@@ -33,6 +39,8 @@
 - VK: several alerts to one chat in the same second carried the same `random_id`, by which VK discards repeated messages.
 - A problem that opens again is logged as critical, not as information.
 - RADIUS and SFTP monitors could not be created from the visible fields of the form: the shared secret and the user name are now fields of their own.
+- The monitor list on a phone did not show the names of the monitors.
+- In right-to-left languages the labels of the path map were drawn over its pictures.
 - A refused configuration is reported by its first error. It was reported by its first diagnostic, which could be a warning about another monitor; past a monitor or node limit, such a warning also turned the 402 answer into a 400.
 - The help for `accept-from` suggested the value `any`, which is refused; the values are `connected`, `same-ip` and `any-port`.
 - The description of SNMP monitors stated that version 3 supports discovery only.

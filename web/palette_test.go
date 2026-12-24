@@ -57,7 +57,7 @@ func contrast(a, b string) float64 {
 // 2026-12-16; the Matcha theme now carries #127544 and #2fbf82). The accent reads on white
 // and carries white text, text and status colours pass WCAG AA on every
 // surface of the mode, an OK status is drawn as a dot rather than a filled
-// pill, and healthy sparkline slots are grey. The dark palette keeps the
+// pill, and a healthy slot of the 24-hour strip is a light green one. The dark palette keeps the
 // same meanings legible on its own panels.
 func TestDefaultPaletteIsQuietAndReadable(t *testing.T) {
 	ui, err := FS()
@@ -102,10 +102,30 @@ func TestDefaultPaletteIsQuietAndReadable(t *testing.T) {
 	if sys := block(t, css, `:root:not([data-theme])`); token(t, sys, "--accent") != "#c4d68b" || token(t, sys, "--bg") != token(t, dark, "--bg") {
 		t.Error("the follow-the-device dark palette differs from the dark one")
 	}
-	if !strings.Contains(css, ".pill.ok { background: transparent;") || !strings.Contains(css, ".pill.ok::before") {
-		t.Error("an OK status should be a dot with an outline, not a filled pill")
+	// An OK state is a green dot and a word, never a filled block; only
+	// trouble is filled.
+	if ok := block(t, css, "\n.pill.ok {"); !strings.Contains(ok, "background: transparent") {
+		t.Errorf("an OK status is a filled pill: %s", ok)
 	}
-	if !regexp.MustCompile(`\.beats i\.ok \{ background: color-mix\(in srgb, var\(--faint\)`).MatchString(css) {
-		t.Error("healthy sparkline slots should be grey")
+	if dot := block(t, css, "\n.pill.ok::before {"); !strings.Contains(dot, "var(--ok-mark)") {
+		t.Errorf("an OK status lost its dot: %s", dot)
+	}
+	// In the 24-hour strip "it was well" and "nobody looked" must not look
+	// alike: one is a tint of the green mark, the other the empty colour.
+	if slot := block(t, css, "\n.beats i.ok {"); !strings.Contains(slot, "var(--ok-mark)") {
+		t.Errorf("healthy slots are not green, so they read as no data: %s", slot)
+	}
+	// Every palette brings its marks, and the three states of a strip stay
+	// apart from its panel and from each other.
+	for name, pal := range map[string]string{"light": light, "dark": dark} {
+		panel := token(t, pal, "--panel")
+		if r := contrast(token(t, pal, "--critical-mark"), panel); r < 3 {
+			t.Errorf("%s: the critical mark on the panel is %.2f:1, want 3:1", name, r)
+		}
+		for _, n := range []string{"--ok-mark", "--degraded-mark", "--maint-mark", "--unknown-mark"} {
+			if r := contrast(token(t, pal, n), panel); r < 2 {
+				t.Errorf("%s: %s on the panel is %.2f:1, want 2:1", name, n, r)
+			}
+		}
 	}
 }

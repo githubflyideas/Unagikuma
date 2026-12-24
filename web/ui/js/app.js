@@ -253,6 +253,8 @@ const ICON_PATHS = {
   advanced: () => html`<path d="M12.6 3.4a4 4 0 0 0-5 5.1l-4.2 4.2a1.8 1.8 0 0 0 2.6 2.6l4.2-4.2a4 4 0 0 0 5-5.1l-2.3 2.3-2.1-.4-.4-2.1z"/>`,
   runmode: () => html`<rect x="3" y="3.5" width="14" height="5" rx="1.5"/><rect x="3" y="11.5" width="14" height="5" rx="1.5"/><path d="M6.2 6h.01M6.2 14h.01"/>`,
 };
+// icon draws one glyph in the same hand outside the menu.
+const icon = (paths) => html`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const navIcon = (id) => html`<svg class="nav-svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[id]()}</svg>`;
 
 const NAV = [
@@ -318,7 +320,7 @@ function Shell({ user, onLogout, onLang }) {
   // lives in the account's settings. The logo itself just goes home.
   const cycleSkin = (e) => { e.preventDefault(); e.stopPropagation(); cycleThemeMode().catch(() => {}); };
   const skinTip = t('ui.theme.cycle');
-  const paletteBtn = html`<button type="button" class="palette-btn" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}>🎨</button>`;
+  const paletteBtn = html`<button type="button" class="palette-btn" title=${skinTip} aria-label=${skinTip} onClick=${cycleSkin}>${icon(html`<path d="M10 2.8a7.2 7.2 0 1 0 0 14.4c1.2 0 1.7-.8 1.4-1.7-.4-1.3.4-2.1 1.6-2.1h1.6a2.6 2.6 0 0 0 2.6-2.8C16.9 6.2 13.9 2.8 10 2.8z"/><path d="M6.3 9.8v.01M8.3 6.4v.01M12.2 6.4v.01"/>`)}</button>`;
   const editionLabel = me.registered ? t('ui.edition.registered') : t('ui.edition.unregistered');
   const editionVer = me.version || '';
   const editionText = editionLabel + (editionVer ? ' · ' + editionVer : '');
@@ -398,7 +400,7 @@ function Shell({ user, onLogout, onLang }) {
     </aside>
     <div class="main">
       <header class="top">
-        <button class="btn sm" onClick=${toggleSide} aria-label=${mini ? t('ui.side.expand') : t('ui.side.collapse')} title=${mini ? t('ui.side.expand') : t('ui.side.collapse')}>☰</button>
+        <button type="button" class="side-toggle" onClick=${toggleSide} aria-label=${mini ? t('ui.side.expand') : t('ui.side.collapse')} title=${mini ? t('ui.side.expand') : t('ui.side.collapse')}>${icon(html`<rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M8 3.5v13"/>`)}</button>
         ${chrome !== 'side' && brandBlock('brand top-brand')}
         <div class="crumbs">${t((NAV.find(n => n[0] === (first === '/expiry' ? '/monitors' : first)) || NAV[0])[1])}</div>
         ${chrome === 'top' && html`<${TopNav} items=${nav} first=${first} setup=${setup} unhandled=${unhandled} scriptProblems=${scriptProblems} contactIssues=${contactIssues} />`}
@@ -553,7 +555,7 @@ function Search({ route }) {
     if (input.current) input.current.focus();
   };
   const HINTS = [['status:critical', 'status'], ['type:http', 'type'], ['group:core', 'group'], ['tag:site:bj', 'tag'], ['attempts:>=3', 'attempts'], ['interval:>15', 'interval'], ['-type:ping', 'not']];
-  return html`<div class="search" role="search"><span aria-hidden="true">⌕</span>
+  return html`<div class="search" role="search">${icon(html`<circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.6 3.6"/>`)}
     <input type="search" class="spacer" ref=${input} placeholder=${t('ui.top.search')} aria-label=${t('ui.top.search')} value=${v}
       onFocus=${() => setHint(true)} onBlur=${() => setHint(false)} onKeyDown=${(e) => { if (e.key === 'Escape') setHint(false); else if (e.key === 'Enter') { setHint(false); if (!onList && v.trim()) show(v, sort); } }}
       onInput=${(e) => { setV(e.target.value); show(e.target.value, sort); }} />

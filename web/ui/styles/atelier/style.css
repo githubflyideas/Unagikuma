@@ -42,7 +42,7 @@
 :root[data-style="atelier"] .side .foot .btn { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
 /* the page title is a large italic head */
 :root[data-style="atelier"] .top { position: static; margin: 0 auto; width: 100%; max-width: 1180px; padding: 80px var(--sp-3) var(--sp-2); background: transparent; border: 0; box-shadow: none; backdrop-filter: none; flex-wrap: wrap; }
-:root[data-style="atelier"] .top > .btn.sm:first-child { display: none; }
+:root[data-style="atelier"] .top > .side-toggle { display: none; }
 :root[data-style="atelier"] .top .crumbs { flex: 0 0 100%; order: -1; font-family: var(--serif); font-style: italic; font-weight: 400; line-height: 1.1; color: var(--accent); letter-spacing: .01em; margin-bottom: var(--sp-2); border-bottom: 2px solid var(--accent); padding-bottom: var(--sp-2); }
 :root[data-style="atelier"] .main { padding-inline: 112px 160px; }
 :root[data-style="atelier"] .page { margin: 0 auto; width: 100%; max-width: 1180px; padding: var(--sp-4) var(--sp-3) 80px; gap: var(--sp-6); }
@@ -330,3 +330,4 @@
   box-shadow: 0 2px 0 var(--panel) inset, -4px 6px 16px color-mix(in srgb, var(--text) 16%, transparent), -8px 12px 0 -4px var(--panel-2), -8px 12px 0 -3px var(--border-strong);
   background-image: radial-gradient(circle, var(--bg) 0 4.5px, var(--border-strong) 5px 5.8px, transparent 6.4px), linear-gradient(to left, transparent 36px, color-mix(in srgb, var(--accent) 45%, transparent) 36px 37.5px, transparent 37.5px), repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--accent) 10%, transparent) 27px 28px);
   background-position: calc(100% - 7px) 14px, 0 0, 0 0; }
+:root[data-style="atelier"] .kpi-c { border-radius: 4px; border-color: var(--border); }

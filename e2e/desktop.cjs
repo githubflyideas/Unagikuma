@@ -45,6 +45,19 @@ const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心�
       await n.click();
       await page.waitForFunction((w) => document.querySelectorAll('.mon-table tbody tr').length === w, want);
     });
+    await step('the key figures are there, and lead to what they are about', async () => {
+      await page.goto(base + '/#/');
+      await page.reload();
+      await page.waitForSelector('.kpis .kpi-c');
+      assert.equal(await page.locator('.kpis .kpi-c').count(), 4);
+      const slots = await page.locator('.fleet i').count();
+      assert.ok(slots >= 24, slots + ' slots');
+      await page.waitForSelector('.fleet i.critical', { timeout: 30000 });
+      const down = await page.locator('.hex.critical:not(.acked)').count();
+      assert.ok(down >= 2, down + ' failures in the honeycomb');
+      assert.equal(await page.locator('.hex.critical:not(.acked) path.sym').count(), down, 'a failure is told by its colour alone');
+      assert.ok(await sideways() <= 0, 'the page scrolls sideways');
+    });
     for (const width of [1280, 1440, 1920]) {
       await step('every monitor name is whole at ' + width + 'px', async () => {
         await page.setViewportSize({ width, height: 900 });
@@ -56,6 +69,25 @@ const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心�
         assert.ok(await sideways() <= 0, 'the page scrolls sideways');
       });
     }
+    await step('the edit button of a row is an icon with a name, and opens the form', async () => {
+      const row = page.locator('.mon-table tbody tr').first();
+      await row.hover();
+      const edit = row.locator('td.act a');
+      assert.match(await edit.getAttribute('aria-label'), /\S+: \S+/);
+      await edit.click();
+      await page.waitForSelector('form.card');
+    });
+    await step('a phone shows the names too', async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(base + '/#/monitors');
+      await page.reload();
+      await page.waitForSelector('.mon-table tbody tr');
+      const hidden = await page.locator('.mon-line .name').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().width < 20 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      assert.deepEqual(hidden, []);
+      assert.ok(await sideways() <= 0, 'the page scrolls sideways');
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.reload();
+    });
     await step('a new monitor claims no availability, and its history comes first', async () => {
       await page.goto(base + '/#/monitors/pay');
       await page.waitForSelector('.uplot', { timeout: 30000 });

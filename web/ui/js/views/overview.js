@@ -117,8 +117,6 @@ function countScope(rows) {
   return c;
 }
 
-const COLOR = { ok: 'var(--ok)', bad: 'var(--critical)', warn: 'var(--degraded)', dead: 'var(--border-strong)', unk: 'var(--faint)', none: 'var(--faint)', idle: 'color-mix(in srgb, var(--ok) 55%, transparent)' };
-
 function Break({ x, y, label, warn, below }) {
   return html`<g class="fp-break"><circle cx=${x} cy=${y} r="12" fill=${warn ? 'var(--degraded)' : 'var(--critical)'} />
     ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" class="warn-mark">!</text>`
@@ -134,67 +132,89 @@ function exitText(p, st) {
   return '';
 }
 
+// The hops' pictures: this machine, the gateway, the way out.
+const HOP_ICON = {
+  node: 'M4 4.5h12v4.5H4zM4 11h12v4.5H4zM6.5 6.75v.01M6.5 13.25v.01',
+  gateway: 'M3.5 10.5h13v5h-13zM6 13v.01M9 13v.01M10 10.5V8M6.5 6.5a5 5 0 0 1 7 0M4.5 4.3a8 8 0 0 1 11 0',
+  uplink: 'M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM3 10h14M10 3c2.5 2 3.5 4.3 3.5 7s-1 5-3.5 7c-2.5-2-3.5-4.3-3.5-7s1-5 3.5-7z',
+};
+
+function Hop({ x, y, kind, st }) {
+  const cls = { ok: 'ok', bad: 'bad', warn: 'warn', dead: 'dead' }[st] || '';
+  return html`<g class=${'fp-hop ' + cls}><rect x=${x - 20} y=${y - 20} width="40" height="40" rx="12" />
+    <path class="g" transform=${`translate(${x - 11},${y - 11}) scale(1.1)`} d=${HOP_ICON[kind]} /></g>`;
+}
+
 function FaultPath({ paths, rows }) {
-  const lane = 64, top = 40;
-  const need = top * 2 + lane * (paths.length - 1) + 64, H = Math.max(need, 250);
-  const xN = 60, xG = 360, xU = 640, xB = 900, bw = 230;
-  const laneY = i => top + 14 + i * lane + (H - need) / 2;
-  const mid = H / 2 - 10, spread = Math.max(lane * 0.85, 50);
+  const lane = 68, top = 44;
+  const need = top * 2 + lane * (paths.length - 1) + 64, H = Math.max(need, 226);
+  const xN = 60, xG = 350, xU = 620, xB = 870, bw = 270, bh = 68;
+  const mid = H / 2 - 4, spread = Math.max(lane * 0.85, 44);
   const yLan = mid - spread, yWan = mid + spread;
+  const laneY = i => mid + (i - (paths.length - 1) / 2) * lane;
   const curve = (x1, y1, x2, y2, cls) => html`<path class=${'fp-line ' + cls} d=${`M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`} />`;
   const line = (x1, x2, y, cls) => html`<line class=${'fp-line ' + cls} x1=${x1} y1=${y} x2=${x2} y2=${y} />`;
   const lan = rows.filter(r => r.scope === 'lan'), wan = rows.filter(r => r.scope !== 'lan');
   // A hop that cannot be judged (a container hides the gateway) is shown
   // by its targets: they answer, so the way to them works.
   const answer = (list) => countScope(list).ok > 0;
+  // A group of targets: its name, how many are in each state, and the same
+  // as a bar, whose parts are as long as their share.
   const box = (y, label, list) => {
     const c = countScope(list);
-    const stroke = c.bad ? 'var(--critical)' : c.warn ? 'var(--degraded)' : list.length && c.held === list.length ? 'var(--maint)' : 'var(--ok)';
-    let x = xB + 140;
-    const chips = [[c.ok, 'var(--ok)'], [c.warn, 'var(--degraded)'], [c.bad, 'var(--critical)'], [c.acked, 'color-mix(in srgb, var(--critical) 45%, transparent)'], [c.held, 'var(--maint)']].filter(v => v[0]);
-    return html`<rect x=${xB} y=${y - 30} width=${bw} height="60" rx="14" fill="var(--panel-2)" stroke=${stroke} stroke-width="1.6" />
-      <text class="fp-lbl" x=${xB + 18} y=${y - 6}>${label}</text><text class="fp-sub" x=${xB + 18} y=${y + 14}>${tn('ui.ov.n_targets', list.length)}</text>
-      ${chips.map(([n, col]) => { const cx = x; x += 34; return html`<circle cx=${cx} cy=${y} r="5" fill=${col} /><text class="fp-sub" x=${cx + 8} y=${y + 4} style=${{ fill: col }}>${n}</text>`; })}`;
+    const parts = [[c.ok, 'var(--ok-mark)'], [c.warn, 'var(--degraded-mark)'], [c.bad, 'var(--critical-mark)'], [c.acked, 'color-mix(in srgb, var(--critical-mark) 45%, var(--panel))'], [c.held, 'var(--maint-mark)']].filter(v => v[0]);
+    const sum = parts.reduce((a, v) => a + v[0], 0) || 1, w = bw - 36, x0 = xB + 18, yb = y + bh / 2 - 15;
+    const gaps = (parts.length - 1) * 3;
+    let x = x0, cx = xB + bw - 18;
+    const chips = [...parts].reverse().map(([n, col]) => { const txt = fmtNum(n); cx -= txt.length * 8 + 4; const tx = cx; cx -= 12; const dx = cx + 4; cx -= 8; return { txt, tx, dx, col }; });
+    return html`<rect class=${'fp-box' + (c.bad ? ' bad' : c.warn ? ' warn' : '')} x=${xB} y=${y - bh / 2} width=${bw} height=${bh} rx="14" />
+      <text class="fp-lbl" x=${x0} y=${y - 8}>${label}</text>
+      ${chips.map(v => html`<circle cx=${v.dx} cy=${y - 13} r="4" fill=${v.col} /><text class="fp-num" x=${v.tx + 2} y=${y - 8}>${v.txt}</text>`)}
+      ${!parts.length && html`<rect x=${x0} y=${yb} width=${w} height="6" rx="3" fill="var(--empty)" />`}
+      ${parts.map(([n, col]) => { const pw = Math.max(6, (w - gaps) * n / sum); const px = Math.min(x, x0 + w - 6); x += pw + 3; return html`<rect x=${px} y=${yb} width=${Math.min(pw, x0 + w - px)} height="6" rx="3" fill=${col} />`; })}`;
   };
   // The internet gateway sits under the internet targets: the master's
   // (or the first online node's) view of it.
   const exNode = paths.find(p => p.self && p.exit) || paths.find(p => p.exit && p.online);
   const exSt = exNode ? hopStates(exNode).ex : '';
-  const yEx = yWan + 52, xEx = xB + 24;
-  return html`<div class="fp-scroll"><svg viewBox=${`0 0 1160 ${H}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label=${t('ui.ov.path_title')}>
-    <text class="fp-col" x=${xN} y="18" text-anchor="middle">${t('ui.ov.col_node')}</text>
-    <text class="fp-col" x=${xG} y="18" text-anchor="middle">${t('ui.health.gateway')}</text>
-    <text class="fp-col" x=${xU} y="18" text-anchor="middle">${t('ui.ov.col_uplink')}</text>
-    <text class="fp-col" x=${xB + bw / 2} y="18" text-anchor="middle">${t('ui.ov.col_targets')}</text>
-    ${paths.map((p, i) => {
+  const yEx = yWan + bh / 2 + 18, xEx = xB + 24;
+  const h = Math.max(H, yEx + 14);
+  return html`<div class="fp-scroll"><svg viewBox=${`0 0 1160 ${h}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label=${t('ui.ov.path_title')}>
+    <text class="fp-col" x=${xN} y="16" text-anchor="middle">${t('ui.ov.col_node')}</text>
+    <text class="fp-col" x=${xG} y="16" text-anchor="middle">${t('ui.health.gateway')}</text>
+    <text class="fp-col" x=${xU} y="16" text-anchor="middle">${t('ui.ov.col_uplink')}</text>
+    ${paths.map((p, i) => { // the lines of every node first, so none runs over a picture
       const y = laneY(i), s = hopStates(p);
-      const nodeCol = s.off ? 'var(--faint)' : s.gw === 'bad' || s.up === 'bad' ? 'var(--critical)' : s.ex === 'warn' ? 'var(--degraded)' : 'var(--ok)';
       const lanCls = s.off || s.gw === 'bad' ? 'dead' : s.gw === 'ok' || answer(lan) ? 'ok' : 'unk';
       const wanCls = s.off || s.up === 'bad' || s.up === 'dead' ? 'dead' : s.ex === 'warn' ? 'warn' : s.up === 'ok' || answer(wan) ? 'ok' : 'unk';
       return html`<g>
-        ${line(xN + 16, xG - 12, y, s.gw === 'ok' ? 'ok' : s.gw === 'unk' && (answer(lan) || answer(wan)) ? 'ok' : s.gw)}
-        ${line(xG + 12, xU - 12, y, s.up === 'ok' ? 'ok' : s.up === 'unk' && answer(wan) ? 'ok' : s.up)}
-        ${curve(xG + 12, y, xB, yLan, lanCls)}
-        ${curve(xU + 12, y, xB, yWan, wanCls)}
+        ${line(xN + 26, xG - 26, y, s.gw === 'ok' ? 'ok' : s.gw === 'unk' && (answer(lan) || answer(wan)) ? 'ok' : s.gw)}
+        ${line(xG + 26, xU - 26, y, s.up === 'ok' ? 'ok' : s.up === 'unk' && answer(wan) ? 'ok' : s.up)}
+        ${curve(xG + 26, y - 6, xB - 6, yLan, lanCls)}
+        ${curve(xU + 26, y, xB - 6, yWan, wanCls)}
+      </g>`;
+    })}
+    ${paths.map((p, i) => {
+      const y = laneY(i), s = hopStates(p);
+      const node = s.off ? 'dead' : s.gw === 'bad' || s.up === 'bad' ? 'bad' : s.ex === 'warn' ? 'warn' : 'ok';
+      return html`<g>
         ${s.gw === 'bad' && html`<${Break} below x=${(xN + xG) / 2} y=${y} label=${t('ui.ov.break_gateway')} />`}
         ${s.up === 'bad' && html`<${Break} x=${(xG + xU) / 2} y=${y} label=${t(p.self ? 'ui.ov.break_uplink_self' : 'ui.ov.break_uplink_node')} />`}
         ${s.ex === 'warn' && html`<${Break} warn x=${(xU + xB) / 2} y=${y + (yWan - y) / 2} label=${t('ui.ov.break_exit', { addr: p.exit.addr })} />`}
-        <circle cx=${xN} cy=${y} r="15" fill="var(--panel)" stroke=${nodeCol} stroke-width="2.5" /><circle cx=${xN} cy=${y} r="5" fill=${nodeCol} />
-        <text class="fp-lbl" x=${xN + 24} y=${y - 14}>${p.title || p.name}${p.self ? html` <tspan class="fp-sub">${t('ui.ov.master')}</tspan>` : ''}${s.off ? html` <tspan class="fp-sub" style="fill:var(--critical)">${t('ui.ov.node_offline')}</tspan>` : ''}</text>
-        <rect x=${xG - 11} y=${y - 11} width="22" height="22" rx="6" fill="var(--panel)" stroke=${COLOR[s.gw]} stroke-width="2" />
-        <text class="fp-sub" x=${xG} y=${y + 28} text-anchor="middle">${(p.gateway && p.gateway.addr) || '–'}</text>
-        <path d=${`M${xU},${y - 12} l12,12 l-12,12 l-12,-12z`} fill="var(--panel)" stroke=${COLOR[s.up]} stroke-width="2" />
-        <text class="fp-sub" x=${xU} y=${y + 28} text-anchor="middle">${p.region || ''}</text>
+        <${Hop} x=${xN} y=${y} kind="node" st=${node} />
+        <text class="fp-lbl" x=${xN + 28} y=${y - 12}>${p.title || p.name}${p.self ? html` <tspan class="fp-sub">${t('ui.ov.master')}</tspan>` : ''}${s.off ? html` <tspan class="fp-sub" style="fill:var(--critical)">${t('ui.ov.node_offline')}</tspan>` : ''}</text>
+        <${Hop} x=${xG} y=${y} kind="gateway" st=${s.gw} />
+        <text class="fp-sub" x=${xG} y=${y + 37} text-anchor="middle">${(p.gateway && p.gateway.addr) || '–'}</text>
+        <${Hop} x=${xU} y=${y} kind="uplink" st=${s.up} />
+        <text class="fp-sub" x=${xU} y=${y + 37} text-anchor="middle">${p.region || ''}</text>
       </g>`;
     })}
     ${box(yLan, t('ui.ov.lan_targets'), lan)}
     ${box(yWan, t('ui.ov.wan_targets'), wan)}
     ${exNode && html`<g>
-      <line class=${'fp-line ' + (exSt === 'warn' ? 'warn' : 'unk')} x1=${xEx} y1=${yWan + 30} x2=${xEx} y2=${yEx - 7} />
-      <circle cx=${xEx} cy=${yEx} r="6" fill="var(--panel)" stroke=${COLOR[exSt] || 'var(--faint)'} stroke-width="2" />
+      <circle cx=${xEx} cy=${yEx} r="4" fill=${{ ok: 'var(--ok-mark)', idle: 'var(--ok-mark)', warn: 'var(--degraded-mark)' }[exSt] || 'var(--faint)'} />
       <a href="#/settings/gateway"><title>${t('ui.ov.exit_change')}</title>
-        <text class="fp-sub fp-link" x=${xEx + 14} y=${yEx + 4}><tspan style=${{ fill: 'var(--text)' }}>${t('ui.ov.col_exit')}</tspan> ${exNode.exit.addr} ✎</text></a>
-      <text class="fp-sub" x=${xEx + 14} y=${yEx + 19} style=${{ fill: exSt === 'warn' ? 'var(--degraded)' : 'var(--muted)' }}>${exitText(exNode, exSt)}</text>
+        <text class="fp-sub fp-link" x=${xEx + 12} y=${yEx + 5}><tspan style=${{ fill: 'var(--text)' }}>${t('ui.ov.col_exit')}</tspan> ${exNode.exit.addr} ✎${exitText(exNode, exSt) ? html` <tspan style=${{ fill: exSt === 'warn' ? 'var(--degraded)' : 'var(--muted)' }}>${exitText(exNode, exSt)}</tspan>` : ''}</text></a>
     </g>`}
   </svg></div>
   <${PathList} paths=${paths} lan=${lan} wan=${wan} />`;
@@ -284,17 +304,54 @@ function Situation({ d, rows, loaded }) {
   const title = first ? headlineText(tl) : s.cls === 'ok' ? tn('ui.head.ok', n.ok || 0) : s.title;
   const names = s.cls === 'critical' && crit.length > 1;
   return html`<div class=${'situation ' + (first ? 'idle' : s.cls)} role="status">
-    <${StatusMark} status=${first ? statusOf(tl) : MARK[s.cls]} size=${44} />
+    <${StatusMark} status=${first ? statusOf(tl) : MARK[s.cls]} size=${52} />
     <div class="sit-text"><h2>${title}</h2>
-      <p>${names ? html`${crit.slice(0, 4).map((r, i) => html`${i ? ' · ' : ''}<a href=${'#/monitors/' + enc(r.name)} title=${reasonText(r.reason, r.detail)}>${r.title}</a>`)}${crit.length > 4 && html` · <a href="#/problems">+${fmtNum(crit.length - 4)}</a>`}` : first ? '' : s.text}
+      <p>${names ? html`<span>${crit.slice(0, 4).map((r, i) => html`${i ? ' · ' : ''}<a href=${'#/monitors/' + enc(r.name)} title=${reasonText(r.reason, r.detail)}>${r.title}</a>`)}${crit.length > 4 && html` · <a href="#/problems">+${fmtNum(crit.length - 4)}</a>`}</span>` : first ? '' : s.text}
         ${net && s.cls !== 'held' && html` <span class=${'sit-net ' + net.st}><${Dot} status=${net.st} />${net.text}</span>`}</p></div>
     <div class="sit-counts">${COUNTS.filter(k => n[k]).map(k => html`<a class=${'sit-n ' + k} href=${'#/monitors?q=' + encodeURIComponent('status:' + k)}><b>${fmtNum(n[k])}</b><span>${t('status.' + k)}</span></a>`)}</div>
   </div>`;
 }
 
+// ---- key figures ----
+
+// The four figures an operator asks for first: how available everything
+// was (with when it was not), how fast it answers, how much is being
+// checked, and whether the alerts go out.
+function Figures({ d, rows, beats }) {
+  const up = rows.map(r => r.uptime_24h).filter(v => v != null);
+  const live = rows.filter(r => !r.disabled && r.interval_s > 0);
+  const lat = live.filter(r => r.status === 'ok' || r.status === 'degraded').filter(r => r.latency_ms > 0).sort((a, b) => a.latency_ms - b.latency_ms);
+  const slow = lat[lat.length - 1];
+  const sent = d.channels.reduce((a, c) => a + (c.sent_24h || 0), 0), failed = d.channels.reduce((a, c) => a + (c.failed_24h || 0), 0);
+  // Per slot of the day: how many monitors failed or were slow in it.
+  const lists = beats && beats.items ? Object.values(beats.items) : [];
+  const slots = (lists[0] || []).map((c, i) => {
+    let bad = 0, warn = 0, seen = 0;
+    for (const l of lists) {
+      const x = l[i];
+      if (!x || !x.n) continue;
+      seen++;
+      if (x.s === 'critical') bad++; else if (x.s === 'degraded') warn++;
+    }
+    return { t: c.t, bad, warn, seen };
+  });
+  const top = Math.max(4, ...slots.map(s => s.bad + s.warn));
+  return html`<div class="kpis">
+    <div class="kpi-c wide"><div class="kpi-t"><span>${t('ui.uptime24h')}</span><b class=${up.length ? '' : 'none'}>${up.length ? pct(up.reduce((a, v) => a + v, 0) / up.length) : t('ui.uptime.collecting')}</b></div>
+      <div class="fleet" role="img" aria-label=${t('ui.ov.fig_day')}>${slots.map(s => html`<i class=${!s.seen ? 'none' : s.bad ? 'critical' : s.warn ? 'degraded' : ''}
+        style=${{ height: (s.bad + s.warn ? 24 + 76 * (s.bad + s.warn) / top : 14) + '%' }} title=${fmtTime(s.t) + ' · ' + (!s.seen ? t('ui.beats.nodata') : s.bad + s.warn ? t('ui.ov.fig_affected', { n: s.bad + s.warn }) : t('status.ok'))}></i>`)}</div></div>
+    <a class="kpi-c" href="#/monitors?sort=-latency"><span>${t('ui.ov.fig_latency')}</span><b>${lat.length ? msText(lat[Math.floor((lat.length - 1) / 2)].latency_ms) : '–'}</b>
+      <small title=${slow ? slow.title : ''}>${slow ? t('ui.ov.fig_slowest', { name: slow.title, value: msText(slow.latency_ms) }) : ' '}</small></a>
+    <a class="kpi-c" href="#/monitors"><span>${t('ui.ov.fig_checks')}</span><b>${fmtNum(Math.round(live.reduce((a, r) => a + 60 / r.interval_s, 0)))}</b>
+      <small>${tn('ui.ov.n_targets', live.length)}</small></a>
+    <a class="kpi-c" href="#/alerts/channels"><span>${t('ui.ov.fig_sent')}</span><b>${fmtNum(sent)}</b>
+      <small class=${failed ? 'err-text' : ''}>${sent ? t('ui.ov.success') + ' ' + pct((sent - failed) / sent, 1) : t('ui.ov.fig_channels', { n: d.channels.length })}</small></a>
+  </div>`;
+}
+
 // ---- every monitor ----
 
-const R = 17, HW = Math.sqrt(3) * R, GAP = 3, PER = 11;
+const R = 18, HW = Math.sqrt(3) * R, GAP = 4;
 
 function hexPts(cx, cy, r) {
   const p = [];
@@ -324,7 +381,9 @@ export function Hive({ rows }) {
     by[g].push(r);
   }
   groups.sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
-  return html`<div class="hive">${groups.map(g => {
+  // One group has the whole width to itself; several share it.
+  const one = groups.length === 1, PER = one ? 17 : 8;
+  return html`<div class=${'hive' + (one ? ' one' : '')}>${groups.map(g => {
     const list = by[g], n = Math.min(PER, list.length), lines = Math.ceil(list.length / PER);
     const w = n * (HW + GAP) + (lines > 1 ? HW / 2 : 0) + 6, h = lines * (R * 1.5 + GAP) + R * 0.6 + 6;
     const bad = list.filter(r => r.status === 'critical').length;
@@ -343,6 +402,8 @@ export function Hive({ rows }) {
           <polygon class="body" points=${hexPts(cx, cy, R)} />
           ${partial && html`<clipPath id=${'cp-' + i + '-' + g}><polygon points=${hexPts(cx, cy, R - 1)} /></clipPath>
             <path class="slice" clip-path=${`url(#cp-${i}-${g})`} d=${slicePath(cx, cy, R + 2, q.fail / q.n)} />`}
+          ${r.status === 'critical' && !(r.incident && r.incident.acked) && html`<path class="sym" d=${`M${cx - 4.5},${cy - 4.5}l9,9m0,-9l-9,9`} />`}
+          ${r.status === 'degraded' && html`<path class="sym" d=${`M${cx},${cy - 6}v7m0,5v.01`} />`}
           ${r.status === 'critical' && r.incident && r.incident.acked && html`<text x=${cx} y=${cy + 3} text-anchor="middle">✓</text>`}
           ${r.status === 'unknown' && r.unknown_reason === 'local_network' && html`<text x=${cx} y=${cy + 3} text-anchor="middle">⏸</text>`}
         </g>`;
@@ -370,8 +431,8 @@ function Matrix({ rows, nodes }) {
 }
 
 export function Legend() {
-  const items = [['color-mix(in srgb, var(--ok) 60%, transparent)', 'status.ok'], ['var(--degraded)', 'ui.legend.partial'], ['var(--critical)', 'status.critical'],
-    ['var(--maint)', 'ui.legend.held'], ['var(--faint)', 'ui.legend.idle']];
+  const items = [['color-mix(in srgb, var(--ok-mark) 74%, var(--panel))', 'status.ok'], ['var(--degraded-mark)', 'ui.legend.partial'], ['var(--critical-mark)', 'status.critical'],
+    ['var(--maint-mark)', 'ui.legend.held'], ['var(--faint)', 'ui.legend.idle']];
   return html`<div class="legend hide-sm">${items.map(([c, k]) => html`<span><i style=${{ background: c }}></i>${t(k)}</span>`)}</div>`;
 }
 
@@ -471,6 +532,8 @@ export function Overview() {
   const ov = useFetch(() => get('/overview'), []);
   const mons = useFetch(() => get('/monitors'), []);
   const inc = useFetch(() => get('/incidents?state=unhandled'), []);
+  const beats = useFetch(() => get('/monitors/heartbeats?range=24h&cells=36').catch(() => null), []);
+  useLive(['heartbeat'], beats.reload, 15000);
   useLive(['state', 'incident', 'event'], () => { ov.reload(); mons.reload(); inc.reload(); }, 800);
   if (!ov.data) return html`<div class="page">${ov.error ? html`<${ErrorBox} error=${ov.error} retry=${ov.reload} />` : html`<${Loading} />`}</div>`;
   const d = ov.data;
@@ -487,6 +550,7 @@ export function Overview() {
       <${Situation} d=${d} rows=${rows} loaded=${!!mons.data} />
       <${FaultPath} paths=${d.paths || []} rows=${rows} />
     <//>
+    ${rows.length > 0 && html`<${Figures} d=${d} rows=${rows} beats=${beats.data} />`}
     <div class="grid g-side ov-grid">
       <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />

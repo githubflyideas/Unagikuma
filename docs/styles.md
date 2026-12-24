@@ -54,6 +54,12 @@ web/ui/styles/<id>/
    rule is scoped.
 
 "classic" is the base stylesheet itself and has no file of its own.
+Its section "Look" sets surfaces, marks and shapes on top of the layout
+rules. Status has two families of colour: `--ok`, `--critical` and the
+like are for text and hold AA; `--ok-mark`, `--critical-mark` and the like
+are brighter and only fill a shape (a bar, a dot, a hexagon). In the
+default light palette the menu is dark; under a colour theme the page has
+`data-skin` and the menu wears the theme's own `--side` colours.
 The shipped styles are Classic (sidebar) and the three registered
 styles: retail (Chain Store, tiles at the side), noc (Modern Dashboard,
 top menu) and atelier (Craftsman Workshop, index tabs down the right

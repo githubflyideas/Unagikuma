@@ -92,19 +92,19 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
         <i class=${'sev ' + (inc.system ? 'sys' : statusOf(inc))}></i>
         <div class="body">
           ${link ? html`<a class="name" href=${link}>${inc.title}</a>` : html`<span class="name">${inc.title}</span>`}
-          ${inc.global_id && html`<span class="tag ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span>`}
  ${inc.history_only && html`<span class="tag warn">${t('ui.inc.archive')}</span>`}
  ${inc.system && html` <span class="tag">${t('ui.inc.system')}</span>`}
           ${inc.site && html` <span class="tag" title=${t('ui.inc.site_hint')}>${t('ui.inc.site', { site: inc.site })}</span>`}
           <p>${reasonText(inc.reason, inc.detail)}</p>
           <${AckTrail} inc=${inc} tag="p" />
-          <p class="faint">${meta} · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a></p>
-        </div>
+          <p class="faint">${inc.global_id && html`<span class="ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span> · `}${meta}${!open && html` · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>`}</p>
         ${open && html`<div class="acts">
           ${!st.acked ? html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
             : html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
           <${SilenceMenu} inc=${inc} onDone=${reload} />
+          <a class="btn sm ghost" href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
         </div>`}
+        </div>
       </div>`;
     })}
     ${acking && html`<${AckDialog} inc=${acking} onClose=${() => setAcking(null)} onDone=${() => { setAcking(null); reload(); }} />`}

@@ -232,6 +232,8 @@ function setTokens(root, tokens) {
 function paintTheme() {
   const root = document.documentElement;
   const dark = theme.mode ? theme.mode === 'dark' : !!(systemDark && systemDark.matches);
+  // A theme of the nineteen brings its own menu colours (see app.css, Look).
+  if (BASE_PALETTES.has(theme.id)) delete root.dataset.skin; else root.dataset.skin = theme.id;
   if (theme.id === BRAND_THEME) {
     root.dataset.theme = dark ? 'industrial' : 'calm';
     setTokens(root, {});
@@ -254,6 +256,7 @@ function wear() {
   theme = parseTheme(previewTheme()) || parseTheme(skin) || parseTheme(installTheme);
   if (theme) paintTheme();
   else {
+    delete root.dataset.skin;
     setTokens(root, {});
     restorePalette();
   }

@@ -50,7 +50,7 @@
 /* ---- the top bar: a console strip with a scanning accent line ---- */
 :root[data-style="noc"] .top { position: sticky; background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent); padding: var(--sp-3) var(--sp-6); }
 :root[data-style="noc"] .top::after { content: ""; position: absolute; inset-inline: 0; inset-block-end: -1px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: noc-scan 6s linear infinite; opacity: .8; }
-:root[data-style="noc"] .top > .btn.sm:first-child { display: none; }
+:root[data-style="noc"] .top > .side-toggle { display: none; }
 :root[data-style="noc"] .top .crumbs { font-family: var(--noc-mono); font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--text); }
 :root[data-style="noc"] .top .crumbs::before { content: "▍"; color: var(--accent); margin-inline-end: var(--sp-2); }
 :root[data-style="noc"] .verdict { border-radius: 3px; font-family: var(--noc-mono); letter-spacing: .04em; border: 1px solid currentColor; background: transparent; }
@@ -175,3 +175,4 @@
 :root[dir="rtl"][data-style="noc"] .tbl tr.critical td:first-child { box-shadow: inset -3px 0 0 var(--critical); animation-name: noc-edge-rtl; }
 :root[dir="rtl"][data-style="noc"] .tbl tr.degraded td:first-child { box-shadow: inset -3px 0 0 var(--degraded); }
 @keyframes noc-edge-rtl { 0%, 100% { box-shadow: inset -3px 0 0 var(--critical); } 50% { box-shadow: inset -6px 0 0 var(--critical); } }
+:root[data-style="noc"] .kpi-c { border-radius: 2px; border-color: var(--border); }

@@ -169,6 +169,21 @@ export function Pill({ status, soft }) {
   return html`<span class=${'pill ' + s + (soft ? ' soft' : '')}>${t('status.' + s)}</span>`;
 }
 
+// Glyph is a small line drawing beside or instead of a button's text, in
+// the hand of the menu's icons.
+const GLYPHS = {
+  edit: 'M4 16h2.6l8.2-8.2-2.6-2.6L4 13.4zM11 6.4 13.6 9',
+  plus: 'M10 4.5v11M4.5 10h11',
+  trash: 'M4.5 6h11M8 6V4.2h4V6M6 6l.6 9.8h6.8L14 6M8.7 8.8v4.2M11.3 8.8v4.2',
+  play: 'M7 4.8v10.4l8-5.2z',
+  pause: 'M7.5 5v10M12.5 5v10',
+  refresh: 'M15.5 8A6 6 0 1 0 16 10.8M16 4.5V8h-3.5',
+  back: 'M11.5 5 6.5 10l5 5',
+};
+export function Glyph({ name }) {
+  return html`<svg class="glyph" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${GLYPHS[name]} /></svg>`;
+}
+
 export function Dot({ status, pulse }) {
   return html`<i class=${'dot ' + (status || 'pending') + (pulse ? ' pulse' : '')}></i>`;
 }
