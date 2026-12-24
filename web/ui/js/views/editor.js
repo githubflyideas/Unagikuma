@@ -550,7 +550,8 @@ function joinHostPort(host, port) {
 
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'SOA', 'PTR', 'SRV', 'CAA'];
 // Options with their own form fields, per type.
-const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], REDIS: ['field'], POSTGRES: ['query'], MYSQL: ['query'] };
+const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], REDIS: ['field'], POSTGRES: ['query'], MYSQL: ['query'], MSSQL: ['query'] };
+const SQL_TYPES = Object.keys(OWN_FIELDS).filter((k) => k !== 'DNS' && OWN_FIELDS[k].includes('query'));
 
 const PLACEHOLDER = {
   HTTP: 'https://example.com/health', APP: '10.0.0.5 or http://10.0.0.5:8404', TCP: 'db.example.lan:5432', PING: '192.168.1.1', UDP: '10.0.0.1:ntp',
@@ -695,7 +696,9 @@ export function MonitorEditor({ name }) {
     : null;
   const showLimits = (f.type === 'APP' && !!optVal('app') && (optVal('app') !== 'metrics' || !!optVal('field').trim()))
     || (f.type === 'REDIS' && (!!optVal('field') || !!optVal('warn') || !!optVal('crit')))
-    || ((f.type === 'POSTGRES' || f.type === 'MYSQL') && !!optVal('query').trim())
+    || (SQL_TYPES.includes(f.type) && !!optVal('query').trim())
+    || (f.type === 'AMQP' && !!optVal('queue').trim()) || (f.type === 'KAFKA' && (!!optVal('user') || !!optVal('topic') || !!optVal('field')))
+    || (f.type === 'MONGODB' && (!!optVal('field').trim() || !!optVal('collection').trim()))
     || (hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit'))))
     || (f.type === 'PING' && !!optVal('value'))
     || (showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')));
@@ -812,8 +815,8 @@ export function MonitorEditor({ name }) {
         })()}
         ${same && same.same.length === 0 && same.host > 0 && html`<div class="small muted">${t('ui.mon.same_host', { n: same.host })}</div>`}
         <${OptGrid} two list=${inSection('check')} env=${env} />
-        ${(f.type === 'POSTGRES' || f.type === 'MYSQL') && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
-          <${Field} opt="query" error=${errorOf('query')} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
+        ${SQL_TYPES.includes(f.type) && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
+          <${Field} opt="query" error=${errorOf('query')} label=${t('ui.mon.sql_query')} hint=${t(f.type === 'MSSQL' ? 'ui.mon.sql_query_hint.mssql' : 'ui.mon.sql_query_hint')}>
             <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
           ${optVal('query').trim() && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
         </div>`}
@@ -857,6 +860,7 @@ export function MonitorEditor({ name }) {
           ${assertMode && html`<${AssertionBuilder} errorOf=${errorOf} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
           ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
           ${showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${optVal('sensor') ? { unit: '°C' } : null} />`}
+          ${['AMQP', 'KAFKA', 'MONGODB'].includes(f.type) && showLimits && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
           ${f.type === 'PING' && optVal('value') && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${{ unit: optVal('value') === 'loss' ? '%' : 'ms' }} />`}<//>
         <${OptSection} id="connect" list=${inSection('connect')} env=${env} />
         <${OptSection} id="timing" list=${inSection('timing')} env=${env} />

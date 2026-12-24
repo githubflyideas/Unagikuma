@@ -254,8 +254,10 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 		}
 	}
 	r = namedValues(r, vals, field)
-	if topic != "" && m.offline > 0 && !rulesSet(o) {
-		// Nobody can write to or read from a partition without a leader.
+	judged := rulesSet(o) && (field == "offline" || strings.Contains(o.str("warn", "")+" "+o.str("crit", ""), "offline"))
+	if topic != "" && m.offline > 0 && !judged {
+		// Nobody can write to or read from a partition without a leader. Only
+		// a rule about just that takes the judgement over.
 		return failKeep(r, ReasonAssertFailed, "Kafka topic %s: %d of %d partitions have no leader", topic, m.offline, m.partitions)
 	}
 	return r

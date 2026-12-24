@@ -91,8 +91,12 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 					out["value"] = "loss"
 				case "REDIS":
 					out["field"] = "connected_clients"
-				case "POSTGRES", "MYSQL":
+				case "POSTGRES", "MYSQL", "MSSQL":
 					out["user"], out["query"] = "u", "SELECT 1"
+				case "AMQP":
+					out["user"], out["queue"] = "u", "q"
+				case "MONGODB":
+					out["user"], out["field"] = "u", "connections.current"
 				}
 			case n == probe.NeedAssert:
 				if typ == "SNMP" {
@@ -138,6 +142,8 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 		out["auth-pass"] = "12345678"
 	case "priv":
 		out["priv-pass"] = "12345678"
+	case "collection", "filter": // it is in a database
+		out["database"] = "shop"
 	case "critical-days":
 		out["days"] = "3650" // it must not be more than days
 	}

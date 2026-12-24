@@ -2,6 +2,7 @@ package probe
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -25,6 +26,8 @@ func valueFields(o opts) valuerule.Fields {
 		p = ap
 	} else if strings.EqualFold(o.str("proto", ""), "redis") {
 		p = redisProfile()
+	} else if names := protoFields(strings.ToLower(o.str("proto", ""))); names != nil {
+		return func(name string) (valuerule.Field, bool) { return valuerule.Field{}, slices.Contains(names, name) }
 	}
 	if p == nil {
 		return nil

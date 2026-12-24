@@ -288,6 +288,9 @@ var (
 	mongoCollRe  = regexp.MustCompile(`^[^$\x00]{1,120}$`)
 )
 
+// mongoRoles are the parts a member can have, as role= names them.
+var mongoRoles = []string{"primary", "secondary", "arbiter", "mongos", "standalone"}
+
 func validateMongo(o opts) error {
 	if !mongoDBRe.MatchString(o.str("auth-source", "admin")) {
 		return errors.New("auth-source must be the name of a database")

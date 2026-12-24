@@ -150,6 +150,13 @@ func login(k ...OptSpec) []OptSpec {
 	return append([]OptSpec{text("user", SectionCheck, "monitor"), secret("password", "example-password")}, k...)
 }
 
+// account is login for a service whose password means nothing alone.
+func account(k ...OptSpec) []OptSpec {
+	out := login(k...)
+	out[1] = out[1].needs("user")
+	return out
+}
+
 var (
 	bodyText = []OptSpec{
 		text("keyword", SectionJudge, "OK"),
@@ -220,14 +227,36 @@ func typeSpecs(typ string) []OptSpec {
 		return append([]OptSpec{text("service", SectionCheck, "orders.v1.Orders")}, tlsSpecs()...)
 	case "ORACLE":
 		return append([]OptSpec{text("service", SectionCheck, "ORCLPDB1").help("service.oracle")}, tlsSpecs()...)
+	case "AMQP":
+		out := account(text("vhost", SectionCheck, "shop").needs("user"), text("queue", SectionCheck, "orders").needs("user"),
+			choice("field", SectionJudge, "messages", amqpFields...).needs("queue").help("field.amqp"))
+		out[2].Default = "/"
+		return append(append(out, valueRules()...), tlsSpecs()...)
+	case "KAFKA":
+		out := account(choice("mechanism", SectionCheck, "plain", "plain", "scram-sha-256", "scram-sha-512").needs("user"),
+			text("topic", SectionCheck, "orders"),
+			choice("field", SectionJudge, "", kafkaFields...).help("field.kafka"))
+		return append(append(out, valueRules()...), tlsSpecs()...)
+	case "MONGODB":
+		out := account(text("auth-source", SectionCheck, "admin").needs("user"),
+			text("field", SectionCheck, "connections.current").help("field.mongodb").oneOf("reading"),
+			text("collection", SectionCheck, "orders").oneOf("reading"),
+			text("database", SectionCheck, "shop").needs("collection").must().help("database.mongodb"),
+			text("filter", SectionCheck, `{"status":"failed"}`).needs("collection"),
+			choice("role", SectionJudge, "", mongoRoles...).help("role.mongodb"))
+		out[2].Default = "admin"
+		return append(append(out, valueRules()...), tlsSpecs()...)
+	case "MSSQL":
+		out := account(text("database", SectionCheck, "shop").needs("user"),
+			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
+		out = append(out, valueRules()...)
+		return append(append(out, toggle("ssl", SectionConnect).needs("user,!tls").help("ssl.mssql")), tlsSpecs()...)
 	case "SMTP", "MQTT":
 		return append(login(), tlsSpecs()...)
 	case "WEBSOCKET":
 		p := text("path", SectionCheck, "/socket")
 		p.Default = "/"
 		return append([]OptSpec{p}, tlsSpecs()...)
-	case "AMQP", "MONGODB", "KAFKA", "MSSQL":
-		return tlsSpecs()
 	case "PING":
 		out := []OptSpec{
 			{Key: "loss", Kind: OptPercent, Section: SectionJudge, Example: "20%", Suggest: []string{"10%", "20%", "50%"}},

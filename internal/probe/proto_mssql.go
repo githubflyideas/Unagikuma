@@ -341,7 +341,7 @@ func tdsLoginPacket(o opts, host string) []byte {
 		data = append(data, f...)
 		pos += 4
 	}
-	pos += 6 // the client's hardware address
+	pos += 6      // the client's hardware address
 	for range 3 { // SSPI, a file to attach, a new password
 		binary.LittleEndian.PutUint16(b[pos:], uint16(fixed+len(data)))
 		pos += 4
@@ -467,7 +467,11 @@ func tdsParse(b []byte) (tdsAnswer, error) {
 					a.first, a.null = text, null
 				}
 			}
-			a.rows++
+			// The batch asks for two rows at most; a server that sends on is
+			// not worth reading (a row of empty columns costs it one byte).
+			if a.rows++; a.rows > 100 {
+				return a, errors.New("the reply has more rows than were asked for")
+			}
 		default:
 			if t.err == nil {
 				return a, fmt.Errorf("the reply holds an unknown token 0x%02x", token)

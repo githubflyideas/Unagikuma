@@ -9,9 +9,11 @@ import (
 	"io"
 	"net"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/appprofile"
 )
@@ -29,7 +31,46 @@ const protoList = "redis, postgres, mysql, grpc, smtp, websocket, mqtt, amqp, mo
 // protoOpts are the options each protocol accepts on top of the TCP ones.
 var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "password": true, "database": true, "service": true, "role": true, "ssl": true, "key": true, "fingerprint": true,
 	// A number read from the service (Redis INFO) and the rules judging it.
-	"field": true, "query": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true}
+	"field": true, "query": true, "warn": true, "crit": true, "change": true, "compare": true, "min": true, "for": true, "direction": true,
+	// What a broker or a document store is asked about.
+	"vhost": true, "queue": true, "mechanism": true, "topic": true, "auth-source": true, "collection": true, "filter": true}
+
+// protoOnly names the options that belong to certain protocols.
+var protoOnly = []struct {
+	opt    string
+	protos []string
+}{
+	{"key", []string{"sftp"}}, {"fingerprint", []string{"sftp"}}, {"path", []string{"websocket"}},
+	{"role", []string{"redis", "mongodb"}}, {"service", []string{"grpc", "oracle"}},
+	{"database", []string{"postgres", "mysql", "mssql", "mongodb"}}, {"ssl", []string{"postgres", "mysql", "mssql"}},
+	{"query", []string{"postgres", "mysql", "mssql"}}, {"field", []string{"redis", "amqp", "kafka", "mongodb"}},
+	{"vhost", []string{"amqp"}}, {"queue", []string{"amqp"}}, {"mechanism", []string{"kafka"}}, {"topic", []string{"kafka"}},
+	{"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}},
+}
+
+// protoNumber lists the protocols whose check can read a number that the
+// value rules judge.
+var protoNumber = map[string]bool{"redis": true, "postgres": true, "mysql": true, "mssql": true, "amqp": true, "kafka": true, "mongodb": true}
+
+func protoWords(list []string) string {
+	out := "proto=" + list[0]
+	for i, p := range list[1:] {
+		sep := ", "
+		if i == len(list)-2 {
+			sep = " and "
+		}
+		out += sep + "proto=" + p
+	}
+	return out
+}
+
+// Limits of what goes into a request as a name.
+const (
+	maxCredential = 1024 // user and password, in bytes
+	maxAMQPName   = 255  // a short string of the protocol
+)
+
+var kafkaTopic = regexp.MustCompile(`^[a-zA-Z0-9._-]{1,249}$`)
 
 func validateProto(o opts) error {
 	p := strings.ToLower(o.str("proto", ""))
@@ -49,24 +90,31 @@ func validateProto(o opts) error {
 			return fmt.Errorf("%s cannot be combined with proto=%s", k, p)
 		}
 	}
-	switch p {
-	case "postgres", "mysql":
-		if o.on("tls") {
-			return fmt.Errorf("proto=%s negotiates TLS itself: use ssl=yes instead of tls=yes", p)
+	for _, x := range protoOnly {
+		if o.has(x.opt) && !slices.Contains(x.protos, p) {
+			if x.opt == "ssl" {
+				return fmt.Errorf("ssl applies to postgres, mysql and mssql; use tls=yes for %s", p)
+			}
+			return fmt.Errorf("%s applies to %s", x.opt, protoWords(x.protos))
 		}
-		if _, err := o.boolOpt("ssl", false); err != nil {
-			return err
-		}
-	default:
-		if o.has("ssl") {
-			return fmt.Errorf("ssl applies to postgres and mysql; use tls=yes for %s", p)
-		}
+	}
+	if p == "mssql" && o.on("tls") && o.has("ssl") {
+		return errors.New("tls=yes verifies the certificate already: ssl= goes with a connection that negotiates TLS itself")
+	}
+	if (p == "postgres" || p == "mysql") && o.on("tls") {
+		return fmt.Errorf("proto=%s negotiates TLS itself: use ssl=yes instead of tls=yes", p)
+	}
+	if _, err := o.boolOpt("ssl", false); err != nil {
+		return err
 	}
 	if (o.has("user") || o.has("password")) && !protoLogin[p] {
 		return fmt.Errorf("user and password do not apply to proto=%s", p)
 	}
-	if (o.has("key") || o.has("fingerprint")) && p != "sftp" {
-		return errors.New("key and fingerprint apply to proto=sftp")
+	if o.has("password") && !o.has("user") && slices.Contains([]string{"amqp", "kafka", "mongodb", "mssql"}, p) {
+		return errors.New("password needs user=")
+	}
+	if len(o.str("user", "")) > maxCredential || len(o.str("password", "")) > maxCredential {
+		return fmt.Errorf("user and password take at most %d bytes", maxCredential)
 	}
 	if p == "sftp" {
 		if o.on("tls") {
@@ -85,31 +133,73 @@ func validateProto(o opts) error {
 			return errors.New("key is too long")
 		}
 	}
-	if o.has("path") && p != "websocket" {
-		return errors.New("path applies to proto=websocket")
-	}
 	if p == "websocket" {
 		if v := o.str("path", "/"); !strings.HasPrefix(v, "/") || strings.ContainsAny(v, " \r\n") {
 			return errors.New("path must start with / and have no spaces")
 		}
 	}
-	if o.has("role") && p != "redis" {
-		return errors.New("role applies to proto=redis")
+	if r := strings.ToLower(o.str("role", "")); r != "" {
+		roles := []string{"master", "replica", "sentinel"}
+		if p == "mongodb" {
+			roles = mongoRoles
+		}
+		if !slices.Contains(roles, r) && !(p == "redis" && r == "slave") {
+			return fmt.Errorf("role must be %s or %s", strings.Join(roles[:len(roles)-1], ", "), roles[len(roles)-1])
+		}
 	}
-	if r := strings.ToLower(o.str("role", "")); r != "" && r != "master" && r != "replica" && r != "slave" && r != "sentinel" {
-		return fmt.Errorf("role must be master, replica or sentinel")
-	}
-	if err := validateRedisInfo(o, p); err != nil {
+	if err := validateAsked(o, p); err != nil {
 		return err
 	}
-	if o.has("service") && p != "grpc" && p != "oracle" {
-		return errors.New("service applies to proto=grpc and proto=oracle")
+	if err := validateNumber(o, p); err != nil {
+		return err
 	}
 	if p == "oracle" && o.has("service") && !oracleService.MatchString(o.str("service", "")) {
 		return errors.New("service must be a service name (letters, digits and . _ - $ #, at most 64)")
 	}
-	if o.has("database") && p != "postgres" && p != "mysql" {
-		return fmt.Errorf("database applies to postgres and mysql")
+	return nil
+}
+
+// validateAsked checks what a broker, a document store or SQL Server is
+// asked about.
+func validateAsked(o opts, p string) error {
+	switch p {
+	case "amqp":
+		for _, k := range []string{"vhost", "queue"} {
+			if v := o.str(k, "/"); o.has(k) && (v == "" || len(v) > maxAMQPName || !utf8.ValidString(v)) {
+				return fmt.Errorf("%s must be a name of 1 to %d bytes", k, maxAMQPName)
+			}
+			if o.has(k) && !o.has("user") {
+				return fmt.Errorf("%s needs user= (the check signs in to ask for it)", k)
+			}
+		}
+		if o.has("field") && !o.has("queue") {
+			return errors.New("field needs queue=")
+		}
+	case "kafka":
+		if v := strings.ToLower(o.str("mechanism", "plain")); v != "plain" && v != "scram-sha-256" && v != "scram-sha-512" {
+			return errors.New("mechanism must be plain, scram-sha-256 or scram-sha-512")
+		}
+		if o.has("mechanism") && !o.has("user") {
+			return errors.New("mechanism needs user=")
+		}
+		if o.has("topic") && !kafkaTopic.MatchString(o.str("topic", "")) {
+			return errors.New("topic must be a topic name (letters, digits and . _ -, at most 249)")
+		}
+	case "mongodb":
+		return validateMongo(o)
+	case "mssql":
+		if o.has("database") && !o.has("user") {
+			return errors.New("database needs user=")
+		}
+		if n := utf8.RuneCountInString(o.str("user", "")); n > 128 {
+			return errors.New("user takes at most 128 characters")
+		}
+		if n := utf8.RuneCountInString(o.str("password", "")); n > 128 {
+			return errors.New("password takes at most 128 characters")
+		}
+		if n := utf8.RuneCountInString(o.str("database", "")); n > 128 {
+			return errors.New("database takes at most 128 characters")
+		}
 	}
 	return nil
 }
@@ -133,15 +223,15 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 	case "mqtt":
 		res = mqttCheck(conn, o, r)
 	case "amqp":
-		res = amqpCheck(conn, r)
+		res = amqpCheck(conn, o, r)
 	case "mongodb":
-		res = mongoCheck(conn, r)
+		res = mongoCheck(ctx, conn, o, r)
 	case "ssh":
 		res = sshCheck(conn, r)
 	case "kafka":
-		res = kafkaCheck(conn, r)
+		res = kafkaCheck(conn, o, r)
 	case "mssql":
-		res = mssqlCheck(conn, r)
+		res = mssqlCheck(ctx, conn, host, o, r)
 	case "oracle":
 		res = oracleCheck(conn, o, r)
 	case "sftp":
@@ -161,7 +251,8 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 }
 
 // protoLogin lists the protocols that take user= and password=.
-var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true, "sftp": true}
+var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true, "sftp": true,
+	"amqp": true, "kafka": true, "mongodb": true, "mssql": true}
 
 var oracleService = regexp.MustCompile(`^[A-Za-z0-9._$#-]{1,64}$`)
 
@@ -274,46 +365,64 @@ func redisCheck(conn net.Conn, o opts, r Result) Result {
 	return r
 }
 
-// validateRedisInfo checks field= and the value rules, which read a number
-// from Redis INFO.
-func validateRedisInfo(o opts, proto string) error {
-	rules := []string{"warn", "crit", "change", "compare", "min", "for", "direction"}
-	sql := proto == "postgres" || proto == "mysql"
-	if o.has("query") && !sql {
-		return errors.New("query applies to proto=postgres and proto=mysql")
+// protoFields are the numbers a check over proto reads under a name of its
+// own: conditions may name them, and field= picks the one to judge.
+func protoFields(proto string) []string {
+	switch proto {
+	case "amqp":
+		return amqpFields
+	case "kafka":
+		return kafkaFields
 	}
-	if o.has("field") && proto != "redis" {
-		return errors.New("field applies to proto=redis")
-	}
+	return nil
+}
+
+// validateNumber checks the options that pick a number out of what the
+// service says (field=, query=, collection=), and the rules judging it.
+func validateNumber(o opts, proto string) error {
+	sql := proto == "postgres" || proto == "mysql" || proto == "mssql"
 	redisNamed := proto == "redis" && redisHasNamedRules(o)
-	judged := (proto == "redis" && (o.has("field") || redisNamed)) || (sql && o.has("query"))
-	for _, k := range rules {
+	// judged: the check reads a number; where says what makes it read one.
+	judged, where := false, ""
+	switch {
+	case proto == "redis":
+		judged, where = o.has("field") || redisNamed, "judges a number of Redis INFO: set field="
+	case sql:
+		judged, where = o.has("query"), "judges the number a query returns: set query="
+	case proto == "amqp":
+		judged, where = o.has("queue"), "judges a queue: set queue="
+	case proto == "kafka":
+		judged = true
+	case proto == "mongodb":
+		judged, where = o.has("field") || o.has("collection"), "judges a number of serverStatus or a count: set field= or collection="
+	}
+	for _, k := range []string{"warn", "crit", "change", "compare", "min", "for", "direction"} {
 		if !o.has(k) {
 			continue
 		}
-		switch {
-		case proto != "redis" && !sql:
-			return fmt.Errorf("%s applies to proto=redis, proto=postgres and proto=mysql", k)
-		case !judged && proto == "redis":
-			return fmt.Errorf("%s= judges a number of Redis INFO: set field=", k)
-		case !judged:
-			return fmt.Errorf("%s= judges the number a query returns: set query=", k)
+		if !protoNumber[proto] {
+			return fmt.Errorf("%s needs a check that reads a number, which proto=%s does not", k, proto)
+		}
+		if !judged {
+			return fmt.Errorf("%s= %s", k, where)
 		}
 	}
-	if sql && o.has("query") {
+	unit := ""
+	switch {
+	case !judged:
+		return nil
+	case sql:
 		if !o.has("user") {
 			return errors.New("query needs user= (the check logs in to run it)")
 		}
-		if err := validateQuery(o.str("query", "")); err != nil {
+		check := validateQuery
+		if proto == "mssql" {
+			check = validateTSQL
+		}
+		if err := check(o.str("query", "")); err != nil {
 			return err
 		}
-		return validateValueRules(o, "")
-	}
-	if proto != "redis" || (!o.has("field") && !redisNamed) {
-		return nil
-	}
-	unit := ""
-	if o.has("field") {
+	case proto == "redis" && o.has("field"):
 		f, ok := redisField(o)
 		if !ok {
 			var keys []string
@@ -323,8 +432,14 @@ func validateRedisInfo(o opts, proto string) error {
 			return fmt.Errorf("redis has no field %q (%s)", o.str("field", ""), strings.Join(keys, ", "))
 		}
 		unit = f.LimitUnit()
-	} else if o.has("change") || (o.has("warn") && !valuerule.HasNamedCond(o.str("warn", ""))) || (o.has("crit") && !valuerule.HasNamedCond(o.str("crit", ""))) {
-		return errors.New("warn=, crit= (without field names) and change= on Redis INFO need field=")
+	case proto == "redis":
+		if o.has("change") || (o.has("warn") && !valuerule.HasNamedCond(o.str("warn", ""))) || (o.has("crit") && !valuerule.HasNamedCond(o.str("crit", ""))) {
+			return errors.New("warn=, crit= (without field names) and change= on Redis INFO need field=")
+		}
+	case o.has("field") && protoFields(proto) != nil:
+		if f := o.str("field", ""); !slices.Contains(protoFields(proto), f) {
+			return fmt.Errorf("%s has no field %q (%s)", proto, f, strings.Join(protoFields(proto), ", "))
+		}
 	}
 	return validateValueRules(o, unit)
 }

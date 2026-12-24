@@ -157,7 +157,7 @@ func TestKafkaAndOracleReplies(t *testing.T) {
 			out := append(binary.BigEndian.AppendUint32(nil, uint32(len(b))), b...)
 			s.Write(out)
 		}
-		return pipeServe(t, srv, func(c net.Conn) Result { return kafkaCheck(c, okResult()) })
+		return pipeServe(t, srv, func(c net.Conn) Result { return kafkaCheck(c, opts{}, okResult()) })
 	}
 	want(t, kafka(0, 0), VoteOK, ReasonOK)
 	want(t, kafka(35, 0), VoteFail, ReasonProtoError)

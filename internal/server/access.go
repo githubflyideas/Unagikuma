@@ -207,8 +207,8 @@ func secretMonitors(cfg *config.Config) map[string]string {
 		for _, v := range m.Opts {
 			uses = uses || usesSecret(v)
 		}
-		if t := strings.ToUpper(m.Written); m.Opts["query"] != "" && (t == "POSTGRES" || t == "MYSQL" || m.Type == "POSTGRES" || m.Type == "MYSQL") {
-			uses = true
+		for k, v := range m.Opts {
+			uses = uses || (v != "" && (readsDatabase(m.Written, k) || readsDatabase(m.Type, k) || readsDatabase(m.Opts["proto"], k)))
 		}
 		if uses {
 			out[m.Name] = m.DefHash // what is sent and where; timing and ownership are not
@@ -233,13 +233,35 @@ func secretRecords(f *config.File) map[string]string {
 			uses = uses || usesSecret(o.Value)
 			// A query runs with the monitor's database account, whatever
 			// its owner may otherwise do there.
-			uses = uses || (o.Key == "query" && (r.Type == "POSTGRES" || r.Type == "MYSQL"))
+			uses = uses || readsDatabase(r.Type, o.Key) || readsDatabase(protoOf(r.Opts), o.Key)
 		}
 		if uses {
 			out[r.Name] = f.RecordETag(r.Name)
 		}
 	}
 	return out
+}
+
+// readsDatabase reports whether an option makes a check read what a
+// database holds: an SQL query, or a count of a MongoDB collection.
+func readsDatabase(typ, key string) bool {
+	switch strings.ToUpper(typ) {
+	case "POSTGRES", "MYSQL", "MSSQL":
+		return key == "query"
+	case "MONGODB":
+		return key == "collection" || key == "filter"
+	}
+	return false
+}
+
+// protoOf is the proto= of a TCP record.
+func protoOf(opts []config.Opt) string {
+	for _, o := range opts {
+		if o.Key == "proto" {
+			return o.Value
+		}
+	}
+	return ""
 }
 
 func usesSecret(s string) bool {

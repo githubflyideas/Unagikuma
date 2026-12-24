@@ -53,7 +53,17 @@ func OptionsFor(typ string) []string {
 	case "ORACLE":
 		add("service")
 		add(tlsOpts...)
-	case "AMQP", "MONGODB", "KAFKA", "MSSQL":
+	case "AMQP":
+		add("user", "password", "vhost", "queue", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add(tlsOpts...)
+	case "KAFKA":
+		add("user", "password", "mechanism", "topic", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add(tlsOpts...)
+	case "MONGODB":
+		add("user", "password", "auth-source", "role", "field", "database", "collection", "filter", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add(tlsOpts...)
+	case "MSSQL":
+		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "SSH", "MINECRAFT":
 		// Neither protocol runs over TLS: a certificate option would never
