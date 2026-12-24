@@ -469,6 +469,10 @@
             },
             "type": "array"
           },
+          "option": {
+            "type": "string",
+            "description": "With a refused monitor: the option at fault (or target, interval)."
+          },
           "plugin": {
             "description": "With code scripts_missing: the script the check runs.",
             "type": "string"
@@ -1098,6 +1102,33 @@
         ],
         "type": "object"
       },
+      "MonitorSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "types": {
+            "type": "object",
+            "description": "Per monitor type, every option it takes, in the order of the form.",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OptionSpec"
+              }
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "description": "What this installation uses where a monitor sets nothing.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "types",
+          "defaults"
+        ],
+        "type": "object"
+      },
       "NetExit": {
         "additionalProperties": false,
         "description": "The internet exit check; null when no exit address is set.",
@@ -1165,6 +1196,96 @@
           "object",
           "null"
         ]
+      },
+      "OptionSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The option as monitors.conf writes it."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "switch",
+              "choice",
+              "int",
+              "duration",
+              "percent",
+              "secret",
+              "text",
+              "long",
+              "monitors",
+              "headers"
+            ],
+            "description": "What its value is."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "check",
+              "judge",
+              "connect",
+              "timing",
+              "alert"
+            ],
+            "description": "The part of the form it belongs to."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "It must be set (when needs holds; of options that share one_of, one is enough)."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All a choice takes; for a switch, how on and off are written (yes and no when absent)."
+          },
+          "suggest": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Common values of an option that takes others too."
+          },
+          "min": {
+            "type": "string",
+            "description": "The lowest value; for a credential, the fewest characters."
+          },
+          "max": {
+            "type": "string",
+            "description": "The highest value."
+          },
+          "unit": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string",
+            "description": "What applies when it is not set, where that is fixed."
+          },
+          "example": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "string",
+            "description": "When the option means anything: options that are set (tls, or one of warn|crit), have a value (version=1|2c) or are not set (!no-follow), or a condition of the check (@https, @number, @raw, @assert, @labels); commas join them."
+          },
+          "one_of": {
+            "type": "string",
+            "description": "A group of options of which one at most is set."
+          },
+          "help": {
+            "type": "string",
+            "description": "The key of its explanation when it is not the option's own."
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "section"
+        ],
+        "type": "object"
       },
       "PeerView": {
         "additionalProperties": false,
@@ -14158,6 +14279,96 @@
           }
         ],
         "summary": "Monitor Options",
+        "tags": [
+          "monitor_options"
+        ],
+        "x-token-scope": "read"
+      }
+    },
+    "/api/v1/monitor_schema": {
+      "get": {
+        "operationId": "monitor_schema",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitorSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Invalid request (invalid, or too_large when the body exceeds the limit)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Login required (unauthorized), or setup_required before the first account exists."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The caller lacks the role or token scope for this endpoint (forbidden)."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Method not allowed on this path (method_not_allowed); the Allow header lists the methods it takes."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rate limited (rate_limited); wait retry_after_s seconds."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Internal error (internal)."
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerToken": []
+          }
+        ],
+        "summary": "Monitor Schema",
         "tags": [
           "monitor_options"
         ],

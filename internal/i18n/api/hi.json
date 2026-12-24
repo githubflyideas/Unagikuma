@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "आपका खाता केवल अपने अनुभागों के मॉनिटर बदल सकता है",
 "your role (%s) does not allow this": "आपकी भूमिका (%s) इसकी अनुमति नहीं देती",
 "%q is not a valid IP address or host name": "%q मान्य IP पता या होस्ट नाम नहीं है",
-"%q can be read more than one way; write %s if that is the address you mean": "%q को कई तरह से पढ़ा जा सकता है; यदि वही पता चाहिए तो %s लिखें"
+"%q can be read more than one way; write %s if that is the address you mean": "%q को कई तरह से पढ़ा जा सकता है; यदि वही पता चाहिए तो %s लिखें",
+"%s is required": "%s: भरना ज़रूरी है",
+"%s: must be a whole number from %s to %s": "%s: %s से %s तक की पूर्ण संख्या होनी चाहिए",
+"%s: must be a time from %s to %s, such as %s": "%s: %s से %s तक की अवधि होनी चाहिए, जैसे %s",
+"%s: must be a time such as %s": "%s: अवधि होनी चाहिए, जैसे %s",
+"%s: must be a percentage such as %s": "%s: प्रतिशत होना चाहिए, जैसे %s",
+"%s: must be one of %s": "%s: इनमें से एक होना चाहिए: %s",
+"%s: this value cannot be used; one that can is %s": "%s: यह मान नहीं चलेगा; चलने वाला उदाहरण: %s",
+"%s: must be at least %s characters": "%s: कम से कम %s अक्षर होने चाहिए",
+"%s and %s cannot be used together": "%s और %s एक साथ नहीं लगाए जा सकते"
 }

@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "আপনার অ্যাকাউন্ট কেবল নিজের বিভাগের মনিটর বদলাতে পারে",
 "your role (%s) does not allow this": "আপনার ভূমিকা (%s) এটির অনুমতি দেয় না",
 "%q is not a valid IP address or host name": "%q বৈধ IP ঠিকানা বা হোস্ট নাম নয়",
-"%q can be read more than one way; write %s if that is the address you mean": "%q একাধিকভাবে পড়া যায়; ওই ঠিকানাই চাইলে %s লিখুন"
+"%q can be read more than one way; write %s if that is the address you mean": "%q একাধিকভাবে পড়া যায়; ওই ঠিকানাই চাইলে %s লিখুন",
+"%s is required": "%s: পূরণ করা আবশ্যক",
+"%s: must be a whole number from %s to %s": "%s: %s থেকে %s পর্যন্ত পূর্ণসংখ্যা হতে হবে",
+"%s: must be a time from %s to %s, such as %s": "%s: %s থেকে %s পর্যন্ত সময়কাল হতে হবে, যেমন %s",
+"%s: must be a time such as %s": "%s: সময়কাল হতে হবে, যেমন %s",
+"%s: must be a percentage such as %s": "%s: শতাংশ হতে হবে, যেমন %s",
+"%s: must be one of %s": "%s: এগুলোর একটি হতে হবে: %s",
+"%s: this value cannot be used; one that can is %s": "%s: এই মান ব্যবহার করা যায় না; চলবে এমন উদাহরণ: %s",
+"%s: must be at least %s characters": "%s: অন্তত %s অক্ষর হতে হবে",
+"%s and %s cannot be used together": "%s ও %s একসঙ্গে ব্যবহার করা যায় না"
 }

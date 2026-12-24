@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "이 계정은 자신의 섹션에 있는 모니터만 변경할 수 있습니다",
 "your role (%s) does not allow this": "현재 역할(%s)로는 할 수 없습니다",
 "%q is not a valid IP address or host name": "%q은(는) 유효한 IP 주소나 호스트 이름이 아닙니다",
-"%q can be read more than one way; write %s if that is the address you mean": "%q은(는) 여러 가지로 읽힐 수 있습니다. 그 주소라면 %s로 쓰세요"
+"%q can be read more than one way; write %s if that is the address you mean": "%q은(는) 여러 가지로 읽힐 수 있습니다. 그 주소라면 %s로 쓰세요",
+"%s is required": "%s: 필수 항목입니다",
+"%s: must be a whole number from %s to %s": "%s: %s에서 %s 사이의 정수여야 합니다",
+"%s: must be a time from %s to %s, such as %s": "%s: %s에서 %s 사이의 시간이어야 합니다. 예: %s",
+"%s: must be a time such as %s": "%s: 시간이어야 합니다. 예: %s",
+"%s: must be a percentage such as %s": "%s: 백분율이어야 합니다. 예: %s",
+"%s: must be one of %s": "%s: 다음 중 하나여야 합니다: %s",
+"%s: this value cannot be used; one that can is %s": "%s: 이 값은 사용할 수 없습니다. 사용 가능한 예: %s",
+"%s: must be at least %s characters": "%s: %s자 이상이어야 합니다",
+"%s and %s cannot be used together": "%s 및 %s은(는) 함께 설정할 수 없습니다"
 }

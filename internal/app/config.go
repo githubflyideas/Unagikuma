@@ -48,10 +48,24 @@ var ErrReadonly = errors.New("configuration file is read-only")
 type InvalidError struct{ Diags []config.Diagnostic }
 
 func (e *InvalidError) Error() string {
-	if len(e.Diags) > 0 {
-		return e.Diags[0].Error()
+	if d, ok := e.First(); ok {
+		return d.Error()
 	}
 	return "invalid configuration"
+}
+
+// First is the diagnostic the configuration was rejected for: the first
+// error, since a warning about another record may stand before it.
+func (e *InvalidError) First() (config.Diagnostic, bool) {
+	for _, d := range e.Diags {
+		if d.Severity == config.SevError {
+			return d, true
+		}
+	}
+	if len(e.Diags) > 0 {
+		return e.Diags[0], true
+	}
+	return config.Diagnostic{}, false
 }
 
 type configManager struct {

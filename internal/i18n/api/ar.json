@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "لا يمكن لحسابك تغيير إلا المراقبات في أقسامه",
 "your role (%s) does not allow this": "دورك (%s) لا يسمح بهذا",
 "%q is not a valid IP address or host name": "%q ليس عنوان IP صالحًا ولا اسم مضيف صالحًا",
-"%q can be read more than one way; write %s if that is the address you mean": "يمكن قراءة %q بأكثر من طريقة؛ اكتب %s إذا كان هذا هو العنوان المقصود"
+"%q can be read more than one way; write %s if that is the address you mean": "يمكن قراءة %q بأكثر من طريقة؛ اكتب %s إذا كان هذا هو العنوان المقصود",
+"%s is required": "%s: هذا الحقل مطلوب",
+"%s: must be a whole number from %s to %s": "%s: يجب أن يكون عددًا صحيحًا من %s إلى %s",
+"%s: must be a time from %s to %s, such as %s": "%s: يجب أن يكون مدة من %s إلى %s، مثل %s",
+"%s: must be a time such as %s": "%s: يجب أن يكون مدة، مثل %s",
+"%s: must be a percentage such as %s": "%s: يجب أن يكون نسبة مئوية، مثل %s",
+"%s: must be one of %s": "%s: يجب أن يكون إحدى هذه القيم: %s",
+"%s: this value cannot be used; one that can is %s": "%s: لا يمكن استخدام هذه القيمة؛ مثال صالح: %s",
+"%s: must be at least %s characters": "%s: يجب ألا يقل عن %s أحرف",
+"%s and %s cannot be used together": "لا يمكن استخدام %s و%s معًا"
 }

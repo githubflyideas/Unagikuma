@@ -29,6 +29,9 @@ func OptionsFor(typ string) []string {
 	case "HTTP":
 		addMap(httpOpts)
 		add("header.Authorization")
+		for _, k := range []string{"app", "field", "select"} {
+			delete(set, k) // an application's page is the APP type
+		}
 	case "APP":
 		add(appOpts...)
 	case "TCP":
@@ -50,8 +53,11 @@ func OptionsFor(typ string) []string {
 	case "ORACLE":
 		add("service")
 		add(tlsOpts...)
-	case "AMQP", "MONGODB", "SSH", "KAFKA", "MSSQL", "MINECRAFT":
+	case "AMQP", "MONGODB", "KAFKA", "MSSQL":
 		add(tlsOpts...)
+	case "SSH", "MINECRAFT":
+		// Neither protocol runs over TLS: a certificate option would never
+		// be judged.
 	case "POSTGRES", "MYSQL":
 		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 	case "PING":

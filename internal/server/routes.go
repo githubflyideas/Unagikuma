@@ -126,6 +126,7 @@ func (s *Server) systemRoutes() {
 	s.handle("PUT /api/v1/tunables", "admin", s.tunablesPut)
 	s.handle("GET /api/v1/keywords", "read", s.keywordsList)
 	s.handle("GET /api/v1/monitor_options", "read", s.monitorOptions)
+	s.handle("GET /api/v1/monitor_schema", "read", s.monitorSchema)
 	s.handle("GET /api/v1/app_profiles", "read", s.appProfiles)
 	s.handle("GET /api/v1/saved_alerts", "read", s.savedAlerts)
 	s.handle("GET /api/v1/system", "read", s.system)

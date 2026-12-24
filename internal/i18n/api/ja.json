@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "このアカウントは自分のセクションの監視だけを変更できます",
 "your role (%s) does not allow this": "あなたのロール（%s）ではこの操作はできません",
 "%q is not a valid IP address or host name": "%q は有効な IP アドレスでもホスト名でもありません",
-"%q can be read more than one way; write %s if that is the address you mean": "%q は読み方が複数あります。そのアドレスなら %s と書いてください"
+"%q can be read more than one way; write %s if that is the address you mean": "%q は読み方が複数あります。そのアドレスなら %s と書いてください",
+"%s is required": "%s：入力が必要です",
+"%s: must be a whole number from %s to %s": "%s：%s から %s までの整数を入力してください",
+"%s: must be a time from %s to %s, such as %s": "%s：%s から %s までの時間を入力してください（例：%s）",
+"%s: must be a time such as %s": "%s：時間を入力してください（例：%s）",
+"%s: must be a percentage such as %s": "%s：割合を入力してください（例：%s）",
+"%s: must be one of %s": "%s：次のいずれかにしてください：%s",
+"%s: this value cannot be used; one that can is %s": "%s：この値は使えません。使える例：%s",
+"%s: must be at least %s characters": "%s：%s 文字以上にしてください",
+"%s and %s cannot be used together": "%s と %s は同時に設定できません"
 }

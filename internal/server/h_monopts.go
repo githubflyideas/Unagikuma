@@ -2,34 +2,54 @@ package server
 
 import (
 	"net/http"
+	"strconv"
+	"strings"
+	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
 
 // monitorOptions lists, per monitor type, the options the monitor form
-// offers: the check's own ones, then those of the monitor that apply to
-// that type. A push monitor waits instead of checking, so it has no
-// timeout, retries or latency; a domain registration has no latency
-// either.
+// offers.
 func (s *Server) monitorOptions(w http.ResponseWriter, r *http.Request) (any, error) {
 	out := map[string][]string{}
 	for _, typ := range config.MonitorTypes() {
-		opts := probe.OptionsFor(typ)
-		switch typ {
-		case "PUSH":
-			opts = append(opts, "period", "grace", "max-age")
-		case "COMPOSITE", "MANUAL":
-			// Judged without a check of its own: no timeout or attempts.
-		case "DOMAIN":
-			opts = append(opts, "timeout", "retry", "attempts", "recover-attempts")
-		default:
-			opts = append(opts, "timeout", "retry", "attempts", "recover-attempts", "degraded")
+		keys := []string{}
+		for _, o := range probe.OptionSpecs(typ) {
+			keys = append(keys, o.Key)
 		}
-		if typ != "PUSH" && typ != "EXEC" && typ != "DOMAIN" && typ != "SERVICE" && typ != "TAILSCALE" && typ != "MANUAL" && typ != "COMPOSITE" {
-			opts = append(opts, "scope")
-		}
-		out[typ] = append(opts, "parent", "handler")
+		out[typ] = keys
 	}
 	return out, nil
+}
+
+// monitorSchema describes every option of every monitor type (its kind,
+// limits, choices, what it depends on) and what the installation uses
+// where a monitor says nothing: what the monitor form is built from.
+func (s *Server) monitorSchema(w http.ResponseWriter, r *http.Request) (any, error) {
+	types := map[string][]probe.OptSpec{}
+	for _, typ := range config.MonitorTypes() {
+		types[typ] = probe.OptionSpecs(typ)
+	}
+	cfg := s.app.EffectiveConfig()
+	d, ts := cfg.Defaults, cfg.Tunables
+	return map[string]any{"types": types, "defaults": map[string]string{
+		"interval": shortDur(d.Interval), "timeout": shortDur(d.Timeout), "retry": shortDur(d.Retry),
+		"attempts": strconv.Itoa(d.Attempts), "recover-attempts": strconv.Itoa(ts.Int("engine.recover-attempts")),
+		"cert-days": strconv.Itoa(ts.Int("probe.cert-warn-days")), "cert-critical-days": strconv.Itoa(ts.Int("probe.cert-critical-days")),
+		"loss": strconv.Itoa(ts.Int("probe.ping-loss")) + "%", "grace": shortDur(ts.Duration("probe.push-grace")),
+	}}, nil
+}
+
+// shortDur writes a time as people do in the file: 5m, not 5m0s.
+func shortDur(d time.Duration) string {
+	s := d.String()
+	if strings.HasSuffix(s, "m0s") {
+		s = strings.TrimSuffix(s, "0s")
+	}
+	if strings.HasSuffix(s, "h0m") {
+		s = strings.TrimSuffix(s, "0m")
+	}
+	return s
 }

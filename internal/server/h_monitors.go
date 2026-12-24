@@ -829,12 +829,13 @@ func (s *Server) configError(err error) error {
 		ae := Errorf(http.StatusBadRequest, CodeInvalid, "%s", ie.Error())
 		// Past the monitor or node limit is a quota, answered like the
 		// account limit: 402 quota_exceeded, with the diagnostic kept.
-		if len(ie.Diags) > 0 && (ie.Diags[0].Code == "monitor_limit" || ie.Diags[0].Code == "node_limit") {
-			ae = Errorf(http.StatusPaymentRequired, CodeQuota, "%s", ie.Diags[0].Msg)
+		first, found := ie.First()
+		if first.Code == "monitor_limit" || first.Code == "node_limit" {
+			ae = Errorf(http.StatusPaymentRequired, CodeQuota, "%s", first.Msg)
 		}
 		ae.Extra = map[string]any{"diagnostics": ie.Diags}
-		if len(ie.Diags) > 0 {
-			ae.Location = &Location{File: "monitors.conf", Line: ie.Diags[0].Pos.Line, Col: ie.Diags[0].Pos.Col}
+		if found {
+			ae.Location = &Location{File: "monitors.conf", Line: first.Pos.Line, Col: first.Pos.Col}
 		}
 		return ae
 	}
@@ -925,7 +926,7 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), func(f *config.File) error { return f.UpsertRecord(spec) }))
 	if err != nil {
-		return nil, s.configError(err)
+		return nil, s.monitorError(err, spec)
 	}
 	a := auditOf(r).note("type", spec.Type).note("check", spec.Target)
 	a.target, a.area = spec.Name, spec.Area
@@ -978,7 +979,7 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 			del = name
 		}
 		if err := s.app.EditSiteLocalRecord(authOf(r).user, &spec, del); err != nil {
-			return nil, s.configError(err)
+			return nil, s.monitorError(err, spec)
 		}
 		return map[string]any{"name": spec.Name, "id": s.app.Store().MonitorID(spec.Name), "site_local": true}, nil
 	}
@@ -991,7 +992,7 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		return f.UpsertRecord(spec)
 	})))
 	if err != nil {
-		return nil, s.configError(err)
+		return nil, s.monitorError(err, spec)
 	}
 	return s.savedRecord(st, spec.Name), nil
 }
@@ -1324,16 +1325,16 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 		}
 		f, diags := config.Parse("monitors.conf", []byte(cur.Text))
 		if config.HasErrors(diags) {
-			return nil, s.configError(&app.InvalidError{Diags: diags})
+			return nil, s.monitorError(&app.InvalidError{Diags: diags}, spec)
 		}
 		if err := f.UpsertRecord(spec); err != nil {
-			return nil, s.configError(err)
+			return nil, s.monitorError(err, spec)
 		}
 		text = string(f.Bytes())
 	}
 	cfg, diags := s.app.ValidateConfig([]byte(text))
 	if config.HasErrors(diags) {
-		return nil, s.configError(&app.InvalidError{Diags: diags})
+		return nil, s.monitorError(&app.InvalidError{Diags: diags}, spec)
 	}
 	m := cfg.FindMonitor(spec.Name)
 	if m == nil || m.Type == "PUSH" || m.Type == "COMPOSITE" {

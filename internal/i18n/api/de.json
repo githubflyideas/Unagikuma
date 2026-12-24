@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "Ihr Konto darf nur Monitore in seinen eigenen Bereichen ändern",
 "your role (%s) does not allow this": "Ihre Rolle (%s) erlaubt das nicht",
 "%q is not a valid IP address or host name": "%q ist keine gültige IP-Adresse oder kein gültiger Hostname",
-"%q can be read more than one way; write %s if that is the address you mean": "%q kann auf mehrere Arten gelesen werden; schreiben Sie %s, wenn diese Adresse gemeint ist"
+"%q can be read more than one way; write %s if that is the address you mean": "%q kann auf mehrere Arten gelesen werden; schreiben Sie %s, wenn diese Adresse gemeint ist",
+"%s is required": "%s: muss ausgefüllt werden",
+"%s: must be a whole number from %s to %s": "%s: muss eine ganze Zahl von %s bis %s sein",
+"%s: must be a time from %s to %s, such as %s": "%s: muss eine Dauer von %s bis %s sein, z. B. %s",
+"%s: must be a time such as %s": "%s: muss eine Dauer sein, z. B. %s",
+"%s: must be a percentage such as %s": "%s: muss ein Prozentwert sein, z. B. %s",
+"%s: must be one of %s": "%s: muss einer dieser Werte sein: %s",
+"%s: this value cannot be used; one that can is %s": "%s: Dieser Wert ist nicht verwendbar; möglich ist z. B. %s",
+"%s: must be at least %s characters": "%s: muss mindestens %s Zeichen lang sein",
+"%s and %s cannot be used together": "%s und %s können nicht zusammen gesetzt werden"
 }

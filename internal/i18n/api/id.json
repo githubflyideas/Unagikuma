@@ -94,5 +94,14 @@
 "your account may only change monitors in its own sections": "Akun Anda hanya dapat mengubah monitor di bagiannya sendiri",
 "your role (%s) does not allow this": "Peran Anda (%s) tidak mengizinkan ini",
 "%q is not a valid IP address or host name": "%q bukan alamat IP atau nama host yang valid",
-"%q can be read more than one way; write %s if that is the address you mean": "%q dapat dibaca dengan beberapa cara; tulis %s jika alamat itu yang dimaksud"
+"%q can be read more than one way; write %s if that is the address you mean": "%q dapat dibaca dengan beberapa cara; tulis %s jika alamat itu yang dimaksud",
+"%s is required": "%s: wajib diisi",
+"%s: must be a whole number from %s to %s": "%s: harus berupa bilangan bulat dari %s sampai %s",
+"%s: must be a time from %s to %s, such as %s": "%s: harus berupa durasi dari %s sampai %s, misalnya %s",
+"%s: must be a time such as %s": "%s: harus berupa durasi, misalnya %s",
+"%s: must be a percentage such as %s": "%s: harus berupa persentase, misalnya %s",
+"%s: must be one of %s": "%s: harus salah satu dari %s",
+"%s: this value cannot be used; one that can is %s": "%s: nilai ini tidak dapat dipakai; contoh yang bisa: %s",
+"%s: must be at least %s characters": "%s: minimal %s karakter",
+"%s and %s cannot be used together": "%s dan %s tidak dapat dipakai bersamaan"
 }
