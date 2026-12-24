@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/cluster"
@@ -78,7 +79,7 @@ func (a *App) startAgent() error {
 		Server: am.member.Server, Node: am.member.Node, Token: strings.TrimSpace(string(tok)),
 		Fingerprint: am.member.Fingerprint, Version: a.opts.Version, Log: a.log.With("component", "agent"),
 		Probe: a.opts.Probe, Servers: am.member.Servers, Term: am.member.Term, Replica: true,
-		InitialPeers: initialPeers, Listen: a.opts.Listen, PeerFingerprint: a.pki.PeerIdentity().Fingerprint(), Gateway: a.GatewayStates,
+		InitialPeers: initialPeers, Listen: a.ListenAddr(), PeerFingerprint: a.pki.PeerIdentity().Fingerprint(), Gateway: a.GatewayStates,
 		OnTerm:     func(t uint64) { a.updateMembership(func(m *Membership) { m.Term = t }) },
 		OnMasters:  func(l []string) { a.updateMembership(func(m *Membership) { m.Server, m.Servers = l[0], l[1:] }) },
 		OnState:    a.onStateNotice,
@@ -86,6 +87,8 @@ func (a *App) startAgent() error {
 		OnLicense:  a.onClusterLicense,
 		Synced:     a.replicaSynced,
 		StateAge:   a.stateAge,
+		Left:       a.configLeft,
+		Running:    a.replicaSerial,
 		Local:      a.localReport,
 		OnPromote: func(t uint64) {
 			if _, err := a.Promote(context.Background(), t, "handover"); err != nil {
@@ -418,10 +421,30 @@ func (a *App) onStateNotice() {
 	if ag == nil || ctx == nil {
 		return
 	}
-	if !a.stateBusy.CompareAndSwap(false, true) {
-		return
+	a.stateCopies.run(func() bool { a.copyState(ctx, ag); return ctx.Err() == nil })
+}
+
+// latest runs one copy at a time. A call while one is under way is about
+// something that copy may not hold: it is followed by exactly one more,
+// however many calls came.
+type latest struct{ busy, again atomic.Bool }
+
+// run calls f, or leaves it to the call under way. f reports whether another
+// one may follow.
+func (l *latest) run(f func() bool) {
+	l.again.Store(true)
+	for l.again.Load() && l.busy.CompareAndSwap(false, true) {
+		l.again.Store(false)
+		more := f()
+		l.busy.Store(false)
+		if !more {
+			return
+		}
 	}
-	defer a.stateBusy.Store(false)
+}
+
+// copyState takes one copy of the master's state and reports it.
+func (a *App) copyState(ctx context.Context, ag *cluster.Agent) {
 	if _, err := a.fetchState(ctx, ag); err != nil {
 		a.log.Warn("cannot copy the master's state", "err", err)
 		// Try again soon rather than at the next notice, which may be a

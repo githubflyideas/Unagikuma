@@ -73,7 +73,7 @@ systemctl enable --now unagikuma@shop    # data in /var/lib/unagikuma/shop
 systemctl enable --now unagikuma@ops     # data in /var/lib/unagikuma/ops
 ```
 
-The first installation takes port 8077; the next takes the next free port (see [Several installations on one machine](#command-line)). Pass `--listen` in `ExecStart` if you want a fixed address.
+The first installation takes port 8077; the next takes the next free port, and each keeps its own from then on (see [Several installations on one machine](#command-line)). Pass `--listen` in `ExecStart` if you want a fixed address.
 
 `systemctl reload unagikuma` makes the server re-read `monitors.conf` (it sends `SIGHUP`). The unit keeps the process to what it needs: `CAP_NET_RAW` for ICMP and `CAP_NET_BIND_SERVICE` for ports below 1024 (an automatic certificate needs 80 or 443, a syslog listener 514), a read-only system and no home directories.
 
@@ -571,6 +571,14 @@ Under **Nodes › Site-local configuration** (`<data>/local.monitors.conf`, same
 
 `unagikuma node list` lists the machines and `unagikuma node revoke NAME` disconnects one within one ping interval. Machines are added with a join code only; `node add` and `node token`, which served the old agents, now say so and stop.
 
+### Machines of different releases
+
+While a cluster is being upgraded, the shared configuration may hold a check, an option or a channel that one of the machines does not know yet. That machine sets aside what it cannot read and runs everything else. The monitor stays in its list as "unknown", with the option it does not know and the advice to upgrade; it is never run without the option, which would be a different check. A channel it cannot read counts as failed, so the next one of the policy is tried.
+
+The master names the machine and what it is missing in **Run mode**, and opens a system incident, **Node … cannot read all of the configuration**, when this lasts longer than `cluster.node-timeout`. The same holds for a variable (`${env:NAME}`) that only one of the machines is allowed to read. If a machine cannot use the new configuration at all, it keeps running the one before, also after a restart, and says why. When such a machine takes over as master, the records it cannot read stay in `monitors.conf` as comments, above a paused stand-in of the same name; put them back after the upgrade.
+
+The configuration serial shown for a machine is the one it runs, not the one it was told about.
+
 ### Moving the master role
 
 There is no election: which machine is the master is your decision, and moving it is one click.
@@ -829,7 +837,9 @@ Main server flags: `--data DIR` (or `UNAGIKUMA_DATA`), `--listen ADDR` (or `UNAG
 
 Behind a reverse proxy that serves the app under a path prefix (for example `https://ops.example.com/uk/` → `http://127.0.0.1:8077/`), have the proxy strip the prefix and send `X-Forwarded-Prefix: /uk` with each request, and list the proxy in `--trusted-proxy`. The console, the public status pages and the session cookie then stay inside the prefix; without the header the same proxy setup serves a console whose assets and API calls escape to the root. Links in notifications and status-page feeds come from `--base-url`, so include the prefix there as well. Behind a proxy that ends TLS the session cookie is `Secure` when the proxy sends `X-Forwarded-Proto: https`: Caddy and Traefik do by default, nginx needs `proxy_set_header X-Forwarded-Proto $scheme;`. Nothing is set in Unagikuma.
 
-**Several installations on one machine.** Each installation is a data directory of its own: start the program in another directory (or give it another `--data`) and it is a separate installation, with its own monitors, accounts and alerts. Without `--listen` it takes port 8077, or the first free one up to 8099 when that is taken, remembers it in `<data>/listen.port` and keeps it on later starts; the address is printed at start. A second server on a data directory that is already running is refused. With `--listen` the port is exactly the one given.
+**Several installations on one machine.** Each installation is a data directory of its own: start the program in another directory (or give it another `--data`) and it is a separate installation, with its own monitors, accounts and alerts. Without `--listen` its first start takes port 8077, or the first free one up to 8099 when that is taken, and remembers it in `<data>/listen.port`; the address is printed at start. A second server on a data directory that is already running is refused. With `--listen` the port is exactly the one given.
+
+**When another program holds the port.** After its first start an installation keeps its port, because nodes, push jobs, bookmarks and proxies have that address. If another program holds it at a later start, Unagikuma waits 5 seconds, then runs with the console on another port (from 8099 down) and opens a system incident, **The port of this server is taken by another program**. Checks and alerts are not affected. As soon as the port is free it answers there again by itself, without a restart; the port in use meanwhile stays open until the next start. Until then no machine can join, since it would keep the temporary address. To stay on the other port, save it under **Settings › System › Port**. A port given with `--listen` that is taken is an error, and the program does not start.
 
 The session cookie and the browser's saved language, style and view are scoped to the installation number, so two consoles on the same host (different ports) do not share a login. After upgrading to 3.0.1 you may need to sign in once more. On Linux, use the `unagikuma@.service` template (see [As a service](#as-a-service-linux-systemd)); on Windows, `service install --name` with a distinct `--data`.
 

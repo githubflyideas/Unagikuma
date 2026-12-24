@@ -45,7 +45,7 @@ func TestPromotePreservesLocalRuntime(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, standbyDir, stateMetaFile), b, 0600)
 	b, _ = json.Marshal(promoteRequest{Term: 2})
 	os.WriteFile(filepath.Join(dir, promoteFile), b, 0600)
-	ok, err := applyPromote(dir, filepath.Join(dir, "monitors.conf"))
+	ok, err := applyPromote(dir, filepath.Join(dir, "monitors.conf"), checkOptions(Options{}))
 	if err != nil || !ok {
 		t.Fatal(ok, err)
 	}
@@ -123,7 +123,7 @@ func promoteFrom(t *testing.T, src *App, dir string) {
 	os.WriteFile(filepath.Join(dir, standbyDir, stateMetaFile), b, 0600)
 	b, _ = json.Marshal(promoteRequest{Term: 2})
 	os.WriteFile(filepath.Join(dir, promoteFile), b, 0600)
-	if ok, err := applyPromote(dir, filepath.Join(dir, "monitors.conf")); err != nil || !ok {
+	if ok, err := applyPromote(dir, filepath.Join(dir, "monitors.conf"), checkOptions(Options{})); err != nil || !ok {
 		t.Fatal(ok, err)
 	}
 }

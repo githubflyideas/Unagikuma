@@ -81,6 +81,7 @@ const (
 	SystemLocalNetwork = "local_network"
 	SystemOverload     = "overload"
 	SystemAllFailed    = "all_failed"
+	SystemPort         = "port"    // another program holds this installation's port
 	SystemStorage      = "storage" // results and events cannot be written
 	SystemMaster       = "master"  // a replica cannot reach its master and checks on its own
 )

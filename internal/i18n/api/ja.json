@@ -104,5 +104,6 @@
 "%s: invalid value; a valid example is %s": "%s：この値は使えません。使える例：%s",
 "%s: must be at least %s characters": "%s：%s 文字以上にしてください",
 "%s and %s cannot be used together": "%s と %s は同時に設定できません",
-"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：読み取り専用の SELECT 1 文を指定してください。2 つ目の文、コメント、INTO、行ロック、データを変更する呼び出しは使用できません。例：%s"
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：読み取り専用の SELECT 1 文を指定してください。2 つ目の文、コメント、INTO、行ロック、データを変更する呼び出しは使用できません。例：%s",
+"port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address":"このサーバーのポート %d は現在別のプログラムに使用されています。ノードはアドレスを記憶するため、ポートを空けてから他のマシンを参加させてください"
 }

@@ -4,7 +4,9 @@ import (
 	"io"
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
@@ -43,5 +45,35 @@ func TestConfigFollowsNodeCapabilities(t *testing.T) {
 		if !capSet(LocalCaps())[c] {
 			t.Fatal(c)
 		}
+	}
+}
+
+// What a node says it cannot read comes from a peer: the list, each name and
+// the reason are bounded, and hold no control characters.
+func TestLeftIsBounded(t *testing.T) {
+	var l []string
+	for range 5000 {
+		l = append(l, strings.Repeat("é\n", 5000))
+	}
+	got := clipLeft(l)
+	if len(got) != MaxLeft || len(got[0]) > maxLeftLen || strings.ContainsAny(got[0], "\n") {
+		t.Fatal(len(got), len(got[0]))
+	}
+	if !utf8.ValidString(got[0]) || !utf8.ValidString(clip("ab\xff\x1b[31m", 9)) || clip("ab\x1b", 9) != "ab" {
+		t.Fatal("not clean text")
+	}
+}
+
+// The ways a node misses something are shown as one list, each name
+// once, and end when their cause ends.
+func TestUnsupportedJoinsItsCauses(t *testing.T) {
+	p := &peer{skipped: []string{"a", "b"}, left: []string{"b", "c"}}
+	p.unsupported()
+	if !slices.Equal(p.status.Unsupported, []string{"a", "b", "c"}) {
+		t.Fatal(p.status.Unsupported)
+	}
+	p.skipped, p.left = nil, nil
+	if p.unsupported(); p.status.Unsupported != nil {
+		t.Fatal(p.status.Unsupported)
 	}
 }

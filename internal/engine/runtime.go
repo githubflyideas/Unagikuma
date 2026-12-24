@@ -83,6 +83,10 @@ type MonitorSpec struct {
 	// SecretError is set when a referenced secret cannot be resolved: the
 	// monitor abstains (secret_unavailable) instead of probing.
 	SecretError string
+	// LeftOut says why this server cannot read the check at all, such as an
+	// option of a newer release: the monitor abstains for LeftOutReason
+	// instead of running a check that means something else.
+	LeftOut, LeftOutReason string
 }
 
 // ChannelSpec is a notification channel with secrets resolved.

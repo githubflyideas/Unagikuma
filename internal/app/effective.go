@@ -33,9 +33,11 @@ func (a *App) EffectiveConfigState() ConfigState {
 	if err != nil {
 		return cur
 	}
-	f, c, d := config.Load(path, text, a.validators())
-	if c == nil || config.HasErrors(d) {
+	_, c, _, _ := config.LoadUsable(path, text, a.validators())
+	if c == nil {
 		return cur
 	}
+	// The text and its records are shown as the master wrote them.
+	f, _ := config.Parse(path, text)
 	return ConfigState{Text: string(text), SHA: shaOf(text), Serial: c.Serial, File: f, Config: c}
 }

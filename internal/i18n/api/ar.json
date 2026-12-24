@@ -104,5 +104,6 @@
 "%s: invalid value; a valid example is %s": "%s: لا يمكن استخدام هذه القيمة؛ مثال صالح: %s",
 "%s: must be at least %s characters": "%s: يجب ألا يقل عن %s أحرف",
 "%s and %s cannot be used together": "لا يمكن استخدام %s و%s معًا",
-"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: يجب أن تكون عبارة SELECT واحدة للقراءة فقط، من دون عبارة ثانية أو تعليق أو INTO أو قفل صفوف أو استدعاء يغيّر البيانات؛ مثال صالح: %s"
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: يجب أن تكون عبارة SELECT واحدة للقراءة فقط، من دون عبارة ثانية أو تعليق أو INTO أو قفل صفوف أو استدعاء يغيّر البيانات؛ مثال صالح: %s",
+"port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address":"المنفذ %d لهذا الخادم يشغله برنامج آخر حاليًا: حرّره قبل انضمام جهاز آخر، لأن العقد تحتفظ بالعنوان"
 }

@@ -42,6 +42,7 @@ type DB func(ctx context.Context, which string, w io.Writer) error
 type Options struct {
 	DataDir    string
 	ConfigPath string // monitors.conf
+	Config     []byte // written instead of the file at ConfigPath when set
 	History    bool   // include history.db (can be large)
 	// Passphrase encrypts the archive and adds the secret key and the
 	// cluster CA; without one they are left out.
@@ -126,7 +127,11 @@ func Write(ctx context.Context, w io.Writer, db DB, o Options) (Manifest, error)
 			return m, err
 		}
 	}
-	if err := add(configEntry, 0o640, file(o.ConfigPath)); err != nil {
+	conf := file(o.ConfigPath)
+	if o.Config != nil {
+		conf = func(w io.Writer) error { _, err := w.Write(o.Config); return err }
+	}
+	if err := add(configEntry, 0o640, conf); err != nil {
 		return m, err
 	}
 	for _, k := range idFiles {

@@ -157,12 +157,12 @@ func (e *Engine) workersBusy(name string, m *MonitorSpec, rt *monRuntime, now ti
 // roundJob is what a round's goroutine needs, read on the loop before it
 // starts: a reload replaces e.cfg there.
 type roundJob struct {
-	name, defHash, secretErr string
-	spec                     probe.Spec
-	due                      time.Time
-	grace                    time.Duration
-	targets, refs            []string
-	gateTimeout, gateTTL     time.Duration
+	name, defHash, secretErr, leftOut, leftOutReason string
+	spec                                             probe.Spec
+	due                                              time.Time
+	grace                                            time.Duration
+	targets, refs                                    []string
+	gateTimeout, gateTTL                             time.Duration
 }
 
 // startRound marks the round running and gathers its job, with the local
@@ -176,7 +176,7 @@ func (e *Engine) startRound(name string, m *MonitorSpec, rt *monRuntime, now tim
 	e.watchdog.RecordRound(now, false)
 	e.stats.started.Add(1)
 	e.stats.lagMicros.Add(max(0, now.Sub(due).Microseconds()))
-	job := roundJob{name: name, defHash: m.DefHash, secretErr: m.SecretError, spec: m.Probe, due: due,
+	job := roundJob{name: name, defHash: m.DefHash, secretErr: m.SecretError, leftOut: m.LeftOut, leftOutReason: m.LeftOutReason, spec: m.Probe, due: due,
 		grace:       e.cfg.Tunables.Duration("engine.round-grace"),
 		gateTimeout: e.cfg.Tunables.Duration("localnet.gate-timeout"),
 		gateTTL:     e.cfg.Tunables.Duration("localnet.gate-cache"),
@@ -207,7 +207,9 @@ func (e *Engine) runRound(ctx context.Context, j roundJob) {
 		}
 	}()
 	var res probe.Result
-	if j.secretErr != "" {
+	if j.leftOut != "" {
+		res = probe.Result{Vote: probe.VoteAbstain, Reason: j.leftOutReason, Detail: j.leftOut}
+	} else if j.secretErr != "" {
 		res = probe.Result{Vote: probe.VoteAbstain, Reason: probe.ReasonSecretUnavailable, Detail: j.secretErr}
 	} else {
 		rctx, cancel := context.WithTimeout(ctx, j.spec.Timeout+j.grace)

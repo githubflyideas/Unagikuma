@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -232,6 +233,21 @@ func (m *Master) ServeState(w http.ResponseWriter, r *http.Request) {
 	m.o.Log.Info("state sent to standby", "node", node)
 }
 
+// unsupported joins the two ways a node misses a part of the
+// configuration: check types it lacks, and what it says it cannot read.
+// p.mu is held.
+func (p *peer) unsupported() {
+	var out []string
+	for _, l := range [][]string{p.skipped, p.left} {
+		for _, s := range l {
+			if len(out) < MaxLeft && !slices.Contains(out, s) {
+				out = append(out, s)
+			}
+		}
+	}
+	p.status.Unsupported = out
+}
+
 // Close ends every session and waits for them.
 func (m *Master) Close() {
 	m.mu.Lock()
@@ -445,6 +461,8 @@ type peer struct {
 	sentHash string       // hash of the last config queued
 	seq      uint64
 	pings    map[uint64]time.Time
+	// What this node misses of the configuration (see unsupported).
+	skipped, left []string
 }
 
 func (p *peer) send(typ string, v any) bool {
@@ -471,7 +489,8 @@ func (p *peer) setConfig(cfg *AgentConfig) {
 	}
 	cfg, skipped := p.supported(cfg)
 	p.pending, p.sentHash = cfg, hash
-	p.status.Unsupported = skipped
+	p.skipped = skipped
+	p.unsupported()
 	p.mu.Unlock()
 	if len(skipped) > 0 {
 		p.log.Warn("node cannot run some checks; upgrade unagikuma there", "monitors", skipped)
@@ -650,6 +669,8 @@ func (p *peer) reader(r *bufio.Reader, maxMsg int) error {
 			p.status.Serial, p.status.Health, p.status.Scripts = st.Serial, st.Health, st.Scripts
 			p.status.Reach, p.status.Gateway = st.Reach, st.Gateway
 			p.status.StateAgeS = st.StateAgeS
+			p.left, p.status.Refused = clipLeft(st.Left), clip(st.Refused, maxRefused)
+			p.unsupported()
 			if st.Synced != nil && *st.Synced && !p.status.Online {
 				// The new member has the state and checks from now on.
 				p.status.Online, p.status.Since = true, now

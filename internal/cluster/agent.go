@@ -75,6 +75,14 @@ type AgentOptions struct {
 	// StateAge is how long ago this node last copied the master's state;
 	// false when it has no copy.
 	StateAge func() (time.Duration, bool)
+	// Running is the serial of the master's configuration this node runs
+	// (0: none yet). When the master has another one, OnState is called:
+	// after a reconnect, or when a notice was missed, the node would
+	// otherwise run an old one until the next periodic copy.
+	Running func() uint32
+	// Left names what of the master's configuration this node's release
+	// cannot read, and says why the last one is not in use at all.
+	Left func() (left []string, refused string)
 	// Local reports this site's own configuration: how many monitors it
 	// runs, a hash of it and its text.
 	Local func() (count int, hash, text string)
@@ -481,6 +489,19 @@ func (s *agentSession) reader(ctx context.Context, r *bufio.Reader) error {
 				s.a.setMasters(cfg.Masters)
 			}
 			s.send(msgStatus, s.a.status())
+			if s.a.o.Running != nil && s.a.o.OnState != nil {
+				// A change comes with a notice of its own (msgState): only
+				// what that has not settled after a moment is asked for.
+				time.AfterFunc(stateSettle, func() {
+					select {
+					case <-s.done:
+					default:
+						if s.a.o.Running() != cfg.Serial {
+							s.a.o.OnState()
+						}
+					}
+				})
+			}
 		case msgProbe:
 			var req engine.ProbeRequest
 			if err := json.Unmarshal(f.Data, &req); err != nil {
@@ -598,6 +619,11 @@ func (a *Agent) status() Status {
 		st.Serial, st.Hash = a.cfg.Serial, a.cfg.Hash
 	}
 	a.mu.Unlock()
+	if a.o.Running != nil {
+		// What it runs, not what it was told about: the two differ while
+		// the copy is under way, and for as long as it cannot be used.
+		st.Serial = a.o.Running()
+	}
 	h := a.eng.Overview().Health
 	st.Health, st.Time, st.Scripts = &h, time.Now(), probe.Scripts()
 	st.Reach = a.Reach()
@@ -614,6 +640,12 @@ func (a *Agent) status() Status {
 			s = int64(d.Seconds())
 		}
 		st.StateAgeS = &s
+	}
+	if a.o.Left != nil {
+		st.Left, st.Refused = a.o.Left()
+		if len(st.Left) > MaxLeft {
+			st.Left = st.Left[:MaxLeft]
+		}
 	}
 	if a.o.Local != nil {
 		n, hash, text := a.o.Local()
@@ -783,6 +815,10 @@ func (a *Agent) FetchState(ctx context.Context, w io.Writer) (key string, term u
 	}
 	return key, term, nil
 }
+
+// stateSettle is how long a node waits for the notice about a new
+// configuration before it asks for the state by itself. A variable for tests.
+var stateSettle = 5 * time.Second
 
 // MaxStateBytes caps the state archive a standby downloads, so a master
 // that is wrong or not who it claims cannot fill the standby's disk.

@@ -123,11 +123,17 @@ func (a *App) writeState(w http.ResponseWriter) error {
 	if _, err := rand.Read(b[:]); err != nil {
 		return err
 	}
+	// The configuration that runs here, not the file: a hand edit that was
+	// refused, or waits for a higher revision, is not for the others either.
+	var text []byte
+	if !a.InRepair() {
+		text = []byte(a.Config().Text)
+	}
 	key := hex.EncodeToString(b[:])
 	w.Header().Set(cluster.StateKeyHeader, key)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	_, err := backup.Write(context.Background(), w, a.store.BackupDB, backup.Options{
-		DataDir: a.opts.DataDir, ConfigPath: a.opts.ConfigPath, Passphrase: key,
+		DataDir: a.opts.DataDir, ConfigPath: a.opts.ConfigPath, Config: text, Passphrase: key,
 		Instance: a.instance(), Version: a.opts.Version, Now: a.now(),
 	})
 	return err
@@ -472,7 +478,7 @@ func PromoteOffline(dir string, now time.Time) (uint64, StandbyState, error) {
 
 // applyPromote runs at start, before anything is opened: a standby told
 // to take over restores the master's state and becomes the master.
-func applyPromote(dir, configPath string) (bool, error) {
+func applyPromote(dir, configPath string, opt config.Options) (bool, error) {
 	b, err := os.ReadFile(filepath.Join(dir, promoteFile))
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
@@ -576,7 +582,7 @@ func applyPromote(dir, configPath string) (bool, error) {
 		return false, err
 	}
 	markPromotedClean(dir)
-	oldMaster, err := adoptPromotedConfig(configPath, self)
+	oldMaster, err := adoptPromotedConfig(configPath, self, opt)
 	if err != nil {
 		return false, fmt.Errorf("adopt the configuration as this node: %w", err)
 	}
@@ -612,7 +618,11 @@ func markPromotedClean(dir string) {
 // configuration (master=<self>) so its own NODE record is no longer treated
 // as a missing remote agent. The previous master's name is returned so it
 // can rejoin under that name.
-func adoptPromotedConfig(configPath, self string) (string, error) {
+//
+// What this release cannot read is set aside, as while it was a member: a
+// file it refuses would leave the new master checking nothing at all. The
+// records stay in the file as comments.
+func adoptPromotedConfig(configPath, self string, opt config.Options) (string, error) {
 	if self == "" {
 		return "", nil
 	}
@@ -624,9 +634,12 @@ func adoptPromotedConfig(configPath, self string) (string, error) {
 	if config.HasErrors(diags) {
 		return "", fmt.Errorf("parse: %v", diags[0])
 	}
-	_, cfg, diags := config.Load(configPath, b, config.Options{})
+	usable, cfg, aside, diags := config.LoadUsable(configPath, b, opt)
 	if cfg == nil {
 		return "", fmt.Errorf("load: %v", diags)
+	}
+	if len(aside) > 0 {
+		f = usable
 	}
 	old := cfg.MName
 	if old == self {
@@ -651,7 +664,7 @@ func adoptPromotedConfig(configPath, self string) (string, error) {
 	if err := f.SetMaster(self); err != nil {
 		return "", err
 	}
-	if _, _, diags := config.Load(configPath, f.Bytes(), config.Options{}); config.HasErrors(diags) {
+	if _, _, diags := config.Load(configPath, f.Bytes(), opt); config.HasErrors(diags) {
 		return "", fmt.Errorf("promoted configuration: %v", diags)
 	}
 	cur, err := f.Serial()

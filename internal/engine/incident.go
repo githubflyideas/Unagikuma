@@ -378,8 +378,11 @@ func (e *Engine) resolvedTitle(inc *Incident) string {
 	if node, ok := strings.CutPrefix(inc.System, SystemStandbyStale+":"); ok {
 		return e.text("standby_fresh", e.nodeLabel(node))
 	}
+	if node, ok := strings.CutPrefix(inc.System, SystemNodePartial+":"); ok {
+		return e.text("node_partial_ok", e.nodeLabel(node))
+	}
 	switch inc.System {
-	case SystemLocalNetwork, SystemOverload, SystemAllFailed, SystemStorage:
+	case SystemLocalNetwork, SystemOverload, SystemAllFailed, SystemStorage, SystemPort:
 		return e.text("system_resolved_" + inc.System)
 	}
 	return e.text("system_resolved", inc.Title)

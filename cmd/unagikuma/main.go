@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"syscall"
 	"text/tabwriter"
@@ -270,7 +271,7 @@ func runServer(args []string) error {
 	// Then the port: the one asked for, or this installation's own.
 	explicit := os.Getenv("UNAGIKUMA_LISTEN") != ""
 	fs.Visit(func(f *flag.Flag) { explicit = explicit || f.Name == "listen" })
-	raw, err := listenAuto(*data, *listen, explicit)
+	raw, home, err := listenAuto(*data, *listen, explicit)
 	if err != nil {
 		return err
 	}
@@ -283,7 +284,11 @@ func runServer(args []string) error {
 	}
 	if *instance == "" {
 		h, _ := os.Hostname()
-		*instance = app.DefaultInstanceName(*data, *listen, h)
+		own := *listen
+		if home > 0 {
+			own = net.JoinHostPort("", strconv.Itoa(home)) // its name does not change with the port of the day
+		}
+		*instance = app.DefaultInstanceName(*data, own, h)
 	}
 	setScriptDirs(*scripts, filepath.Join(*data, "check-scripts"), log)
 	var env []string
@@ -296,7 +301,7 @@ func runServer(args []string) error {
 	}
 	a, err := app.New(app.Options{
 		DataDir: *data, ConfigPath: *cfgPath, Instance: *instance, BaseURL: *baseURL, HeartbeatURL: *heartbeat,
-		AllowEnv: env, Log: log, Version: version, Listen: *listen, PortFixed: explicit, CanRestart: canRestart(), AuditRetention: auditKeep, GatewayMonitors: true, LicenseRing: licenseRing,
+		AllowEnv: env, Log: log, Version: version, Listen: *listen, PortFixed: explicit, PortHome: home, CanRestart: canRestart(), AuditRetention: auditKeep, GatewayMonitors: true, LicenseRing: licenseRing,
 	})
 	if err != nil {
 		var ie *app.InvalidError
@@ -361,7 +366,10 @@ func runServer(args []string) error {
 		Addr: *listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
-	ln := cluster.SniffListener(raw, a.PKI().TLSConfigDynamic(sslMgr.GetCertificate), 10*time.Second)
+	sniff := func(l net.Listener) net.Listener {
+		return cluster.SniffListener(l, a.PKI().TLSConfigDynamic(sslMgr.GetCertificate), 10*time.Second)
+	}
+	ln := sniff(raw)
 	sslStatus := sslMgr.Status()
 	if _, port, _ := net.SplitHostPort(raw.Addr().String()); port != "" {
 		scheme := "http"
@@ -373,6 +381,10 @@ func runServer(args []string) error {
 			fmt.Fprintf(os.Stderr, "  The certificate is self-signed, so the browser warns once: that is expected.\n  After signing in, download it under Settings > HTTPS to trust it on your\n  devices, or compare its fingerprint there.\n")
 		}
 		fmt.Fprintln(os.Stderr)
+		if home > 0 {
+			fmt.Fprintf(os.Stderr, "  Port %d is taken by another program: the console is on port %s until it is free.\n\n", home, port)
+			log.Warn("the port of this installation is taken by another program; answering on another one until it is free", "port", home, "now", port)
+		}
 		if onServerReady != nil {
 			onServerReady(fmt.Sprintf("%s://localhost:%s/", scheme, port))
 		}
@@ -390,6 +402,15 @@ func runServer(args []string) error {
 	defer appStop()
 	runDone := make(chan error, 1)
 	go func() { runDone <- a.Run(appCtx) }()
+	if home > 0 {
+		host, _, _ := net.SplitHostPort(*listen)
+		go returnHome(appCtx, net.JoinHostPort(host, strconv.Itoa(home)), a.PortHome, func(l net.Listener) {
+			a.PortReturned()
+			if err := hs.Serve(sniff(l)); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("listener", "addr", l.Addr().String(), "err", err)
+			}
+		})
+	}
 	restart := false
 	reason := ""
 	select {

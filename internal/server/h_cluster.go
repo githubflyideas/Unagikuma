@@ -20,6 +20,10 @@ func (s *Server) joinCode(w http.ResponseWriter, r *http.Request) (any, error) {
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
+	if p := s.app.PortHome(); p != 0 {
+		// The machine that joins keeps the address in the code.
+		return nil, Errorf(http.StatusConflict, CodeConflict, "port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address", p)
+	}
 	server := strings.TrimRight(strings.TrimSpace(req.Server), "/")
 	if server == "" {
 		server = agentServerURL(r)

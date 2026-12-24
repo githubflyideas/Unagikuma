@@ -17,7 +17,7 @@ func TestPromotionPreservesFormerMasterScopes(t *testing.T) {
 	if err := os.WriteFile(p, []byte(text), 0600); err != nil {
 		t.Fatal(err)
 	}
-	old, err := adoptPromotedConfig(p, "b")
+	old, err := adoptPromotedConfig(p, "b", checkOptions(Options{}))
 	if err != nil || old != "a" {
 		t.Fatal(old, err)
 	}

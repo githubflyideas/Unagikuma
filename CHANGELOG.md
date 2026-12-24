@@ -40,6 +40,12 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Cluster: one check, option or channel that a member does not know (its release is older than the master's, or a variable is not allowed there) made it refuse the whole configuration. It kept running the old one, the master showed it in sync, and after a restart it checked nothing. A member now sets aside only what it cannot read, shows why, tells the master, and the master opens a system incident. The last usable copy survives a restart, and such a member can take over as master.
+- Cluster: a change made while a member was still copying the one before was not copied until the next periodic sync (5 minutes), and a member that came back after a while ran its old copy until then. Both follow at once, and the master shows the configuration a member runs instead of the one it was told about.
+- Cluster: members copied `monitors.conf` as it lay on the master's disk, also when the master had refused it. They get the configuration the master runs.
+- Cluster: the "Other version" mark in Run mode never appeared, because the master did not state its own version.
+- A server whose port was taken at a start moved to the next free one for good and told nobody: the nodes of a cluster, push jobs and bookmarks lost it, although the console refuses to change the port of a master. It now keeps its port, answers on another one for the time being, opens a system incident, and returns by itself when the port is free.
+- A takeover failed when the configuration used a variable allowed with `--allow-env`.
 - `ORACLE` monitors reported a healthy database as down: the request they sent was turned down by the listeners of Oracle 11.2, 21c and 23ai, and a listener that asks for the request again, as most do, was not answered. Each check also left `TNS-12592` and `ORA-609` in the alert log of the database; it now leaves nothing. Checked against all three, and against 23ai in CI. A refusal now says what it means: no such service, no more connections, or an instance that is starting.
 - A TCP monitor with `proto=postgres` or `proto=mysql` and a `query=` could be added by users who are not administrators; the rule for SQL queries covered only the types POSTGRES and MYSQL.
 - `SIP` and `STEAM` monitors on their usual port, and `DOMAIN` monitors, were labelled with depth L1 (a packet was delivered), although the check reads the whole reply of the protocol; they are L3.

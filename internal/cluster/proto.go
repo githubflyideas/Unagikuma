@@ -185,6 +185,38 @@ type ReachView struct {
 // state (a replica), not a probe-only agent.
 const CapReplica = "replica"
 
+// MaxLeft and maxLeftLen bound the list of what a node could not read, and
+// maxRefused the reason it refused the whole configuration.
+const (
+	MaxLeft    = 100
+	maxLeftLen = 160
+	maxRefused = 300
+)
+
+// clip bounds a text that came from a peer to n bytes of printable text.
+func clip(s string, n int) string {
+	if len(s) > n {
+		s = s[:n]
+	}
+	return strings.Map(func(c rune) rune {
+		if c < 0x20 || c == 0x7f || c == '\uFFFD' {
+			return -1
+		}
+		return c
+	}, s)
+}
+
+// clipLeft bounds what a node says it could not read.
+func clipLeft(l []string) []string {
+	out := make([]string, 0, min(len(l), MaxLeft))
+	for _, s := range l[:min(len(l), MaxLeft)] {
+		if s = clip(s, maxLeftLen); s != "" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 // LocalCaps are this build's capabilities.
 func LocalCaps() []string {
 	out := make([]string, 0, len(probe.CheckTypes))
@@ -268,6 +300,11 @@ type Status struct {
 	// does not say. A standby that stops copying is a takeover that would
 	// start from an old state.
 	StateAgeS *int64 `json:"state_age_s,omitempty"`
+	// Left names what of the master's configuration this node's release
+	// cannot read (at most MaxLeft); Refused says why it could use nothing
+	// of the last one and keeps running the one before.
+	Left    []string `json:"left,omitempty"`
+	Refused string   `json:"refused,omitempty"`
 	// LocalMonitors is how many monitors this site's own configuration
 	// runs, LocalHash identifies that configuration, and LocalText is its
 	// text, sent when it changed: the master keeps a copy (never applied,

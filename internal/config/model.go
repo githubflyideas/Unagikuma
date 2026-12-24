@@ -197,6 +197,10 @@ type Monitor struct {
 	Refs []string
 	UDP  *UDPTarget
 
+	// Aside is set by LoadUsable on the stand-in of a check this server
+	// cannot read, and says why. It is not run and has no result.
+	Aside *Aside
+
 	Pos   Pos
 	Lines [2]int // statement span
 
@@ -255,9 +259,12 @@ type Channel struct {
 	// ReportSet: report= was written. Without it SMS and voice channels do
 	// not take the report.
 	ReportSet bool
-	Refs      []string
-	Pos       Pos
-	Lines     [2]int
+	// Aside is set by LoadUsable on the stand-in of a channel this server
+	// cannot read, and says why. Nothing is sent through it.
+	Aside *Aside
+	Refs  []string
+	Pos   Pos
+	Lines [2]int
 }
 
 // Policy is a notification policy. Unset numbers are filled from the

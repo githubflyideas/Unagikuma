@@ -54,6 +54,10 @@ type Options struct {
 	// PortFixed: the port was given (--listen or UNAGIKUMA_LISTEN), so the
 	// web UI cannot change it.
 	PortFixed bool
+	// PortHome is the port this installation belongs on when another program
+	// held it at the start and Listen is another one for now (0: Listen is
+	// its own).
+	PortHome int
 	// CanRestart: the program comes back by itself after a restart.
 	CanRestart bool
 	Location   *time.Location
@@ -120,8 +124,10 @@ type App struct {
 
 	restart      chan struct{}
 	restartOnce  sync.Once
-	stateBusy    atomic.Bool
-	stateRetries atomic.Int32 // failed state copies in a row
+	listen       atomic.Pointer[string] // the address in use, once it is another than at the start
+	portHome     atomic.Int32           // see Options.PortHome
+	stateCopies  latest                 // copies of the master's state (standbys)
+	stateRetries atomic.Int32           // failed state copies in a row
 }
 
 // New opens the store, loads the configuration and prepares the engine.
@@ -131,7 +137,8 @@ func New(o Options) (*App, error) {
 		return nil, err
 	}
 	a := &App{opts: o, log: o.Log, started: o.Now(), publish: func(string, any) {}, restart: make(chan struct{}), bgStop: make(chan struct{})}
-	if promoted, err := applyPromote(o.DataDir, o.ConfigPath); err != nil {
+	a.portHome.Store(int32(o.PortHome))
+	if promoted, err := applyPromote(o.DataDir, o.ConfigPath, checkOptions(o)); err != nil {
 		return nil, fmt.Errorf("taking over as master: %w", err)
 	} else if promoted {
 		o.Log.Warn("this server took over as master with the state of the previous one")
@@ -535,7 +542,7 @@ func (a *App) Run(ctx context.Context) error {
 	run(func() { a.runWeeklyReport(ctx) })
 	run(func() { a.every(ctx, 2*time.Second, a.cfg.check) })
 	run(func() { a.every(ctx, 30*time.Second, func() { _ = a.store.Beat() }) })
-	run(func() { a.every(ctx, 15*time.Second, a.watchStorage) })
+	run(func() { a.every(ctx, 15*time.Second, func() { a.watchStorage(); a.watchPort() }) })
 	run(func() {
 		a.every(ctx, time.Hour, func() {
 			a.RecheckLicense()

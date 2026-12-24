@@ -13,7 +13,7 @@ func (a *App) advertiseServerURL() string {
 	if u := strings.TrimRight(strings.TrimSpace(a.baseURL()), "/"); strings.HasPrefix(u, "https://") {
 		return u
 	}
-	host, port, err := net.SplitHostPort(a.opts.Listen)
+	host, port, err := net.SplitHostPort(a.ListenAddr())
 	if err != nil {
 		return ""
 	}

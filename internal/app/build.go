@@ -178,10 +178,16 @@ func pingDefaults(spec *probe.Spec, ts tunables.Set) {
 
 // validators are the config.Options hooks.
 func (a *App) validators() config.Options {
+	c := checkOptions(a.opts)
+	c.SecretKnown = a.secrets.Has
+	return c
+}
+
+// checkOptions are the checks that need no open database.
+func checkOptions(o Options) config.Options {
 	return config.Options{
-		AllowEnv:        a.opts.AllowEnv,
-		Location:        a.opts.Location,
-		SecretKnown:     a.secrets.Has,
+		AllowEnv:        o.AllowEnv,
+		Location:        o.Location,
 		ValidateMonitor: ValidateMonitor,
 		ValidateTargets: ValidateTargets,
 		ValidateChannel: ValidateChannel,
@@ -284,6 +290,12 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 	if err != nil {
 		ms.SecretError = err.Error()
 	}
+	if m.Aside != nil {
+		ms.LeftOut, ms.LeftOutReason = m.Aside.Advice(), probe.ReasonNeedsUpgrade
+		if !m.Aside.Release() {
+			ms.LeftOutReason = probe.ReasonConfig
+		}
+	}
 	return ms
 }
 
@@ -301,6 +313,9 @@ func (a *App) channelSpec(cfg *config.Config, c *config.Channel, resolve func(st
 	cs := engine.ChannelSpec{Channel: notify.Channel{Name: c.Name, Kind: c.Kind, Opts: opts}, Retries: c.Retries, RetriesSet: c.RetriesSet, Members: c.Members}
 	if c.Rate != "" {
 		cs.Rate, _ = tunables.ParseRate(c.Rate)
+	}
+	if c.Aside != nil {
+		cs.NoRecipients = c.Aside.Advice()
 	}
 	if key, kind, ok := directory.AddressKey(c.Kind); ok {
 		// Recipients go through the contact directory: @handles become
@@ -526,7 +541,12 @@ func (a *App) Resolver() func(string) (string, error) { return a.resolver() }
 func (a *App) BaseURL() string { return a.baseURL() }
 
 // ListenAddr is the configured UI/agent listen address (e.g. :8077).
-func (a *App) ListenAddr() string { return a.opts.Listen }
+func (a *App) ListenAddr() string {
+	if l := a.listen.Load(); l != nil {
+		return *l
+	}
+	return a.opts.Listen
+}
 
 // SendDirect sends one message outside any notification policy (status
 // page subscriptions).

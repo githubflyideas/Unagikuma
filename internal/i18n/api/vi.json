@@ -104,5 +104,6 @@
 "%s: invalid value; a valid example is %s": "%s: không dùng được giá trị này; ví dụ dùng được: %s",
 "%s: must be at least %s characters": "%s: phải có ít nhất %s ký tự",
 "%s and %s cannot be used together": "%s và %s không thể dùng cùng lúc",
-"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: phải là một câu SELECT chỉ đọc, không có câu lệnh thứ hai, chú thích, INTO, khóa hàng hay lời gọi làm thay đổi dữ liệu; ví dụ hợp lệ: %s"
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: phải là một câu SELECT chỉ đọc, không có câu lệnh thứ hai, chú thích, INTO, khóa hàng hay lời gọi làm thay đổi dữ liệu; ví dụ hợp lệ: %s",
+"port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address":"cổng %d của máy chủ này hiện bị chương trình khác chiếm: hãy giải phóng trước khi cho máy khác tham gia, vì các nút giữ địa chỉ này"
 }

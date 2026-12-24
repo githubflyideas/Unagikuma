@@ -11,10 +11,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/backup"
+	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/store"
@@ -35,6 +37,11 @@ type replicaState struct {
 	merging bool      // a merge push is running
 	merged  time.Time // last merge push that went through
 	copied  time.Time // when the copy was taken
+
+	// aside is what this release cannot read of the copy, and refused why
+	// the last copy could not be used at all ("" = it is the one in use).
+	aside   []config.Aside
+	refused string
 }
 
 // ReplicaStatus is shown on the node's own pages.
@@ -45,6 +52,10 @@ type ReplicaStatus struct {
 	Copied   time.Time `json:"copied,omitzero"`
 	Monitors int       `json:"monitors"`
 	Site     string    `json:"site,omitempty"`
+	// Unreadable names what the master's configuration holds that this
+	// release cannot read; Refused says why the last copy is not in use.
+	Unreadable []string `json:"unreadable,omitempty"`
+	Refused    string   `json:"refused,omitempty"`
 }
 
 // ReplicaStatus reports whether this server is a replica and whether it is
@@ -61,6 +72,10 @@ func (a *App) ReplicaStatus() ReplicaStatus {
 	if r.cfg != nil {
 		st.Monitors = len(r.cfg.Monitors)
 	}
+	for _, x := range r.aside {
+		st.Unreadable = append(st.Unreadable, x.String())
+	}
+	st.Refused = r.refused
 	return st
 }
 
@@ -71,19 +86,70 @@ func (a *App) loadReplica() {
 	if err != nil {
 		return
 	}
-	_, cfg, diags := config.Load(p, b, a.validators())
-	if cfg == nil || config.HasErrors(diags) {
-		a.log.Warn("the copy of the master's configuration is not usable", "errors", len(diags))
-		return
+	at := time.Time{}
+	if fi, err := os.Stat(p); err == nil {
+		at = fi.ModTime()
 	}
-	fi, _ := os.Stat(p)
-	a.replica.mu.Lock()
-	a.replica.cfg = cfg
-	a.replica.local = a.isMember()
-	if fi != nil {
-		a.replica.copied = fi.ModTime()
+	_ = a.useReplica(b, at)
+}
+
+// useReplica runs a copy of the master's configuration. The master may be
+// a newer release than this one: what cannot be read is set aside and the
+// rest runs. A copy without a usable part changes nothing here.
+func (a *App) useReplica(text []byte, at time.Time) error {
+	_, cfg, aside, diags := config.LoadUsable(a.dataPath(replicaDir, replicaConfig), text, a.validators())
+	r := &a.replica
+	if cfg == nil {
+		why := "it cannot be read"
+		for _, d := range diags {
+			if d.Severity == config.SevError {
+				why = d.Msg
+				break
+			}
+		}
+		a.log.Warn("the master's configuration cannot be used by this release; the last usable copy keeps running", "why", why)
+		r.mu.Lock()
+		r.refused = why
+		r.mu.Unlock()
+		return errors.New(why)
 	}
-	a.replica.mu.Unlock()
+	member := a.isMember()
+	r.mu.Lock()
+	news := !slices.Equal(r.aside, aside)
+	r.cfg, r.local, r.copied, r.aside, r.refused = cfg, member, at, aside, ""
+	r.mu.Unlock()
+	if news && len(aside) > 0 {
+		a.log.Warn("this release cannot read all of the master's configuration: upgrade Unagikuma on this machine", "count", len(aside), "left_out", firstAsides(aside, 10))
+	}
+	return nil
+}
+
+// firstAsides names at most n of what was set aside.
+func firstAsides(aside []config.Aside, n int) []string {
+	var out []string
+	for _, x := range aside[:min(n, len(aside))] {
+		out = append(out, x.String())
+	}
+	return out
+}
+
+// configLeft is what this node reports to the master: the checks it cannot
+// run because its release does not know them, then the rest it left out,
+// and why the last configuration is not in use at all.
+func (a *App) configLeft() (left []string, refused string) {
+	r := &a.replica
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, checks := range []bool{true, false} {
+		for _, x := range r.aside {
+			if x.Monitor == checks {
+				if left = append(left, x.Label()); len(left) == cluster.MaxLeft {
+					return left, r.refused
+				}
+			}
+		}
+	}
+	return left, r.refused
 }
 
 // keepReplicaCopy unpacks a fresh state archive: the master's configuration
@@ -120,6 +186,11 @@ func (a *App) keepReplicaCopy(archive, key string) error {
 	if err := os.MkdirAll(a.dataPath(replicaDir), 0o700); err != nil {
 		return err
 	}
+	// Only a copy that can be used replaces the one kept: after a restart
+	// this server runs what it finds here.
+	if err := a.useReplica(b, a.now()); err != nil {
+		return fmt.Errorf("the master's configuration: %w", err)
+	}
 	dst := a.dataPath(replicaDir, replicaConfig)
 	if err := os.WriteFile(dst+".tmp", b, 0o600); err != nil {
 		return err
@@ -127,7 +198,6 @@ func (a *App) keepReplicaCopy(archive, key string) error {
 	if err := os.Rename(dst+".tmp", dst); err != nil {
 		return err
 	}
-	a.loadReplica()
 	a.replica.mu.Lock()
 	local := a.replica.local
 	a.replica.mu.Unlock()
@@ -304,8 +374,6 @@ func (a *App) runReplica(ctx context.Context) {
 	a.every(ctx, 2*time.Second, a.watchReplica)
 }
 
-// replicaSynced reports whether this server has its copy of the master's
-// state, without which it checks nothing.
 // stateAge is how long ago this node last copied the master's state; false
 // when it has never had a copy.
 func (a *App) stateAge() (time.Duration, bool) {
@@ -316,6 +384,19 @@ func (a *App) stateAge() (time.Duration, bool) {
 	return a.now().Sub(m.Fetched), true
 }
 
+// replicaSerial is the serial of the master's configuration this server
+// runs, 0 without one.
+func (a *App) replicaSerial() uint32 {
+	a.replica.mu.Lock()
+	defer a.replica.mu.Unlock()
+	if a.replica.cfg == nil {
+		return 0
+	}
+	return a.replica.cfg.Serial
+}
+
+// replicaSynced reports whether this server has its copy of the master's
+// state, without which it checks nothing.
 func (a *App) replicaSynced() bool {
 	a.replica.mu.Lock()
 	defer a.replica.mu.Unlock()

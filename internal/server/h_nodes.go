@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -25,7 +26,8 @@ type nodeView struct {
 	Self        bool                `json:"self,omitempty"`
 	Standby     string              `json:"standby,omitempty"` // address it takes over at
 	ETag        string              `json:"etag,omitempty"`
-	Unsupported []string            `json:"unsupported,omitempty"` // monitors it is too old to check
+	Unsupported []string            `json:"unsupported,omitempty"` // what of the configuration it cannot read
+	Refused     string              `json:"refused,omitempty"`     // why it cannot use the last configuration
 
 	Online   bool           `json:"online"`
 	Since    *time.Time     `json:"since,omitempty"`
@@ -70,11 +72,11 @@ func (s *Server) nodeViews() []nodeView {
 	applyStatus := func(v *nodeView, name string) {
 		if st, ok := status[name]; ok {
 			v.Online, v.Serial, v.Version, v.Platform, v.Addr, v.Health, v.HealthView = st.Online, st.Serial, st.Version, st.Platform, st.Addr, st.Health, healthOf(st.Health)
-			v.Unsupported = st.Unsupported
+			v.Unsupported, v.Refused = st.Unsupported, st.Refused
 			v.Verdict, v.Reach, v.Gateway = st.Verdict, st.Reach, st.Gateway
 			v.Since, v.LastSeen = tp(st.Since), tp(st.LastSeen)
 			v.RTTMS, v.SkewMS = float64(st.RTT)/1e6, float64(st.Skew)/1e6
-			v.Synced = st.Online && st.Serial == cfg.Serial
+			v.Synced = st.Online && st.Serial == cfg.Serial && st.Refused == ""
 			v.ClockOK = absDuration(st.Skew) <= maxSkew
 		}
 		if t, ok := tokens[name]; ok {
@@ -110,6 +112,10 @@ func (s *Server) nodeViews() []nodeView {
 		}
 	}
 	self.Gateway, self.Verdict = s.app.GatewayStates(), engine.NodeOK
+	self.Version, self.Platform = s.app.Version(), runtime.GOOS+"/"+runtime.GOARCH
+	if rep := s.app.ReplicaStatus(); rep.Replica {
+		self.Unsupported, self.Refused, self.Synced = rep.Unreadable, rep.Refused, rep.Refused == ""
+	}
 	_, self.Reach = s.app.ReachView()
 	return append([]nodeView{self}, out...)
 }

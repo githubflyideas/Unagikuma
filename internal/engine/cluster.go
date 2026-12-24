@@ -66,9 +66,13 @@ type NodeStatus struct {
 	Health    *Health `json:"health,omitempty"` // the agent's view of its own network
 	// Scripts are the node's check scripts, for EXEC monitors.
 	Scripts []probe.Script `json:"scripts,omitempty"`
-	// Unsupported are monitors this node is meant to check but cannot:
-	// it runs an older release without their check type.
+	// Unsupported names what of the configuration this node misses because
+	// it runs an older release: checks whose type or options it does not
+	// know, and other records or settings it cannot read.
 	Unsupported []string `json:"unsupported,omitempty"`
+	// Refused says why the node could not use the last configuration at
+	// all; it keeps running the one before.
+	Refused string `json:"refused,omitempty"`
 	// Listen is where other nodes can reach this one ("" for probe-only
 	// agents, which cannot be checked by their peers).
 	Listen          string `json:"listen,omitempty"`
@@ -103,6 +107,7 @@ const (
 type nodeRuntime struct {
 	status       NodeStatus
 	offlineSince time.Time // zero while online
+	partialSince time.Time // since when it misses a part of the configuration
 }
 
 // IncidentRegional is the low-priority incident of a monitor that keeps
@@ -187,6 +192,7 @@ func (e *Engine) applyNodes(specs []NodeSpec, now time.Time) {
 			delete(e.nodes, name)
 			e.resolveSystem(nodeOfflineKey(name), now, "")
 			e.resolveSystem(standbyStaleKey(name), now, "")
+			e.resolveSystem(nodePartialKey(name), now, "")
 		}
 	}
 }
@@ -229,6 +235,57 @@ func (e *Engine) checkStandby(n NodeSpec, nr *nodeRuntime, now time.Time) {
 		e.text("standby_stale_detail", e.nodeLabel(n.Name), i18n.Duration(age.Round(time.Second), e.cfg.Lang)), now)
 }
 
+func nodePartialKey(node string) string { return SystemNodePartial + ":" + node }
+
+// SystemNodePartial is the system incident of a node that cannot read a
+// part of the configuration, most often because it runs an older release.
+// It looks connected and in step, and does not check what the file says.
+const SystemNodePartial = "node_partial"
+
+// partialNamed is how many of the parts a node misses are named in its
+// incident; the node list has them all.
+const partialNamed = 10
+
+// checkPartial opens an incident for a connected node that has missed a part
+// of the configuration for longer than cluster.node-timeout (a node that is
+// just being upgraded is not reported), and resolves it when it misses none.
+func (e *Engine) checkPartial(n NodeSpec, nr *nodeRuntime, now time.Time) {
+	key := nodePartialKey(n.Name)
+	missed, refused := nr.status.Unsupported, nr.status.Refused
+	if !nr.status.Online {
+		nr.partialSince = time.Time{}
+		return // the offline incident says so; what it misses is not known
+	}
+	if len(missed) == 0 && refused == "" {
+		nr.partialSince = time.Time{}
+		e.resolveSystem(key, now, e.text("node_partial_ok", e.nodeLabel(n.Name)))
+		return
+	}
+	if nr.partialSince.IsZero() {
+		nr.partialSince = now
+	}
+	if now.Sub(nr.partialSince) < e.cfg.Tunables.Duration("cluster.node-timeout") {
+		return
+	}
+	if inc := e.system[key]; inc != nil && inc.State.Open() {
+		return
+	}
+	pol := n.Policy
+	if pol == "" {
+		pol = "system"
+	}
+	label := e.nodeLabel(n.Name)
+	if refused != "" {
+		e.openSystemAs(key, pol, e.text("node_refused_title", label), e.text("node_refused_detail", label, refused), now)
+		return
+	}
+	names := strings.Join(missed[:min(len(missed), partialNamed)], ", ")
+	if len(missed) > partialNamed {
+		names += ", …"
+	}
+	e.openSystemAs(key, pol, e.text("node_partial_title", label), e.text("node_partial_detail", label, len(missed), names), now)
+}
+
 // SystemMinority is the system incident of a node that cannot reach more
 // than half of the cluster: it cannot tell who is down, so it says so
 // instead of reporting the others.
@@ -247,6 +304,7 @@ func (e *Engine) checkNodes(now time.Time) {
 			continue
 		}
 		e.checkStandby(n, nr, now)
+		e.checkPartial(n, nr, now)
 		if nr.status.Online || nr.offlineSince.IsZero() {
 			nr.status.Verdict = NodeOK
 			continue
@@ -286,7 +344,7 @@ func (e *Engine) ClearClusterRoleIncidents() {
 		now := e.now()
 		e.resolveSystem(SystemMinority, now, "")
 		for key := range e.system {
-			if key == SystemMinority || strings.HasPrefix(key, SystemNodeOffline+":") || strings.HasPrefix(key, SystemStandbyStale+":") {
+			if key == SystemMinority || strings.HasPrefix(key, SystemNodeOffline+":") || strings.HasPrefix(key, SystemStandbyStale+":") || strings.HasPrefix(key, SystemNodePartial+":") {
 				e.resolveSystem(key, now, "")
 			}
 		}

@@ -31,6 +31,18 @@ func (e *Engine) StorageFailing(on bool, since time.Time, why string, lost int64
 	})
 }
 
+// PortTaken reports that this installation's own port is held by another
+// program and the server answers on port now instead; port 0 ends it.
+func (e *Engine) PortTaken(port int, now string) {
+	e.doOrInline(func() {
+		if port != 0 {
+			e.openSystem(SystemPort, e.now(), e.text("port_taken", port, now))
+			return
+		}
+		e.resolveSystem(SystemPort, e.now(), "")
+	})
+}
+
 // SystemTwoMasters is the system incident of a permanent split: two
 // masters of the same cluster are reachable at once.
 const SystemTwoMasters = "two_masters"

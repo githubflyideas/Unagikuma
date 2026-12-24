@@ -390,6 +390,7 @@ function PortCard() {
       <dt>${t('ui.port.current')}</dt><dd class="mono ltr">${p.current}</dd>
       <dt>${t('ui.port.data_dir')}</dt><dd class="mono ltr">${p.data_dir}</dd>
     </dl>
+    ${p.home > 0 && html`<div class="banner warning small">${t('ui.port.home', { port: p.home, current: p.current })}</div>`}
     ${p.missed > 0 && html`<div class="banner warning small">${t('ui.port.missed', { port: p.missed, current: p.current })}</div>`}
     ${p.fixed ? html`<p class="small muted">${t('ui.port.fixed')}</p>`
       : p.master ? html`<p class="small muted">${t('ui.port.master')}</p>`

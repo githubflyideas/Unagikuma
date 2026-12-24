@@ -10,5 +10,6 @@
 "%s: invalid value; a valid example is %s": "%s：取值無效，有效範例：%s",
 "%s: must be at least %s characters": "%s：長度不得少於 %s 個字元",
 "%s and %s cannot be used together": "%s 與 %s 不能同時設定",
-"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：須為一條唯讀的 SELECT，不得包含第二條陳述式、註解、INTO、列鎖或會修改資料的呼叫；範例：%s"
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：須為一條唯讀的 SELECT，不得包含第二條陳述式、註解、INTO、列鎖或會修改資料的呼叫；範例：%s",
+"port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address":"本機的連接埠 %d 目前被其他程式佔用：節點會記住該位址，請先釋放連接埠，再讓其他機器加入"
 }

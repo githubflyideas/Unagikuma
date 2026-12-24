@@ -104,5 +104,6 @@
 "%s: invalid value; a valid example is %s": "%s: este valor no se puede usar; un ejemplo válido es %s",
 "%s: must be at least %s characters": "%s: debe tener al menos %s caracteres",
 "%s and %s cannot be used together": "%s y %s no se pueden usar a la vez",
-"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: debe ser un único SELECT de solo lectura, sin segunda sentencia, comentario, INTO, bloqueo de filas ni llamada que modifique datos; un ejemplo válido es %s"
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: debe ser un único SELECT de solo lectura, sin segunda sentencia, comentario, INTO, bloqueo de filas ni llamada que modifique datos; un ejemplo válido es %s",
+"port %d of this server is taken by another program for now: free it before another machine joins, since nodes keep the address":"el puerto %d de este servidor está ocupado ahora por otro programa: libérelo antes de unir otra máquina, ya que los nodos conservan la dirección"
 }

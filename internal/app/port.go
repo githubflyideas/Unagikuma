@@ -25,6 +25,7 @@ type PortInfo struct {
 	Current int    `json:"current"`
 	Next    int    `json:"next,omitempty"`   // saved, takes effect at the next start
 	Missed  int    `json:"missed,omitempty"` // wanted at the last start but taken
+	Home    int    `json:"home,omitempty"`   // this installation's own, held by another program for now
 	Fixed   bool   `json:"fixed,omitempty"`  // set by --listen: change it there
 	Master  bool   `json:"master,omitempty"` // a cluster's master: nodes keep its address
 	DataDir string `json:"data_dir"`
@@ -43,10 +44,11 @@ func readPort(path string) int {
 
 // PortInfo reports the port standing.
 func (a *App) PortInfo() PortInfo {
-	_, port, _ := net.SplitHostPort(a.opts.Listen)
+	_, port, _ := net.SplitHostPort(a.ListenAddr())
 	cur, _ := strconv.Atoi(port)
 	pi := PortInfo{Current: cur, Fixed: a.opts.PortFixed, DataDir: a.opts.DataDir, Missed: readPort(a.dataPath(PortMissFile))}
-	if n := readPort(a.dataPath(PortFile)); n != 0 && n != cur {
+	pi.Home = a.PortHome()
+	if n := readPort(a.dataPath(PortFile)); n != 0 && n != cur && n != pi.Home {
 		pi.Next = n
 	}
 	pi.CanRestart = a.opts.CanRestart
@@ -71,18 +73,49 @@ func (a *App) SetPort(p int) error {
 		return fmt.Errorf("choose a port from 1024 to 65535")
 	}
 	if p != pi.Current {
-		host, _, _ := net.SplitHostPort(a.opts.Listen)
+		host, _, _ := net.SplitHostPort(a.ListenAddr())
 		l, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(p)))
 		if err != nil {
 			return fmt.Errorf("port %d is in use by another program", p)
 		}
 		l.Close()
 	}
-	if err := os.WriteFile(a.dataPath(PortPrevFile), []byte(strconv.Itoa(pi.Current)+"\n"), 0o600); err != nil {
+	if p == pi.Current && pi.Home != 0 {
+		// The port in use for now becomes this installation's own.
+		a.portHome.Store(0)
+		pi.Home = 0
+		defer a.watchPort()
+	}
+	back := pi.Current
+	if pi.Home != 0 {
+		back = pi.Home
+	}
+	if err := os.WriteFile(a.dataPath(PortPrevFile), []byte(strconv.Itoa(back)+"\n"), 0o600); err != nil {
 		return err
 	}
 	_ = os.Remove(a.dataPath(PortMissFile))
 	return os.WriteFile(a.dataPath(PortFile), []byte(strconv.Itoa(p)+"\n"), 0o600)
+}
+
+// PortHome is the port this installation belongs on while another program
+// holds it, 0 when it is on its own.
+func (a *App) PortHome() int { return int(a.portHome.Load()) }
+
+// PortReturned is told that the server answers on its own port again.
+func (a *App) PortReturned() {
+	host, _, _ := net.SplitHostPort(a.opts.Listen)
+	addr := net.JoinHostPort(host, strconv.Itoa(a.PortHome()))
+	a.log.Info("back on this installation's own port", "listen", addr)
+	a.listen.Store(&addr)
+	a.portHome.Store(0)
+	a.watchPort()
+}
+
+// watchPort reports a port held by another program for as long as it lasts:
+// the checks run, but nodes, push jobs and links do not get here.
+func (a *App) watchPort() {
+	_, now, _ := net.SplitHostPort(a.ListenAddr())
+	a.engine.PortTaken(a.PortHome(), now)
 }
 
 // Restart restarts the program (as the server command does for a takeover).

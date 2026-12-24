@@ -147,7 +147,7 @@ function JoinForm({ d, onClose }) {
 
 // Membership is the page of a server that joined a cluster.
 function Membership({ state, d, reload }) {
-  const m = state.member, s = state.status || {};
+  const m = state.member, s = state.status || {}, rep = d.replica || {};
   const sb = useFetch(() => get('/cluster/agent'), []);
   const copy = sb.data && sb.data.standby;
   const promote = async () => {
@@ -170,7 +170,10 @@ function Membership({ state, d, reload }) {
   };
   return html`<div class="card"><div class="hd"><h2>${t('ui.join.member')}</h2><div class="spacer"></div>
       <button class="btn danger" onClick=${leave}>${t('ui.join.leave')}</button></div>
-    <div class="bd"><dl class="kv">
+    <div class="bd">
+    ${rep.refused && html`<div class="banner error" style=${{ marginBottom: 'var(--sp-3)' }}><div class="spacer">${t('ui.node.self_refused')}<div class="small ltr">${rep.refused}</div></div></div>`}
+    ${rep.unreadable && rep.unreadable.length > 0 && html`<div class="banner warning" style=${{ marginBottom: 'var(--sp-3)' }}><div class="spacer">${t('ui.node.self_partial', { n: rep.unreadable.length })}<div class="small ltr">${rep.unreadable.slice(0, 20).join(', ')}${rep.unreadable.length > 20 ? ', …' : ''}</div></div></div>`}
+    <dl class="kv">
       <dt>${t('ui.node.server')}</dt><dd class="mono ltr">${m.server}</dd>
       <dt>${t('ui.name')}</dt><dd class="mono">${m.node}</dd>
       <dt>${t('ui.status')}</dt><dd><${Dot} status=${s.connected ? 'ok' : 'critical'} /> ${s.connected ? t('ui.node.online') : t('ui.node.offline')}
@@ -276,7 +279,7 @@ function NodeRow({ n, selfVersion, onRevoke, onRemove, onEdit, onHandover }) {
     <td class="nowrap">${n.self ? html`<span class="faint">–</span>` : msText(n.rtt_ms)}</td>
     <td class="nowrap">${n.self || offline ? html`<span class="faint">–</span>`
       : n.clock_ok ? html`<span class="ok-text">✓</span>` : html`<span class="warn-text">${t('ui.node.clock_off', { ms: Math.round(n.skew_ms) })}</span>`}</td>
-    <td class="small">${n.version || ''}${!n.self && n.online && n.version && selfVersion && n.version !== selfVersion && html` <span class="tag warn" title=${t('ui.node.version_differs_hint', { v: selfVersion })}>${t('ui.node.version_differs')}</span>`}<div class="sub ltr">${n.platform || ''}</div>${n.unsupported && html`<div class="sub warn-text" title=${n.unsupported.join(', ')}>${t('ui.node.needs_upgrade', { n: n.unsupported.length })}</div>`}</td>
+    <td class="small">${n.version || ''}${!n.self && n.online && n.version && selfVersion && n.version !== selfVersion && html` <span class="tag warn" title=${t('ui.node.version_differs_hint', { v: selfVersion })}>${t('ui.node.version_differs')}</span>`}<div class="sub ltr">${n.platform || ''}</div>${n.refused && html`<div class="sub err-text" title=${n.refused}>${t('reason.needs_upgrade')}</div>`}${n.unsupported && html`<div class="sub warn-text" title=${n.unsupported.join(', ')}>${t('ui.node.needs_upgrade', { n: n.unsupported.length })}</div>`}</td>
     <td class="small">
       ${n.self ? '' : n.token ? html`<span class="mono ltr">${n.token.prefix}…</span><div class="sub"><${Ago} at=${n.token.last_used} />${n.token.last_addr ? ' · ' + n.token.last_addr : ''}</div>`
         : html`<span class="faint">${t('ui.node.no_token')}</span>`}
