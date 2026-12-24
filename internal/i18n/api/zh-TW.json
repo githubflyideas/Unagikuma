@@ -9,5 +9,6 @@
 "%s: must be one of %s": "%s：取值須為以下之一：%s",
 "%s: invalid value; a valid example is %s": "%s：取值無效，有效範例：%s",
 "%s: must be at least %s characters": "%s：長度不得少於 %s 個字元",
-"%s and %s cannot be used together": "%s 與 %s 不能同時設定"
+"%s and %s cannot be used together": "%s 與 %s 不能同時設定",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：須為一條唯讀的 SELECT，不得包含第二條陳述式、註解、INTO、列鎖或會修改資料的呼叫；範例：%s"
 }

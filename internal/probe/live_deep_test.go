@@ -13,13 +13,7 @@ import (
 func TestLiveDeep(t *testing.T) {
 	const pw = "Unagi-Test-1"
 	type o = map[string]string
-	for _, c := range []struct {
-		name, target string
-		opts         o
-		reason       string // "" for a check that must pass
-		value        float64
-		detail       string
-	}{
+	cases := []liveDeep{
 		{"rabbitmq answers", "127.0.0.1:5673", o{"proto": "amqp"}, "", -1, "connection.start"},
 		{"rabbitmq login", "127.0.0.1:5673", o{"proto": "amqp", "user": "root", "password": pw}, "", -1, "login ok"},
 		{"rabbitmq queue", "127.0.0.1:5673", o{"proto": "amqp", "user": "root", "password": pw, "queue": "orders"}, "", 3, "3 messages ready"},
@@ -66,8 +60,45 @@ func TestLiveDeep(t *testing.T) {
 		{"mssql no table", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "query": "SELECT n FROM nothing"}, ReasonNoData, -1, "nothing"},
 		{"mssql wrong password", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": "x"}, ReasonAuthError, -1, "refused the login"},
 		{"mssql no database", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "database": "none"}, ReasonAssertFailed, -1, "none"},
+		{"mssql long query", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "query": "SELECT " + strings.Repeat("1 + ", 480) + "0"}, "", 480, "= 480"},
 		{"mssql verified certificate", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "ssl": "yes"}, ReasonTLS, -1, "certificate"},
-	} {
+	}
+	for _, db := range []struct{ name, port, service string }{{"oracle 23", "1522", "FREEPDB1"}, {"oracle 21", "1523", "XEPDB1"}, {"oracle 11", "1524", "XE"}} {
+		oracle := func(name, reason string, value float64, detail string, kv ...string) {
+			opts := o{"proto": "oracle", "service": db.service, "user": "mon", "password": pw}
+			for i := 0; i < len(kv); i += 2 {
+				if opts[kv[i]] = kv[i+1]; kv[i+1] == "" {
+					delete(opts, kv[i])
+				}
+			}
+			cases = append(cases, liveDeep{db.name + " " + name, "127.0.0.1:" + db.port, opts, reason, value, detail})
+		}
+		oracle("answers", "", -1, "listener accepted", "user", "", "password", "")
+		oracle("no service", ReasonProtoError, -1, "ORA-125", "service", "NOTHERE")
+		oracle("login", "", -1, "login and SELECT 1 ok")
+		oracle("expiring", "", -1, "will expire", "user", "soon")
+		oracle("wrong password", ReasonAuthError, -1, "ORA-01017", "password", "x")
+		oracle("locked", ReasonAuthError, -1, "ORA-28000", "user", "locked")
+		oracle("may not connect", ReasonAuthError, -1, "ORA-01045", "user", "nosession")
+		oracle("query", "", 4, "= 4", "query", "SELECT count(*) FROM orders")
+		oracle("negative", "", -12.5, "= -12.5", "query", "SELECT -12.5 FROM DUAL")
+		oracle("tiny", "", 0.000125, "= 0.000125", "query", "SELECT 1/8000 FROM DUAL")
+		oracle("huge", "", 1e100, "= 1000", "query", "SELECT power(10, 100) FROM DUAL")
+		oracle("binary float", "", 0.25, "= 0.25", "query", "SELECT to_binary_float(0.25) FROM DUAL")
+		oracle("binary double", "", -0.1, "= -0.1", "query", "SELECT to_binary_double(-0.1) FROM DUAL")
+		oracle("text", "", 1.5, "= 1.5", "query", "SELECT to_char(1.5) FROM DUAL")
+		oracle("other columns", "", 7, "= 7", "query", "SELECT 7 AS a, SYSDATE, SYSTIMESTAMP, 'x', NULL, CAST('é' AS nvarchar2(9)), INTERVAL '1' DAY, hextoraw('00ff'), lpad('y', 3000, 'y') FROM DUAL")
+		oracle("long query", "", 480, "= 480", "query", "SELECT "+strings.Repeat("1 + ", 480)+"0 FROM DUAL")
+		oracle("null", ReasonNoData, -1, "NULL", "query", "SELECT max(id) FROM orders WHERE id < 0")
+		oracle("no rows", ReasonNoData, -1, "no rows", "query", "SELECT id FROM orders WHERE id < 0")
+		oracle("rows", ReasonNoData, -1, "more than one row", "query", "SELECT id FROM orders")
+		oracle("clob", ReasonNoData, -1, "CLOB", "query", "SELECT to_clob('1') FROM DUAL")
+		oracle("no table", ReasonNoData, -1, "ORA-00942", "query", "SELECT n FROM nothing")
+		oracle("not allowed", ReasonNoData, -1, "ORA-", "query", "SELECT count(*) FROM sys.user$")
+		oracle("division", ReasonNoData, -1, "ORA-01476", "query", "SELECT 1/0 FROM DUAL")
+		oracle("syntax", ReasonAssertFailed, -1, "ORA-", "query", "SELECT FROM WHERE")
+	}
+	for _, c := range cases {
 		r := run(t, Spec{Type: "TCP", Target: c.target, Opts: c.opts})
 		ok := r.Vote == VoteOK
 		switch {
@@ -84,4 +115,12 @@ func TestLiveDeep(t *testing.T) {
 		}
 		t.Logf("%-28s %-14s %5.0f ms  %s", c.name, r.Reason, r.Metrics["latency_ms"], r.Detail)
 	}
+}
+
+type liveDeep struct {
+	name, target string
+	opts         map[string]string
+	reason       string // "" for a check that must pass
+	value        float64
+	detail       string
 }

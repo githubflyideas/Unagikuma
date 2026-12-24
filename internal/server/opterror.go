@@ -142,5 +142,8 @@ func explain(spec config.RecordSpec, code, why string) (option string, e *APIErr
 	if x.Example == "" {
 		return x.Key, nil
 	}
+	if x.Key == "query" && readsDatabase(spec.Type, x.Key) {
+		return x.Key, say("%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s", x.Key, x.Example)
+	}
 	return x.Key, say("%s: invalid value; a valid example is %s", x.Key, x.Example)
 }

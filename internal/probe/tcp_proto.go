@@ -43,14 +43,14 @@ var protoOnly = []struct {
 	{"key", []string{"sftp"}}, {"fingerprint", []string{"sftp"}}, {"path", []string{"websocket"}},
 	{"role", []string{"redis", "mongodb"}}, {"service", []string{"grpc", "oracle"}},
 	{"database", []string{"postgres", "mysql", "mssql", "mongodb"}}, {"ssl", []string{"postgres", "mysql", "mssql"}},
-	{"query", []string{"postgres", "mysql", "mssql"}}, {"field", []string{"redis", "amqp", "kafka", "mongodb"}},
+	{"query", []string{"postgres", "mysql", "mssql", "oracle"}}, {"field", []string{"redis", "amqp", "kafka", "mongodb"}},
 	{"vhost", []string{"amqp"}}, {"queue", []string{"amqp"}}, {"mechanism", []string{"kafka"}}, {"topic", []string{"kafka"}},
 	{"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}},
 }
 
 // protoNumber lists the protocols whose check can read a number that the
 // value rules judge.
-var protoNumber = map[string]bool{"redis": true, "postgres": true, "mysql": true, "mssql": true, "amqp": true, "kafka": true, "mongodb": true}
+var protoNumber = map[string]bool{"redis": true, "postgres": true, "mysql": true, "mssql": true, "oracle": true, "amqp": true, "kafka": true, "mongodb": true}
 
 func protoWords(list []string) string {
 	out := "proto=" + list[0]
@@ -110,7 +110,7 @@ func validateProto(o opts) error {
 	if (o.has("user") || o.has("password")) && !protoLogin[p] {
 		return fmt.Errorf("user and password do not apply to proto=%s", p)
 	}
-	if o.has("password") && !o.has("user") && slices.Contains([]string{"amqp", "kafka", "mongodb", "mssql"}, p) {
+	if o.has("password") && !o.has("user") && slices.Contains([]string{"amqp", "kafka", "mongodb", "mssql", "oracle"}, p) {
 		return errors.New("password needs user=")
 	}
 	if len(o.str("user", "")) > maxCredential || len(o.str("password", "")) > maxCredential {
@@ -153,14 +153,11 @@ func validateProto(o opts) error {
 	if err := validateNumber(o, p); err != nil {
 		return err
 	}
-	if p == "oracle" && o.has("service") && !oracleService.MatchString(o.str("service", "")) {
-		return errors.New("service must be a service name (letters, digits and . _ - $ #, at most 64)")
-	}
 	return nil
 }
 
-// validateAsked checks what a broker, a document store or SQL Server is
-// asked about.
+// validateAsked checks what a broker, a document store, SQL Server or
+// Oracle is asked about.
 func validateAsked(o opts, p string) error {
 	switch p {
 	case "amqp":
@@ -200,6 +197,16 @@ func validateAsked(o opts, p string) error {
 		if n := utf8.RuneCountInString(o.str("database", "")); n > 128 {
 			return errors.New("database takes at most 128 characters")
 		}
+	case "oracle":
+		if o.has("service") && !oracleService.MatchString(o.str("service", "")) {
+			return errors.New("service must be a service name (letters, digits and . _ - $ #, at most 64)")
+		}
+		if o.has("user") && o.str("password", "") == "" {
+			return errors.New("user needs password= (Oracle has no login without one)")
+		}
+		if u := o.str("user", ""); o.has("user") && (u == "" || len(u) > 128) {
+			return errors.New("user must be a name of 1 to 128 bytes")
+		}
 	}
 	return nil
 }
@@ -233,7 +240,7 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 	case "mssql":
 		res = mssqlCheck(ctx, conn, host, o, r)
 	case "oracle":
-		res = oracleCheck(conn, o, r)
+		res = oracleCheck(ctx, conn, o, r)
 	case "sftp":
 		res = sftpCheck(conn, host, o, r)
 	case "minecraft":
@@ -252,7 +259,7 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 
 // protoLogin lists the protocols that take user= and password=.
 var protoLogin = map[string]bool{"redis": true, "postgres": true, "mysql": true, "smtp": true, "mqtt": true, "sftp": true,
-	"amqp": true, "kafka": true, "mongodb": true, "mssql": true}
+	"amqp": true, "kafka": true, "mongodb": true, "mssql": true, "oracle": true}
 
 var oracleService = regexp.MustCompile(`^[A-Za-z0-9._$#-]{1,64}$`)
 
@@ -380,7 +387,7 @@ func protoFields(proto string) []string {
 // validateNumber checks the options that pick a number out of what the
 // service says (field=, query=, collection=), and the rules judging it.
 func validateNumber(o opts, proto string) error {
-	sql := proto == "postgres" || proto == "mysql" || proto == "mssql"
+	sql := proto == "postgres" || proto == "mysql" || proto == "mssql" || proto == "oracle"
 	redisNamed := proto == "redis" && redisHasNamedRules(o)
 	// judged: the check reads a number; where says what makes it read one.
 	judged, where := false, ""
@@ -416,8 +423,11 @@ func validateNumber(o opts, proto string) error {
 			return errors.New("query needs user= (the check logs in to run it)")
 		}
 		check := validateQuery
-		if proto == "mssql" {
+		switch proto {
+		case "mssql":
 			check = validateTSQL
+		case "oracle":
+			check = validateOraSQL
 		}
 		if err := check(o.str("query", "")); err != nil {
 			return err

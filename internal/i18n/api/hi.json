@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s: इनमें से एक होना चाहिए: %s",
 "%s: invalid value; a valid example is %s": "%s: यह मान नहीं चलेगा; चलने वाला उदाहरण: %s",
 "%s: must be at least %s characters": "%s: कम से कम %s अक्षर होने चाहिए",
-"%s and %s cannot be used together": "%s और %s एक साथ नहीं लगाए जा सकते"
+"%s and %s cannot be used together": "%s और %s एक साथ नहीं लगाए जा सकते",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: केवल पढ़ने वाला एक ही SELECT होना चाहिए, जिसमें दूसरा कथन, टिप्पणी, INTO, पंक्ति लॉक या डेटा बदलने वाली कॉल न हो; मान्य उदाहरण: %s"
 }

@@ -550,7 +550,7 @@ function joinHostPort(host, port) {
 
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'SOA', 'PTR', 'SRV', 'CAA'];
 // Options with their own form fields, per type.
-const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], REDIS: ['field'], POSTGRES: ['query'], MYSQL: ['query'], MSSQL: ['query'] };
+const OWN_FIELDS = { DNS: ['query', 'qtype', 'expect'], APP: ['app', 'field'], REDIS: ['field'], POSTGRES: ['query'], MYSQL: ['query'], MSSQL: ['query'], ORACLE: ['query'] };
 const SQL_TYPES = Object.keys(OWN_FIELDS).filter((k) => k !== 'DNS' && OWN_FIELDS[k].includes('query'));
 
 const PLACEHOLDER = {
@@ -820,6 +820,7 @@ export function MonitorEditor({ name }) {
             <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
           ${optVal('query').trim() && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
         </div>`}
+        ${['AMQP', 'KAFKA', 'MONGODB'].includes(f.type) && showLimits && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
         ${f.type === 'REDIS' && html`<${RedisField} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} />`}
         ${f.type === 'APP' && html`<${AppFields} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} probe=${probe} />`}
         ${f.type === 'DNS' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
@@ -860,7 +861,6 @@ export function MonitorEditor({ name }) {
           ${assertMode && html`<${AssertionBuilder} errorOf=${errorOf} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
           ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
           ${showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${optVal('sensor') ? { unit: '°C' } : null} />`}
-          ${['AMQP', 'KAFKA', 'MONGODB'].includes(f.type) && showLimits && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
           ${f.type === 'PING' && optVal('value') && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${{ unit: optVal('value') === 'loss' ? '%' : 'ms' }} />`}<//>
         <${OptSection} id="connect" list=${inSection('connect')} env=${env} />
         <${OptSection} id="timing" list=${inSection('timing')} env=${env} />

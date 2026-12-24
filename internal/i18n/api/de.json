@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s: muss einer dieser Werte sein: %s",
 "%s: invalid value; a valid example is %s": "%s: Dieser Wert ist nicht verwendbar; möglich ist z. B. %s",
 "%s: must be at least %s characters": "%s: muss mindestens %s Zeichen lang sein",
-"%s and %s cannot be used together": "%s und %s können nicht zusammen gesetzt werden"
+"%s and %s cannot be used together": "%s und %s können nicht zusammen gesetzt werden",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: muss ein einzelnes, nur lesendes SELECT sein, ohne zweite Anweisung, Kommentar, INTO, Zeilensperre oder einen Aufruf, der Daten ändert; ein gültiges Beispiel ist %s"
 }

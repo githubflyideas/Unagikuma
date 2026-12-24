@@ -166,6 +166,39 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
       await save();
       assert.equal((await saved('rack')).device, 'rack7');
     });
+    // What each of them is asked, beside the account, and the limit on it.
+    for (const [type, asked] of Object.entries({
+      ORACLE: { service: 'ORCLPDB1', query: 'SELECT count(*) FROM orders' },
+      MSSQL: { database: 'shop', query: 'SELECT count(*) FROM orders' },
+      AMQP: { vhost: 'shop', queue: 'orders' },
+      KAFKA: { topic: 'orders' },
+      MONGODB: { field: 'connections.current' },
+    })) {
+      await step(`${type}: an account, what is asked, and a limit on the answer`, async () => {
+        await add(type);
+        await fill('target', '10.7.0.1');
+        assert.equal(await opt('password').count(), 0, 'a password without a user');
+        await fill('user', 'monitor');
+        await fill('password', 's3cr3t-value');
+        if (type === 'MONGODB') await page.locator('form.card .field', { hasText: 'Number to read' }).locator('select').selectOption({ index: 1 });
+        for (const [k, v] of Object.entries(asked)) await fill(k, v);
+        await fill('crit', '> 100');
+        await fill('name', 'deep-' + type.toLowerCase());
+        await save();
+        const o = await saved('deep-' + type.toLowerCase());
+        assert.match(o.password, /^\$\{secret:mon_/);
+        for (const [k, v] of Object.entries({ user: 'monitor', crit: '> 100', ...asked })) assert.equal(o[k], v, k);
+      });
+    }
+    await step('a query that writes is refused at its field', async () => {
+      await add('ORACLE');
+      await fill('target', '10.7.0.2');
+      await fill('user', 'monitor');
+      await fill('password', 's3cr3t-value');
+      await fill('query', 'SELECT id FROM orders FOR UPDATE');
+      await save();
+      await refused('query', /one SELECT that only reads/);
+    });
     await step('test now runs with a credential that is not saved yet', async () => {
       await add('REDIS');
       await fill('target', '127.0.0.1');

@@ -118,7 +118,7 @@ func flood(c net.Conn) {
 }
 
 func TestDeepSurvivesBadPeers(t *testing.T) {
-	for _, p := range []string{"amqp", "kafka", "mongodb", "mssql"} {
+	for _, p := range []string{"amqp", "kafka", "mongodb", "mssql", "oracle"} {
 		for name, peer := range map[string]func(net.Conn){"silent": silent, "drip": drip, "flood": flood, "closes": func(net.Conn) {}} {
 			t.Run(p+" "+name, func(t *testing.T) {
 				t.Parallel()
@@ -797,6 +797,9 @@ func TestDeepSettings(t *testing.T) {
 		deepOpts("mongodb", "database", "d", "collection", "c", "filter", `{"$where":"1"}`), deepOpts("mongodb", "role", "master"), deepOpts("mongodb", "warn", "> 1"), {"proto": "mongodb", "auth-source": "x"},
 		{"proto": "mssql", "query": "SELECT 1"}, {"proto": "mssql", "database": "d"}, deepOpts("mssql", "query", "DELETE FROM t"), deepOpts("mssql", "crit", "> 1"), deepOpts("mssql", "ssl", "maybe"),
 		deepOpts("mssql", "ssl", "yes", "tls", "yes"), deepOpts("mssql", "database", long), {"proto": "mssql", "user": long}, deepOpts("mssql", "role", "primary"),
+		{"proto": "oracle", "query": "SELECT 1 FROM DUAL"}, {"proto": "oracle", "user": "u"}, {"proto": "oracle", "password": "x"}, {"proto": "oracle", "user": long, "password": "x"}, deepOpts("oracle", "crit", "> 1"),
+		deepOpts("oracle", "query", "DELETE FROM t"), deepOpts("oracle", "query", "SELECT dbms_random.value FROM DUAL"), deepOpts("oracle", "service", "a b"), deepOpts("oracle", "service", "X)(ADDRESS=(HOST=evil)"), deepOpts("oracle", "database", "d"),
+		deepOpts("oracle", "ssl", "yes"), deepOpts("oracle", "query", "SELECT '"+strings.Repeat("x", 2000)+"' FROM DUAL"),
 		{"proto": "redis", "vhost": "/"}, {"proto": "postgres", "user": "u", "collection": "c"}, {"proto": "ssh", "crit": "> 1"}, {"queue": "q"},
 		{"proto": "amqp", "user": strings.Repeat("u", 2000), "password": "x"},
 	}
@@ -812,6 +815,7 @@ func TestDeepSettings(t *testing.T) {
 		deepOpts("kafka", "mechanism", "SCRAM-SHA-512", "topic", "a.b_c-1", "crit", "offline > 0 or brokers < 3"), {"proto": "kafka", "topic": "t"},
 		deepOpts("mongodb", "field", "opcounters.insert", "change", "50%"), deepOpts("mongodb", "role", "secondary", "database", "d", "collection", "c.d", "filter", `{"a":1}`, "crit", "> 0"),
 		deepOpts("mssql", "database", "d", "query", "SELECT count(*) FROM t", "ssl", "yes", "crit", "> 10"), {"proto": "mssql"},
+		deepOpts("oracle", "service", "ORCLPDB1.lan", "query", "SELECT count(*) FROM t", "warn", "> 5", "crit", "> 10"), {"proto": "oracle"},
 	} {
 		if err := Validate(Spec{Type: "TCP", Target: "10.0.0.1:1", Opts: o}); err != nil {
 			t.Errorf("refused %v: %v", o, err)

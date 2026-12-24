@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s：次のいずれかにしてください：%s",
 "%s: invalid value; a valid example is %s": "%s：この値は使えません。使える例：%s",
 "%s: must be at least %s characters": "%s：%s 文字以上にしてください",
-"%s and %s cannot be used together": "%s と %s は同時に設定できません"
+"%s and %s cannot be used together": "%s と %s は同時に設定できません",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s：読み取り専用の SELECT 1 文を指定してください。2 つ目の文、コメント、INTO、行ロック、データを変更する呼び出しは使用できません。例：%s"
 }

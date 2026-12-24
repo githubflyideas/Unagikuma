@@ -226,16 +226,19 @@ func typeSpecs(typ string) []OptSpec {
 	case "GRPC":
 		return append([]OptSpec{text("service", SectionCheck, "orders.v1.Orders")}, tlsSpecs()...)
 	case "ORACLE":
-		return append([]OptSpec{text("service", SectionCheck, "ORCLPDB1").help("service.oracle")}, tlsSpecs()...)
+		out := account(text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
+		out[1] = out[1].must()
+		out = append([]OptSpec{text("service", SectionCheck, "ORCLPDB1").help("service.oracle")}, out...)
+		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "AMQP":
 		out := account(text("vhost", SectionCheck, "shop").needs("user"), text("queue", SectionCheck, "orders").needs("user"),
-			choice("field", SectionJudge, "messages", amqpFields...).needs("queue").help("field.amqp"))
+			choice("field", SectionCheck, "messages", amqpFields...).needs("queue").help("field.amqp"))
 		out[2].Default = "/"
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "KAFKA":
 		out := account(choice("mechanism", SectionCheck, "plain", "plain", "scram-sha-256", "scram-sha-512").needs("user"),
 			text("topic", SectionCheck, "orders"),
-			choice("field", SectionJudge, "", kafkaFields...).help("field.kafka"))
+			choice("field", SectionCheck, "", kafkaFields...).help("field.kafka"))
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "MONGODB":
 		out := account(text("auth-source", SectionCheck, "admin").needs("user"),

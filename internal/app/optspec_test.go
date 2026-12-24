@@ -93,6 +93,8 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 					out["field"] = "connected_clients"
 				case "POSTGRES", "MYSQL", "MSSQL":
 					out["user"], out["query"] = "u", "SELECT 1"
+				case "ORACLE":
+					out["user"], out["password"], out["query"] = "u", "p", "SELECT 1 FROM DUAL"
 				case "AMQP":
 					out["user"], out["queue"] = "u", "q"
 				case "MONGODB":
@@ -136,6 +138,9 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 	}
 	if out["priv"] != "" && s.Key != "priv-pass" {
 		out["priv-pass"] = "12345678"
+	}
+	if typ == "ORACLE" && s.Key != "password" && (out["user"] != "" || s.Key == "user") {
+		out["password"] = "p" // Oracle has no login without one
 	}
 	switch s.Key {
 	case "auth":

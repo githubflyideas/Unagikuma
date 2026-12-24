@@ -25,17 +25,19 @@
 - `success-match=` applies to presets as well; until now it was accepted and ignored.
 - WhatsApp uses version 26.0 of the Graph API; 21.0 is available only until January 2027.
 - Heii On-Call is now HeyOnCall, at its new address. The old address only redirects, which is not followed, so these channels did not deliver.
+- The form of the types that sign in puts the limits right under what is asked, says in the description of the type what an account adds, and names the rules for a query it refuses.
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**
 - The Opsgenie, LunaSea, MessageBird, Pushbullet and Keep channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**
-- SQL Server, RabbitMQ (AMQP), Kafka and MongoDB monitors can sign in with `user=` and `password=` and read a number for `warn=`, `crit=` and the other rules: an SQL `query=`; the messages and consumers of a `queue=`; brokers, partitions without a leader and under-replicated partitions, per `topic=`; a number of `serverStatus` or a count of a `collection=`. MongoDB can also be held to a `role=`. The password of SQL Server is sent over an encrypted connection only.
+- SQL Server, Oracle, RabbitMQ (AMQP), Kafka and MongoDB monitors can sign in with `user=` and `password=` and read a number for `warn=`, `crit=` and the other rules: an SQL `query=`; the messages and consumers of a `queue=`; brokers, partitions without a leader and under-replicated partitions, per `topic=`; a number of `serverStatus` or a count of a `collection=`. MongoDB can also be held to a `role=`. The password of SQL Server is sent over an encrypted connection only. Oracle needs no client software, works with 11.2 and later, runs its query in a read-only transaction, and says when the password of the account is about to expire.
 - Import from Uptime Kuma brings over MongoDB, SQL Server, Kafka, RabbitMQ, MQTT, WebSocket, RADIUS, Steam, Minecraft, system service and manual monitors, which were left out; SMTP and Tailscale monitors become checks of their own kind instead of a TCP and a ping check; SNMP monitors keep their OID and comparison. In the test data of versions 1.23 and 2.0 this is 36 instead of 30 and 40 instead of 32 monitors.
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- `ORACLE` monitors reported a healthy database as down: the request they sent was turned down by the listeners of Oracle 11.2, 21c and 23ai, and a listener that asks for the request again, as most do, was not answered. Checked against all three. A refusal now says what it means: no such service, no more connections, or an instance that is starting.
 - A TCP monitor with `proto=postgres` or `proto=mysql` and a `query=` could be added by users who are not administrators; the rule for SQL queries covered only the types POSTGRES and MYSQL.
 - Importing two SNMP monitors of one device kept only the first, whatever they asked for.
 - Thirteen services report a refused message under HTTP 200, which was recorded as delivered: CallMeBot, Cellsynt, EgoSMS, SerwerSMS, seven.io, Signalgrid, SMSC, SmsManager, SMSPLANET, Stackfield, VK, Vonage and YZJ. Their answers are now read as documented; so are those of Apprise, BearSMS, Dooray, Gorush, Infobip, Milky, OneBot, SMSEagle, Splunk On-Call and Unifonic. A preset with a success field no longer takes an answer without that field as a success.

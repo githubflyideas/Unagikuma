@@ -24,7 +24,7 @@
 - **改错了能退回。** 每次配置修改都是一个版本,可以和当前版本对比差异,也可以回退到任何旧版本;回退本身也是一个新版本。
 - **每次修改都有记录。** 审计日志记下谁改了什么、改之前和改之后的内容,哈希链能发现记录被改动。查看审计日志需要注册。
 - **35 种监控类型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、脚本检查、Docker、gRPC、Redis、PostgreSQL、MySQL、域名到期，还有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服务检查。也可以盯一个系统服务、手工设一个状态，或把几个监控项组合起来。
-- **能登录、能取数，不只是测端口。** PostgreSQL、MySQL、SQL Server、MongoDB、Redis、RabbitMQ、Kafka 都可以用只读账号登录，并取回一个数值来判断：SQL 查询结果、队列积压消息数、无 leader 的分区数、符合条件的文档数等。
+- **能登录、能取数，不只是测端口。** PostgreSQL、MySQL、SQL Server、Oracle、MongoDB、Redis、RabbitMQ、Kafka 都可以用只读账号登录，并取回一个数值来判断：SQL 查询结果、队列积压消息数、无 leader 的分区数、符合条件的文档数等。
 - **不用反向代理的 HTTPS。** 设置 › HTTPS 在同一端口用 TLS 提供控制台：自签证书（一年，自动续期）或上传自己的 PEM，免费；注册后可用 Let's Encrypt 自动证书。明文 HTTP 可跳转到 HTTPS。 新安装默认使用自签证书（可在该页下载并在你的设备上信任）；已有安装保持原设置，`--http` 可锁定明文 HTTP。
 - **127 种告警发送方式。** 邮件、短信和语音电话；飞书、钉钉、企业微信、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat；PagerDuty、Jira Service Management、Datadog；ntfy、Gotify、Bark、Pushover、ServerChan、PushPlus、Apprise；以及任意 Webhook。每个通道都可以有自己的消息模板。
 - **看得见协商出的 TLS。** 每个 HTTPS 或 TLS 检查都会显示协商的版本、密码套件、密钥交换和证书签名,标出弱项,协商上后量子密钥交换时也会注明。无需任何设置。

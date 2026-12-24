@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s: phải là một trong các giá trị %s",
 "%s: invalid value; a valid example is %s": "%s: không dùng được giá trị này; ví dụ dùng được: %s",
 "%s: must be at least %s characters": "%s: phải có ít nhất %s ký tự",
-"%s and %s cannot be used together": "%s và %s không thể dùng cùng lúc"
+"%s and %s cannot be used together": "%s và %s không thể dùng cùng lúc",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: phải là một câu SELECT chỉ đọc, không có câu lệnh thứ hai, chú thích, INTO, khóa hàng hay lời gọi làm thay đổi dữ liệu; ví dụ hợp lệ: %s"
 }

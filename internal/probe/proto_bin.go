@@ -1,15 +1,13 @@
 package probe
 
 import (
-	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
-	"strings"
 )
 
 // Binary protocols with a file too short for one of their own: MQTT, whose
-// CONNECT is the login, and Oracle's listener.
+// CONNECT is the login.
 
 const maxFrame = 1 << 20
 
@@ -74,61 +72,4 @@ func mqttRemaining(n int) []byte {
 			return b
 		}
 	}
-}
-
-// ---- Oracle (TNS) ----
-
-func oracleCheck(conn net.Conn, o opts, r Result) Result {
-	service := o.str("service", "ORCL")
-	cd := "(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=" + service + ")(CID=(PROGRAM=unagikuma)(HOST=unagikuma)(USER=unagikuma)))" +
-		"(ADDRESS=(PROTOCOL=TCP)(HOST=" + "probe" + ")(PORT=1521)))"
-	const offset = 58
-	pkt := make([]byte, offset, offset+len(cd))
-	binary.BigEndian.PutUint16(pkt[8:], 318)     // version
-	binary.BigEndian.PutUint16(pkt[10:], 300)    // lowest compatible version
-	binary.BigEndian.PutUint16(pkt[12:], 0x0c41) // service options
-	binary.BigEndian.PutUint16(pkt[14:], 8192)   // SDU
-	binary.BigEndian.PutUint16(pkt[16:], 32767)  // TDU
-	binary.BigEndian.PutUint16(pkt[18:], 0x7f08) // protocol characteristics
-	binary.BigEndian.PutUint16(pkt[22:], 1)      // hardware one
-	binary.BigEndian.PutUint16(pkt[24:], uint16(len(cd)))
-	binary.BigEndian.PutUint16(pkt[26:], offset)
-	binary.BigEndian.PutUint32(pkt[28:], 0xffff) // max receivable data
-	pkt[32], pkt[33] = 0x41, 0x41                // connect flags
-	pkt = append(pkt, cd...)
-	binary.BigEndian.PutUint16(pkt, uint16(len(pkt)))
-	pkt[4] = 1 // CONNECT
-	if _, err := conn.Write(pkt); err != nil {
-		return protoFail(r, "CONNECT", err)
-	}
-	h := make([]byte, 8)
-	if _, err := io.ReadFull(conn, h); err != nil {
-		return protoFail(r, "TNS reply", err)
-	}
-	n := int(binary.BigEndian.Uint16(h))
-	if n < 8 || n > 4096 {
-		return failKeep(r, ReasonProtoError, "not an Oracle listener: the reply has length %d", n)
-	}
-	body := make([]byte, n-8)
-	if _, err := io.ReadFull(conn, body); err != nil {
-		return protoFail(r, "TNS reply", err)
-	}
-	switch h[4] {
-	case 2: // ACCEPT
-		r.Detail = "Oracle listener accepted the connection"
-		if len(body) >= 2 {
-			r.Detail = fmt.Sprintf("Oracle listener accepted (TNS version %d)", binary.BigEndian.Uint16(body))
-		}
-		return r
-	case 5: // REDIRECT
-		r.Detail = "Oracle listener redirected the connection"
-		return r
-	case 4: // REFUSE
-		why := ""
-		if len(body) > 4 {
-			why = ": " + oneLine(strings.Trim(string(body[4:]), "\x00 "))
-		}
-		return failKeep(r, ReasonProtoError, "Oracle listener refused the connection%s (set service= to a service it offers)", why)
-	}
-	return failKeep(r, ReasonProtoError, "not an Oracle listener: TNS packet type %d", h[4])
 }

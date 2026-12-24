@@ -26,14 +26,15 @@ func init() {
 	}
 }
 
-// tsqlWords are the bare words of a statement, in lower case.
-func tsqlWords(q string) ([]string, error) {
+// sqlWords are the bare words of a statement, in lower case. A name may
+// stand in [brackets] in T-SQL.
+func sqlWords(q string, brackets bool) ([]string, error) {
 	var out []string
 	r := []rune(q)
 	for i := 0; i < len(r); {
 		c := r[i]
 		switch {
-		case c == '\'' || c == '"' || c == '[':
+		case c == '\'' || c == '"' || c == '[' && brackets:
 			end := c
 			if c == '[' {
 				end = ']'
@@ -74,7 +75,7 @@ func validateTSQL(q string) error {
 	if err := validateQuery(q); err != nil {
 		return err
 	}
-	words, err := tsqlWords(statement(q))
+	words, err := sqlWords(statement(q), true)
 	if err != nil {
 		return err
 	}
@@ -95,6 +96,33 @@ func validateTSQL(q string) error {
 	// check refuses when it reads the rows.
 	if selects == 0 {
 		return errors.New("query must be a SELECT")
+	}
+	return nil
+}
+
+// An Oracle query runs in a read-only transaction, so the server refuses a
+// change. What that does not cover is refused here: a word that asks for
+// code of its own, a sequence moved on, a package that reaches out of the
+// database, and another database behind a link.
+var oraRefused = map[string]bool{"function": true, "procedure": true, "begin": true, "declare": true, "nextval": true, "call": true, "execute": true,
+	"httpuritype": true, "dburitype": true, "uritype": true, "urifactory": true, "q": true, "nq": true}
+
+// validateOraSQL checks an Oracle query without running it.
+func validateOraSQL(q string) error {
+	if err := validateQuery(q); err != nil {
+		return err
+	}
+	words, err := sqlWords(statement(q), false)
+	if err != nil {
+		return err
+	}
+	for _, w := range words {
+		switch {
+		case strings.Contains(w, "@"):
+			return errors.New("query must not go through a database link (@): monitor that database itself")
+		case oraRefused[w], strings.HasPrefix(w, "dbms_"), strings.HasPrefix(w, "utl_"), strings.HasPrefix(w, "owa_"):
+			return fmt.Errorf("query must be one SELECT that only reads (%s is not allowed; write a column of that name in \"quotes\")", strings.ToUpper(w))
+		}
 	}
 	return nil
 }

@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s: এগুলোর একটি হতে হবে: %s",
 "%s: invalid value; a valid example is %s": "%s: এই মান ব্যবহার করা যায় না; চলবে এমন উদাহরণ: %s",
 "%s: must be at least %s characters": "%s: অন্তত %s অক্ষর হতে হবে",
-"%s and %s cannot be used together": "%s ও %s একসঙ্গে ব্যবহার করা যায় না"
+"%s and %s cannot be used together": "%s ও %s একসঙ্গে ব্যবহার করা যায় না",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: কেবল পড়ে এমন একটি SELECT হতে হবে, দ্বিতীয় বিবৃতি, মন্তব্য, INTO, সারি লক বা ডেটা বদলায় এমন কল ছাড়া; বৈধ উদাহরণ: %s"
 }

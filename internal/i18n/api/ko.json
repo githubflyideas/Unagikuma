@@ -103,5 +103,6 @@
 "%s: must be one of %s": "%s: 다음 중 하나여야 합니다: %s",
 "%s: invalid value; a valid example is %s": "%s: 이 값은 사용할 수 없습니다. 사용 가능한 예: %s",
 "%s: must be at least %s characters": "%s: %s자 이상이어야 합니다",
-"%s and %s cannot be used together": "%s 및 %s은(는) 함께 설정할 수 없습니다"
+"%s and %s cannot be used together": "%s 및 %s은(는) 함께 설정할 수 없습니다",
+"%s: must be one SELECT that only reads, without a second statement, a comment, INTO, a row lock or a call that changes data; a valid example is %s": "%s: 읽기만 하는 SELECT 한 문장이어야 합니다. 두 번째 문장, 주석, INTO, 행 잠금, 데이터를 변경하는 호출은 사용할 수 없습니다. 예: %s"
 }

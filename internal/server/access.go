@@ -246,7 +246,7 @@ func secretRecords(f *config.File) map[string]string {
 // database holds: an SQL query, or a count of a MongoDB collection.
 func readsDatabase(typ, key string) bool {
 	switch strings.ToUpper(typ) {
-	case "POSTGRES", "MYSQL", "MSSQL":
+	case "POSTGRES", "MYSQL", "MSSQL", "ORACLE":
 		return key == "query"
 	case "MONGODB":
 		return key == "collection" || key == "filter"

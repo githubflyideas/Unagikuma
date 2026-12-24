@@ -58,6 +58,8 @@ func TestRefusedMonitorNamesItsOption(t *testing.T) {
 		{rec("PING", "10.0.0.5", map[string]string{"loss": "lots"}), "loss", "20%"},
 		{rec("SNMP", "10.0.0.5", map[string]string{"oid": "x.y"}), "oid", "1.3.6.1"},
 		{rec("HTTP", "http://10.0.0.5/", map[string]string{"basic": "nocolon"}), "basic", "user:"},
+		{rec("POSTGRES", "10.0.0.5", map[string]string{"user": "u", "query": "DELETE FROM t"}), "query", "只读的 SELECT"},
+		{rec("ORACLE", "10.0.0.5", map[string]string{"user": "u", "password": "p", "query": "SELECT n FROM t@other"}), "query", "只读的 SELECT"},
 		{rec("DOMAIN", "nodot", nil), "target", "example.com"},
 		{rec("HTTP", "example.com", nil), "target", "https://example.com"},
 		{rec("UDP", "10.0.0.5", nil), "target", "10.0.0.1:ntp"},

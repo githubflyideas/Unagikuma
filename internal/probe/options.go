@@ -51,7 +51,7 @@ func OptionsFor(typ string) []string {
 		add("path")
 		add(tlsOpts...)
 	case "ORACLE":
-		add("service")
+		add("service", "user", "password", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "AMQP":
 		add("user", "password", "vhost", "queue", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
