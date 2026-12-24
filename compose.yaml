@@ -1,0 +1,16 @@
+services:
+  unagikuma:
+    build: .
+    image: unagikuma:local
+    container_name: unagikuma
+    restart: unless-stopped
+    ports:
+      - "8077:8077"
+    volumes:
+      - unagikuma-data:/data
+    environment:
+      TZ: Asia/Tokyo # change to your time zone
+    # ICMP ping checks need cap_add: [NET_RAW]; without it ping
+    # checks knock on TCP ports instead. Everything else works as-is.
+volumes:
+  unagikuma-data:

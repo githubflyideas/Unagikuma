@@ -1,0 +1,24 @@
+{
+  "id": "noc",
+  "registered": true,
+  "order": 10,
+  "chrome": "top",
+  "names": {
+    "ar": "لوحة معلومات حديثة",
+    "bn": "আধুনিক ড্যাশবোর্ড",
+    "de": "Modernes Dashboard",
+    "en": "Modern Dashboard",
+    "es": "Panel moderno",
+    "fr": "Tableau de bord moderne",
+    "hi": "आधुनिक डैशबोर्ड",
+    "id": "Dasbor Modern",
+    "ja": "モダンダッシュボード",
+    "ko": "모던 대시보드",
+    "pt": "Painel moderno",
+    "ru": "Современная панель",
+    "ur": "جدید ڈیش بورڈ",
+    "vi": "Bảng điều khiển hiện đại",
+    "zh": "现代仪表盘",
+    "zh-TW": "現代儀表盤"
+  }
+}

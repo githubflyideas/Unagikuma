@@ -1,0 +1,104 @@
+name: release
+on:
+  # A release is made only by pushing a tag (see docs/releasing.md).
+  # The signing certificate names the tag. There is no release from a
+  # branch. The full ci workflow (tests, e2e, Windows) must
+  # pass before this job builds or publishes anything.
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+env:
+  TAG: ${{ github.ref_name }}
+jobs:
+  guard:
+    # Before CI: the tag is exactly the tip of main, newer than every
+    # published release, and matches OpenAPI and the CHANGELOG.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main --quiet
+          scripts/release-guard.sh
+  ci:
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+  release:
+    needs:
+      - guard
+      - ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # Keyless signing: cosign exchanges a GitHub OIDC token for a
+      # short-lived certificate; no signing key is stored anywhere.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: version
+        # Again after CI, which takes a while: the tag is still on main
+        # (main may have moved on since), and the rest as in guard.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_CHECK: ancestor
+        run: |
+          git fetch origin main --quiet
+          scripts/release-guard.sh
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: build archives
+        run: scripts/dist.sh "$TAG"
+      - name: sbom
+        # CycloneDX 1.6 SBOM of the Go module, with syft (pinned). The
+        # cataloger restriction keeps CI tooling out: the components
+        # are exactly the modules in go.mod. The SBOM's own checksum
+        # joins SHA256SUMS before it is signed, so it is covered by
+        # the signature too.
+        run: |
+          curl -sSfL "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin syft
+          syft scan dir:. --override-default-catalogers go-module-file-cataloger --select-catalogers=-file \
+            --source-name unagikuma --source-version "$TAG" \
+            --output "cyclonedx-json@1.6=dist/unagikuma-$TAG-sbom.cdx.json"
+          (cd dist && sha256sum "unagikuma-$TAG-sbom.cdx.json" >>SHA256SUMS)
+      - uses: sigstore/cosign-installer@v4.1.4
+        with:
+          # Pinned: v2's sign-blob writes the separate signature and
+          # certificate files the README's verify command uses.
+          cosign-release: 'v2.5.3'
+      - name: sign checksums
+        run: |
+          cosign sign-blob dist/SHA256SUMS --yes \
+            --output-signature dist/SHA256SUMS.sig \
+            --output-certificate dist/SHA256SUMS.pem
+      - name: release notes
+        # The section of CHANGELOG.md whose heading starts with the tag.
+        run: |
+          awk -v tag="## $TAG" '/^## / { on = index($0, tag) == 1; next } on' CHANGELOG.md >dist/NOTES.md
+          test -s dist/NOTES.md
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release made on github.com with this tag gets the files added.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/unagikuma-* dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.pem --clobber
+            # Fill in notes left empty when the release was made by hand.
+            if [ -z "$(gh release view "$TAG" --json body -q .body)" ]; then
+              gh release edit "$TAG" --title "unagikuma $TAG" --notes-file dist/NOTES.md
+            fi
+          else
+            gh release create "$TAG" dist/unagikuma-* dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.pem \
+              --title "unagikuma $TAG" --notes-file dist/NOTES.md --verify-tag
+          fi

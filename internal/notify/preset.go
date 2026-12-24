@@ -1,0 +1,173 @@
+package notify
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+// Preset is a webhook template for a popular service: a form, a request
+// template and a success rule — no code per service.
+type Preset struct {
+	Name        string            `json:"name"`
+	Label       string            `json:"label"`
+	Group       string            `json:"group"` // menu section in the channel form
+	Docs        string            `json:"docs"`  // the service's API documentation
+	Fields      []Field           `json:"fields"`
+	Method      string            `json:"method"`
+	URL         string            `json:"url"`
+	Headers     map[string]string `json:"headers"`
+	Body        string            `json:"body"`
+	ContentType string            `json:"content_type"` // json | form | text
+	Success     struct {
+		Field  string `json:"field"`
+		Equals string `json:"equals"`
+	} `json:"success"`
+	// Limits are the longest title, body and whole text the service
+	// takes, in characters (BodyBytes in bytes); 0 = not limited.
+	Limits struct {
+		Title     int `json:"title"`
+		Body      int `json:"body"`
+		BodyBytes int `json:"body_bytes"`
+		Text      int `json:"text"`
+	} `json:"limits"`
+}
+
+// fitted is the message data with the texts shortened to the service's
+// limits.
+func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[string]any {
+	l := p.Limits
+	if l.Title == 0 && l.Body == 0 && l.BodyBytes == 0 && l.Text == 0 {
+		return templateData(m, o, escapeJSON)
+	}
+	d := templateData(m, o, false)
+	title, body := cut(d["Title"].(string), limit{runes: l.Title}), fit(d["Body"].(string), limit{runes: l.Body, bytes: l.BodyBytes}, m.Lang)
+	d["Title"], d["Body"] = title, body
+	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), limit{runes: l.Text}, m.Lang)
+	if escapeJSON {
+		escapeForJSON(d)
+	}
+	return d
+}
+
+//go:embed presets.json
+var presetsJSON []byte
+
+var presets = map[string]*Preset{}
+
+// loadErr is the first problem found in the embedded presets; the program
+// refuses to start with it (see LoadError) and the tests check it.
+var loadErr error
+
+// LoadError reports whether the embedded channel presets are broken.
+func LoadError() error { return loadErr }
+
+func init() {
+	var list []*Preset
+	if err := json.Unmarshal(presetsJSON, &list); err != nil {
+		loadErr = fmt.Errorf("notify: presets.json: %w", err)
+		return
+	}
+presetLoop:
+	for _, p := range list {
+		for _, src := range append([]string{p.URL, p.Body}, values(p.Headers)...) {
+			if err := ValidateTemplate(src); err != nil {
+				if loadErr == nil {
+					loadErr = fmt.Errorf("notify: preset %s: %w", p.Name, err)
+				}
+				continue presetLoop
+			}
+		}
+		// Text messages carry a site mark in front when one is set.
+		if p.Group == "sms" || p.Group == "whatsapp" {
+			p.Fields = append(p.Fields, prefixField)
+		}
+		presets[p.Name] = p
+	}
+}
+
+func values(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for _, v := range m {
+		out = append(out, v)
+	}
+	return out
+}
+
+func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]string, m *Message) (*http.Request, checkFunc, error) {
+	o := map[string]string{}
+	for _, f := range p.Fields {
+		if f.Default != "" {
+			o[f.Key] = f.Default
+		}
+	}
+	for k, v := range opts {
+		o[k] = v
+	}
+	for _, f := range p.Fields {
+		if f.Type == "url" && o[f.Key] != "" {
+			o[f.Key] = strings.TrimRight(o[f.Key], "/")
+		}
+	}
+	// A preset whose body carries only the title (the SMS services)
+	// would drop the other sites' states: name them in the title, so a
+	// cluster alert still says who sees what. Presets carrying the body
+	// or text already include the line.
+	titleWithSites := ""
+	if line := observationsLine(m); line != "" &&
+		!strings.Contains(p.Body, ".Body") && !strings.Contains(p.Body, ".Text") &&
+		!strings.Contains(p.Body, "Observations") {
+		suffix := " (" + ObservationText(m.Lang, m.Observations, m.Site) + ")"
+		title, _ := textOf(o, m)
+		if p.Limits.Title > 0 {
+			if room := p.Limits.Title - len([]rune(suffix)); room >= 0 && len([]rune(title)) > room {
+				title = string([]rune(title)[:room])
+			}
+		}
+		titleWithSites = title + suffix
+	}
+	fitted := func(escapeJSON bool) map[string]any {
+		d := p.fitted(m, o, escapeJSON)
+		if titleWithSites != "" {
+			t := titleWithSites
+			if escapeJSON {
+				esc := map[string]any{"Title": t}
+				escapeForJSON(esc)
+				t = esc["Title"].(string)
+			}
+			d["Title"] = t
+		}
+		return d
+	}
+	plain := fitted(false)
+	u, err := renderTemplate(p.URL, plain)
+	if err != nil {
+		return nil, nil, err
+	}
+	body, err := renderTemplate(p.Body, fitted(p.ContentType == "json"))
+	if err != nil {
+		return nil, nil, err
+	}
+	ct := map[string]string{"json": ctJSON, "form": "application/x-www-form-urlencoded", "text": "text/plain; charset=utf-8"}[p.ContentType]
+	req, err := s.newRequest(ctx, p.Method, u, ct, []byte(body), m)
+	if err != nil {
+		return nil, nil, err
+	}
+	for name, tpl := range p.Headers {
+		v, err := renderTemplate(tpl, plain)
+		if err != nil {
+			return nil, nil, err
+		}
+		// Header values must be single-line: drop newlines from titles.
+		if v = strings.Join(strings.Fields(v), " "); v != "" {
+			req.Header.Set(name, v)
+		}
+	}
+	if p.Success.Field == "" {
+		return req, status2xx, nil
+	}
+	return req, jsonCode("", p.Success.Equals, p.Success.Field), nil
+}
