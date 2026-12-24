@@ -793,6 +793,9 @@ type recordReq struct {
 		Area *string `json:"area"`
 	} `json:"record"`
 	Message string `json:"message"`
+	// EncryptCredentials stores the credentials written out in the record
+	// as secrets and refers to them, as the console's form asks for.
+	EncryptCredentials bool `json:"encrypt_credentials"`
 }
 
 func (rq recordReq) spec() config.RecordSpec {
@@ -888,7 +891,9 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	spec := req.spec()
 	if spec.Name == "" {
-		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "name is required")
+		e := Errorf(http.StatusBadRequest, CodeInvalid, "%s is required", "name")
+		e.Extra = map[string]any{"option": "name"}
+		return nil, e
 	}
 	if ai := authOf(r); len(ai.areas) > 0 {
 		if req.Record.Area == nil {
@@ -908,7 +913,7 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "unknown type %s", spec.Type)
 	}
 	if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
-		return nil, addrAPIError(err)
+		return nil, targetError(err)
 	}
 	if err := checkCompositeMembers(r, spec); err != nil {
 		return nil, err
@@ -924,7 +929,11 @@ func (s *Server) monitorCreate(w http.ResponseWriter, r *http.Request) (any, err
 		}
 		spec.Opts = append(opts, config.Opt{Key: "disabled", Value: "yes"})
 	}
-	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), func(f *config.File) error { return f.UpsertRecord(spec) }))
+	var st app.ConfigState
+	err := s.saveWithSecrets(r, req, spec, "", func(spec config.RecordSpec) (err error) {
+		st, err = s.editConfig(r, req.Message, s.guardSave(authOf(r), func(f *config.File) error { return f.UpsertRecord(spec) }))
+		return err
+	})
 	if err != nil {
 		return nil, s.monitorError(err, spec)
 	}
@@ -957,7 +966,7 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 			newHost, _ := addrcheck.TargetHost(spec.Type, spec.Target)
 			oldHost, _ := addrcheck.TargetHost(cur.Type, cur.Target)
 			if newHost != oldHost {
-				return nil, addrAPIError(err)
+				return nil, targetError(err)
 			}
 		}
 	}
@@ -978,19 +987,35 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		if spec.Name != name {
 			del = name
 		}
-		if err := s.app.EditSiteLocalRecord(authOf(r).user, &spec, del); err != nil {
+		if err := s.saveWithSecrets(r, req, spec, name, func(spec config.RecordSpec) error {
+			return s.app.EditSiteLocalRecord(authOf(r).user, &spec, del)
+		}); err != nil {
 			return nil, s.monitorError(err, spec)
 		}
 		return map[string]any{"name": spec.Name, "id": s.app.Store().MonitorID(spec.Name), "site_local": true}, nil
 	}
-	st, err := s.editConfig(r, req.Message, s.guardSave(authOf(r), s.ifMatch(r, name, func(f *config.File) error {
-		if spec.Name != name {
-			if err := f.RenameRecord(name, spec.Name); err != nil {
-				return err
+	// If-Match is checked before a credential is written: it lives outside
+	// the file, and a stale form must not replace it. Storing it changes
+	// the record's etag, so inside the edit only the line is checked again.
+	lineTag, err := s.matchedLine(r, name)
+	if err != nil {
+		return nil, s.configError(err)
+	}
+	var st app.ConfigState
+	err = s.saveWithSecrets(r, req, spec, name, func(spec config.RecordSpec) (err error) {
+		st, err = s.editConfig(r, req.Message, s.guardSave(authOf(r), func(f *config.File) error {
+			if lineTag != "" && f.RecordETag(name) != lineTag {
+				return errPrecondition{s.etagOf(f, name)}
 			}
-		}
-		return f.UpsertRecord(spec)
-	})))
+			if spec.Name != name {
+				if err := f.RenameRecord(name, spec.Name); err != nil {
+					return err
+				}
+			}
+			return f.UpsertRecord(spec)
+		}))
+		return err
+	})
 	if err != nil {
 		return nil, s.monitorError(err, spec)
 	}
@@ -1305,7 +1330,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 		spec.Name = "probe-test"
 	}
 	if err := addrcheck.CheckTarget(spec.Type, spec.Target); err != nil {
-		return nil, addrAPIError(err)
+		return nil, targetError(err)
 	}
 	ai := authOf(r)
 	admin := ai == nil || ai.scopes["admin"]

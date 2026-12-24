@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: সময়কাল হতে হবে, যেমন %s",
 "%s: must be a percentage such as %s": "%s: শতাংশ হতে হবে, যেমন %s",
 "%s: must be one of %s": "%s: এগুলোর একটি হতে হবে: %s",
-"%s: this value cannot be used; one that can is %s": "%s: এই মান ব্যবহার করা যায় না; চলবে এমন উদাহরণ: %s",
+"%s: invalid value; a valid example is %s": "%s: এই মান ব্যবহার করা যায় না; চলবে এমন উদাহরণ: %s",
 "%s: must be at least %s characters": "%s: অন্তত %s অক্ষর হতে হবে",
 "%s and %s cannot be used together": "%s ও %s একসঙ্গে ব্যবহার করা যায় না"
 }

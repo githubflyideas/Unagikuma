@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: нужна длительность, например %s",
 "%s: must be a percentage such as %s": "%s: нужен процент, например %s",
 "%s: must be one of %s": "%s: допустимы только значения %s",
-"%s: this value cannot be used; one that can is %s": "%s: это значение не подходит; подходящий пример: %s",
+"%s: invalid value; a valid example is %s": "%s: это значение не подходит; подходящий пример: %s",
 "%s: must be at least %s characters": "%s: не менее %s символов",
 "%s and %s cannot be used together": "%s и %s нельзя задать одновременно"
 }

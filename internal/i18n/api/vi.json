@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: phải là khoảng thời gian, ví dụ %s",
 "%s: must be a percentage such as %s": "%s: phải là phần trăm, ví dụ %s",
 "%s: must be one of %s": "%s: phải là một trong các giá trị %s",
-"%s: this value cannot be used; one that can is %s": "%s: không dùng được giá trị này; ví dụ dùng được: %s",
+"%s: invalid value; a valid example is %s": "%s: không dùng được giá trị này; ví dụ dùng được: %s",
 "%s: must be at least %s characters": "%s: phải có ít nhất %s ký tự",
 "%s and %s cannot be used together": "%s và %s không thể dùng cùng lúc"
 }

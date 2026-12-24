@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: deve ser uma duração, por exemplo %s",
 "%s: must be a percentage such as %s": "%s: deve ser uma porcentagem, por exemplo %s",
 "%s: must be one of %s": "%s: deve ser um destes valores: %s",
-"%s: this value cannot be used; one that can is %s": "%s: este valor não pode ser usado; um exemplo válido é %s",
+"%s: invalid value; a valid example is %s": "%s: este valor não pode ser usado; um exemplo válido é %s",
 "%s: must be at least %s characters": "%s: deve ter pelo menos %s caracteres",
 "%s and %s cannot be used together": "%s e %s não podem ser usados juntos"
 }

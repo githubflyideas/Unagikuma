@@ -314,7 +314,7 @@ let fieldSeq = 0;
 
 // Field labels the first control inside it, so screen readers announce the
 // label and a click on it focuses the control.
-export function Field({ label, hint, children, error }) {
+export function Field({ label, hint, children, error, opt }) {
   const box = useRef(null);
   const id = useRef('');
   if (!id.current) id.current = 'fld-' + (++fieldSeq);
@@ -328,7 +328,7 @@ export function Field({ label, hint, children, error }) {
     // the style sheet, unless its label already carries one.
     lb.classList.toggle('req', el.required && !/\*\s*$/.test(lb.textContent));
   });
-  return html`<div class="field" ref=${box}>${label && html`<label>${label}</label>`}${children}${error ? html`<div class="hint err-text">${error}</div>` : hint && html`<div class="hint">${hint}</div>`}</div>`;
+  return html`<div class=${'field' + (error ? ' bad' : '')} ref=${box} data-opt=${opt}>${label && html`<label>${label}</label>`}${children}${error ? html`<div class="hint err-text">${error}</div>` : hint && html`<div class="hint">${hint}</div>`}</div>`;
 }
 
 export function Seg({ value, options, onChange, label }) {

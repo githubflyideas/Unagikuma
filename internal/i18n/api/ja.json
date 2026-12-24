@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s：時間を入力してください（例：%s）",
 "%s: must be a percentage such as %s": "%s：割合を入力してください（例：%s）",
 "%s: must be one of %s": "%s：次のいずれかにしてください：%s",
-"%s: this value cannot be used; one that can is %s": "%s：この値は使えません。使える例：%s",
+"%s: invalid value; a valid example is %s": "%s：この値は使えません。使える例：%s",
 "%s: must be at least %s characters": "%s：%s 文字以上にしてください",
 "%s and %s cannot be used together": "%s と %s は同時に設定できません"
 }

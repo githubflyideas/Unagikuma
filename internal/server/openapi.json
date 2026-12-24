@@ -2335,6 +2335,10 @@
               "area"
             ],
             "type": "object"
+          },
+          "encrypt_credentials": {
+            "type": "boolean",
+            "description": "Store credentials written out in the record (password, secret, key, token headers …) encrypted, and refer to them as ${secret:NAME}. Administrators only; without it the record is kept as sent."
           }
         },
         "required": [
@@ -15593,6 +15597,10 @@
                       "type"
                     ],
                     "type": "object"
+                  },
+                  "encrypt_credentials": {
+                    "type": "boolean",
+                    "description": "Store credentials written out in the record (password, secret, key, token headers …) encrypted, and refer to them as ${secret:NAME}. Administrators only; without it the record is kept as sent."
                   }
                 },
                 "required": [

@@ -208,7 +208,7 @@ func typeSpecs(typ string) []OptSpec {
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "POSTGRES", "MYSQL":
 		out := login(text("database", SectionCheck, "app"),
-			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user").help("query"))
+			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
 		return append(append(out, valueRules()...), toggle("ssl", SectionConnect))
 	case "SFTP":
 		out := login()
@@ -258,9 +258,9 @@ func typeSpecs(typ string) []OptSpec {
 			whole("src-port", SectionConnect, "1", "65535", "", "", "1024").needs(NeedRawUDP))
 	case "DNS":
 		return []OptSpec{
-			text("query", SectionCheck, "www.example.com").help("query.dns"),
+			text("query", SectionCheck, "www.example.com"),
 			choice("qtype", SectionCheck, "A", "A", "AAAA", "CNAME", "MX", "NS", "TXT", "SOA", "PTR", "SRV", "CAA").needs("query"),
-			text("expect", SectionJudge, "203.0.113.10").needs("query").help("expect.dns"),
+			text("expect", SectionJudge, "203.0.113.10").needs("query"),
 			text("expect-all", SectionJudge, "10.0.0.1,10.0.0.2").needs("query"),
 			choice("rcode", SectionJudge, "NOERROR", "NOERROR", "NXDOMAIN", "SERVFAIL", "REFUSED"),
 			whole("min-answers", SectionJudge, "0", "1000", "", "", "2"),
@@ -279,7 +279,7 @@ func typeSpecs(typ string) []OptSpec {
 		out := []OptSpec{
 			choice("version", SectionCheck, "2c", "1", "2c", "3", "3-discovery"),
 			secret("community", "example-community").needs("version=2c|1"),
-			text("user", SectionCheck, "monitor").needs("version=3").help("user.snmp").must(),
+			text("user", SectionCheck, "monitor").needs("version=3").must(),
 			choice("auth", SectionCheck, "", "md5", "sha", "sha256", "sha512").needs("version=3"),
 			secret("auth-pass", "example-password").atLeast("8").needs("auth").must(),
 			choice("priv", SectionCheck, "", "des", "aes").needs("auth"),
@@ -290,7 +290,7 @@ func typeSpecs(typ string) []OptSpec {
 			choice("value", SectionCheck, "", "util", "in", "out").needs("port").help("value.snmp"),
 			whole("if-index", SectionCheck, "1", "2147483647", "", "", "5").needs("port"),
 			choice("profile", SectionCheck, "entity", "entity", "huawei", "h3c", "cisco").needs("sensor"),
-			text("expect", SectionJudge, "Linux").needs("oid").help("expect.snmp"),
+			text("expect", SectionJudge, "Linux").needs("oid"),
 			text("expect-num", SectionJudge, "> 0").needs("oid"),
 			choice("assert-match", SectionJudge, "all", "all", "any").needs(NeedAssert),
 		}
@@ -472,6 +472,15 @@ func FindFault(typ string, opts map[string]string, why string) (OptFault, bool) 
 		}
 	}
 	if score == 0 {
+		// Some refusals quote the value instead of naming its option.
+		for _, s := range specs {
+			if v := opts[s.Key]; v != "" && s.Kind != OptSecret && strings.Contains(why, strconv.Quote(v)) {
+				best, score, named = s, 1, 1
+				break
+			}
+		}
+	}
+	if score == 0 {
 		return OptFault{}, false
 	}
 	if best.OneOf != "" {
@@ -481,7 +490,7 @@ func FindFault(typ string, opts map[string]string, why string) (OptFault, bool) 
 			}
 		}
 	}
-	if !best.takes(opts[best.Key]) || (named == 1 && (best.Kind == OptText || best.Kind == OptLong || best.Kind == OptHeaders)) {
+	if !best.takes(opts[best.Key]) || (named == 1 && slices.Contains([]string{OptText, OptLong, OptHeaders, OptSecret}, best.Kind)) {
 		return OptFault{Spec: best, Fault: FaultValue}, true
 	}
 	return OptFault{Spec: best, Fault: FaultOther}, true

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+**Changed**
+- The monitor form offers a control for every option of all 35 monitor types: a switch, a list, a number with its limits, a time with its unit, a masked credential, a choice of other monitors. Options are grouped (failure conditions, connection settings, timeout and retries, dependencies and alert actions), appear only when they apply, and a closed group names what is set in it. Options without a field are kept and can still be edited as text.
+- A refused monitor names the option at fault, in the language of the console and beside its field. `POST /api/v1/monitors`, `PUT /api/v1/monitors/{name}` and `POST /api/v1/probe` return it as `option`.
+- Credentials an administrator enters in the monitor form are stored encrypted, and `monitors.conf` refers to them as `${secret:mon_…}`. As with every record that uses a secret, only administrators can then change that monitor. Clients of the API get this with `"encrypt_credentials": true`; without it a record is kept as sent.
+- SSH and Minecraft monitors no longer offer TLS certificate options, which their checks never evaluate. Files that set them still load.
+- Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
+
+**Added**
+- `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
+
+**Fixed**
+- RADIUS and SFTP monitors could not be created from the visible fields of the form: the shared secret and the user name are now fields of their own.
+- A refused configuration is reported by its first error. It was reported by its first diagnostic, which could be a warning about another monitor; past a monitor or node limit, such a warning also turned the 402 answer into a 400.
+- The help for `accept-from` suggested the value `any`, which is refused; the values are `connected`, `same-ip` and `any-port`.
+- The description of SNMP monitors stated that version 3 supports discovery only.
+
 ## v3.9.47 — 2026-12-23
 
 **Changed**

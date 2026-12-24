@@ -43,6 +43,24 @@ func (s *Server) ifMatch(r *http.Request, name string, change func(f *config.Fil
 	}
 }
 
+// matchedLine checks the request's If-Match against record name as it is
+// now and returns the entity tag of the record's own line, for the check
+// inside the edit ("" without If-Match).
+func (s *Server) matchedLine(r *http.Request, name string) (string, error) {
+	want := strings.TrimSpace(r.Header.Get("If-Match"))
+	if want == "" {
+		return "", nil
+	}
+	f := s.app.Config().File
+	if f == nil {
+		return "", errPrecondition{""}
+	}
+	if cur := s.etagOf(f, name); cur == "" || (want != "*" && !etagListHas(want, cur)) {
+		return "", errPrecondition{cur}
+	}
+	return f.RecordETag(name), nil
+}
+
 // etagListHas reports whether an If-Match list ("a", "b") holds tag.
 func etagListHas(list, tag string) bool {
 	for _, t := range strings.Split(list, ",") {

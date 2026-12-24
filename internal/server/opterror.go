@@ -48,6 +48,15 @@ func (s *Server) monitorError(err error, spec config.RecordSpec) error {
 	return out
 }
 
+// targetError marks a refused address as the target's fault.
+func targetError(err error) error {
+	err = addrAPIError(err)
+	if ae, ok := err.(*APIError); ok {
+		ae.Extra = map[string]any{"option": "target"}
+	}
+	return err
+}
+
 // errorOf is the error that names the record, or else the first one: an
 // earlier monitor's error or warning is not what stopped this one.
 func errorOf(diags []config.Diagnostic, name string) (config.Diagnostic, bool) {
@@ -69,7 +78,10 @@ func errorOf(diags []config.Diagnostic, name string) (config.Diagnostic, bool) {
 	return *first, true
 }
 
-var intervalMsg = regexp.MustCompile(`^(interval |invalid interval)`)
+var (
+	intervalMsg = regexp.MustCompile(`^(interval |invalid interval)`)
+	targetMsg   = regexp.MustCompile(`^([A-Z]+ )?target (must|is) `)
+)
 
 // explain says which part of the monitor a refusal is about and words it;
 // nil keeps the validation's own words.
@@ -84,12 +96,12 @@ func explain(spec config.RecordSpec, code, why string) (option string, e *APIErr
 	switch {
 	case code == "missing_target":
 		return "target", say("%s is required", "target")
-	case code == "invalid_target":
+	case code == "invalid_target" || targetMsg.MatchString(why):
 		ex := targetExample[spec.Type]
 		if ex == "" {
 			ex = "10.0.0.5"
 		}
-		return "target", say("%s: this value cannot be used; one that can is %s", "target", ex)
+		return "target", say("%s: invalid value; a valid example is %s", "target", ex)
 	case intervalMsg.MatchString(why):
 		return "interval", say("%s: must be a time from %s to %s, such as %s", "interval", "1s", "720h", "1m")
 	}
@@ -130,5 +142,5 @@ func explain(spec config.RecordSpec, code, why string) (option string, e *APIErr
 	if x.Example == "" {
 		return x.Key, nil
 	}
-	return x.Key, say("%s: this value cannot be used; one that can is %s", x.Key, x.Example)
+	return x.Key, say("%s: invalid value; a valid example is %s", x.Key, x.Example)
 }

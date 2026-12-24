@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: harus berupa durasi, misalnya %s",
 "%s: must be a percentage such as %s": "%s: harus berupa persentase, misalnya %s",
 "%s: must be one of %s": "%s: harus salah satu dari %s",
-"%s: this value cannot be used; one that can is %s": "%s: nilai ini tidak dapat dipakai; contoh yang bisa: %s",
+"%s: invalid value; a valid example is %s": "%s: nilai ini tidak dapat dipakai; contoh yang bisa: %s",
 "%s: must be at least %s characters": "%s: minimal %s karakter",
 "%s and %s cannot be used together": "%s dan %s tidak dapat dipakai bersamaan"
 }

@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: अवधि होनी चाहिए, जैसे %s",
 "%s: must be a percentage such as %s": "%s: प्रतिशत होना चाहिए, जैसे %s",
 "%s: must be one of %s": "%s: इनमें से एक होना चाहिए: %s",
-"%s: this value cannot be used; one that can is %s": "%s: यह मान नहीं चलेगा; चलने वाला उदाहरण: %s",
+"%s: invalid value; a valid example is %s": "%s: यह मान नहीं चलेगा; चलने वाला उदाहरण: %s",
 "%s: must be at least %s characters": "%s: कम से कम %s अक्षर होने चाहिए",
 "%s and %s cannot be used together": "%s और %s एक साथ नहीं लगाए जा सकते"
 }

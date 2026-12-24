@@ -2,7 +2,8 @@
 import { html, useState, useEffect } from '../lib.js';
 import { t, has, detailText, currentLang } from '../i18n.js';
 import { get, post, put, ifMatch, newKey, me, listOf } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, enc, go, toast, toastError, errText, useDocTitle, regionTitle, Copy, Combo, PRESETS } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, enc, go, toast, toastError, errText, useDocTitle, regionTitle, Copy } from '../ui.js';
+import { OptGrid, OptSection, DurationInput, optApplies, changeOpts, optLabel } from './options.js';
 
 // Check types, grouped for the type menu.
 const TYPE_GROUPS = [
@@ -20,14 +21,11 @@ const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514
 const hasPort = (type) => type in DEFAULT_PORT;
 // Types with nothing to reach: PUSH waits for a call, MANUAL holds a status, COMPOSITE follows other monitors.
 const NO_TARGET = ['PUSH', 'MANUAL', 'COMPOSITE'];
-// Options a new monitor of the type must have.
-const REQUIRED_OPTS = { MANUAL: [['status', 'up']], COMPOSITE: [['members', '']] };
-// The option rows after the type changes: rows the old type added and the
-// person left as they were go, the new type's required rows come in.
-const optsForType = (f, next) => {
-  const added = REQUIRED_OPTS[f.type] || [];
-  const kept = f.opts.filter(o => o.k.trim() && !added.some(([k, v]) => o.k === k && o.v === v));
-  return [...kept, ...(REQUIRED_OPTS[next] || []).filter(([k]) => !kept.some(o => o.k === k)).map(([k, v]) => ({ k, v }))];
+// The options that stay when the type changes: those the new type has
+// too. A status held by hand starts as up.
+const optsForType = (f, next, specs) => {
+  const kept = f.opts.filter(o => o.k.startsWith('header.') ? next === 'HTTP' : specs.some(s => s.key === o.k));
+  return next === 'MANUAL' && !kept.some(o => o.k === 'status') ? [...kept, { k: 'status', v: 'up' }] : kept;
 };
 // TCP starts at 80 (the port is always written out); these are offered as a list and any other number can be typed.
 const TCP_START_PORT = '80';
@@ -124,7 +122,7 @@ function serializeLimitExpr(join, rows, fields) {
   return { text, singleField: '' };
 }
 
-function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fields, defaultField }) {
+function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fields, defaultField, error }) {
   const fallback = defaultField || (fields && fields[0] ? fields[0].key : '');
   const syncKey = (value || '') + '\0' + (value ? '' : fallback);
   const [st, setSt] = useState(() => ({ ...parseLimitExpr(value, fields, fallback), synced: syncKey }));
@@ -132,12 +130,12 @@ function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fiel
     setSt({ ...parseLimitExpr(value, fields, fallback), synced: syncKey });
   }
   if (st.raw) {
-    return html`<div class="rule-group">
+    return html`<div class=${'rule-group' + (error ? ' field bad' : '')} data-opt=${optKey}>
       <div class="rule-head">
         <label class="small">${label}</label>
       </div>
       <input type="text" class="ltr" value=${value} onInput=${(e) => onCommit(optKey, e.target.value, '')} placeholder=${placeholder} />
-      ${hint && html`<div class="small muted">${hint}</div>`}
+      ${error ? html`<div class="small err-text">${error}</div>` : hint && html`<div class="small muted">${hint}</div>`}
     </div>`;
   }
   const update = (join, rows) => {
@@ -146,7 +144,7 @@ function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fiel
     onCommit(optKey, text, singleField);
   };
   const showField = !!fields && fields.length > 0 && (st.rows.length > 1 || !defaultField);
-  return html`<div class="rule-group">
+  return html`<div class=${'rule-group' + (error ? ' field bad' : '')} data-opt=${optKey}>
     <div class="rule-head">
       <div class="row nowrap" style=${{ gap: 'var(--sp-2)' }}>
         <span class="small"><b>${label}</b></span>
@@ -179,12 +177,12 @@ function LimitRowGroup({ label, hint, optKey, value, onCommit, placeholder, fiel
         }}>✕</button>`}
       </div>`;
     })}
-    ${hint && html`<div class="small muted">${hint}</div>`}
+    ${error ? html`<div class="small err-text">${error}</div>` : hint && html`<div class="small muted">${hint}</div>`}
   </div>`;
 }
 
 // ValueLimits edits warn= and crit= as compact rows right under the metric being judged.
-function ValueLimits({ optVal, setOwn, setMany, field, fields, defaultField }) {
+function ValueLimits({ optVal, setOwn, setMany, field, fields, defaultField, errorOf }) {
   const [exWarn, exCrit] = limitExamples(field);
   const isRate = field && field.type === 'counter';
   const commit = (k, text, singleField) => {
@@ -197,10 +195,10 @@ function ValueLimits({ optVal, setOwn, setMany, field, fields, defaultField }) {
   return html`<div class="rule-box">
     <div class="rule-title"><span>${t('ui.val.section')}</span><span class="small muted">${t('ui.val.section_hint')}</span></div>
     <${LimitRowGroup} label=${t('ui.val.warn')} hint=${isRate ? t('ui.val.warn_rate_hint') : t('ui.val.warn_hint')}
-      optKey="warn" value=${optVal('warn')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exWarn })}
+      optKey="warn" error=${errorOf('warn')} value=${optVal('warn')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exWarn })}
       fields=${fields} defaultField=${defaultField} />
     <${LimitRowGroup} label=${t('ui.val.crit')} hint=${t('ui.val.crit_hint')}
-      optKey="crit" value=${optVal('crit')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exCrit })}
+      optKey="crit" error=${errorOf('crit')} value=${optVal('crit')} onCommit=${commit} placeholder=${t('ui.mon.opt_example', { v: exCrit })}
       fields=${fields} defaultField=${defaultField} />
   </div>`;
 }
@@ -402,8 +400,13 @@ function serializeAssertPairs(mode, isUDP, match, rows) {
   return pairs;
 }
 
+// The options the assertion rows are written as, by what is read.
+const ASSERT_KEYS = { http: ['keyword', 'absent', 'keyword-regex', 'json-path', 'json-expect', 'json-expect-num', 'assert-match'],
+  snmp: ['expect', 'expect-num', 'assert-match'], raw: ['expect', 'expect-hex', 'expect-regex', 'assert-match'] };
+
 // AssertionBuilder provides flat AND/OR content assertions with progressive disclosure.
-function AssertionBuilder({ mode, isUDP, opts, onReplace }) {
+function AssertionBuilder({ mode, isUDP, opts, onReplace, errorOf }) {
+  const error = ASSERT_KEYS[mode].map(errorOf).find(Boolean);
   const sig = assertSig(mode, opts, isUDP);
   const [st, setSt] = useState(() => ({ ...parseAssertRows(mode, opts, isUDP), synced: sig }));
   if (st.synced !== sig) {
@@ -417,7 +420,7 @@ function AssertionBuilder({ mode, isUDP, opts, onReplace }) {
   };
   const blankRow = () => ({ src: mode === 'http' ? 'body' : mode, path: '', op: 'contains', val: '' });
   const opsFor = (r) => mode === 'http' ? (r.src === 'json' ? JSON_ASSERT_OPS : BODY_ASSERT_OPS) : (mode === 'snmp' ? SNMP_ASSERT_OPS : RAW_ASSERT_OPS);
-  return html`<div class="rule-box">
+  return html`<div class="rule-box" data-opt=${ASSERT_KEYS[mode].join(' ')}>
     <div class="rule-head">
       <div class="rule-title">
         <span>${t('ui.assert.section')}</span>
@@ -449,12 +452,13 @@ function AssertionBuilder({ mode, isUDP, opts, onReplace }) {
         <button type="button" class="btn sm ghost" aria-label=${t('ui.remove')} onClick=${() => commit(st.match, st.rows.filter((_, j) => j !== i))}>✕</button>
       </div>`;
     })}
+    ${error && html`<div class="small err-text">${error}</div>`}
   </div>`;
 }
 
 // AppFields chooses the application an APP monitor watches and the number
 // of its status page that is judged.
-function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
+function AppFields({ profiles, optVal, setMany, setOwn, probe, errorOf }) {
   const app = optVal('app');
   const isAuto = app === 'metrics';
   const p = isAuto ? null : profiles.find(x => x.id === app);
@@ -475,26 +479,26 @@ function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
   const isMetricsReader = isAuto || (p && p.reader === 'metrics');
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
     <div class="two">
-      <${Field} label=${t('ui.mon.app')} hint=${t('ui.mon.app_hint')}>
+      <${Field} opt="app" error=${errorOf('app')} label=${t('ui.mon.app')} hint=${t('ui.mon.app_hint')}>
         <select value=${app} onChange=${(e) => setMany([['app', e.target.value], ['field', '']])} required>
           <option value="">—</option>
           <option value="metrics">${t('ui.mon.app_metrics')}</option>
           ${profiles.filter(x => x.transport === 'http').map(x => html`<option value=${x.id}>${x.title}</option>`)}
         </select><//>
-      ${isAuto ? html`<${Field} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_metrics_field_hint')}>
+      ${isAuto ? html`<${Field} opt="field" error=${errorOf('field')} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_metrics_field_hint')}>
         <input type="text" class="ltr" list="discovered-metrics" value=${field} onInput=${setOwn('field')} placeholder=${t('ui.mon.app_metrics_field_ph')} />
         <datalist id="discovered-metrics">${discovered.map(m => html`<option value=${m.key}>${m.val}${counterSet.has(m.key) ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}</datalist><//>`
-      : html`<${Field} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_field_hint')}>
+      : html`<${Field} opt="field" error=${errorOf('field')} label=${t('ui.mon.app_field')} hint=${t('ui.mon.app_field_hint')}>
         <select value=${field} disabled=${!p} onChange=${(e) => setMany([['app', p.id], ['field', e.target.value === primary ? '' : e.target.value]])}>
           ${p && p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
         </select><//>`}
     </div>
-    ${(p || (isAuto && field.trim())) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p ? p.fields : null} defaultField=${p ? field : ''} />`}
+    ${(p || (isAuto && field.trim())) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p ? p.fields : null} defaultField=${p ? field : ''} />`}
     ${liveMetric !== undefined && html`<div class="small muted">${t('ui.mon.app_live_val', { v: String(liveMetric) })}${isAutoCounter || (selected && selected.type === 'counter') ? ' (' + t('ui.mon.app_rate') + ')' : ''}${isAuto && multiMap[field] ? ' · ' + t('ui.mon.metrics_multi', { n: multiMap[field] }) : ''}${isAuto && untypedSet.has(field) ? ' · ' + t('ui.mon.metrics_untyped') : ''}${isAuto && histogramSet.has(field) ? ' · ' + t('ui.mon.metrics_histogram') : ''}</div>`}
     ${isMetricsReader && html`<div class="two">
-      <${Field} label=${t('ui.mon.select_label')} hint=${t('ui.opt.select').split(' — ').slice(1).join(' — ')}>
+      <${Field} opt="select" error=${errorOf('select')} label=${t('ui.mon.select_label')} hint=${t('ui.opt.select').split(' — ').slice(1).join(' — ')}>
         <input type="text" class="ltr" value=${optVal('select')} onInput=${setOwn('select')} placeholder="proxy=www" /><//>
-      <${Field} label=${t('ui.mon.for_label')} hint=${t('ui.opt.for').split(' — ').slice(1).join(' — ')}>
+      <${Field} opt="for" error=${errorOf('for')} label=${t('ui.mon.for_label')} hint=${t('ui.opt.for').split(' — ').slice(1).join(' — ')}>
         <input type="text" class="ltr" value=${optVal('for')} onInput=${setOwn('for')} placeholder="5m" /><//>
     </div>`}
     ${isAuto && html`<div class="small muted">${t('ui.mon.app_metrics_hint')}</div>`}
@@ -506,7 +510,7 @@ function AppFields({ profiles, optVal, setMany, setOwn, probe }) {
 
 // RedisField chooses the number of Redis INFO that the limits judge; with
 // none chosen the monitor only checks that Redis answers.
-function RedisField({ profiles, optVal, setMany, setOwn }) {
+function RedisField({ profiles, optVal, setMany, setOwn, errorOf }) {
   const [openMulti, setOpenMulti] = useState(false);
   const p = profiles.find(x => x.id === 'redis');
   if (!p) return null;
@@ -514,13 +518,13 @@ function RedisField({ profiles, optVal, setMany, setOwn }) {
   const selected = field && p.fields.find(x => x.key === field);
   const show = !!field || !!optVal('warn') || !!optVal('crit') || openMulti;
   return html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
-    <${Field} label=${t('ui.mon.redis_field')} hint=${t('ui.mon.redis_field_hint')}>
+    <${Field} opt="field" error=${errorOf('field')} label=${t('ui.mon.redis_field')} hint=${t('ui.mon.redis_field_hint')}>
       <select value=${field} onChange=${(e) => setMany([['field', e.target.value]])}>
         <option value="">—</option>
         ${p.fields.map(x => html`<option value=${x.key}>${fieldLabel(x)}${x.type === 'counter' ? ' (' + t('ui.mon.app_rate') + ')' : ''}</option>`)}
       </select><//>
     ${show
-      ? html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p.fields} defaultField=${field} />`
+      ? html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} setMany=${setMany} field=${selected} fields=${p.fields} defaultField=${field} />`
       : html`<div><button type="button" class="btn sm ghost" onClick=${() => setOpenMulti(true)}>+ ${t('ui.mon.redis_multi_btn')}</button></div>`}
   </div>`;
 }
@@ -553,26 +557,6 @@ const PLACEHOLDER = {
   DNS: '192.168.1.1', NTP: 'pool.ntp.org', SNMP: '10.0.0.2', SYSLOG: '10.0.0.3', EXEC: 'check_disk -w 20% -c 10% -p /', PUSH: '', SERVICE: 'nginx', TAILSCALE: 'nas', MANUAL: '', COMPOSITE: '',
   REDIS: '10.0.0.20:6379', POSTGRES: 'db.example.lan:5432', MYSQL: 'db.example.lan:3306', GRPC: 'api.example.lan:50051',
   SIP: '10.0.0.4', RADIUS: '10.0.0.5', STEAM: 'game.example.lan', SMTP: 'mail.example.lan', WEBSOCKET: 'app.example.lan', MQTT: 'broker.example.lan', AMQP: 'mq.example.lan', MONGODB: 'db.example.lan', SSH: 'host.example.lan', KAFKA: 'kafka.example.lan', MSSQL: 'db.example.lan', ORACLE: 'db.example.lan', MINECRAFT: 'mc.example.lan', SFTP: 'files.example.lan', DOCKER: 'nginx', DOMAIN: 'example.com',
-};
-
-// An example value of each option, shown in the value box; what the
-// option does is in the language catalogue (ui.opt.<key>).
-const OPT_EXAMPLE = {
-  timeout: '5s', retry: '15s', attempts: '3', 'recover-attempts': '2', degraded: '800ms', scope: 'wan', authorized: 'yes', family: '6',
-  'on-filtered': 'abstain', parent: 'core-gw', 'cert-days': '30', 'cert-critical-days': '7', handler: 'restart-web $SERVICESTATE$',
-  method: 'POST', expect: '200-299', keyword: 'OK', 'keyword-regex': 'version [0-9.]+', absent: 'Maintenance', 'json-path': '$.status',
-  'json-expect': 'up', 'json-expect-num': '< 500', body: '{"ping":1}', host: 'www.example.com', basic: 'user:${secret:web_pw}',
-  bearer: '${secret:api_token}', proxy: 'http://10.0.0.8:3128', 'no-follow': 'yes', 'max-redirects': '2', cookies: 'yes', insecure: 'yes', 'user-agent': 'unagikuma',
-  'header.Authorization': 'Bearer ${secret:api_token}', send: 'PING\\r\\n', 'send-hex': '0a0b0c', 'expect-hex': '0d0e', 'expect-regex': '^\\+OK',
-  tls: 'yes', servername: 'mail.example.com', count: '3', loss: '20%', rtt: '150ms', size: '64', query: 'www.example.com', qtype: 'AAAA',
-  rcode: 'NOERROR', recurse: 'no', community: '${secret:snmp_ro}', version: '2c', oid: '1.3.6.1.2.1.1.3.0', 'expect-program': '100003',
-  'accept-from': 'any', 'expect-all': '10.0.0.1,10.0.0.2', password: '${secret:db_pw}', user: 'monitor', role: 'master', database: 'app',
-  ssl: 'yes', service: 'grpc.health.v1.Health', socket: '/var/run/docker.sock', health: 'yes', 'start-grace': '30s', job: 'yes', 'max-runtime': '60s', days: '30', 'critical-days': '7', rdap: 'https://rdap.example.net/',
-  whois: 'whois.example.net', 'expect-num': '> 0', args: '-w 20% -c 10%', address: '10.0.0.21', period: '24h', grace: '2h', 'max-age': '15m',
-  aa: 'yes', 'allow-metadata': 'yes', 'expect-len': '48', fallback: 'off', 'host-check': 'off', 'max-offset': '500ms', 'max-stratum': '4',
-  'min-answers': '2', 'ttl-min': '60', 'ttl-max': '300', 'max-cname': '2', retransmit: '2', 'src-port': '1024', template: 'snmp',
-  auth: 'sha', 'auth-pass': '${secret:snmp_auth}', priv: 'aes', 'priv-pass': '${secret:snmp_priv}', port: 'Gi0/1', sensor: 'Inlet',
-  profile: 'huawei', 'if-index': '5', value: 'util', warn: '70', crit: '90', change: '50%', compare: '24h', min: '10', for: '5m', direction: 'up',
 };
 
 // Options shown as their own form fields rather than in the table
@@ -638,7 +622,7 @@ export function MonitorEditor({ name }) {
   const editing = !!name;
   const regions = useFetch(() => get('/regions'), []);
   const mons = useFetch(() => get('/monitors'), []);
-  const optList = useFetch(() => get('/monitor_options'), []);
+  const schema = useFetch(() => get('/monitor_schema'), []);
   const apps = useFetch(() => listOf('/app_profiles'), []);
   const [f, setF] = useState(null);
   const [err, setErr] = useState(null);
@@ -646,6 +630,7 @@ export function MonitorEditor({ name }) {
   const [probe, setProbe] = useState(null);
   const [probing, setProbing] = useState(false);
   const [same, setSame] = useState(null);
+  const [fault, setFault] = useState(null); // the field a save or a test was refused for
 
   useEffect(() => {
     if (!editing) {
@@ -684,9 +669,19 @@ export function MonitorEditor({ name }) {
     if (!editing && me.groups && me.groups.length === 1) setF((cur) => (cur && !cur.group ? { ...cur, group: me.groups[0] } : cur));
   }, [!!f]);
 
-  if (!f) return html`<div class="page">${err ? html`<${ErrorBox} error=${err} />` : html`<${Loading} />`}</div>`;
+  // The field a refusal names is brought into view and focused.
+  useEffect(() => {
+    if (!fault) return;
+    const box = [...document.querySelectorAll('form.card [data-opt]')].find((e) => e.dataset.opt.split(' ').includes(fault.option));
+    if (!box) return;
+    box.scrollIntoView({ block: 'center' });
+    const input = box.querySelector('input:not([type=checkbox]), select, textarea');
+    if (input) input.focus({ preventScroll: true });
+  }, [fault]);
+
+  if (!f || !schema.data) return html`<div class="page">${err || schema.error ? html`<${ErrorBox} error=${err || schema.error} />` : html`<${Loading} />`}</div>`;
+  const specs = schema.data.types[f.type] || [];
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const setOpt = (i, k, v) => { const opts = f.opts.slice(); opts[i] = { ...opts[i], [k]: v }; setF({ ...f, opts }); };
   // Options with their own fields live in the same list as the others.
   const optVal = (k) => (f.opts.find(o => o.k === k) || {}).v || '';
   const isMetricsReader = f.type === 'APP' && (optVal('app') === 'metrics' || (((apps.data || []).find(x => x.id === optVal('app')) || {}).reader === 'metrics'));
@@ -702,10 +697,10 @@ export function MonitorEditor({ name }) {
     || (f.type === 'REDIS' && (!!optVal('field') || !!optVal('warn') || !!optVal('crit')))
     || ((f.type === 'POSTGRES' || f.type === 'MYSQL') && !!optVal('query').trim())
     || (hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit'))))
+    || (f.type === 'PING' && !!optVal('value'))
     || (showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')));
   const ownSet = new Set([
     ...(OWN_FIELDS[f.type] || []),
-    ...(isSNMPInlineOID ? ['oid'] : []),
     ...(showLimits ? ['warn', 'crit'] : []),
     ...(isMetricsReader ? ['select', 'for'] : []),
     ...(assertMode ? assertManagedKeys(assertMode, f.opts, f.type === 'UDP') : []),
@@ -716,15 +711,10 @@ export function MonitorEditor({ name }) {
   };
   // Several options at once (choosing an application clears the number judged).
   const setOwnMany = (pairs) => {
-    let opts = f.opts.filter(o => !pairs.some(([k]) => k === o.k));
-    for (const [k, v] of pairs) if (v) opts = [...opts, { k, v }];
-    setF({ ...f, opts });
+    if (fault && pairs.some(([k]) => k === fault.option)) setFault(null);
+    setF({ ...f, opts: changeOpts(f.opts, pairs, specs) });
   };
-  const setOwn = (k) => (e) => {
-    const v = e.target.value;
-    const opts = f.opts.filter(o => o.k !== k);
-    setF({ ...f, opts: v ? [...opts, { k, v }] : opts });
-  };
+  const setOwn = (k) => (e) => setOwnMany([[k, e.target.value]]);
   function record() {
     const opts = {};
     for (const o of f.opts) if (o.k.trim()) opts[o.k.trim()] = o.v;
@@ -736,45 +726,67 @@ export function MonitorEditor({ name }) {
     return { name: f.name.trim() || suggestName(f), type: f.type, target, interval: f.interval.trim(), opts };
   }
   const groups = [...new Set(((mons.data && mons.data.items) || []).map(r => r.group).filter(Boolean))].sort();
+  // The server names the option it refused, in words for this language; the
+  // key in front of them is the file's, and the field has its own label.
+  const refusedFor = (e) => {
+    const option = e.body && e.body.option;
+    if (option) setFault({ option, text: errText(e).replace(new RegExp('^' + option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s?[:：]?\\s*'), '') });
+  };
+  const errorOf = (k) => (fault && fault.option === k ? fault.text : '');
+  const errorLine = (e) => {
+    const s2 = fault && e.body && e.body.option === fault.option && specs.find((x) => x.key === fault.option);
+    return s2 ? optLabel(s2) + ': ' + fault.text : errText(e);
+  };
   const test = async () => {
     setProbing(true);
     setProbe(null);
-    try { setProbe(await post('/probe', { record: { ...record(), name: record().name || 'probe-test' } })); } catch (e) { setProbe({ error: e }); }
+    setFault(null);
+    try { setProbe(await post('/probe', { record: { ...record(), name: record().name || 'probe-test' } })); } catch (e) { setProbe({ error: e }); refusedFor(e); }
     setProbing(false);
   };
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr(null);
+    setFault(null);
     try {
-      const body = { record: record(), message: f.message };
+      const body = { record: record(), message: f.message, encrypt_credentials: true };
       if (editing) await put('/monitors/' + enc(name), body, ifMatch(f.etag));
       else await post('/monitors', body, { 'Idempotency-Key': f.key });
       toast(t('ui.saved'));
       go('/monitors/' + enc(body.record.name));
-    } catch (e2) { setErr(e2); }
+    } catch (e2) { setErr(e2); refusedFor(e2); }
     setBusy(false);
   };
-  // The options this type takes, as the server's checks accept them.
-  const suggestions = (optList.data && optList.data[f.type]) || [];
-  const diags = err && err.body && err.body.diagnostics;
+  const diags = err && err.body && !err.body.option && (err.body.diagnostics || []).filter(d => d.severity === 'error');
+  // What the options' conditions ask about the check itself.
+  const cond = { https: /^https:/i.test(f.target.trim()) || f.target.includes('${'), number: showLimits, raw: assertMode === 'raw', assert: false, labels: false };
+  const setKeys = new Set(f.opts.filter(o => o.v !== '').map(o => o.k));
+  const env = { val: optVal, set: setOwnMany, errorOf, defaults: schema.data.defaults, opts: f.opts, self: name, monitors: (mons.data && mons.data.items) || [],
+    setHeaders: (pairs) => replaceOpts(new Set(f.opts.filter(o => o.k.startsWith('header.')).map(o => o.k)), pairs) };
+  const inSection = (sec) => specs.filter(s => s.section === sec && !ownSet.has(s.key) && (setKeys.has(s.key) || optApplies(s.needs, specs, optVal, cond)));
+  const rules = [assertMode && f.opts.some(o => ownSet.has(o.k) && !['warn', 'crit', 'for'].includes(o.k)) && t('ui.assert.section'), (optVal('warn') || optVal('crit')) && t('ui.val.section')].filter(Boolean);
+  // Options the form does not know (written in the file, or a newer
+  // node's) stay as they are and can be edited as text.
+  const isOther = (o) => !o.k.startsWith('header.') && !ownSet.has(o.k) && o.k !== 'share' && (o.custom || !specs.some(s => s.key === o.k));
+  const setRaw = (i, patch) => setF({ ...f, opts: f.opts.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
   return html`<div class="page">
     <div class="row"><a href=${editing ? '#/monitors/' + enc(name) : '#/monitors'} class="muted">← ${t('ui.back')}</a></div>
-    <form class="card" onSubmit=${save}>
+    <form class="card" onSubmit=${save} noValidate>
       <div class="hd"><h2>${editing ? html`${t('ui.edit')} <span class="hd-name ltr">${name}</span>` : t('ui.mon.add')}</h2></div>
       <div class="bd form">
         <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
-          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value) })} disabled=${editing && f.type === 'PUSH'}>
+          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value, schema.data.types[e.target.value] || []) })} disabled=${editing && f.type === 'PUSH'}>
             ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x === 'HTTP' ? 'HTTP(S)' : x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
           </select><//>
         <div class="two">
-          <${Field} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
+          <${Field} opt="name" error=${errorOf('name')} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
           <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
         </div>
-        ${!NO_TARGET.includes(f.type) && !hasPort(f.type) && html`<${Field} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
+        ${!NO_TARGET.includes(f.type) && !hasPort(f.type) && html`<${Field} opt="target" error=${errorOf('target')} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
           <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
         ${hasPort(f.type) && html`<div class="two">
-          <${Field} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
+          <${Field} opt="target" error=${errorOf('target')} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
             <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
           <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
             ${DEFAULT_PORT[f.type]
@@ -795,34 +807,30 @@ export function MonitorEditor({ name }) {
           const hasPlainOptAuth = ['basic', 'bearer', 'header.Authorization'].some(k => { const v = optVal(k); return v && !v.includes('${secret:'); });
           return html`
             ${isLocalTarget && html`<div class="banner warning small">${t('ui.mon.local_target_warn')}</div>`}
-            ${(hasPlainURLAuth || hasPlainOptAuth) && html`<div class="banner warning small">${t('ui.mon.plaintext_secret_warn')}</div>`}
+            ${(hasPlainURLAuth || (hasPlainOptAuth && me.role !== 'admin')) && html`<div class="banner warning small">${t('ui.mon.plaintext_secret_warn')}</div>`}
           `;
         })()}
         ${same && same.same.length === 0 && same.host > 0 && html`<div class="small muted">${t('ui.mon.same_host', { n: same.host })}</div>`}
-        ${isSNMPInlineOID && html`<${Field} label=${t('ui.mon.snmp_oid')} hint=${t('ui.mon.snmp_oid_hint')}>
-          <input type="text" class="ltr" value=${optVal('oid')} onInput=${setOwn('oid')} placeholder="1.3.6.1.2.1.1.3.0" /><//>`}
-        ${assertMode && html`<${AssertionBuilder} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
-        ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} />`}
-        ${showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')) && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} field=${optVal('sensor') ? { unit: '°C' } : null} />`}
+        <${OptGrid} two list=${inSection('check')} env=${env} />
         ${(f.type === 'POSTGRES' || f.type === 'MYSQL') && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
-          <${Field} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
+          <${Field} opt="query" error=${errorOf('query')} label=${t('ui.mon.sql_query')} hint=${t('ui.mon.sql_query_hint')}>
             <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="SELECT count(*) FROM orders" /><//>
-          ${optVal('query').trim() && html`<${ValueLimits} optVal=${optVal} setOwn=${setOwn} />`}
+          ${optVal('query').trim() && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
         </div>`}
-        ${f.type === 'REDIS' && html`<${RedisField} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} />`}
-        ${f.type === 'APP' && html`<${AppFields} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} probe=${probe} />`}
+        ${f.type === 'REDIS' && html`<${RedisField} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} />`}
+        ${f.type === 'APP' && html`<${AppFields} errorOf=${errorOf} profiles=${apps.data || []} optVal=${optVal} setMany=${setOwnMany} setOwn=${setOwn} probe=${probe} />`}
         ${f.type === 'DNS' && html`<div class="col" style=${{ gap: 'var(--sp-3)' }}>
           <div class="two">
-            <${Field} label=${t('ui.mon.dns_query')} hint=${t('ui.mon.dns_query_hint')}>
+            <${Field} opt="query" error=${errorOf('query')} label=${t('ui.mon.dns_query')} hint=${t('ui.mon.dns_query_hint')}>
               <input type="text" class="ltr" value=${optVal('query')} onInput=${setOwn('query')} placeholder="www.example.com" /><//>
-            <${Field} label=${t('ui.mon.dns_qtype')} hint=${optVal('query') ? '' : t('ui.mon.dns_qtype_hint')}>
+            <${Field} opt="qtype" error=${errorOf('qtype')} label=${t('ui.mon.dns_qtype')} hint=${optVal('query') ? '' : t('ui.mon.dns_qtype_hint')}>
               <select value=${optVal('qtype') || 'A'} onChange=${setOwn('qtype')} disabled=${!optVal('query')}>${DNS_TYPES.map(x => html`<option value=${x}>${x}</option>`)}</select><//>
           </div>
-          <${Field} label=${t('ui.mon.dns_expect')} hint=${t('ui.mon.dns_expect_hint')}>
+          <${Field} opt="expect" error=${errorOf('expect')} label=${t('ui.mon.dns_expect')} hint=${t('ui.mon.dns_expect_hint')}>
             <input type="text" class="ltr" value=${optVal('expect')} onInput=${setOwn('expect')} disabled=${!optVal('query')} placeholder="203.0.113.10" /><//>
         </div>`}
         <div class="two">
-          <${Field} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><${Combo} value=${f.interval} onValue=${(v) => setF({ ...f, interval: v })} options=${PRESETS.interval} placeholder="1m" /><//>
+          <${Field} opt="interval" error=${errorOf('interval')} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><${DurationInput} value=${f.interval} onValue=${(v) => setF({ ...f, interval: v })} min="1s" max="720h" fallback=${f.type === 'DOMAIN' ? '6h' : schema.data.defaults.interval} /><//>
           <${Field} label=${t('ui.mon.notify')} hint=${f.mute ? t('ui.mon.mute_hint') : f.sys ? t('ui.mon.system_channel_hint') : t('ui.mon.notify_hint')}>
             <div class="col" style=${{ gap: 'var(--sp-2)' }}>
               <label class="switch"><input type="checkbox" checked=${f.mute} onChange=${(e) => setF({ ...f, mute: e.target.checked, sys: e.target.checked ? false : f.sys })} /> ${t('ui.mon.mute')}</label>
@@ -845,36 +853,24 @@ export function MonitorEditor({ name }) {
             </select><//>`}
         </div>
         <${Field} label=${t('ui.description')}><textarea rows="2" value=${f.description} onInput=${set('description')}></textarea><//>
-        <details class="adv-opts" open=${f.opts.some(o => !ownSet.has(o.k))}>
-          <summary>${t('ui.mon.options')} <span class="small muted">${t('ui.mon.options_summary')}</span></summary>
-          <p class="small muted" style=${{ margin: 'var(--sp-2) 0 var(--sp-2)' }}>${t('ui.mon.options_hint2')}</p>
-          <div class="col">
-            ${f.opts.map((o, i) => {
-              if (ownSet.has(o.k)) return null;
-              const known = suggestions.includes(o.k);
-              const custom = o.custom || (o.k && !known);
-              return html`<div class="opt-row">
-                <div class="row nowrap" style=${{ gap: 'var(--sp-2)' }}>
-                  <select value=${custom ? '__custom' : o.k} aria-label=${t('ui.key')} style=${{ maxWidth: '260px' }}
-                    onChange=${(e) => { const opts = f.opts.slice(); opts[i] = e.target.value === '__custom' ? { k: '', v: o.v, custom: true } : { k: e.target.value, v: o.v }; setF({ ...f, opts }); }}>
-                    <option value="">${t('ui.mon.opt_pick')}</option>
-                    ${suggestions.map(k => html`<option value=${k} disabled=${k !== o.k && f.opts.some(x => x.k === k)}>${has('ui.opt.' + k) ? t('ui.opt.' + k).split(' — ')[0] + ' (' + k + ')' : k}</option>`)}
-                    <option value="__custom">${t('ui.mon.opt_custom')}</option>
-                  </select>
-                  ${custom && html`<input type="text" class="ltr" value=${o.k} onInput=${(e) => setOpt(i, 'k', e.target.value)} placeholder=${t('ui.key')} style=${{ maxWidth: '180px' }} />`}
-                  ${PRESETS[o.k] ? html`<${Combo} value=${o.v} onValue=${(v) => setOpt(i, 'v', v)} options=${PRESETS[o.k]} label=${t('ui.value')} placeholder=${OPT_EXAMPLE[o.k] ? t('ui.mon.opt_example', { v: OPT_EXAMPLE[o.k] }) : t('ui.value')} />`
-                    : html`<input type="text" class="ltr" value=${o.v} onInput=${(e) => setOpt(i, 'v', e.target.value)} placeholder=${OPT_EXAMPLE[o.k] ? t('ui.mon.opt_example', { v: OPT_EXAMPLE[o.k] }) : t('ui.value')} />`}
-                  <button type="button" class="btn sm ghost" onClick=${() => setF({ ...f, opts: f.opts.filter((_, j) => j !== i) })} aria-label=${t('ui.remove')}>✕</button>
-                </div>
-                ${o.k && has('ui.opt.' + o.k) && html`<div class="small muted">${t('ui.opt.' + o.k).split(' — ').slice(1).join(' — ')}</div>`}
-              </div>`;
-            })}
-            <div><button type="button" class="btn sm" onClick=${() => setF({ ...f, opts: [...f.opts, { k: '', v: '' }] })}>+ ${t('ui.mon.add_option')}</button></div>
-          </div>
-        </details>
+        <${OptSection} id="judge" list=${inSection('judge')} env=${env} set=${rules}>
+          ${assertMode && html`<${AssertionBuilder} errorOf=${errorOf} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
+          ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}
+          ${showSNMPLimits && (!!optVal('oid').trim() || !!optVal('sensor').trim() || (!!optVal('port').trim() && !!optVal('value').trim()) || !!optVal('warn') || !!optVal('crit')) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${optVal('sensor') ? { unit: '°C' } : null} />`}
+          ${f.type === 'PING' && optVal('value') && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} field=${{ unit: optVal('value') === 'loss' ? '%' : 'ms' }} />`}<//>
+        <${OptSection} id="connect" list=${inSection('connect')} env=${env} />
+        <${OptSection} id="timing" list=${inSection('timing')} env=${env} />
+        <${OptSection} id="alert" list=${inSection('alert')} env=${env} />
+        <${OptSection} id="other" list=${[]} env=${env} set=${f.opts.filter(isOther).map(o => o.k)}>
+          <p class="small muted" style=${{ margin: 0 }}>${t('ui.sec.other_hint')}</p>
+          ${f.opts.map((o, i) => isOther(o) && html`<div class="hdr-row" data-opt=${o.k}>
+            <input type="text" class="ltr" value=${o.k} aria-label=${t('ui.key')} placeholder=${t('ui.key')} onInput=${(e) => setRaw(i, { k: e.target.value.trim(), custom: true })} />
+            <input type="text" class="ltr" value=${o.v} aria-label=${t('ui.value')} placeholder=${t('ui.value')} onInput=${(e) => setRaw(i, { v: e.target.value })} />
+            <button type="button" class="btn sm ghost" onClick=${() => setF({ ...f, opts: f.opts.filter((_, j) => j !== i) })} aria-label=${t('ui.remove')}>✕</button></div>`)}
+          <div><button type="button" class="btn sm" onClick=${() => setF({ ...f, opts: [...f.opts, { k: '', v: '', custom: true }] })}>+ ${t('ui.mon.add_option')}</button></div><//>
         ${editing && html`<${Field} label=${t('ui.config.message')}><input type="text" value=${f.message} onInput=${set('message')} placeholder=${t('ui.config.message_ph')} /><//>`}
-        ${err && html`<div class="banner error"><div>${errText(err)}${diags && html`<ul class="small">${diags.map(d => html`<li class="ltr">${d.pos.line}:${d.pos.col} ${d.message}</li>`)}</ul>`}</div></div>`}
-        ${probe && (probe.error ? html`<div class="banner error">${errText(probe.error)}</div>` : html`<${ProbeResult} r=${probe} onPickMetric=${f.type === 'APP' ? (m) => setOwn('field')({ target: { value: m } }) : null} onPickSelect=${isMetricsReader ? (s) => setOwn('select')({ target: { value: s } }) : null} />`)}
+        ${err && html`<div class="banner error"><div>${errorLine(err)}${diags && diags.length > 1 && html`<ul class="small">${diags.map(d => html`<li class="ltr">${d.pos.line}:${d.pos.col} ${d.message}</li>`)}</ul>`}</div></div>`}
+        ${probe && (probe.error ? html`<div class="banner error">${errorLine(probe.error)}</div>` : html`<${ProbeResult} r=${probe} onPickMetric=${f.type === 'APP' ? (m) => setOwn('field')({ target: { value: m } }) : null} onPickSelect=${isMetricsReader ? (s) => setOwn('select')({ target: { value: s } }) : null} />`)}
         <div class="row">
           ${!NO_TARGET.includes(f.type) && html`<button type="button" class="btn" onClick=${test} disabled=${probing || !f.target}>${probing ? html`<span class="spin"></span>` : ''} ${t('ui.mon.test_now')}</button>`}
           <div class="spacer"></div>

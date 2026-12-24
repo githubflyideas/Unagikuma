@@ -16,6 +16,13 @@ and its help text follow from it.
 | **Switch** | yes, no | `insecure`, `no-follow`, `tls`, `authorized`, `aa` | a switch |
 | **Address or name** | the same, after normalising (case, the final dot, how an IPv6 address is spelled) | `expect` (DNS A, AAAA, CNAME, NS, PTR), `expect-all` | text box |
 
+The console builds its form from a table of these options
+(`internal/probe/optspec.go`, served by `GET /api/v1/monitor_schema`): the
+kind of each, its limits, choices and default, an example, and the options it
+depends on. A new option is added to the table with its check;
+`internal/app/optspec_test.go` fails when the table and the check disagree,
+and `web/options_test.go` when the option has no explanation.
+
 ## Rules that follow
 
 - A number is not text. SNMP `expect=` on a number must be that number

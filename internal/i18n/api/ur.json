@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: دورانیہ ہونا چاہیے، مثلاً %s",
 "%s: must be a percentage such as %s": "%s: فیصد ہونا چاہیے، مثلاً %s",
 "%s: must be one of %s": "%s: ان میں سے ایک ہونا چاہیے: %s",
-"%s: this value cannot be used; one that can is %s": "%s: یہ قدر استعمال نہیں ہو سکتی؛ درست مثال: %s",
+"%s: invalid value; a valid example is %s": "%s: یہ قدر استعمال نہیں ہو سکتی؛ درست مثال: %s",
 "%s: must be at least %s characters": "%s: کم از کم %s حروف ہونے چاہییں",
 "%s and %s cannot be used together": "%s اور %s ایک ساتھ استعمال نہیں ہو سکتے"
 }

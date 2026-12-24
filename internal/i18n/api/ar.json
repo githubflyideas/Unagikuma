@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: يجب أن يكون مدة، مثل %s",
 "%s: must be a percentage such as %s": "%s: يجب أن يكون نسبة مئوية، مثل %s",
 "%s: must be one of %s": "%s: يجب أن يكون إحدى هذه القيم: %s",
-"%s: this value cannot be used; one that can is %s": "%s: لا يمكن استخدام هذه القيمة؛ مثال صالح: %s",
+"%s: invalid value; a valid example is %s": "%s: لا يمكن استخدام هذه القيمة؛ مثال صالح: %s",
 "%s: must be at least %s characters": "%s: يجب ألا يقل عن %s أحرف",
 "%s and %s cannot be used together": "لا يمكن استخدام %s و%s معًا"
 }

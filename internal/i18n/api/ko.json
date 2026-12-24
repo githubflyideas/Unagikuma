@@ -101,7 +101,7 @@
 "%s: must be a time such as %s": "%s: 시간이어야 합니다. 예: %s",
 "%s: must be a percentage such as %s": "%s: 백분율이어야 합니다. 예: %s",
 "%s: must be one of %s": "%s: 다음 중 하나여야 합니다: %s",
-"%s: this value cannot be used; one that can is %s": "%s: 이 값은 사용할 수 없습니다. 사용 가능한 예: %s",
+"%s: invalid value; a valid example is %s": "%s: 이 값은 사용할 수 없습니다. 사용 가능한 예: %s",
 "%s: must be at least %s characters": "%s: %s자 이상이어야 합니다",
 "%s and %s cannot be used together": "%s 및 %s은(는) 함께 설정할 수 없습니다"
 }

@@ -42,20 +42,27 @@ func TestRefusedMonitorNamesItsOption(t *testing.T) {
 		option string
 		zh     string
 	}{
-		{rec("RADIUS", "10.0.0.5", nil), "secret", "必须填写"},
-		{rec("SFTP", "10.0.0.5", map[string]string{"user": "u"}), "password", "必须填写"},
-		{rec("SFTP", "10.0.0.5", nil), "user", "必须填写"},
-		{rec("COMPOSITE", "", nil), "members", "必须填写"},
-		{rec("SNMP", "10.0.0.5", map[string]string{"version": "3"}), "user", "必须填写"},
-		{rec("SNMP", "10.0.0.5", map[string]string{"version": "3", "user": "u", "auth": "sha", "auth-pass": "short"}), "auth-pass", "至少"},
+		{rec("RADIUS", "10.0.0.5", nil), "secret", "必填项"},
+		{rec("SFTP", "10.0.0.5", map[string]string{"user": "u"}), "password", "必填项"},
+		{rec("SFTP", "10.0.0.5", nil), "user", "必填项"},
+		{rec("COMPOSITE", "", nil), "members", "必填项"},
+		{rec("SNMP", "10.0.0.5", map[string]string{"version": "3"}), "user", "必填项"},
+		{rec("SNMP", "10.0.0.5", map[string]string{"version": "3", "user": "u", "auth": "sha", "auth-pass": "short"}), "auth-pass", "不得少于"},
 		{rec("PING", "10.0.0.5", map[string]string{"count": "99"}), "count", "1 到 20"},
 		{rec("TCP", "10.0.0.5:80", map[string]string{"timeout": "1h"}), "timeout", "100ms 到 10m"},
 		{rec("TCP", "10.0.0.5:80", map[string]string{"attempts": "0"}), "attempts", "1 到 100"},
 		{rec("TCP", "10.0.0.5:80", map[string]string{"family": "5"}), "family", "4, 6"},
 		{rec("HTTP", "http://10.0.0.5/", map[string]string{"expect": "ok"}), "expect", "200-299"},
-		{rec("HTTP", "http://10.0.0.5/", map[string]string{"keyword-regex": "a("}), "keyword-regex", "不能用"},
+		{rec("HTTP", "http://10.0.0.5/", map[string]string{"keyword-regex": "a("}), "keyword-regex", "取值无效"},
 		{rec("UDP", "10.0.0.5:9999", map[string]string{"accept-from": "any"}), "accept-from", "same-ip"},
 		{rec("PING", "10.0.0.5", map[string]string{"loss": "lots"}), "loss", "20%"},
+		{rec("SNMP", "10.0.0.5", map[string]string{"oid": "x.y"}), "oid", "1.3.6.1"},
+		{rec("HTTP", "http://10.0.0.5/", map[string]string{"basic": "nocolon"}), "basic", "user:"},
+		{rec("DOMAIN", "nodot", nil), "target", "example.com"},
+		{rec("HTTP", "example.com", nil), "target", "https://example.com"},
+		{rec("UDP", "10.0.0.5", nil), "target", "10.0.0.1:ntp"},
+		{rec("DOCKER", "a/b", nil), "target", "web"},
+		{rec("TCP", "", nil), "target", "必填项"},
 	} {
 		for _, path := range []string{"/api/v1/monitors", "/api/v1/probe"} {
 			if path == "/api/v1/probe" && c.record["type"] == "COMPOSITE" {
