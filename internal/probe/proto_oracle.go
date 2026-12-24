@@ -223,7 +223,7 @@ func oracleRefused(text string, o opts, r Result) Result {
 func oracleLoginFailed(a oraAnswer, r Result) Result {
 	switch a.code {
 	case 1005, 1017, 1045, 28000, 28001, 28009, 28040, 28041: // no password, wrong one, no CREATE SESSION, locked, expired, SYSDBA only, no common verifier
-		return failKeep(r, ReasonAuthError, "Oracle refused the login: %s", a.message)
+		return loginRefused(r, "Oracle refused the login: %s", a.message)
 	}
 	return failKeep(r, ReasonAssertFailed, "Oracle: %s", a.message)
 }

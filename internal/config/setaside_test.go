@@ -104,6 +104,23 @@ func TestLoadUsableKeepsEverythingItCanRead(t *testing.T) {
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("set aside:\n got %v\nwant %v", got, want)
 	}
+	// The lines are those of the file as written: the pages cut the text of
+	// a record out of it.
+	written := strings.Split(asideFile, "\n")
+	lineOf := func(name string, l [2]int) {
+		if l[0] < 1 || l[1] > len(written) || !strings.HasPrefix(written[l[0]-1], name+" ") {
+			t.Errorf("%s is said to be on lines %v", name, l)
+		}
+	}
+	for _, m := range cfg.Monitors {
+		lineOf(m.Name, m.Lines)
+	}
+	for _, c := range cfg.Channels {
+		lineOf(c.Name, c.Lines)
+	}
+	for _, m := range cfg.Maints {
+		lineOf(m.Name, m.Lines)
+	}
 	// What was written is still there for whoever takes the file over.
 	for _, l := range []string{`; broker 30s IN MQTT mq.example.com roundtrip=yes title="Broker"`, "; the broker everything goes through", "; odd IN MAINT"} {
 		if !strings.Contains(string(f.Bytes()), l) {

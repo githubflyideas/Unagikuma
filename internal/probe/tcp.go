@@ -115,6 +115,9 @@ func unescape(s string) []byte {
 
 func runTCP(ctx context.Context, s Spec) Result {
 	o := opts(s.Opts)
+	if r, held := logins.refusal(s); held {
+		return r
+	}
 	host, port, _ := splitHostPort(s.Target)
 	ips, err := resolveDial(ctx, host, o)
 	if err != nil {
@@ -157,7 +160,9 @@ func runTCP(ctx context.Context, s Spec) Result {
 	}
 
 	if o.has("proto") {
-		return runProto(ctx, conn, host, o, r, start)
+		r = runProto(ctx, conn, host, o, r, start)
+		logins.note(s, r)
+		return r
 	}
 
 	var send []byte

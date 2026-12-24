@@ -129,7 +129,7 @@ export function IncidentList({ items, reload, compact, selectable, selected, set
             ${silenced && html`<span class="tag">${t('ui.inc.silenced_until')} <${Ago} at=${st.silenced_until} /></span>`}
             ${st.capped && html`<span class="tag warn">${t('ui.inc.capped')}</span>`}
           </div>
-          <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
+          <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' && reasonText(inc.reason, inc.detail) !== detailText(inc.detail) ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
           <${AckTrail} inc=${inc} tag="div" cls="sub" />
         </td>
         <td class="nowrap small muted hide-sm inc-meta">

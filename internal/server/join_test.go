@@ -171,3 +171,53 @@ func TestClusterRequestsDoNotUseTheSignInBudget(t *testing.T) {
 		t.Fatalf("sign-in after failed node requests: %d, want 401", c)
 	}
 }
+
+// On a member the shared monitors are read-only, and the site's own ones
+// (its gateways, a router in that office) are changed there like on any
+// single machine.
+func TestMemberChangesItsOwnMonitors(t *testing.T) {
+	master := tlsEnv(t, testBind+fastLogin)
+	var jc struct {
+		Code string `json:"code"`
+	}
+	if master.do("POST", "/api/v1/cluster/join_codes", map[string]any{}, &jc) != 200 {
+		t.Fatal("join code")
+	}
+	b := tlsEnv(t, "$FILE revision=2026102801 interval=1s\n"+fastLogin)
+	if c := b.do("POST", "/api/v1/cluster/join", map[string]any{"code": jc.Code, "node": "bj"}, nil); c != 200 {
+		t.Fatalf("join: %d", c)
+	}
+	waitUntil(t, func() bool { return b.do("GET", "/api/v1/monitors/web", nil, nil) == 200 })
+	if c := b.do("PUT", "/api/v1/cluster/site_local", map[string]any{"text": "printer IN TCP 10.9.9.20:9100\n"}, nil); c != 200 {
+		t.Fatalf("site-local configuration: %d", c)
+	}
+	var d struct {
+		Row struct {
+			ETag      string `json:"etag"`
+			Target    string `json:"target"`
+			SiteLocal bool   `json:"site_local"`
+		} `json:"row"`
+	}
+	waitUntil(t, func() bool { return b.do("GET", "/api/v1/monitors/printer", nil, &d) == 200 })
+	if !d.Row.SiteLocal {
+		t.Fatal("the site's own monitor is not marked")
+	}
+	rec := map[string]any{"record": map[string]any{"name": "printer", "type": "TCP", "target": "10.9.9.21:9100"}}
+	if c := b.do("PUT", "/api/v1/monitors/printer", rec, nil); c != 200 {
+		t.Errorf("changing the site's own monitor: %d", c)
+	}
+	waitUntil(t, func() bool {
+		return b.do("GET", "/api/v1/monitors/printer", nil, &d) == 200 && d.Row.Target == "10.9.9.21:9100"
+	})
+	if c := b.do("DELETE", "/api/v1/monitors/printer", nil, nil); c >= 300 {
+		t.Errorf("deleting the site's own monitor: %d", c)
+	}
+	// The shared ones stay the master's.
+	rec = map[string]any{"record": map[string]any{"name": "web", "type": "TCP", "target": "10.9.9.21:9100"}}
+	if c := b.do("PUT", "/api/v1/monitors/web", rec, nil); c != 409 {
+		t.Errorf("changing a shared monitor on a member: %d, want 409", c)
+	}
+	if c := b.do("DELETE", "/api/v1/monitors/web", nil, nil); c != 409 {
+		t.Errorf("deleting a shared monitor on a member: %d, want 409", c)
+	}
+}

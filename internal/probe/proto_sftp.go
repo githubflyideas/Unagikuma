@@ -51,7 +51,7 @@ func sftpCheck(conn net.Conn, host string, o opts, r Result) Result {
 		case errors.Is(err, errSFTPHostKey) || strings.Contains(err.Error(), errSFTPHostKey.Error()):
 			return failKeep(r, ReasonTLS, "SSH host key %s is not the pinned one", oneLine(seen))
 		case strings.Contains(err.Error(), "unable to authenticate"):
-			return failKeep(r, ReasonAuthError, "SSH login refused for this user")
+			return loginRefused(r, "SSH login refused for this user")
 		}
 		return protoFail(r, "SSH login", err)
 	}

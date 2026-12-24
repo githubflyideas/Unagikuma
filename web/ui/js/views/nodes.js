@@ -193,7 +193,7 @@ function Membership({ state, d, reload }) {
         const ln = (d.local_nodes || []).find(x => x.node === p.name);
         return html`<tr><td class="mono">${p.name}</td><td class="mono ltr small">${p.addr}</td>
           <td><${Dot} status=${p.ok ? 'ok' : 'critical'} /> ${p.ok ? t('ui.rep.reachable') : t('ui.rep.unreachable')}</td>
-          <td>${ln && ln.verdict && html`<${Verdict} v=${ln.verdict} />`}</td></tr>`;
+          <td>${ln && ln.verdict && ln.verdict !== 'ok' && html`<${Verdict} v=${ln.verdict} />`}</td></tr>`;
       })}</tbody></table>`}
     ${copy && copy.size > 0 && html`<div class="row" style=${{ marginTop: 'var(--sp-3)' }}><p class="small muted spacer" style=${{ margin: 0 }}>${t('ui.ha.promote_hint')}</p>
       <button class="btn danger" onClick=${promote}>${t('ui.ha.promote')}</button></div>`}

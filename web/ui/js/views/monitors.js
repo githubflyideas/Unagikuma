@@ -259,7 +259,7 @@ export function Monitors({ query }) {
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
             <td class="right nowrap mon-up" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
             <td class="nowrap small muted hide-sm hide-md"><${Ago} at=${r.last_change} /></td>
-            <td class="right nowrap act"><a class="btn sm icon" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()} title=${t('ui.edit')} aria-label=${t('ui.edit') + ': ' + r.title}><${Glyph} name="edit" /></a></td>
+            <td class="right nowrap act">${!(me.member && !r.site_local) && html`<a class="btn sm icon" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()} title=${t('ui.edit')} aria-label=${t('ui.edit') + ': ' + r.title}><${Glyph} name="edit" /></a>`}</td>
           </tr>`), [visible, beats.data, sel]);
   return html`<div class="page list">
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
@@ -291,7 +291,7 @@ export function Monitors({ query }) {
     <//>`}
     </div>
     ${picked.length > 0 && html`<div class="mon-bulkrow"><div class="row mon-bulk"><button class="btn sm" onClick=${() => pauseAll(true)} disabled=${picked.length === nPaused}>${t('ui.mon.pause')}</button> <button class="btn sm" onClick=${() => pauseAll(false)} disabled=${!nPaused}>${t('ui.mon.resume')}</button>
-          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button> <button class="btn sm" onClick=${() => setEditing({ attempts: '', interval: '' })}>${t('ui.mon.edit')}</button>`} <button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button><button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div></div>`}
+          <button class="btn sm" onClick=${checkNow}>${t('ui.mon.check_all')}</button> ${me.role === 'admin' && !me.member && html`<button class="btn sm" onClick=${() => setMoving({ group: '', region: '' })}>${t('ui.mon.move')}</button> <button class="btn sm" onClick=${() => setEditing({ attempts: '', interval: '' })}>${t('ui.mon.edit')}</button>`} ${!me.member && html`<button class="btn sm danger" onClick=${remove}>${t('ui.delete')}</button>`}<button class="btn sm" onClick=${() => setSel(new Set())} aria-label=${t('ui.close')}>×</button></div></div>`}
     <div class="row filters">
       <div class="chips">
         <button class=${'chip' + (!status ? ' on' : '')} onClick=${() => setStatus(status)}>${t('ui.all')} <b>${fmtNum(total)}</b></button>

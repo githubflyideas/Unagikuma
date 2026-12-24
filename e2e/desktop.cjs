@@ -100,6 +100,15 @@ const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心�
       assert.ok(order > 0);
       assert.doesNotMatch(await page.locator('.timeline').innerText(), /INCIDENT|NOTIFY|STATE/);
     });
+    await step('going from one monitor to another never shows the first one under the address of the second', async () => {
+      await page.goto(base + '/#/monitors/pay');
+      await page.locator('.mon-head h1', { hasText: LONG[0] }).waitFor();
+      await page.route('**/api/v1/monitors/svc1', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"internal","error":"no"}' }));
+      await page.evaluate(() => { location.hash = '#/monitors/svc1'; });
+      await page.waitForSelector('.mon-detail .banner.error');
+      assert.equal(await page.locator('.mon-head h1').count(), 0, 'the page still shows the monitor before');
+      await page.unroute('**/api/v1/monitors/svc1');
+    });
   });
   web.close();
 })().catch(fail);

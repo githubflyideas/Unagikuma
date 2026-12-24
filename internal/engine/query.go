@@ -286,7 +286,14 @@ func (e *Engine) Silence(id int64, by string, until time.Time) error {
 
 // CheckNow runs a monitor's next round right away (rate limited per
 // monitor by probe.check-now-rate).
-func (e *Engine) CheckNow(name string) error {
+func (e *Engine) CheckNow(name string) error { return e.checkNow(name, false) }
+
+// CheckByHand is CheckNow for a person who asks for the check: it also signs
+// in where a refused login is not repeated yet. Another site that asks for a
+// check does not, or each site's failure would cost the others a login.
+func (e *Engine) CheckByHand(name string) error { return e.checkNow(name, true) }
+
+func (e *Engine) checkNow(name string, byHand bool) error {
 	err := ErrNotFound
 	if !e.do(func() {
 		m, rt := e.monitors[name], e.states[name]
@@ -299,6 +306,9 @@ func (e *Engine) CheckNow(name string) error {
 			return
 		}
 		rt.CheckNowAt = now
+		if byHand {
+			probe.ForgetLogin(m.Probe)
+		}
 		err = nil
 		if !rt.Running {
 			e.schedule(name, now)
@@ -354,6 +364,7 @@ func (e *Engine) TestChannel(ctx context.Context, ch notify.Channel) notify.Atte
 
 // ProbeOnce runs a check outside any round ("test now" in the editor).
 func (e *Engine) ProbeOnce(ctx context.Context, s probe.Spec) probe.Result {
+	probe.ForgetLogin(s)
 	return e.deps.Probe(ctx, s)
 }
 

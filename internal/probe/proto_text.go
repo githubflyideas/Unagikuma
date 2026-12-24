@@ -74,7 +74,7 @@ func smtpCheck(conn net.Conn, o opts, r Result) Result {
 			return protoFail(r, "AUTH", err)
 		}
 		if code != 235 {
-			return failKeep(r, ReasonAuthError, "SMTP refused the login: %s", oneLine(lines[len(lines)-1]))
+			return loginRefused(r, "SMTP refused the login: %s", oneLine(lines[len(lines)-1]))
 		}
 		r.Detail += ", login accepted"
 	}

@@ -27,7 +27,10 @@ import (
 type rowJSON struct {
 	Observations *observation.Snapshot `json:"observations,omitempty"`
 	// ID is stable across renames (the name is what monitors.conf uses).
-	ID          int64              `json:"id"`
+	ID int64 `json:"id"`
+	// SiteLocal: the monitor is this site's own and is changed here, also on
+	// a member of a cluster, where the shared ones are read-only.
+	SiteLocal   bool               `json:"site_local,omitempty"`
 	ETag        string             `json:"etag,omitempty"` // send back in If-Match when changing the record
 	Name        string             `json:"name"`
 	Title       string             `json:"title"`
@@ -169,6 +172,7 @@ func (s *Server) rowBase(r engine.MonitorRow, cfg *config.Config, incs map[int64
 		LastCheck: tp(r.LastCheck), LastChange: tp(r.LastChange), NextCheck: tp(r.NextCheck), Disabled: r.Paused, Metrics: r.Metrics,
 		Value: r.Value, TLS: r.TLS,
 	}
+	out.SiteLocal = s.isSiteLocal(r.Name)
 	// Latency is only claimed once a check has actually measured it; a
 	// monitor that never ran has none (null), not a measured-looking 0.
 	if !r.LastCheck.IsZero() {
@@ -630,7 +634,10 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 			text0, file = localText, app.SiteLocalFile
 		}
 		lines := strings.Split(text0, "\n")
-		text := strings.Join(lines[m.Lines[0]-1:m.Lines[1]], "\n")
+		text := ""
+		if from, to := m.Lines[0], m.Lines[1]; from >= 1 && from <= to && to <= len(lines) {
+			text = strings.Join(lines[from-1:to], "\n")
+		}
 		opts := map[string]string{}
 		for k, v := range m.Opts {
 			opts[k] = v
@@ -1243,7 +1250,7 @@ func (s *Server) monitorCheck(w http.ResponseWriter, r *http.Request) (any, erro
 	if row, ok := s.app.Engine().Row(s.monitorParam(r)); ok {
 		before = row.LastCheck
 	}
-	err := s.app.Engine().CheckNow(s.monitorParam(r))
+	err := s.app.Engine().CheckByHand(s.monitorParam(r))
 	switch {
 	case errors.Is(err, engine.ErrNotFound):
 		return nil, notFound("monitor")

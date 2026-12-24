@@ -410,6 +410,7 @@ func (e *Engine) applyTunables(ts tunables.Set) {
 	e.localnet.SetConfig(lc)
 	e.watchdog.SetConfig(SuspendConfigFrom(ts))
 	probe.SetExecLimit(ts.Int("probe.exec-concurrency"))
+	probe.SetLoginRetry(ts.Duration("probe.login-retry"))
 	n := ts.Int("probe.max-concurrency")
 	e.maxInFlight = max(1, n)
 	e.shareWindow.Store(int64(ts.Duration("probe.share-window")))

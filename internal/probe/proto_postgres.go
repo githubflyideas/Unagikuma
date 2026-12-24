@@ -133,7 +133,7 @@ func (l *pgLogin) refused(body []byte, r Result) Result {
 		return pgAnswers(r)
 	}
 	if strings.HasPrefix(code, "28") {
-		return failKeep(r, ReasonAuthError, "PostgreSQL refused the login: %s", msg)
+		return loginRefused(r, "PostgreSQL refused the login: %s", msg)
 	}
 	return failKeep(r, ReasonAssertFailed, "PostgreSQL: %s (%s)", msg, code)
 }

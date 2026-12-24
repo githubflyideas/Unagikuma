@@ -1,7 +1,7 @@
 // Monitor detail: state, availability, latency chart, evidence, history.
 import { html, useState, useEffect, useRef } from '../lib.js';
 import { t, tn, dur, fmtTime, fmtNum, currentLang, detailText, axisTimes, has } from '../i18n.js';
-import { get, post, del, ifMatch } from '../api.js';
+import { get, post, del, ifMatch, me } from '../api.js';
 import { useFetch, useLive, Card, Loading, ErrorBox, Empty, Pill, Dot, Beats, Ago, Copy, Seg, pct, msText, reasonText, enc, go, toast, toastError, checkNow, confirmDialog, useDocTitle, gwBad, Glyph } from '../ui.js';
 import { ObservationTable } from '../observations.js';
 import { StatusMark } from '../headline.js';
@@ -294,6 +294,8 @@ export function MonitorDetail({ name }) {
     try { await del('/monitors/' + enc(name), ifMatch(row.etag)); toast(t('ui.mon.deleted')); go('/monitors'); } catch (e) { toastError(e); }
   };
   const status = row.status;
+  // On a member of a cluster the shared monitors are changed on the master.
+  const shared = me.member && !row.site_local ? t('ui.member.shared_on_master', { name: me.masterName }) : '';
   return html`<div class="page mon-detail">
     <a href="#/monitors" class="mon-back"><${Glyph} name="back" />${t('ui.nav.monitors')}</a>
     <div class=${'card mon-hero ' + status}><div class="bd">
@@ -313,9 +315,10 @@ export function MonitorDetail({ name }) {
         </div>
         <div class="row">
           <button class="btn primary" onClick=${check}><${Glyph} name="refresh" />${t('ui.mon.check_now')}</button>
-          <a class="btn" href=${'#/monitors/' + enc(name) + '/edit'}><${Glyph} name="edit" />${t('ui.edit')}</a>
+          ${shared ? html`<button class="btn" disabled title=${shared}><${Glyph} name="edit" />${t('ui.edit')}</button>`
+            : html`<a class="btn" href=${'#/monitors/' + enc(name) + '/edit'}><${Glyph} name="edit" />${t('ui.edit')}</a>`}
           <button class="btn" onClick=${pause}><${Glyph} name=${row.disabled ? 'play' : 'pause'} />${row.disabled ? t('ui.mon.resume') : t('ui.mon.pause')}</button>
-          <button class="btn danger icon" onClick=${remove} title=${t('ui.delete')} aria-label=${t('ui.delete')}><${Glyph} name="trash" /></button>
+          ${!shared && html`<button class="btn danger icon" onClick=${remove} title=${t('ui.delete')} aria-label=${t('ui.delete')}><${Glyph} name="trash" /></button>`}
         </div>
       </div>
       ${status !== 'ok' && status !== 'pending' && (row.reason || row.unknown_reason) && html`<div class=${'banner ' + (status === 'critical' ? 'error' : 'warning')} style=${{ marginTop: 'var(--sp-3)' }}>

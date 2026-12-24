@@ -421,7 +421,7 @@ func (s *Server) handle(pattern, scope string, f apiFunc) {
 			}
 			r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, ai))
 		}
-		if (scope == "write" || scope == "admin") && r.Method != "GET" && r.Method != "HEAD" && !s.app.ConfigAuthority() && sharedConfigRoute(r.URL.Path) {
+		if (scope == "write" || scope == "admin") && r.Method != "GET" && r.Method != "HEAD" && !s.app.ConfigAuthority() && sharedConfigRoute(r.URL.Path) && !s.ownRecord(pattern, r) {
 			writeErrorFor(w, r, Errorf(http.StatusConflict, CodeConflict, "configuration is read-only on this site"))
 			return
 		}
@@ -617,6 +617,16 @@ func (s *Server) maxBody() int64 { return int64(s.app.EffectiveConfig().Tunables
 
 func notFound(what string) error {
 	return Errorf(http.StatusNotFound, CodeNotFound, "%s not found", what)
+}
+
+// ownRecord reports a change to a monitor of this site's own configuration,
+// which is edited where it runs, also on a member of a cluster.
+func (s *Server) ownRecord(pattern string, r *http.Request) bool {
+	switch pattern {
+	case "PUT /api/v1/monitors/{name}", "DELETE /api/v1/monitors/{name}":
+		return s.isSiteLocal(s.monitorParam(r))
+	}
+	return false
 }
 
 func sharedConfigRoute(path string) bool {

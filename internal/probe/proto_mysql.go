@@ -116,7 +116,7 @@ func mysqlCheck(ctx context.Context, conn net.Conn, host string, o opts, r Resul
 	}
 	if len(g) > 0 && g[0] == 0xff {
 		code, msg := myError(g)
-		return failKeep(r, ReasonAuthError, "MySQL refuses this host: %s (%d)", msg, code)
+		return loginRefused(r, "MySQL refuses this host: %s (%d)", msg, code)
 	}
 	gr, problem := parseMyGreeting(g)
 	if problem != "" {
@@ -241,7 +241,7 @@ func (l *myLogin) reply(p []byte, r Result) (Result, bool) {
 	case 0xff:
 		code, msg := myError(p)
 		if code == 1045 || code == 1044 || code == 1698 {
-			return failKeep(r, ReasonAuthError, "MySQL refused the login: %s", msg), true
+			return loginRefused(r, "MySQL refused the login: %s", msg), true
 		}
 		return failKeep(r, ReasonAssertFailed, "MySQL: %s (%d)", msg, code), true
 	case 0xfe: // auth switch

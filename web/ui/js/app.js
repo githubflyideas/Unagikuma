@@ -353,8 +353,8 @@ function Shell({ user, onLogout, onLang }) {
     case 'problems': view = p[1] === 'expiry' ? html`<${Expiry} />` : html`<${Problems} tab=${p[1] || 'unhandled'} />`; break;
     case 'monitors':
       if (p[1] === 'new') view = html`<${MonitorEditor} />`;
-      else if (p[1] && p[2] === 'edit') view = html`<${MonitorEditor} name=${p[1]} />`;
-      else if (p[1]) view = html`<${MonitorDetail} name=${p[1]} />`;
+      else if (p[1] && p[2] === 'edit') view = html`<${MonitorEditor} key=${p[1]} name=${p[1]} />`;
+      else if (p[1]) view = html`<${MonitorDetail} key=${p[1]} name=${p[1]} />`;
       else view = html`<${Monitors} query=${route.query} />`;
       break;
     case 'events': view = html`<${Events} tab=${p[1] || 'events'} />`; break;

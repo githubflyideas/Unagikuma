@@ -56,7 +56,7 @@ var standInOpts = map[string]bool{"title": true, "description": true, "tags": tr
 var channelStandInOpts = map[string]bool{"period": true, "retries": true, "rate": true, "system": true, "report": true}
 
 // LoadUsable is Load for a file written by another release. It returns the
-// usable file and what was set aside. A file whose header, sections or
+// usable file and what was set aside; the lines in cfg are those of src. A file whose header, sections or
 // syntax cannot be read has no usable part: cfg is nil and diags say why.
 func LoadUsable(path string, src []byte, opt Options) (*File, *Config, []Aside, []Diagnostic) {
 	orig, diags := Parse(path, src)
@@ -76,10 +76,43 @@ func LoadUsable(path string, src []byte, opt Options) (*File, *Config, []Aside, 
 		f, lexed = Parse(path, f.src)
 		cfg, more = f.Config(opt)
 		if diags = append(lexed, more...); !HasErrors(diags) {
+			numberAs(cfg, orig, owner)
 			return f, cfg, markAside(orig, written, cfg, plans), diags
 		}
 	}
 	return orig, nil, nil, first
+}
+
+// numberAs gives the records of a usable file the lines they have in the
+// file as it was written, which is the text people are shown.
+func numberAs(cfg *Config, orig *File, owner map[int]int) {
+	at := func(p *Pos, lines *[2]int) {
+		if i, ok := owner[p.Line]; ok {
+			s := &orig.Stmts[i]
+			p.Line, *lines = s.StartLine, [2]int{s.StartLine, s.EndLine}
+		}
+	}
+	for _, x := range cfg.Monitors {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.Channels {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.Policies {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.Nodes {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.StatusPages {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.Maints {
+		at(&x.Pos, &x.Lines)
+	}
+	for _, x := range cfg.Periods {
+		at(&x.Pos, &x.Lines)
+	}
 }
 
 // stmtOpts views a record or a $SET line as a type and its options.

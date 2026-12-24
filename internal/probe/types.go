@@ -147,4 +147,6 @@ type Result struct {
 	Metrics  map[string]float64 `json:"metrics,omitempty"` // e.g. ntp.offset_ms, ping.loss, cert.days
 	Evidence *Evidence          `json:"evidence,omitempty"`
 	TLS      *TLSInfo           `json:"tls,omitempty"` // set when the check made a TLS handshake
+
+	refused bool // the service turned the login down (see loginGuard)
 }

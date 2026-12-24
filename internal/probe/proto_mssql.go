@@ -171,9 +171,9 @@ func mssqlCheck(ctx context.Context, conn net.Conn, host string, o opts, r Resul
 func mssqlRefused(a tdsAnswer, r Result) Result {
 	switch a.code {
 	case 0:
-		return failKeep(r, ReasonAuthError, "the SQL Server did not accept the login")
+		return loginRefused(r, "the SQL Server did not accept the login")
 	case 18452, 18456, 18486, 18487, 18488: // untrusted domain, wrong password, locked out, expired, must change
-		return failKeep(r, ReasonAuthError, "SQL Server refused the login: %s", a.message)
+		return loginRefused(r, "SQL Server refused the login: %s", a.message)
 	}
 	return failKeep(r, ReasonAssertFailed, "SQL Server: %s (%d)", a.message, a.code)
 }
