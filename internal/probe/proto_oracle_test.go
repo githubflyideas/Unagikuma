@@ -10,6 +10,7 @@ import (
 	"crypto/sha512"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"io"
 	"net"
 	"strings"
@@ -470,6 +471,57 @@ func TestOracleDeep(t *testing.T) {
 				t.Errorf("%s after %s: %s", r.Reason, took, r.Detail)
 			}
 		})
+	}
+}
+
+// oracleTakes says what Oracle Database 23ai Free (23.26) makes of a CONNECT
+// packet. The listener looks only at the frame and the service; the process
+// it hands the connection to reads the rest as the version in it lays it
+// out: from 315 on, the sizes of four bytes stand where version 314 already
+// has its connect data. The checks up to v3.9.47 said 318 and used the old
+// layout, so the database ended every one of them with TNS-12592 (bad
+// packet) and an ORA-609 in its alert log. TestLiveOracle asks the real one.
+func oracleTakes(p []byte) error {
+	u16 := func(i int) int { return int(binary.BigEndian.Uint16(p[i:])) }
+	switch {
+	case len(p) < 58 || u16(0) != len(p) || p[4] != tnsConnect:
+		return errors.New("not a CONNECT packet")
+	case u16(24)+u16(26) != len(p):
+		return errors.New("the connect data is not where the packet says")
+	case !bytes.HasPrefix(p[u16(26):], []byte("(DESCRIPTION=")):
+		return errors.New("no connect data")
+	case u16(8) >= 315 && u16(26) < 74:
+		return errors.New("TNS-12592: bad packet: the data starts inside the header of this version")
+	case u16(8) >= 315 && (binary.BigEndian.Uint32(p[58:]) < 512 || binary.BigEndian.Uint32(p[58:]) > 2<<20):
+		return errors.New("TNS-12592: bad packet: no packet size")
+	}
+	return nil
+}
+
+func TestOracleConnectPacket(t *testing.T) {
+	for _, service := range []string{"FREEPDB1", "FREE", "X", strings.Repeat("s", 64)} {
+		p := tnsConnectPacket(service)
+		if err := oracleTakes(p); err != nil {
+			t.Errorf("%s: %v", service, err)
+		}
+		if !bytes.Contains(p, []byte("(SERVICE_NAME="+service+")")) {
+			t.Errorf("%s: the service is not asked for", service)
+		}
+		if n := binary.BigEndian.Uint16(p[24:]); n > 230 {
+			t.Errorf("%s: %d bytes of connect data, more than fit into this packet", service, n)
+		}
+	}
+	// The packet of v3.9.47.
+	cd := "(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=FREEPDB1)(CID=(PROGRAM=unagikuma)(HOST=unagikuma)(USER=unagikuma)))(ADDRESS=(PROTOCOL=TCP)(HOST=probe)(PORT=1521)))"
+	old := make([]byte, 58, 58+len(cd))
+	for i, v := range map[int]uint16{8: 318, 10: 300, 12: 0x0c41, 14: 8192, 16: 32767, 18: 0x7f08, 22: 1, 24: uint16(len(cd)), 26: 58} {
+		binary.BigEndian.PutUint16(old[i:], v)
+	}
+	old = append(old, cd...)
+	binary.BigEndian.PutUint16(old, uint16(len(old)))
+	old[4] = tnsConnect
+	if oracleTakes(old) == nil {
+		t.Error("the packet that 23ai refuses is accepted here")
 	}
 }
 

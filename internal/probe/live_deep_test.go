@@ -3,6 +3,7 @@
 package probe
 
 import (
+	"os"
 	"strings"
 	"testing"
 )
@@ -63,7 +64,20 @@ func TestLiveDeep(t *testing.T) {
 		{"mssql long query", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "query": "SELECT " + strings.Repeat("1 + ", 480) + "0"}, "", 480, "= 480"},
 		{"mssql verified certificate", "127.0.0.1:1434", o{"proto": "mssql", "user": "sa", "password": pw, "ssl": "yes"}, ReasonTLS, -1, "certificate"},
 	}
+	runLiveDeep(t, cases)
+}
+
+// The Oracle releases that scripts/live/oracle.sh starts; LIVE_ORACLE names
+// some of them, as CI does with 23 ("LIVE_ORACLE=23").
+func TestLiveOracle(t *testing.T) {
+	const pw = "Unagi-Test-1"
+	type o = map[string]string
+	var cases []liveDeep
+	only := os.Getenv("LIVE_ORACLE")
 	for _, db := range []struct{ name, port, service string }{{"oracle 23", "1522", "FREEPDB1"}, {"oracle 21", "1523", "XEPDB1"}, {"oracle 11", "1524", "XE"}} {
+		if only != "" && !strings.Contains(only, db.name[len("oracle "):]) {
+			continue
+		}
 		oracle := func(name, reason string, value float64, detail string, kv ...string) {
 			opts := o{"proto": "oracle", "service": db.service, "user": "mon", "password": pw}
 			for i := 0; i < len(kv); i += 2 {
@@ -98,6 +112,12 @@ func TestLiveDeep(t *testing.T) {
 		oracle("division", ReasonNoData, -1, "ORA-01476", "query", "SELECT 1/0 FROM DUAL")
 		oracle("syntax", ReasonAssertFailed, -1, "ORA-", "query", "SELECT FROM WHERE")
 	}
+	runLiveDeep(t, cases)
+}
+
+func runLiveDeep(t *testing.T, cases []liveDeep) {
+	t.Helper()
+	const pw = "Unagi-Test-1"
 	for _, c := range cases {
 		r := run(t, Spec{Type: "TCP", Target: c.target, Opts: c.opts})
 		ok := r.Vote == VoteOK

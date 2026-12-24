@@ -1,13 +1,13 @@
 #!/bin/sh
 # Starts real RabbitMQ, Kafka 3 and 4, MongoDB 8 and 4.4, SQL Server and
 # Oracle 23ai, 21c and 11.2 in containers on 127.0.0.1, with the accounts and data that TestLiveDeep
-# expects (go test -tags live -run TestLiveDeep ./internal/probe). Needs
+# expects (go test -tags live -run 'TestLiveDeep|TestLiveOracle' ./internal/probe). Needs
 # Docker and about 10 GB of memory. "deep.sh stop" removes them.
 set -e
 PW=Unagi-Test-1 # of throwaway containers that listen on this machine only
-ALL="live-rmq live-kf3 live-kf4 live-mg8 live-mg4 live-ms live-or23 live-or21 live-or11"
+ALL="live-rmq live-kf3 live-kf4 live-mg8 live-mg4 live-ms"
 docker rm -f $ALL >/dev/null 2>&1 || true
-[ "$1" = stop ] && exit 0
+[ "$1" = stop ] && { sh "$(dirname "$0")/oracle.sh" stop; exit 0; }
 mkdir -p /tmp/live
 cat >/tmp/live/jaas.conf <<EOF
 KafkaServer {
@@ -29,12 +29,6 @@ kafka live-kf4 apache/kafka:4.1.1 9411
 docker run -d --name live-mg8 -p 127.0.0.1:27018:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=$PW mongo:8 >/dev/null
 docker run -d --name live-mg4 -p 127.0.0.1:27014:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=$PW mongo:4.4 >/dev/null
 docker run -d --name live-ms -p 127.0.0.1:1434:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=$PW mcr.microsoft.com/mssql/server:2022-latest >/dev/null
-oracle() { # name image port
-	docker run -d --name "$1" -p 127.0.0.1:"$3":1521 --shm-size 1g -e ORACLE_PASSWORD=$PW -e APP_USER=mon -e APP_USER_PASSWORD=$PW gvenzl/oracle-"$2"-slim-faststart >/dev/null
-}
-oracle live-or23 free:23 1522
-oracle live-or21 xe:21 1523
-oracle live-or11 xe:11 1524
 until_ok() { i=0; until "$@" >/dev/null 2>&1; do i=$((i + 1)); [ $i -gt 60 ] && { echo "not ready: $*" >&2; exit 1; }; sleep 2; done; }
 # As its own user: a cookie made by root would keep the server from starting.
 until_ok docker exec -u rabbitmq live-rmq rabbitmqctl await_startup
@@ -48,22 +42,5 @@ docker exec live-mg8 mongosh -u root -p $PW --quiet --eval "db=db.getSiblingDB('
 until_ok docker exec live-mg4 mongo -u root -p $PW --quiet --eval 'db.adminCommand({ping:1})'
 docker exec live-mg4 mongo -u root -p $PW --quiet --eval "db.getSiblingDB('admin').createUser({user:'old',pwd:'$PW',roles:['clusterMonitor'],mechanisms:['SCRAM-SHA-1']})" >/dev/null
 until_ok docker exec live-ms /opt/mssql-tools18/bin/sqlcmd -C -U sa -P $PW -Q 'SELECT 1'
-for x in live-or23/FREEPDB1 live-or21/XEPDB1 live-or11/XE; do
-	db=${x%/*} service=${x#*/}
-	until_ok docker exec $db sh -c "echo exit | sqlplus -s -L mon/$PW@//localhost/$service"
-	at=system/$PW@//localhost/$service
-	docker exec -i $db sqlplus -s "$at" >/dev/null <<EOF
-CREATE TABLE mon.orders (id NUMBER);
-INSERT INTO mon.orders SELECT level FROM dual CONNECT BY level <= 4;
-COMMIT;
-CREATE PROFILE soon LIMIT PASSWORD_LIFE_TIME 1/1440 PASSWORD_GRACE_TIME 30;
-CREATE USER soon IDENTIFIED BY "$PW" PROFILE soon;
-CREATE USER locked IDENTIFIED BY "$PW" ACCOUNT LOCK;
-CREATE USER nosession IDENTIFIED BY "$PW";
-GRANT CREATE SESSION TO soon, locked;
-ALTER PROFILE DEFAULT LIMIT FAILED_LOGIN_ATTEMPTS UNLIMITED;
-EXIT
-EOF
-done
-sleep 90 # the password of "soon" lasts one minute, and then 30 days of grace
+sh "$(dirname "$0")/oracle.sh"
 echo started

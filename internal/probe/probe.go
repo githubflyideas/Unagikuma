@@ -121,7 +121,7 @@ func DepthOf(s Spec) keywords.Depth {
 		return keywords.L3
 	case "PING":
 		return keywords.L2
-	case "EXEC", "SERVICE", "TAILSCALE", "MANUAL":
+	case "EXEC", "SERVICE", "TAILSCALE", "MANUAL", "DOMAIN":
 		return keywords.L3
 	case "UDP":
 		plan, err := planUDP(s)

@@ -1,0 +1,30 @@
+name: oracle
+# The ORACLE check against a real Oracle Database 23ai Free: what the
+# database itself makes of it, which no stand-in of ours can say. Runs when
+# the check changes, and by hand.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - internal/probe/proto_oracle.go
+      - internal/probe/live_deep_test.go
+      - scripts/live/oracle.sh
+      - .github/workflows/oracle.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  oracle23:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: start Oracle Database 23ai Free
+        run: scripts/live/oracle.sh 23
+      - name: the check
+        run: LIVE_ORACLE=23 go test -tags live -count=1 -v -run TestLiveOracle ./internal/probe
+      - name: no complaint in the database's alert log
+        run: scripts/live/oracle.sh log

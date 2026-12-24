@@ -345,6 +345,7 @@ func typeSpecs(typ string) []OptSpec {
 			whole("critical-days", SectionJudge, "0", "3650", "days", "7", "14"),
 			text("rdap", SectionConnect, "https://rdap.example.net/"),
 			text("whois", SectionConnect, "whois.example.net"),
+			text("proxy", SectionConnect, "http://10.0.0.8:3128").help("proxy.domain"),
 		}
 	case "EXEC":
 		return []OptSpec{text("args", SectionCheck, "-w 20% -c 10%"), text("address", SectionCheck, "10.0.0.21")}

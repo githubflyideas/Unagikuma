@@ -110,8 +110,15 @@ func TestEffectiveDepth(t *testing.T) {
 	if ntp.EffectiveDepth(true) != L3 || ntp.EffectiveDepth(false) != L1 {
 		t.Error("ntp depth")
 	}
-	if boot.EffectiveDepth(true) != L1 {
-		t.Error("v0.2 template must run as L1 in v0.1")
+	if boot.EffectiveDepth(false) != L1 {
+		t.Error("a template that is not built must run as L1")
+	}
+	// What parses the reply is L3, whenever it came; what only delivers a
+	// packet is L1, whatever the protocol would allow.
+	for word, want := range map[string]Depth{"sip": L3, "steam": L3, "radius": L1, "kerberos": L1, "syslog": L1} {
+		if e, ok := Lookup(word); !ok || e.EffectiveDepth(true) != want {
+			t.Errorf("%s: %v, want %s", word, e.EffectiveDepth(true), want)
+		}
 	}
 	if tac.EffectiveDepth(true) != L0 {
 		t.Error("tacacs is L0")

@@ -66,8 +66,9 @@ type Entry struct {
 	// Template is the probe template id; "l1" = generic delivery check,
 	// "" for L0 keywords that cannot be probed.
 	Template string
-	// Depth is what the full template delivers; Since is the version that
-	// delivers it. Before that version the keyword runs as L1.
+	// Depth is what a template of this protocol delivers; Since is the
+	// version it was planned for or came with. A build without the template
+	// runs the keyword as L1.
 	Depth Depth
 	Since string // "v0.1", "v0.1-p1", "v0.2", "v0.3"
 	// Stateful templates create state on the target (IKE half-open SA, DHCP
@@ -86,17 +87,14 @@ type Entry struct {
 	Note    string
 }
 
-// v01 reports whether the full template is part of v0.1 (P0 or P1).
-func (e *Entry) v01() bool { return e.Since == "v0.1" || e.Since == "v0.1-p1" }
-
 // EffectiveDepth is the depth the current build delivers for this keyword.
-// built reports whether the template is implemented in this build (P1
-// templates may slip); unbuilt templates degrade to L1.
+// built reports whether the template is implemented in this build; without
+// one, and with the generic delivery check, it is L1.
 func (e *Entry) EffectiveDepth(built bool) Depth {
 	if e.Depth == L0 {
 		return L0
 	}
-	if !built || !e.v01() {
+	if !built || e.Template == "l1" {
 		return L1
 	}
 	return e.Depth

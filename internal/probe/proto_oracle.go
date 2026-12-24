@@ -720,10 +720,15 @@ func (c *oraConn) failure(a *oraAnswer) {
 	if c.newer {
 		c.skip(2)
 	}
-	if c.err != nil || code == 0 || code == 1403 { // no more rows
+	if c.err != nil || code == 0 {
 		return
 	}
-	a.code, a.message = code, oneLine(string(c.bytes()))
+	// The text is read whatever the code is: a connection closed with a part
+	// of the reply still unread is reset, and the goodbye before it is lost.
+	text := oneLine(string(c.bytes()))
+	if code != 1403 { // no more rows: the end of every query
+		a.code, a.message = code, text
+	}
 }
 
 // loginParams are the names and values a login is made of.

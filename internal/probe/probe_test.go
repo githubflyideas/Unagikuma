@@ -242,10 +242,19 @@ func TestDepthOf(t *testing.T) {
 	cases := map[string]keywords.Depth{
 		"x:dns": keywords.L3, "x:ntp": keywords.L3, "x:syslog": keywords.L1, "x:isakmp": keywords.L1,
 		"x:9999": keywords.L1, "x:nameserver": keywords.L0,
+		// Both read a whole reply of the protocol, on the usual port and by name.
+		"x:sip": keywords.L3, "x:5060": keywords.L3, "x:steam": keywords.L3, "x:27015": keywords.L3,
+		"x:radius": keywords.L1, "x:kerberos": keywords.L1,
 	}
 	for target, d := range cases {
 		if got := DepthOf(Spec{Type: "UDP", Target: target}); got != d {
 			t.Errorf("%s: %s want %s", target, got, d)
+		}
+	}
+	for _, s := range []Spec{{Type: "UDP", Target: "x:5060", Opts: map[string]string{"template": "sip"}}, {Type: "UDP", Target: "x:27015", Opts: map[string]string{"template": "a2s"}},
+		{Type: "UDP", Target: "x:1812", Opts: map[string]string{"template": "radius"}}, {Type: "DOMAIN", Target: "example.com"}} {
+		if got := DepthOf(s); got != keywords.L3 {
+			t.Errorf("%s %v: %s want L3", s.Target, s.Opts, got)
 		}
 	}
 	if DepthOf(Spec{Type: "UDP", Target: "x:9999", Opts: map[string]string{"expect": "any"}}) != keywords.L2 {

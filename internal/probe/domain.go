@@ -21,7 +21,7 @@ import (
 // days it is degraded. When no registry answers, the check abstains: a
 // lookup problem says nothing about the domain.
 
-var domainOpts = map[string]bool{"days": true, "critical-days": true, "rdap": true, "whois": true}
+var domainOpts = map[string]bool{"days": true, "critical-days": true, "rdap": true, "whois": true, "proxy": true}
 
 // Where registries are found; replaceable in tests.
 var (
@@ -37,6 +37,9 @@ func validateDomain(target string, o opts) error {
 	}
 	if !domainRe.MatchString(strings.TrimSuffix(target, ".")) {
 		return fmt.Errorf("target must be a domain name such as example.com, not %q", target)
+	}
+	if err := validateRegistryProxy(o.str("proxy", "")); err != nil {
+		return err
 	}
 	warn, err := o.intOpt("days", 30, 0, 3650)
 	if err != nil {
@@ -55,7 +58,11 @@ func validateDomain(target string, o opts) error {
 func runDomain(ctx context.Context, s Spec) Result {
 	o := opts(s.Opts)
 	name := strings.ToLower(strings.TrimSuffix(s.Target, "."))
-	exp, source, err := domainExpiry(ctx, name, o)
+	n := newRegistryNet(o)
+	exp, source, err := domainExpiry(ctx, name, n)
+	if n.used != "" {
+		source += " through " + n.used
+	}
 	if err != nil {
 		r := abstain(ReasonRegistry, "%v", err)
 		r.Evidence = &Evidence{Peer: source}
@@ -80,18 +87,19 @@ func runDomain(ctx context.Context, s Spec) Result {
 }
 
 // domainExpiry asks RDAP first, then WHOIS.
-func domainExpiry(ctx context.Context, name string, o opts) (time.Time, string, error) {
+func domainExpiry(ctx context.Context, name string, n *registryNet) (time.Time, string, error) {
+	o := n.o
 	var errs []string
 	if !o.has("whois") {
 		bases := []string{o.str("rdap", "")}
 		if bases[0] == "" {
 			var err error
-			if bases, err = rdapServers(ctx, name, o); err != nil {
+			if bases, err = rdapServers(ctx, name, n); err != nil {
 				errs = append(errs, err.Error())
 			}
 		}
 		for _, base := range bases {
-			exp, err := rdapExpiry(ctx, base, name, o)
+			exp, err := rdapExpiry(ctx, base, name, n)
 			if err == nil {
 				return exp, base, nil
 			}
@@ -101,24 +109,12 @@ func domainExpiry(ctx context.Context, name string, o opts) (time.Time, string, 
 	if o.has("rdap") {
 		return time.Time{}, o.str("rdap", ""), errors.New(strings.Join(errs, "; "))
 	}
-	exp, server, err := whoisExpiry(ctx, name, o.str("whois", ""), o)
+	exp, server, err := whoisExpiry(ctx, name, o.str("whois", ""), n)
 	if err == nil {
 		return exp, "whois://" + server, nil
 	}
 	errs = append(errs, err.Error())
 	return time.Time{}, server, errors.New(strings.Join(errs, "; "))
-}
-
-// rdapClient dials through the same guard as every other check: the
-// registry a bootstrap file or a referral names is a peer's word, not
-// the record's aim. The environment's proxy is never used implicitly.
-func rdapClient(o opts) *http.Client {
-	return &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{
-		DisableKeepAlives: true,
-		DialContext: func(ctx context.Context, _, addr string) (net.Conn, error) {
-			return dialGuarded(ctx, addr, o)
-		},
-	}}
 }
 
 // The bootstrap file changes rarely; it is fetched at most once a day.
@@ -128,14 +124,14 @@ var bootstrap struct {
 	services map[string][]string // TLD → RDAP base URLs
 }
 
-func rdapServers(ctx context.Context, name string, o opts) ([]string, error) {
+func rdapServers(ctx context.Context, name string, n *registryNet) ([]string, error) {
 	bootstrap.Lock()
 	defer bootstrap.Unlock()
 	if bootstrap.services == nil || time.Since(bootstrap.at) > 24*time.Hour {
 		var doc struct {
 			Services [][][]string `json:"services"`
 		}
-		if err := getJSON(ctx, rdapBootstrapURL, &doc, o); err != nil {
+		if err := getJSON(ctx, rdapBootstrapURL, &doc, n); err != nil {
 			if bootstrap.services == nil {
 				return nil, fmt.Errorf("RDAP bootstrap: %v", err)
 			}
@@ -161,14 +157,14 @@ func rdapServers(ctx context.Context, name string, o opts) ([]string, error) {
 	return nil, fmt.Errorf("no RDAP service for .%s", labels[len(labels)-1])
 }
 
-func getJSON(ctx context.Context, url string, out any, o opts) error {
+func getJSON(ctx context.Context, url string, out any, n *registryNet) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Accept", "application/rdap+json, application/json")
 	req.Header.Set("User-Agent", "unagikuma")
-	resp, err := rdapClient(o).Do(req)
+	resp, err := n.client().Do(req)
 	if err != nil {
 		return rootErr(err)
 	}
@@ -182,14 +178,14 @@ func getJSON(ctx context.Context, url string, out any, o opts) error {
 	return json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(out)
 }
 
-func rdapExpiry(ctx context.Context, base, name string, o opts) (time.Time, error) {
+func rdapExpiry(ctx context.Context, base, name string, n *registryNet) (time.Time, error) {
 	var doc struct {
 		Events []struct {
 			Action string `json:"eventAction"`
 			Date   string `json:"eventDate"`
 		} `json:"events"`
 	}
-	if err := getJSON(ctx, strings.TrimRight(base, "/")+"/domain/"+name, &doc, o); err != nil {
+	if err := getJSON(ctx, strings.TrimRight(base, "/")+"/domain/"+name, &doc, n); err != nil {
 		return time.Time{}, fmt.Errorf("RDAP %s: %v", base, err)
 	}
 	for _, e := range doc.Events {
@@ -208,10 +204,10 @@ var (
 )
 
 // whoisExpiry asks IANA which server holds the TLD, then that server.
-func whoisExpiry(ctx context.Context, name, server string, o opts) (time.Time, string, error) {
+func whoisExpiry(ctx context.Context, name, server string, n *registryNet) (time.Time, string, error) {
 	if server == "" {
 		tld := name[strings.LastIndex(name, ".")+1:]
-		reply, err := whoisQuery(ctx, ianaWhois, tld, o)
+		reply, err := whoisQuery(ctx, ianaWhois, tld, n)
 		if err != nil {
 			return time.Time{}, ianaWhois, fmt.Errorf("WHOIS %s: %v", ianaWhois, err)
 		}
@@ -224,7 +220,7 @@ func whoisExpiry(ctx context.Context, name, server string, o opts) (time.Time, s
 	if _, _, err := net.SplitHostPort(server); err != nil {
 		server = net.JoinHostPort(server, "43")
 	}
-	reply, err := whoisQuery(ctx, server, name, o)
+	reply, err := whoisQuery(ctx, server, name, n)
 	if err != nil {
 		return time.Time{}, server, fmt.Errorf("WHOIS %s: %v", server, err)
 	}
@@ -236,8 +232,8 @@ func whoisExpiry(ctx context.Context, name, server string, o opts) (time.Time, s
 	return time.Time{}, server, fmt.Errorf("WHOIS %s: no expiry date in the reply", server)
 }
 
-func whoisQuery(ctx context.Context, server, q string, o opts) (string, error) {
-	conn, err := dialGuarded(ctx, server, o)
+func whoisQuery(ctx context.Context, server, q string, n *registryNet) (string, error) {
+	conn, err := n.connect(ctx, server)
 	if err != nil {
 		return "", rootErr(err)
 	}
