@@ -3,12 +3,9 @@ package probe
 import (
 	"bufio"
 	"context"
-	"crypto/hmac"
 	"crypto/md5"
-	"crypto/pbkdf2"
 	"crypto/sha256"
 	"crypto/tls"
-	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -182,7 +179,7 @@ func (l *pgLogin) sasl(code uint32, data []byte, r Result) (Result, bool) {
 		if !strings.Contains(string(data), "SCRAM-SHA-256\x00") {
 			return failKeep(r, ReasonAuthError, "the server offers no supported SASL mechanism"), true
 		}
-		l.scram = newSCRAM(l.pass)
+		l.scram = newSCRAM(sha256.New, "", l.pass)
 		first := l.scram.clientFirst()
 		m := append([]byte("SCRAM-SHA-256"), 0)
 		m = binary.BigEndian.AppendUint32(m, uint32(len(first)))
@@ -301,73 +298,4 @@ func pgError(b []byte) (code, msg string) {
 		}
 	}
 	return code, msg
-}
-
-// scramClient is the client side of SCRAM-SHA-256 (RFC 5802/7677).
-type scramClient struct {
-	pass, nonce, firstBare, authMsg string
-	serverKey                       []byte
-}
-
-func newSCRAM(pass string) *scramClient {
-	return &scramClient{pass: pass, nonce: base64.RawStdEncoding.EncodeToString(randBytes(18))}
-}
-
-func (s *scramClient) clientFirst() string {
-	s.firstBare = "n=,r=" + s.nonce
-	return "n,," + s.firstBare
-}
-
-func (s *scramClient) clientFinal(serverFirst string) (string, error) {
-	var nonce, salt string
-	iter := 0
-	for _, kv := range strings.Split(serverFirst, ",") {
-		k, v, _ := strings.Cut(kv, "=")
-		switch k {
-		case "r":
-			nonce = v
-		case "s":
-			salt = v
-		case "i":
-			fmt.Sscan(v, &iter)
-		}
-	}
-	if !strings.HasPrefix(nonce, s.nonce) || salt == "" || iter < 1 || iter > 1<<20 {
-		return "", errors.New("bad server-first message")
-	}
-	saltB, err := base64.StdEncoding.DecodeString(salt)
-	if err != nil {
-		return "", err
-	}
-	salted, err := pbkdf2.Key(sha256.New, s.pass, saltB, iter, 32)
-	if err != nil {
-		return "", err
-	}
-	mac := func(key []byte, msg string) []byte {
-		h := hmac.New(sha256.New, key)
-		h.Write([]byte(msg))
-		return h.Sum(nil)
-	}
-	clientKey := mac(salted, "Client Key")
-	stored := sha256.Sum256(clientKey)
-	withoutProof := "c=biws,r=" + nonce
-	s.authMsg = s.firstBare + "," + serverFirst + "," + withoutProof
-	sig := mac(stored[:], s.authMsg)
-	proof := make([]byte, len(clientKey))
-	for i := range clientKey {
-		proof[i] = clientKey[i] ^ sig[i]
-	}
-	s.serverKey = mac(salted, "Server Key")
-	return withoutProof + ",p=" + base64.StdEncoding.EncodeToString(proof), nil
-}
-
-func (s *scramClient) verify(serverFinal string) bool {
-	v, ok := strings.CutPrefix(serverFinal, "v=")
-	if !ok {
-		return false
-	}
-	h := hmac.New(sha256.New, s.serverKey)
-	h.Write([]byte(s.authMsg))
-	want := base64.StdEncoding.EncodeToString(h.Sum(nil))
-	return hmac.Equal([]byte(v), []byte(want))
 }
