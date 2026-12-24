@@ -25,12 +25,36 @@ export function eventText(e) {
   return e.message;
 }
 
+const RANK = { critical: 3, warning: 2, info: 1, ok: 1 };
+
+// Timeline is one monitor's history: what happened in the same second (the
+// state changed, a problem opened, the alert went out) is one line, in the
+// order it happened.
+function Timeline({ items }) {
+  const lines = [];
+  for (const e of items) {
+    const at = String(e.at).slice(0, 19), last = lines[lines.length - 1];
+    if (last && last.at === at && last.site === (e.site || '')) last.events.unshift(e);
+    else lines.push({ at, site: e.site || '', events: [e] });
+  }
+  return html`<table class="tbl timeline"><tbody>${lines.map(l => {
+    const worst = l.events.reduce((a, e) => (RANK[e.severity] > (RANK[a] || 0) ? e.severity : a), l.events[0].severity);
+    return html`<tr>
+      <td class="tl-dot"><${Dot} status=${SEV[worst] || 'pending'} /></td>
+      <td class="nowrap small muted tl-at">${fmtTime(l.events[0].at)}</td>
+      <td>${l.site && html`<span class="tag">${l.site}</span> `}${l.events.map((e, i) => html`${i ? html`<span class="faint"> · </span>` : ''}<span class=${i ? 'muted' : ''} title=${typeText(e.type)}>${eventText(e)}</span>`)}</td></tr>`;
+  })}</tbody></table>`;
+}
+
+const typeText = (x) => t('ui.evtype.' + x);
+
 export function EventRows({ items, hideMonitor, mark = -1 }) {
   if (!items.length) return html`<${Empty}>${t('ui.events.none')}<//>`;
+  if (hideMonitor && mark < 0) return html`<${Timeline} items=${items} />`;
   return html`<div class="tbl-wrap"><table class="tbl ev-rows"><tbody>${items.map((e, i) => html`<tr class=${i === mark ? 'ev-mark' : ''}>
     <td style=${{ width: '18px' }}><${Dot} status=${SEV[e.severity] || 'pending'} /></td>
     <td class="nowrap small muted">${fmtTime(e.at)}</td>
-    <td class="nowrap"><span class="tag">${e.type}</span></td>
+    <td class="nowrap"><span class="tag">${typeText(e.type)}</span></td>
     ${!hideMonitor && html`<td class="nowrap">${e.monitor ? html`<a href=${href('/monitors/' + enc(e.monitor))}>${e.monitor}</a>` : ''}</td>`}
     <td>${i === mark && html`<span class="tm-here">${t('ui.tm.here')}</span> `}${e.site && html`<span class="tag">${e.site}</span>`} ${eventText(e)}</td>
   </tr>`)}</tbody></table></div>`;
@@ -156,7 +180,7 @@ function EventsTab() {
     <div class="row">
       <${HistorySite} value=${site} onChange=${s => { setPages([]); setSite(s); }} />
       <select style=${{ width: 'auto' }} value=${type} onChange=${(e) => { setPages([]); setType(e.target.value); }} aria-label=${t('ui.type')}>
-        <option value="">${t('ui.events.all_types')}</option>${TYPES.map(x => html`<option value=${x}>${x}</option>`)}
+        <option value="">${t('ui.events.all_types')}</option>${TYPES.map(x => html`<option value=${x}>${typeText(x)}</option>`)}
       </select>
       <select style=${{ width: 'auto' }} value=${sev} onChange=${(e) => { setPages([]); setSev(e.target.value); }} aria-label=${t('ui.events.severity')}>
         <option value="">${t('ui.events.all_severities')}</option>

@@ -215,7 +215,11 @@ func (e *Engine) incidentEvent(inc *Incident, ev string) {
 	case IncidentCapped:
 		e.saved(CounterCapSaved, inc.Monitor, 1)
 	}
-	e.event(Event{Type: EventIncident, Severity: "info", Monitor: inc.Monitor, Message: "incident " + strings.ReplaceAll(ev, "_", " "),
+	severity := "info"
+	if ev == IncidentReopened { // the monitor is down again
+		severity = "critical"
+	}
+	e.event(Event{Type: EventIncident, Severity: severity, Monitor: inc.Monitor, Message: "incident " + strings.ReplaceAll(ev, "_", " "),
 		Data: map[string]any{"msg": "incident_" + ev, "incident_id": inc.ID, "event": ev, "count": inc.State.NotifyCount}})
 }
 

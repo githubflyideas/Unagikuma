@@ -67,6 +67,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
           node e2e/editor.cjs bin/unagikuma
           node e2e/channels.cjs bin/unagikuma
+          node e2e/desktop.cjs bin/unagikuma
   os:
     strategy:
       fail-fast: false

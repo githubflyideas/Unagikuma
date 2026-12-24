@@ -1,6 +1,7 @@
 // Overview: where a failure is on the way to the targets, every monitor at
 // a glance, what needs attention and what was held back.
-import { Headline } from '../headline.js';
+import { StatusMark, statusOf, headlineText } from '../headline.js';
+import { tallyOf } from '../tally.js';
 import { html, useState } from '../lib.js';
 import { t, tn, tip, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
@@ -122,7 +123,7 @@ function Break({ x, y, label, warn, below }) {
   return html`<g class="fp-break"><circle cx=${x} cy=${y} r="12" fill=${warn ? 'var(--degraded)' : 'var(--critical)'} />
     ${warn ? html`<text x=${x} y=${y + 4} text-anchor="middle" class="warn-mark">!</text>`
       : html`<path d=${`M${x - 5},${y - 5} l10,10 m0,-10 l-10,10`} stroke="#fff" stroke-width="2.4" />`}</g>
-    <text class="fp-sub" x=${x} y=${below ? y + 30 : y - 18} text-anchor="middle" style=${{ fill: warn ? 'var(--degraded)' : 'var(--critical)' }}>${label}</text>`;
+    <text class="fp-sub" x=${warn ? x + 18 : x} y=${warn ? y - 6 : below ? y + 30 : y - 18} text-anchor=${warn ? 'start' : 'middle'} style=${{ fill: warn ? 'var(--degraded)' : 'var(--critical)' }}>${label}</text>`;
 }
 
 // exitText says what the internet gateway is doing.
@@ -231,32 +232,63 @@ function storyOf(d, rows) {
   const health = d.health || {}, paths = d.paths || [];
   const held = rows.filter(r => r.status === 'unknown').length;
   if ((health.anomalies || []).length) {
-    return { cls: 'held', icon: '⏸', title: t('ui.story.local', { n: held || rows.length }), text: t('ui.story.local_text'), saved: held };
+    return { cls: 'held', title: t('ui.story.local', { n: held || rows.length }), text: t('ui.story.local_text') };
   }
   const down = paths.find(p => !p.self && p.online && BAD_UPLINK.includes(p.uplink));
   if (down) {
     const n = rows.filter(r => r.scope !== 'lan').length;
-    return { cls: 'held', icon: '⇄', title: t('ui.story.node_down', { node: down.title || down.name, n }), text: t('ui.story.node_down_text'), saved: n };
+    return { cls: 'held', title: t('ui.story.node_down', { node: down.title || down.name, n }), text: t('ui.story.node_down_text') };
   }
   const crit = rows.filter(r => r.status === 'critical' && !(r.incident && r.incident.acked));
   if (crit.length === 1) {
     const r = crit[0];
-    return { cls: 'critical', icon: '!', title: t('ui.story.crit_single', { name: r.title }), text: [reasonText(r.reason, r.detail), quorumText(r.quorum)].filter(Boolean).join(' · ') };
+    return { cls: 'critical', title: t('ui.story.crit_single', { name: r.title }), text: [reasonText(r.reason, r.detail), quorumText(r.quorum)].filter(Boolean).join(' · ') };
   }
-  if (crit.length > 1) return { cls: 'critical', icon: '!', title: t('ui.story.crit_several', { n: crit.length }), text: t('ui.story.crit_text') };
+  if (crit.length > 1) return { cls: 'critical', title: t('ui.story.crit_several', { n: crit.length }), text: '' };
   const partial = rows.filter(r => r.flags.includes('partial'));
-  if (partial.length) return { cls: 'warn', icon: '◔', title: t('ui.story.partial', { n: partial.length }), text: t('ui.story.partial_text'), saved: partial.length };
+  if (partial.length) return { cls: 'warn', title: t('ui.story.partial', { n: partial.length }), text: t('ui.story.partial_text') };
   const slow = rows.filter(r => r.status === 'degraded');
-  if (slow.length) return { cls: 'warn', icon: '◔', title: t('ui.story.slow', { n: slow.length }), text: t('ui.story.slow_text') };
-  if (paths.length > 1) return { cls: 'ok', icon: '✓', title: t('ui.story.ok_cluster', { n: paths.filter(p => p.online).length }), text: t('ui.story.ok_cluster_text') };
+  if (slow.length) return { cls: 'warn', title: t('ui.story.slow', { n: slow.length }), text: t('ui.story.slow_text') };
+  if (paths.length > 1) return { cls: 'ok', title: t('ui.story.ok_cluster', { n: paths.filter(p => p.online).length }), text: t('ui.story.ok_cluster_text') };
   const g = (paths[0] && paths[0].gateway) || {};
-  return { cls: 'ok', icon: '✓', title: t('ui.story.ok_single'), text: g.addr && g.ok ? t('ui.story.ok_single_text', { gateway: g.addr, rtt: msText(g.rtt_ms) }) : '' };
+  return { cls: 'ok', title: t('ui.story.ok_single'), text: g.addr && g.ok ? t('ui.story.ok_single_text', { gateway: g.addr, rtt: msText(g.rtt_ms) }) : '' };
 }
 
-function Story({ s }) {
-  return html`<div class=${'story ' + s.cls}><div class="icon">${s.icon}</div>
-    <div><b>${s.title}</b><span class="muted">${s.text}</span></div>
-    ${s.saved > 0 && html`<div class="saved"><strong>+${fmtNum(s.saved)}</strong><span>${t('ui.story.saved')}</span></div>`}
+// networkOf says what the checks know about the way out of this host: the
+// first hop that does not answer, or that all of them do. Nothing is said
+// about a hop that cannot be judged.
+function networkOf(paths) {
+  const p = paths.find(x => x.self) || paths[0];
+  if (!p || !p.online) return null;
+  const s = hopStates(p);
+  if (s.gw === 'bad') return { st: 'critical', text: t('ui.ov.break_gateway') };
+  if (s.up === 'bad') return { st: 'critical', text: t('ui.ov.break_uplink_self') };
+  if (s.ex === 'warn') return { st: 'degraded', text: t('ui.ov.break_exit', { addr: p.exit.addr }) };
+  if (s.gw === 'ok' && s.up === 'ok') return { st: 'ok', text: t('ui.ov.net_ok') };
+  return null;
+}
+
+const COUNTS = ['critical', 'degraded', 'unknown', 'unreachable', 'pending', 'maintenance', 'paused', 'ok'];
+const MARK = { critical: 'critical', held: 'paused', warn: 'degraded', ok: 'ok' };
+
+// Situation is the page's one conclusion: what is wrong, where, and how many
+// monitors are in each state. Each name and number opens what it is about.
+function Situation({ d, rows, loaded }) {
+  const s = storyOf(d, rows), net = networkOf(d.paths || []);
+  const crit = rows.filter(r => r.status === 'critical' && !(r.incident && r.incident.acked));
+  const n = {};
+  for (const r of rows) n[r.status] = (n[r.status] || 0) + 1;
+  const total = d.counts.total || 0;
+  const first = !loaded || !total || n.pending === rows.length;
+  const tl = tallyOf(d.counts, { unhandled: d.unhandled, confirming: d.confirming });
+  const title = first ? headlineText(tl) : s.cls === 'ok' ? tn('ui.head.ok', n.ok || 0) : s.title;
+  const names = s.cls === 'critical' && crit.length > 1;
+  return html`<div class=${'situation ' + (first ? 'idle' : s.cls)} role="status">
+    <${StatusMark} status=${first ? statusOf(tl) : MARK[s.cls]} size=${44} />
+    <div class="sit-text"><h2>${title}</h2>
+      <p>${names ? html`${crit.slice(0, 4).map((r, i) => html`${i ? ' · ' : ''}<a href=${'#/monitors/' + enc(r.name)} title=${reasonText(r.reason, r.detail)}>${r.title}</a>`)}${crit.length > 4 && html` · <a href="#/problems">+${fmtNum(crit.length - 4)}</a>`}` : first ? '' : s.text}
+        ${net && s.cls !== 'held' && html` <span class=${'sit-net ' + net.st}><${Dot} status=${net.st} />${net.text}</span>`}</p></div>
+    <div class="sit-counts">${COUNTS.filter(k => n[k]).map(k => html`<a class=${'sit-n ' + k} href=${'#/monitors?q=' + encodeURIComponent('status:' + k)}><b>${fmtNum(n[k])}</b><span>${t('status.' + k)}</span></a>`)}</div>
   </div>`;
 }
 
@@ -444,14 +476,17 @@ export function Overview() {
   const d = ov.data;
   const rows = mons.data ? mons.data.items : [];
   const cluster = d.layout === 'cluster';
-  // The path map comes first: where a failure is, before the counts.
+  // Until there is something to watch and somewhere to send alerts, the
+  // first steps lead; after that they wait at the end of the side column.
+  const early = !(d.counts.total > 0) || !d.channels.length;
+  const steps = html`<${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />`;
+  // The conclusion and the path map come first: what is wrong, and where.
   return html`<div class="page">
-    <${Card} class="ov-path" title=${t('ui.ov.path_title')} flush actions=${html`<span class="small muted hide-sm">${t('ui.ov.path_hint')}</span>`}>
+    ${early && steps}
+    <${Card} class="ov-path" flush>
+      <${Situation} d=${d} rows=${rows} loaded=${!!mons.data} />
       <${FaultPath} paths=${d.paths || []} rows=${rows} />
-      <${Story} s=${storyOf(d, rows)} />
     <//>
-    <${Headline} counts=${d.counts} own=${{ unhandled: d.unhandled, confirming: d.confirming }} />
-    <${Onboarding} d=${d} reload=${() => { ov.reload(); mons.reload(); }} />
     <div class="grid g-side ov-grid">
       <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o1" title=${view === 'matrix' ? t('ui.ov.votes_title') : t('ui.ov.all_monitors')} flush actions=${html`<${Legend} />
@@ -471,6 +506,7 @@ export function Overview() {
         <${Card} class="ov-o4" title=${t('ui.ov.saved_title')}><${Saved} week=${d.value_week || {}} /><//>
         ${cluster && html`<${NodesCard} class="ov-o5" nodes=${d.nodes} serial=${d.serial} />`}
         <${Card} class="ov-o7" title=${t('ui.ov.channels')} flush><${Channels} channels=${d.channels} alerting=${d.alerting_configured} /><//>
+        ${!early && steps}
         ${d.pending_notifications > 0 && html`<div class="banner info ov-o8">${tn('ui.ov.pending_notifications', d.pending_notifications)}</div>`}
       </div>
     </div>

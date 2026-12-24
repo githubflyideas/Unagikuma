@@ -246,13 +246,12 @@ export function Monitors({ query }) {
             <td class="nowrap mon-st" title=${r.last_change ? t('ui.mon.changed') + ': ' + fmtTime(r.last_change) : ''}><${Pill} status=${r.status} soft=${r.state_type === 'soft' && r.status !== 'ok' && r.status !== 'pending'} />
               ${r.state_type === 'soft' && r.attempt > 0 && r.status !== 'ok' && html` <span class="small muted">${r.attempt}/${r.max_attempts}</span>`}</td>
             <td class="mon-name">
-              <div class="row nowrap mon-line" title=${[r.written_type, r.group, r.target, r.status !== 'ok' && r.reason ? reasonText(r.reason, r.detail) : ''].filter(Boolean).join(' · ')}><a class="name ellipsis" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
+              <div class="row nowrap mon-line" title=${[r.written_type, r.group, r.target, r.status !== 'ok' && r.reason ? reasonText(r.reason, r.detail) : ''].filter(Boolean).join(' · ')}><a class="name" href=${'#/monitors/' + enc(r.name)} onClick=${(e) => e.stopPropagation()}>${r.title}</a>
                 ${r.flags.includes('weak') && html`<span class="tag weak" title=${t('ui.flag.weak_hint')}>${t('ui.flag.weak')}</span>`}
                 ${r.flags.includes('weak_tls') && html`<span class="tag weak" title=${t('ui.flag.weak_tls_hint')}>${t('ui.flag.weak_tls')}</span>`}
                 ${r.flags.includes('held') && html`<span class="tag" title=${t('ui.flag.held_hint')}>${t('ui.flag.held')}</span>`}
                 ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}
-                <span class="tag type">${r.written_type}</span>${r.group ? html`<span class="tag group" title=${t('ui.group')}>${r.group}</span>` : ''}<span class="ltr ellipsis mon-target">${r.target}</span>
-                ${r.status !== 'ok' && r.reason ? html`<span class=${'ellipsis mon-reason' + (r.status === 'critical' ? ' err-text' : '')}>${reasonText(r.reason, r.detail)}</span>` : ''}
+                <span class="tag type">${r.written_type}</span><span class="mon-more">${r.status !== 'ok' && r.reason ? html`<span class=${'mon-reason' + (r.status === 'critical' ? ' err-text' : '')}>${reasonText(r.reason, r.detail)}</span>` : ''}${r.group ? html`<span class="tag group" title=${t('ui.group')}>${r.group}</span>` : ''}<span class="ltr mon-target">${r.target}</span></span>
               </div>
               ${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<div class="mon-sites"><${ObservationMarks} snapshot=${r.observations} /></div>`}
             </td>

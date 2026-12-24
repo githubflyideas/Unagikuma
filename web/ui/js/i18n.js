@@ -122,11 +122,13 @@ export function fmtShortTime(d) {
 }
 
 // axisTimes labels chart ticks (seconds since 1970) in the UI language:
-// times of day for a short range, dates for a long one.
+// times of day for a short range (with seconds where ticks share a minute),
+// dates for a long one.
 export function axisTimes(ticks) {
   if (!ticks.length) return [];
   const span = ticks[ticks.length - 1] - ticks[0];
-  const opt = span <= 36 * 3600 ? { hour: '2-digit', minute: '2-digit' } : span <= 4 * 86400 ? { month: 'short', day: 'numeric', hour: '2-digit' } : { month: 'short', day: 'numeric' };
+  const near = ticks.length > 1 && span / (ticks.length - 1) < 60;
+  const opt = near ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : span <= 36 * 3600 ? { hour: '2-digit', minute: '2-digit' } : span <= 4 * 86400 ? { month: 'short', day: 'numeric', hour: '2-digit' } : { month: 'short', day: 'numeric' };
   const f = new Intl.DateTimeFormat(lang, opt);
   return ticks.map(x => x == null ? '' : f.format(new Date(x * 1000)));
 }

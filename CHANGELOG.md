@@ -7,6 +7,11 @@
 - A refused monitor names the option at fault, in the language of the console and beside its field. `POST /api/v1/monitors`, `PUT /api/v1/monitors/{name}` and `POST /api/v1/probe` return it as `option`.
 - Credentials an administrator enters in the monitor form are stored encrypted, and `monitors.conf` refers to them as `${secret:mon_…}`. As with every record that uses a secret, only administrators can then change that monitor. Clients of the API get this with `"encrypt_credentials": true`; without it a record is kept as sent.
 - SSH and Minecraft monitors no longer offer TLS certificate options, which their checks never evaluate. Files that set them still load.
+- Overview: one conclusion instead of two. It stands on top of the path map, names the monitors that are down, says which hop of the network does not answer (it stated that the network was normal while the map showed a hop that did not answer), and counts the monitors in each state; each name and number opens what it is about. The first steps move to the side once there is a monitor and a channel.
+- Monitor list: names are shown in full, on a second line when they need one. The reason of a failure comes before the group and the address.
+- Monitor detail: the history comes before the check path, the chart has a light grid and times that tell its ticks apart, and what happened in the same second is one line of the timeline. Uptime figures appear once 1% of their window has been watched; a new monitor showed 0.00% for 90 days.
+- With the menu at the side, the page title and the search share one row. On screens from 1680px the pages are up to 1600px wide.
+- Event types are translated.
 - The channel form shows the required fields first, with an example of their format, and links to the documentation of the service. Message template, sending times, proxy and the preview of the request are in closed sections that name what is set in them.
 - A failed test or delivery states its cause and what to do about it, in the language of the console, with the words of the service below. The API returns it as `cause`. A wrong key that a service refuses under HTTP 200 (PushPlus, PushDeer, WPush, WxPusher, Spug and others) is no longer retried: the next channel takes over at once.
 - A successful test reads "accepted by the service". Five services (ntfy, PagerDuty, Datadog, AlertNow, Zapier) accept any key, and the form says so.
@@ -26,6 +31,7 @@
 - Thirteen services report a refused message under HTTP 200, which was recorded as delivered: CallMeBot, Cellsynt, EgoSMS, SerwerSMS, seven.io, Signalgrid, SMSC, SmsManager, SMSPLANET, Stackfield, VK, Vonage and YZJ. Their answers are now read as documented; so are those of Apprise, BearSMS, Dooray, Gorush, Infobip, Milky, OneBot, SMSEagle, Splunk On-Call and Unifonic. A preset with a success field no longer takes an answer without that field as a success.
 - GoAlert: all incidents shared one deduplication key, so a second incident was merged into the first.
 - VK: several alerts to one chat in the same second carried the same `random_id`, by which VK discards repeated messages.
+- A problem that opens again is logged as critical, not as information.
 - RADIUS and SFTP monitors could not be created from the visible fields of the form: the shared secret and the user name are now fields of their own.
 - A refused configuration is reported by its first error. It was reported by its first diagnostic, which could be a warning about another monitor; past a monitor or node limit, such a warning also turned the 402 answer into a 400.
 - The help for `accept-from` suggested the value `any`, which is refused; the values are `connected`, `same-ip` and `any-port`.

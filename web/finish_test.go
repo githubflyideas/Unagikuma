@@ -96,8 +96,8 @@ func TestNodesCardCountsEveryRowItShows(t *testing.T) {
 	}
 }
 
-// The fault path map is the first thing on the overview: where a failure
-// is comes before the headline counts and every other card.
+// The overview says one conclusion, on top of the fault path map: what is
+// wrong and where it is come before every other card, and once.
 func TestOverviewPathMapIsFirst(t *testing.T) {
 	s := readUI(t, "js/views/overview.js")
 	i := strings.Index(s, "export function Overview()")
@@ -105,12 +105,16 @@ func TestOverviewPathMapIsFirst(t *testing.T) {
 		t.Fatal("no Overview")
 	}
 	body := s[i:]
-	path := strings.Index(body, "ui.ov.path_title")
-	head := strings.Index(body, "<${Headline}")
-	if path < 0 || head < 0 || path > head {
-		t.Error("the fault path map is not above the headline on the overview")
+	sit, path, rest := strings.Index(body, "<${Situation}"), strings.Index(body, "<${FaultPath}"), strings.Index(body, `class="ov-o1"`)
+	if sit < 0 || path < sit || rest < path {
+		t.Error("the conclusion and the fault path map do not come first on the overview")
 	}
-	if strings.Count(body, "ui.ov.path_title") != 1 {
-		t.Error("the fault path map card is duplicated on the overview")
+	for _, x := range []string{"<${Situation}", "<${FaultPath}"} {
+		if strings.Count(body, x) != 1 {
+			t.Errorf("%s is on the overview %d times", x, strings.Count(body, x))
+		}
+	}
+	if strings.Contains(body, "<${Headline}") || strings.Contains(body, "<${Story}") {
+		t.Error("the overview has a second conclusion again")
 	}
 }

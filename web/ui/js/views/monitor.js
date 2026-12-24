@@ -119,12 +119,12 @@ export function LatencyChart({ name, range }) {
         cursor: { drag: { x: true, y: false } },
         scales: { x: { time: true }, y: { range: (u, lo, hi) => [0, Math.max(1, hi * 1.15)] } },
         axes: [
-          { stroke: css('--muted'), grid: { stroke: css('--border') }, ticks: { stroke: css('--border') }, values: (u, v) => axisTimes(v) },
-          { stroke: css('--muted'), grid: { stroke: css('--border') }, ticks: { stroke: css('--border') }, values: (u, v) => v.map(x => fmtNum(x) + ' ms'), size: 64 },
+          { stroke: css('--muted'), grid: { show: false }, ticks: { stroke: css('--border'), width: 1, size: 5 }, space: 96, values: (u, v) => axisTimes(v) },
+          { stroke: css('--muted'), grid: { stroke: css('--border'), width: 1 }, ticks: { show: false }, values: (u, v) => v.map(x => fmtNum(x) + ' ms'), size: 64 },
         ],
         series: [
           { label: t('ui.chart.time'), value: (u, v) => v == null ? '–' : fmtTime(new Date(v * 1000)) },
-          { label: t('ui.chart.avg'), stroke: accent, width: 1.5, fill: accent + '22', points: { show: pts.length < 80 }, value: (u, v) => v == null ? '–' : msText(v) },
+          { label: t('ui.chart.avg'), stroke: accent, width: 1.5, fill: accent + '22', points: { show: pts.length < 30, size: 5 }, value: (u, v) => v == null ? '–' : msText(v) },
           ...(long ? [{ label: t('ui.chart.max'), stroke: css('--accent2') || css('--degraded'), width: 1, dash: [4, 4], value: (u, v) => v == null ? '–' : msText(v) }] : []),
         ],
       };
@@ -143,7 +143,7 @@ export function LatencyChart({ name, range }) {
   if (data.data && !(data.data.points || []).length) return html`<${Empty}>${t('ui.chart.empty')}<//>`;
   if (fallback && data.data) return html`<${SimpleChart} points=${data.data.points} />`;
   const nFails = data.data ? (data.data.fails || []).length : 0;
-  return html`<div class="chart" ref=${box}>${!data.data && html`<${Loading} />`}</div>
+  return html`<div class=${'chart' + ((data.data && data.data.points || []).some(p => p.max !== p.avg) ? ' two' : '')} ref=${box}>${!data.data && html`<${Loading} />`}</div>
     ${nFails > 0 && html`<p class="small muted chart-note"><span class="fail-key"></span>${tn('ui.chart.fails', nFails)}</p>`}`;
 }
 
@@ -305,19 +305,17 @@ export function MonitorDetail({ name }) {
     </div></div>
 
     <div class="tiles">
-      ${['24h', '7d', '30d', '90d'].every(k => uptime[k] == null && (d.data.uptime_partial || {})[k] == null) ? html`<div class="tile" style=${{ gridColumn: 'span 2' }}><b class="muted">${t('ui.uptime.collecting')}</b><span>${t('ui.uptime.collecting_hint')}</span></div>` : ['24h', '7d', '30d', '90d'].map(k => {
+      ${['24h', '7d', '30d', '90d'].every(k => uptime[k] == null && !((d.data.coverage || {})[k] >= 0.01)) ? html`<div class="tile" style=${{ gridColumn: 'span 2' }}><b class="muted">${t('ui.uptime.collecting')}</b><span>${t('ui.uptime.collecting_hint')}</span></div>` : ['24h', '7d', '30d', '90d'].map(k => {
         // Too little of the window watched yet: the figure so far, and how
         // much of the window it covers.
         const cov = (d.data.coverage || {})[k];
-        const short = uptime[k] == null && cov > 0;
+        const short = uptime[k] == null && cov >= 0.01;
         const so = short ? (d.data.uptime_partial || {})[k] : null;
         return html`<div class="tile" title=${short ? t(so != null ? 'ui.uptime.so_far' : 'ui.uptime.coverage', { pct: pct(cov, 0) }) : ''}><b class=${so != null ? 'muted' : ''}>${pct(uptime[k] != null ? uptime[k] : so)}</b><span>${t('ui.uptime')} ${k}${short ? html` <span class="muted">· ${t('ui.uptime.coverage_short', { pct: pct(cov, 0) })}</span>` : ''}</span></div>`;
       })}
       <div class="tile"><b>${msText(row.latency_ms)}</b><span>${t('ui.latency')}</span></div>
       <div class="tile"><b>${d.data.downtime_30d_s ? dur(d.data.downtime_30d_s) : '0'}</b><span>${t('ui.mon.downtime30d')}</span></div>
     </div>
-
-    ${d.data.path && html`<${Path} row=${row} path=${d.data.path} />`}
 
     ${row.observations && html`<${ObservationTable} snapshot=${row.observations} />`}
 
@@ -327,6 +325,8 @@ export function MonitorDetail({ name }) {
         <${LatencyChart} name=${name} range=${range} />
       </div>
     <//>
+
+    ${d.data.path && html`<${Path} row=${row} path=${d.data.path} />`}
 
     <div class="grid g-side">
       <div class="col" style=${{ gap: 'var(--sp-4)' }}>

@@ -1,0 +1,73 @@
+// The pages people look at all day, on a desktop screen: names are whole,
+// there is one conclusion and it is true, nothing scrolls sideways.
+//
+//   go build -o bin/unagikuma ./cmd/unagikuma && node e2e/desktop.cjs bin/unagikuma
+//
+// Needs the same browser as editor.cjs.
+'use strict';
+const assert = require('node:assert');
+const http = require('node:http');
+const { base, run, fail } = require('./lib.cjs');
+
+const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心开放接口 order-center-openapi.internal.example.com', 'Elasticsearch 日志检索集群（7 节点）'];
+
+(async () => {
+  const web = http.createServer((q, r) => { r.statusCode = q.url === '/bad' ? 503 : 200; r.end('ok'); }).listen(0, '127.0.0.1');
+  await new Promise((r) => web.once('listening', r));
+  const site = 'http://127.0.0.1:' + web.address().port;
+  const conf = '$FILE revision=2026010101 interval=5s retry=1s attempts=1\n$SET engine.first-round-delay=0s\nlogc IN CHANNEL log\ndefault IN POLICY chain=logc\n' +
+    `pay IN HTTP ${site}/bad title="${LONG[0]}" group="Core services"\n` +
+    `order IN HTTP ${site}/a title="${LONG[1]}" group="Core services" tags=env:prod\n` +
+    `logs IN HTTP ${site}/bad title="${LONG[2]}" group="Data"\n` +
+    Array.from({ length: 12 }, (_, i) => `svc${i} IN HTTP ${site}/${i} title="Service ${i}" group="Services"\n`).join('');
+  await run(conf, async ({ page, step }) => {
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await page.waitForFunction(async () => {
+      const d = await (await fetch('api/v1/monitors')).json();
+      return d.items.filter((r) => r.status === 'critical' && r.title.length > 20).length === 2 && d.items.every((r) => r.status !== 'pending');
+    }, null, { timeout: 20000 });
+
+    await step('the overview has one conclusion, which names what is down', async () => {
+      await page.goto(base + '/#/');
+      const s = page.locator('.situation');
+      await s.locator('a', { hasText: LONG[0] }).waitFor();
+      assert.equal(await page.locator('h2.display, .story').count(), 0);
+      const text = await s.innerText();
+      assert.ok(text.includes(LONG[2]), text);
+      const net = await page.locator('.sit-net').allInnerTexts();
+      const broken = await page.locator('.fp-break').count();
+      assert.ok(!(broken && net.join().includes('normal')), 'the map shows a break and the conclusion says normal');
+      assert.ok(await sideways() <= 0, 'the page scrolls sideways');
+    });
+    await step('a number opens the monitors it counts', async () => {
+      const n = page.locator('.sit-n.ok');
+      const want = Number(await n.locator('b').innerText());
+      await n.click();
+      await page.waitForFunction((w) => document.querySelectorAll('.mon-table tbody tr').length === w, want);
+    });
+    for (const width of [1280, 1440, 1920]) {
+      await step('every monitor name is whole at ' + width + 'px', async () => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(base + '/#/');
+        await page.goto(base + '/#/monitors');
+        await page.waitForSelector('.mon-table tbody tr');
+        const cut = await page.locator('.mon-line .name').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
+        assert.deepEqual(cut, []);
+        assert.ok(await sideways() <= 0, 'the page scrolls sideways');
+      });
+    }
+    await step('a new monitor claims no availability, and its history comes first', async () => {
+      await page.goto(base + '/#/monitors/pay');
+      await page.waitForSelector('.uplot', { timeout: 30000 });
+      assert.doesNotMatch(await page.locator('.tiles').innerText(), /%/);
+      const order = await page.evaluate(() => {
+        const chart = document.querySelector('.chart').getBoundingClientRect().top;
+        const path = [...document.querySelectorAll('.card')].find((c) => /path/i.test((c.querySelector('h3') || {}).textContent || ''));
+        return path ? path.getBoundingClientRect().top - chart : 1;
+      });
+      assert.ok(order > 0);
+      assert.doesNotMatch(await page.locator('.timeline').innerText(), /INCIDENT|NOTIFY|STATE/);
+    });
+  });
+  web.close();
+})().catch(fail);
