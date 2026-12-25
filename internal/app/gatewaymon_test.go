@@ -210,3 +210,38 @@ func TestFollowerSeedsOwnGatewayMonitor(t *testing.T) {
 		t.Fatal("the follower wrote into the shared configuration")
 	}
 }
+
+// Nobody asked for these monitors, so one is added only for an address
+// that answers this host: where ping is blocked, or 8.8.8.8 cannot be
+// reached, a new installation would otherwise begin with a fault, and an
+// alert, about something its user never set up.
+func TestGatewayMonitorWaitsForAnAnswer(t *testing.T) {
+	a, fp, _, _ := newApp(t, testConfig)
+	defer a.store.Close()
+	set := func(down bool) {
+		fp.mu.Lock()
+		fp.fail["internet-gateway"] = down
+		fp.mu.Unlock()
+	}
+	set(true)
+	for range 3 {
+		a.ensureGatewayMonitors()
+	}
+	if r, ok := a.siteLocalRecord("internet-gateway"); ok {
+		t.Fatalf("added for an address that does not answer: %+v", r)
+	}
+	if v, _ := a.store.Setting("auto_monitor_internet_gateway"); v != "" {
+		t.Fatalf("an address that never answered is remembered: %q", v)
+	}
+	set(false)
+	a.ensureGatewayMonitors()
+	if _, ok := a.siteLocalRecord("internet-gateway"); !ok {
+		t.Fatal("not added once the address answers")
+	}
+	// Once there it stays: a gateway that goes down later is what it is for.
+	set(true)
+	a.ensureGatewayMonitors()
+	if _, ok := a.siteLocalRecord("internet-gateway"); !ok {
+		t.Fatal("removed when the gateway went down")
+	}
+}

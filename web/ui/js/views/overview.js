@@ -454,7 +454,7 @@ function Onboarding({ d, reload }) {
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(onboardDismissed());
   const steps = [(d.counts.total || 0) > 0, d.channels.length > 0, !!d.alerting_configured,
-    (d.people || 0) > 0 && !d.contact_issues, (d.announcements || 0) > 0];
+    d.channels.length > 0 && !d.contact_issues, (d.announcements || 0) > 0]; // who receives alerts is asked for once a channel writes to people
   if (hidden || steps.every(Boolean)) return null;
   const add = async () => {
     setBusy(true);

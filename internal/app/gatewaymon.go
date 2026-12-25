@@ -9,13 +9,16 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
+	"github.com/githubflyideas/unagikuma/internal/probe"
 )
 
 // The two gateways are where most outages of a single machine start: the
 // router in front of it (the LAN gateway, found from the routing table) and
 // the address on the internet chosen as the internet gateway. Each gets a
-// ping monitor of its own, added once the user has monitors of their own, at the head of the list. A monitor the user deletes stays
-// deleted; one whose gateway moves follows it.
+// ping monitor of its own, at the head of the list, added once the user has
+// monitors of their own and the gateway has answered this host: where ping
+// is blocked it would only be a fault nobody set up. A monitor the user
+// deletes stays deleted; one whose gateway moves follows it.
 //
 // A gateway is this machine's own, so the monitors live in the site-local
 // zone: never in the shared configuration, never synced to other nodes.
@@ -109,6 +112,9 @@ func (a *App) ensureGatewayMonitors() {
 			_ = a.store.SetSetting(g.setting, addr)
 			continue
 		}
+		if !exists && !a.answersPing(g.name, addr) {
+			continue // asked again in a minute
+		}
 		spec := config.RecordSpec{Name: g.name, Interval: "1m", Type: "PING", Target: addr, First: true,
 			Opts: []config.Opt{{Key: "attempts", Value: "1"}, {Key: "title", Value: i18n.T(a.messageLang(), g.title)}}}
 		if exists {
@@ -125,6 +131,19 @@ func (a *App) ensureGatewayMonitors() {
 			a.noteGatewayMonitorAdded(g, addr)
 		}
 	}
+}
+
+// answersPing sends one ping, the way the monitor would.
+func (a *App) answersPing(name, addr string) bool {
+	run := a.opts.Probe
+	if run == nil {
+		run = probe.Run
+	}
+	const wait = 2 * time.Second
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	defer cancel()
+	r := run(ctx, probe.Spec{Name: name, Type: "PING", Target: addr, Timeout: wait})
+	return r.Vote == probe.VoteOK
 }
 
 // migrateSharedGatewayMonitors moves seeded gateway monitors out of the
