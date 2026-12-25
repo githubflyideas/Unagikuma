@@ -173,8 +173,12 @@ func (a *App) JoinCluster(ctx context.Context, o JoinOptions) (cluster.JoinRespo
 	req := cluster.JoinRequest{Code: info.Code, Node: o.Node, Title: o.Title, Region: o.Region,
 		Version: a.opts.Version, Platform: runtime.GOOS + "/" + runtime.GOARCH}
 	if o.Import {
+		written := map[string]config.Record{} // read once: File.Record goes through the file for every name
+		for _, r := range cur.File.Records() {
+			written[r.Name] = r
+		}
 		for _, m := range cur.Config.Monitors {
-			r, ok := cur.File.Record(m.Name)
+			r, ok := written[m.Name]
 			if !ok {
 				continue
 			}

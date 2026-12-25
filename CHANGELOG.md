@@ -48,6 +48,7 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- With thousands of monitors the console did not answer for some time after the start and after every change of the configuration: 12 seconds with 5000 monitors, a hundredth of that with 500. The overview answers in 0.1 seconds.
 - While another program held the database locked, every result of a check still waited for it, up to ten seconds each: the checks stood still, and so did the console. The last result of each monitor is now noted in memory and written with the next batch. With the database locked for 25 seconds the checks go on, the overview answers in under 15 ms, and all results are written afterwards.
 - When thousands of monitors failed in the same moment, going through the alerts that were held back took most of the time, and checks were skipped. 5000 monitors on 250 machines that all fail are now all judged, with their problems opened, within 15 seconds; it was one in ten.
 - Gotify, Pushover and Techulus: a recovery came with the priority of an alarm. It is of normal priority.

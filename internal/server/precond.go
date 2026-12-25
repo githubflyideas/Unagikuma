@@ -123,14 +123,7 @@ func (s *Server) recordETags() map[string]string {
 		if f == nil {
 			f, _ = config.Parse("", []byte(cur.Text))
 		}
-		s.etags.sha, s.etags.m, s.etags.refs = cur.SHA, f.RecordETags(), map[string][]string{}
-		for name := range s.etags.m {
-			if r, ok := f.Record(name); ok {
-				if refs := recordSecrets(r); len(refs) > 0 {
-					s.etags.refs[name] = refs
-				}
-			}
-		}
+		s.etags.sha, s.etags.m, s.etags.refs = cur.SHA, f.RecordETags(), secretsOf(f)
 	}
 	base, refs := s.etags.m, s.etags.refs
 	s.etags.mu.Unlock()
@@ -140,6 +133,19 @@ func (s *Server) recordETags() map[string]string {
 	out := make(map[string]string, len(base))
 	for k, v := range base {
 		out[k] = s.withSecrets(v, refs[k])
+	}
+	return out
+}
+
+// secretsOf names the secrets each record of a file uses. It goes through
+// the file once: File.Record reads it from the beginning for every name,
+// which with 5000 monitors was twelve seconds after each change.
+func secretsOf(f *config.File) map[string][]string {
+	out := map[string][]string{}
+	for _, r := range f.Records() {
+		if refs := recordSecrets(r); len(refs) > 0 {
+			out[r.Name] = refs
+		}
 	}
 	return out
 }
