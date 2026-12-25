@@ -19,6 +19,7 @@ import (
 
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/ratelimit"
 	"github.com/githubflyideas/unagikuma/internal/store"
 	"github.com/githubflyideas/unagikuma/internal/uicert"
@@ -616,7 +617,7 @@ func qInt64(r *http.Request, k string) int64 {
 func (s *Server) maxBody() int64 { return int64(s.app.EffectiveConfig().Tunables.Int("api.max-body")) }
 
 func notFound(what string) error {
-	return Errorf(http.StatusNotFound, CodeNotFound, "%s not found", what)
+	return Errorf(http.StatusNotFound, CodeNotFound, "%s not found", i18n.Noun(what))
 }
 
 // ownRecord reports a change to a monitor of this site's own configuration,

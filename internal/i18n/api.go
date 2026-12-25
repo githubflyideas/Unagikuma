@@ -38,12 +38,25 @@ func apiCatalog() map[string]map[string]string {
 	return apiCat
 }
 
+// Noun is the thing an API message is about, such as "monitor": it has an
+// entry of its own, so that it is named in the message's language. Text of
+// the user's (a monitor's name) is not a Noun and stays as it is.
+type Noun string
+
 // APIMessage formats an API error message in lang; ok is false when the
 // language has no translation for format.
 func APIMessage(lang, format string, args ...any) (string, bool) {
 	tr, ok := apiCatalog()[lang][format]
 	if !ok || tr == "" {
 		return "", false
+	}
+	for i, a := range args {
+		if n, is := a.(Noun); is {
+			if word := apiCatalog()[lang][string(n)]; word != "" {
+				args = append([]any(nil), args...)
+				args[i] = word
+			}
+		}
 	}
 	return fmt.Sprintf(tr, args...), true
 }

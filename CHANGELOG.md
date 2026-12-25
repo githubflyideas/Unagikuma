@@ -58,6 +58,7 @@
 - **Check now** and **Test now** signed in with a refused password every time they were pressed, which could lock the account: Oracle locks after ten refusals. They sign in once more before the wait of `probe.login-retry` is over, and a refusal counts like any other.
 - An operator could not change even the title of a monitor whose credential is stored encrypted. Title, description, tags, group, timing, limits and alerts are theirs to change again; what the check does and with what stays with administrators, and the form says so.
 - Cluster: a password typed into a monitor of a site's own configuration was stored under a name that a monitor of the same name on the master also gave, and the copy of the master's secrets replaced it. The name now carries a mark of the installation.
+- Error messages named the missing thing in English inside a sentence of another language ("找不到 monitor"). The Traditional Chinese error messages still used mainland words (短信, 渠道, 服務器, 隻讀); they use the Taiwan ones now.
 - The path diagram of a monitor showed the gateway on the way to targets on this machine or its own network, which are not reached through it.
 - The latency graph showed only the time that had data, so a range of 24 hours could show half a minute; it shows the whole range now.
 - A service that flapped until the notices of its incident were used up (three by default) and then stayed down was silent from then on, and the last message it had sent said it had recovered. The same after an acknowledgement. It is told again now once it has stayed down for 5 minutes.

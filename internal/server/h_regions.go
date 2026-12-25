@@ -166,7 +166,7 @@ func (s *Server) monitorsMove(w http.ResponseWriter, r *http.Request) (any, erro
 	for _, n := range cleanList(req.Names) {
 		m := cfg.FindMonitor(n)
 		if m == nil {
-			return nil, notFound("monitor " + n)
+			return nil, Errorf(http.StatusNotFound, CodeNotFound, "monitor %s not found", n)
 		}
 		list = append(list, m)
 	}
@@ -233,7 +233,7 @@ func (s *Server) monitorsSet(w http.ResponseWriter, r *http.Request) (any, error
 	}
 	for _, n := range names {
 		if cfg.FindMonitor(n) == nil {
-			return nil, notFound("monitor " + n)
+			return nil, Errorf(http.StatusNotFound, CodeNotFound, "monitor %s not found", n)
 		}
 	}
 	var what []string
