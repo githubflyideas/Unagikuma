@@ -332,3 +332,32 @@ func TestMySQLRole(t *testing.T) {
 		}
 	}
 }
+
+// FuzzMemberReplies feeds what a server may say about its part to the code
+// that reads it: it ends, within its bounds, whatever the bytes are.
+func FuzzMemberReplies(f *testing.F) {
+	f.Add([]byte("*5\r\n$5\r\nslave\r\n$8\r\n10.0.0.1\r\n:6379\r\n$9\r\nconnected\r\n:42\r\n"))
+	f.Add([]byte("*2\r\n*-1\r\n$-1\r\n"))
+	f.Add([]byte("master0:name=shop,status=sdown,odown,address=10.0.0.1:6379,slaves=2,sentinels=3\r\n"))
+	f.Add(append(append(append(myStr("def"), 0, 0, 0), myStr("Slave_IO_Running")...), myStr("Slave_IO_Running")...))
+	f.Add([]byte{0xfe, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 1})
+	f.Fuzz(func(t *testing.T, b []byte) {
+		if v, err := respScalars(bufio.NewReader(strings.NewReader(string(b)))); err == nil {
+			size := 0
+			for _, x := range v {
+				size += len(x)
+			}
+			if len(v) > respMaxItems || size > len(b) {
+				t.Errorf("%d values of %d bytes out of %d", len(v), size, len(b))
+			}
+		}
+		_ = redisWatched.FindAllStringSubmatch(string(b), redisMaxWatched)
+		if n := myColumn(b); len(n) > len(b) {
+			t.Errorf("a name of %d bytes out of %d", len(n), len(b))
+		}
+		res := myResult{row: b, names: []string{"a", "b", "Slave_IO_Running", myColumn(b)}}
+		if v := res.value("Slave_IO_Running"); len(v) > len(b) {
+			t.Errorf("a value of %d bytes out of %d", len(v), len(b))
+		}
+	})
+}

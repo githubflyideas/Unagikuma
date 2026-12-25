@@ -12717,59 +12717,7 @@
                           "type": "string"
                         },
                         "state": {
-                          "additionalProperties": false,
-                          "properties": {
-                            "acked": {
-                              "type": "boolean"
-                            },
-                            "acked_by": {
-                              "type": "string"
-                            },
-                            "first_acked_at": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "hard_at": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "last_notify_at": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "notify_count": {
-                              "type": "integer"
-                            },
-                            "opened_at": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "reason_class": {
-                              "type": "string"
-                            },
-                            "retry_at": {
-                              "format": "date-time",
-                              "type": "string"
-                            },
-                            "told": {
-                              "type": "integer"
-                            },
-                            "tracked": {
-                              "type": "boolean"
-                            },
-                            "undelivered": {
-                              "type": "integer"
-                            }
-                          },
-                          "required": [
-                            "opened_at",
-                            "hard_at",
-                            "notify_count",
-                            "tracked",
-                            "last_notify_at",
-                            "reason_class"
-                          ],
-                          "type": "object"
+                          "$ref": "#/components/schemas/IncidentState"
                         },
                         "system": {
                           "type": "string"
@@ -16376,53 +16324,7 @@
                             "type": "string"
                           },
                           "state": {
-                            "additionalProperties": false,
-                            "properties": {
-                              "first_acked_at": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "hard_at": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "last_notify_at": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "notify_count": {
-                                "type": "integer"
-                              },
-                              "opened_at": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "reason_class": {
-                                "type": "string"
-                              },
-                              "retry_at": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "tracked": {
-                                "type": "boolean"
-                              },
-                              "undelivered": {
-                                "type": "integer"
-                              }
-                            },
-                            "required": [
-                              "opened_at",
-                              "hard_at",
-                              "notify_count",
-                              "tracked",
-                              "last_notify_at",
-                              "undelivered",
-                              "retry_at",
-                              "first_acked_at",
-                              "reason_class"
-                            ],
-                            "type": "object"
+                            "$ref": "#/components/schemas/IncidentState"
                           },
                           "title": {
                             "type": "string"

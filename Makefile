@@ -22,7 +22,7 @@ fmt:
 FUZZTIME ?= 30s
 FUZZ := internal/config:FuzzConfig internal/config:FuzzSelector internal/cluster:FuzzReadFrame \
 	internal/cluster:FuzzDecodeJoin internal/cluster:FuzzCompatible internal/probe:FuzzParseDNS \
-	internal/probe:FuzzBER internal/probe:FuzzJSONPath internal/probe:FuzzUDPReplies internal/probe:FuzzDeepReplies internal/probe:FuzzOracleReplies internal/probe:FuzzBrokerMessages \
+	internal/probe:FuzzBER internal/probe:FuzzJSONPath internal/probe:FuzzUDPReplies internal/probe:FuzzDeepReplies internal/probe:FuzzOracleReplies internal/probe:FuzzBrokerMessages internal/probe:FuzzMemberReplies \
 	internal/schedule:FuzzCron internal/schedule:FuzzEvery internal/importer:FuzzKuma internal/backup:FuzzRestore \
 	internal/config:FuzzWriteBack internal/config:FuzzUpsertRoundTrip internal/config:FuzzRoundTrip internal/importer:FuzzNagios \
 	internal/notify:FuzzReply
