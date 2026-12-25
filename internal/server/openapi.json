@@ -1530,6 +1530,11 @@
           "before": {
             "type": "boolean",
             "description": "In a message: the site last checked before the failure, or the recovery, the message is about."
+          },
+          "before_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long before, in milliseconds."
           }
         },
         "required": [

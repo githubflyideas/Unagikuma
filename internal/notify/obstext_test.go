@@ -19,6 +19,7 @@ func TestObservationText(t *testing.T) {
 		{NodeID: "c", Status: "up", ReceivedAt: since.Add(-10 * time.Second), AgeMS: 30000},
 		{NodeID: "d", Status: "up", Stale: true},
 	}}
+	s.Mark("a")
 	got := ObservationText("en", s, "a")
 	for _, want := range []string{"a ✗", "b ✓ (checked after the failure)", "c ✓ (40s before the failure)", "d ⊘"} {
 		if !strings.Contains(got, want) {
@@ -48,13 +49,13 @@ func TestObservationTextOfARecovery(t *testing.T) {
 		{NodeID: "c", Status: "down", Down: 2, Of: 2, ReceivedAt: back.Add(-20 * time.Second)},
 		{NodeID: "d", Status: "up", ReceivedAt: back.Add(3 * time.Second)},
 	}}
+	s.Mark("a")
 	if got, want := ObservationText("en", s, "a"), "a ✓, b ✗ (20s before the recovery), c ✗ 2/2 (20s before the recovery), d ✓ (checked after the recovery)"; got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}
 	if zh := ObservationText("zh", s, "a"); !strings.Contains(zh, "恢复前 20") || !strings.Contains(zh, "恢复后复查") {
 		t.Errorf("zh: %q", zh)
 	}
-	s.Mark("a")
 	for i, want := range []bool{false, true, true, false} {
 		if s.Rows[i].Before != want {
 			t.Errorf("%s: before=%v", s.Rows[i].NodeID, s.Rows[i].Before)

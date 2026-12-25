@@ -12,6 +12,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/hostclock"
 	"github.com/githubflyideas/unagikuma/internal/netscope"
 	"github.com/githubflyideas/unagikuma/internal/notify"
+	"github.com/githubflyideas/unagikuma/internal/observation"
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
 )
@@ -44,9 +45,14 @@ func svcOn(name, target string) MonitorSpec {
 
 func newMachines(t *testing.T, mons []MonitorSpec, opts ...machinesOpt) *machines {
 	t.Helper()
+	return newMachinesWith(t, newMemSink(), mons, opts...)
+}
+
+func newMachinesWith(t *testing.T, sink Sink, mons []MonitorSpec, opts ...machinesOpt) *machines {
+	t.Helper()
 	t.Parallel()
 	d := &machines{t: t, down: map[string]string{}, peer: map[string]string{}, slow: map[string]time.Duration{}, probes: map[string]int{}}
-	d.e = New(Deps{Probe: d.probe, Send: d.send, Sink: newMemSink(),
+	d.e = New(Deps{Probe: d.probe, Send: d.send, Sink: sink,
 		HostClock: func() (hostclock.Reading, bool) { return hostclock.Reading{}, false },
 		Gateways:  func() ([]netscope.Gateway, error) { return nil, nil }})
 	tun := map[string]string{"engine.first-round-delay": "0s", "suspend.recheck-spread": "0s", "suspend.tick": "200ms", "engine.round-grace": "0s",
@@ -806,5 +812,61 @@ func TestDailyMessagesNameAMachineOnce(t *testing.T) {
 	check("reminder", in.Message.Body)
 	if !strings.Contains(in.Message.Title, "28") {
 		t.Fatalf("%q", in.Message.Title)
+	}
+}
+
+// siteSink holds what another site last saw of each monitor.
+type siteSink struct {
+	*memSink
+	mu   sync.Mutex
+	rows map[string]observation.Row
+}
+
+func (s *siteSink) RecordSiteObservation(r observation.Row) error { return nil }
+
+func (s *siteSink) saw(status string, at time.Time, names ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, n := range names {
+		s.rows[n] = observation.Row{MonitorID: n, NodeID: "b", Status: status, CheckedAt: at, ReceivedAt: at}
+	}
+}
+
+func (s *siteSink) SiteObservationSnapshot(name, _ string, _ []string, _ time.Time) (*observation.Snapshot, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return &observation.Snapshot{Rows: []observation.Row{{MonitorID: name, NodeID: "a", Status: "down"}, s.rows[name]}}, nil
+}
+
+// What another site saw before the machine failed, came back or failed
+// again is marked as from before, in every one of these messages. The
+// second failure was held against the start of the first one.
+func TestMachineMessagesDateWhatOtherSitesSaw(t *testing.T) {
+	names := []string{"dns", "http", "tcp"}
+	var mons []MonitorSpec
+	for i, n := range names {
+		mons = append(mons, svcOn(n, fmt.Sprintf("10.0.0.5:%d", 80+i)))
+	}
+	sink := &siteSink{memSink: newMemSink(), rows: map[string]observation.Row{}}
+	d := newMachinesWith(t, sink, mons, func(cfg *Config, _ map[string]string) {
+		cfg.SourceNode, cfg.Self = "a", "a"
+		cfg.ObservationSites = map[string][]string{"dns": {"a", "b"}, "http": {"a", "b"}, "tcp": {"a", "b"}}
+	})
+	for i, step := range []struct{ reason, kind, saw string }{
+		{probe.ReasonConnRefused, "PROBLEM", "up"}, {"", "RECOVERY", "down"}, {probe.ReasonConnRefused, "REOPEN", "up"}, {"", "RECOVERY", "down"},
+	} {
+		sink.saw(step.saw, time.Now(), names...) // the other site's last look, just before
+		time.Sleep(20 * time.Millisecond)
+		d.set(step.reason, names...)
+		m := d.only(i+1, 2*time.Second)[i]
+		if m.Kind != step.kind || m.Observations == nil || len(m.Observations.Rows) != 2 {
+			t.Fatalf("message %d: %s\n%+v", i+1, d.text(), m.Observations)
+		}
+		if r := m.Observations.Rows[1]; !r.Before || r.BeforeMS <= 0 || r.BeforeMS > 5000 {
+			t.Errorf("message %d (%s): what the other site saw is not marked as from before: %+v", i+1, step.kind, r)
+		}
+		if m.Observations.Recovery != (step.kind == "RECOVERY") || m.Observations.Rows[0].Before {
+			t.Errorf("message %d (%s): recovery=%v, own row %+v", i+1, step.kind, m.Observations.Recovery, m.Observations.Rows[0])
+		}
 	}
 }

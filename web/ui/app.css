@@ -1216,7 +1216,7 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
   /* With the menu at the side there is nothing between the title and the
      search: they share one row, and every page starts 40px higher. */
   .shell.chrome-side .top { flex-wrap: nowrap; }
-  .shell.chrome-side .top .crumbs { flex: 1 1 auto; }
+  .shell.chrome-side .top .crumbs { flex: 1 0 auto; max-width: 55%; } /* the search gives way, not the title */
   .shell.chrome-side .top .search { width: min(560px, 50%); flex: 0 1 560px; }
 }
 @media (max-width: 860px) {
@@ -2003,7 +2003,7 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 .page.list .mon-table td.mon-name .name { font-size: var(--fs-body); font-weight: 620; }
 .page.list .mon-table tbody td { padding-block: var(--sp-1); height: 37px; box-sizing: border-box; }
 @media (min-width: 641px) {
-  .page.list .mon-line { display: grid; grid-template-columns: minmax(0, 1.5fr) 78px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+  .page.list .mon-line { display: grid; grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
   .page.list .mon-line .mon-nm { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   .page.list .mon-line .tag.type { justify-self: start; }
 }
@@ -2108,6 +2108,6 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 /* Below 1400px the menu and the list share a narrow page: when the state
    changed is the tooltip of the state, and the name gets the room. */
 @media (max-width: 1400px) { .tbl.mon-table .hide-md { display: none; } .page.list .mon-table td.mon-name { width: 100%; } }
-@media (min-width: 641px) and (max-width: 1400px) { .page.list .mon-line { grid-template-columns: minmax(0, 1.8fr) 72px minmax(0, 1fr); } }
+@media (min-width: 641px) and (max-width: 1400px) { .page.list .mon-line { grid-template-columns: minmax(0, 1.2fr) 72px minmax(0, 1fr); } }
 .hive.one { grid-template-columns: minmax(0, 1fr); }
 .situation :is(.sit-text p, .sit-n span), .mon-hero .muted { color: color-mix(in srgb, var(--muted) 82%, var(--text)); }

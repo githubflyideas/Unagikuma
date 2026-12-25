@@ -690,19 +690,7 @@ func (e *Engine) describe(in *Intent, incs, down []*Incident, now time.Time) (al
 	}
 	group.Trim(maxNamed)
 	msg.Title = notify.GroupTitle(msg)
-	if back {
-		// All of them are back since the last one was: what a site saw of
-		// any of them before that is from before.
-		since = incs[0].State.ResolvedAt
-		for _, inc := range incs[1:] {
-			if inc.State.ResolvedAt.After(since) {
-				since = inc.State.ResolvedAt
-			}
-		}
-	}
-	if in.obs = e.groupFetch(in.monitors(), since); in.obs != nil {
-		in.obs.back = back
-	}
+	in.obs = e.groupFetch(in.monitors(), incs, back)
 	in.obs.prefetch()
 	return false
 }
@@ -807,18 +795,34 @@ const maxNamed = 500
 const maxGroupObs = 50
 
 // groupFetch sums up, for each site, how many of a group's services it
-// sees failing.
-func (e *Engine) groupFetch(names []string, since time.Time) *obsFetch {
-	var parts []*obsFetch
-	for _, n := range names[:min(len(names), maxGroupObs)] {
-		if f := e.observationFetch(n); f != nil {
-			parts = append(parts, f)
+// sees failing. Each service has its own moment of change; the group's is
+// when the first one failed or the last one was back.
+func (e *Engine) groupFetch(names []string, incs []*Incident, back bool) *obsFetch {
+	came := map[string]time.Time{}
+	if back {
+		for _, inc := range incs {
+			came[inc.Monitor] = inc.State.ResolvedAt
 		}
+	}
+	var parts []*obsFetch
+	var since time.Time
+	for _, n := range names[:min(len(names), maxGroupObs)] {
+		f := e.observationFetch(n)
+		if f == nil {
+			continue
+		}
+		if at := came[n]; !at.IsZero() {
+			f.since = at
+		}
+		if !f.since.IsZero() && (since.IsZero() || f.since.After(since) == back) {
+			since = f.since
+		}
+		parts = append(parts, f)
 	}
 	if len(parts) == 0 {
 		return nil
 	}
-	f := &obsFetch{since: since, self: parts[0].self, gateway: parts[0].gateway, uplink: parts[0].uplink, wait: observationReadWait, done: make(chan struct{}), log: parts[0].log}
+	f := &obsFetch{since: since, back: back, self: parts[0].self, marked: true, gateway: parts[0].gateway, uplink: parts[0].uplink, wait: observationReadWait, done: make(chan struct{}), log: parts[0].log}
 	f.read = func() (*observation.Snapshot, error) {
 		var snaps []*observation.Snapshot
 		for _, p := range parts {
@@ -827,6 +831,8 @@ func (e *Engine) groupFetch(names []string, since time.Time) *obsFetch {
 				return nil, err
 			}
 			if s != nil {
+				s.Since = p.since
+				s.Mark(p.self)
 				snaps = append(snaps, s)
 			}
 		}

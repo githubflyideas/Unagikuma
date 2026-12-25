@@ -52,6 +52,7 @@ type obsFetch struct {
 	since   time.Time
 	back    bool   // since is when it recovered, not when it failed
 	self    string // this site's name in the rows
+	marked  bool   // read marks the rows itself: several monitors, each with its own moment
 	gateway string
 	uplink  string
 	wait    time.Duration
@@ -95,7 +96,9 @@ func (f *obsFetch) readOnce() *observation.Snapshot {
 	}
 	if snap != nil {
 		snap.Since, snap.Recovery, snap.Gateway, snap.Uplink = f.since, f.back, f.gateway, f.uplink
-		snap.Mark(f.self)
+		if !f.marked {
+			snap.Mark(f.self)
+		}
 	}
 	return snap
 }
@@ -140,14 +143,35 @@ func (f *obsFetch) ready() *observation.Snapshot {
 }
 
 // observe prepares the sites' observations for a notice about one monitor.
-// For a recovery what counts is whether a site has checked since the
-// monitor was back: one that has not still calls it down.
 func (e *Engine) observe(in *Intent, monitor string) {
 	in.obs = e.observationFetch(monitor)
-	if inc := e.incidents[in.IncidentID]; in.obs != nil && inc != nil && classOfNotice(in.Kind) == classBack {
-		in.obs.since, in.obs.back = inc.State.ResolvedAt, true
+	if in.obs != nil && classOfNotice(in.Kind) == classBack {
+		in.obs.back = true
+		if inc := e.incidents[in.IncidentID]; inc != nil && !inc.State.Open() {
+			in.obs.since = inc.State.ResolvedAt
+		}
 	}
 	in.obs.prefetch()
+}
+
+// changed is when a monitor last failed or came back, which is what the
+// sites' observations are held against: one from before it says nothing of
+// what holds now. A problem that opened again counts from then on.
+func (e *Engine) changed(name string) time.Time {
+	if rt := e.states[name]; rt != nil && !rt.FailSince.IsZero() {
+		return rt.FailSince
+	}
+	inc := e.byMonitor[name]
+	if inc == nil {
+		inc = e.lowByMon[name]
+	}
+	switch {
+	case inc == nil:
+		return time.Time{}
+	case inc.State.Open():
+		return inc.State.HardAt
+	}
+	return inc.State.ResolvedAt
 }
 
 // observationFetch prepares, in the engine loop, what an alert about a
@@ -208,9 +232,7 @@ func (e *Engine) observationFetch(name string) *obsFetch {
 		done: make(chan struct{}),
 		log:  func(msg string, args ...any) { e.log.Warn(msg, append([]any{"monitor", name}, args...)...) },
 	}
-	if rt := e.states[name]; rt != nil {
-		f.since = rt.FailSince
-	}
+	f.since = e.changed(name)
 	h := e.localnet.Health(now)
 	f.gateway, f.uplink = h.GatewayState, h.Uplink
 	if f.gateway == "" {

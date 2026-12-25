@@ -28,8 +28,10 @@ type Row struct {
 	Stale       bool      `json:"stale"`
 	// Before: the site last checked before the change a message is about (a
 	// snapshot's Since), so its status is from before it. Never set for the
-	// site that sends the message, nor outside of messages.
-	Before bool `json:"before,omitempty"`
+	// site that sends the message, nor outside of messages. BeforeMS is how
+	// long before.
+	Before   bool  `json:"before,omitempty"`
+	BeforeMS int64 `json:"before_ms,omitempty"`
 	// Down of Of monitors fail on this site, in the sum of several
 	// monitors' rows (see Sum); zero in the row of one monitor.
 	Down int `json:"down,omitempty"`
@@ -74,18 +76,23 @@ func (s Snapshot) Summary() string {
 	return strings.Join(parts, ", ")
 }
 
-// CheckedHere is when the row's check was made, on the receiving site's
-// clock: the time it arrived less its age then. Clocks of other sites are
-// never compared with this one.
-// Mark notes which rows are from before Since; self names the site the
-// snapshot was taken on.
+// Mark notes which rows are from before Since, and how long before; self
+// names the site the snapshot was taken on.
 func (s *Snapshot) Mark(self string) {
 	for i := range s.Rows {
 		r := &s.Rows[i]
-		r.Before = !s.Since.IsZero() && !r.Stale && r.NodeID != self && r.CheckedHere().Before(s.Since)
+		if s.Since.IsZero() || r.Stale || r.NodeID == self {
+			continue
+		}
+		if ahead := s.Since.Sub(r.CheckedHere()); ahead > 0 {
+			r.Before, r.BeforeMS = true, ahead.Milliseconds()
+		}
 	}
 }
 
+// CheckedHere is when the row's check was made, on the receiving site's
+// clock: the time it arrived less its age then. Clocks of other sites are
+// never compared with this one.
 func (r Row) CheckedHere() time.Time {
 	if r.ReceivedAt.IsZero() {
 		return r.CheckedAt
@@ -95,7 +102,8 @@ func (r Row) CheckedHere() time.Time {
 
 // Sum is one row a site over the snapshots of several monitors: down when
 // any of them fails there, with how many do. A row that is stale does not
-// count, unless they all are.
+// count, unless they all are. A site's word is from before when any of it
+// is: each monitor has its own moment.
 func Sum(snaps []*Snapshot) *Snapshot {
 	if len(snaps) == 0 {
 		return nil
@@ -120,6 +128,7 @@ func Sum(snaps []*Snapshot) *Snapshot {
 			if r.CheckedAt.Before(o.CheckedAt) {
 				o.CheckedAt, o.ReceivedAt, o.AgeMS = r.CheckedAt, r.ReceivedAt, r.AgeMS
 			}
+			o.Before, o.BeforeMS = o.Before || r.Before, max(o.BeforeMS, r.BeforeMS)
 			o.Of++
 			switch {
 			case r.Status == "down":

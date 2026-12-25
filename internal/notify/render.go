@@ -223,8 +223,8 @@ func startedLine(m *Message) string {
 // whether they were checked after it began (asked to check at once) or
 // are from before it, and how long before: those are the sites' last word,
 // not proof either way. For a recovery the same is said of the moment it
-// was back: a site that still says ✗ has mostly not checked since. self is
-// the site sending the alert.
+// was back: a site that still says ✗ has mostly not checked since. The rows
+// are marked (Snapshot.Mark); self is the site sending the alert.
 func ObservationText(lang string, s *observation.Snapshot, self string) string {
 	var parts []string
 	before, after := "msg.obs.before", "msg.obs.after"
@@ -249,8 +249,8 @@ func ObservationText(lang string, s *observation.Snapshot, self string) string {
 		}
 		isSelf := r.NodeID == self || (r.Title != "" && r.Title == self)
 		if !r.Stale && r.Status != "paused" && !s.Since.IsZero() && !isSelf {
-			if at := r.CheckedHere(); at.Before(s.Since) {
-				p += " (" + i18n.T(lang, before, "age", i18n.Duration(s.Since.Sub(at).Round(time.Second), lang)) + ")"
+			if r.Before {
+				p += " (" + i18n.T(lang, before, "age", i18n.Duration(max((time.Duration(r.BeforeMS)*time.Millisecond).Round(time.Second), time.Second), lang)) + ")"
 			} else {
 				p += " (" + i18n.T(lang, after) + ")"
 			}
