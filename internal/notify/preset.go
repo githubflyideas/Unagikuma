@@ -33,12 +33,15 @@ type Preset struct {
 	// cannot work and is refused.
 	One bool `json:"one"`
 	// Limits are the longest title, body and whole text the service
-	// takes, in characters (BodyBytes in bytes); 0 = not limited.
+	// takes, in characters, in bytes or in UTF-16 units, as the service
+	// counts them; 0 = not limited.
 	Limits struct {
 		Title     int `json:"title"`
 		Body      int `json:"body"`
 		BodyBytes int `json:"body_bytes"`
 		Text      int `json:"text"`
+		TextBytes int `json:"text_bytes"`
+		TextUTF16 int `json:"text_utf16"`
 	} `json:"limits"`
 }
 
@@ -46,13 +49,13 @@ type Preset struct {
 // limits.
 func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[string]any {
 	l := p.Limits
-	if l.Title == 0 && l.Body == 0 && l.BodyBytes == 0 && l.Text == 0 {
+	if l == (Preset{}).Limits {
 		return templateData(m, o, escapeJSON)
 	}
 	d := templateData(m, o, false)
 	title, body := cut(d["Title"].(string), limit{runes: l.Title}), fit(d["Body"].(string), limit{runes: l.Body, bytes: l.BodyBytes}, m.Lang)
 	d["Title"], d["Body"] = title, body
-	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), limit{runes: l.Text}, m.Lang)
+	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), limit{runes: l.Text, bytes: l.TextBytes, utf16: l.TextUTF16}, m.Lang)
 	if escapeJSON {
 		escapeForJSON(d)
 	}

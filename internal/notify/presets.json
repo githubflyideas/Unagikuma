@@ -327,7 +327,7 @@
     "content_type": "json",
     "body": "{\"to\":\"{{.to}}\",\"messages\":[{\"type\":\"text\",\"text\":\"{{.Text}}\"}]}",
     "limits": {
-      "text": 5000
+      "text_utf16": 5000
     },
     "group": "chat",
     "docs": "https://developers.line.biz/en/reference/messaging-api/",
@@ -565,7 +565,7 @@
     "content_type": "json",
     "body": "{\"roomId\":\"{{.room}}\",\"text\":\"{{.Text}}\"}",
     "limits": {
-      "text": 7000
+      "text_bytes": 7400
     },
     "group": "chat",
     "docs": "https://developer.webex.com/docs/api/v1/messages/create-a-message"
@@ -915,7 +915,7 @@
     "body": "{\"notifications\":[{\"tokens\":[{{range $i, $n := split \",\" .to}}{{if $i}},{{end}}\"{{$n}}\"{{end}}],\"platform\":{{if eq .platform \"ios\"}}1{{else if eq .platform \"huawei\"}}3{{else}}2{{end}},\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":\"high\"{{if .topic}},\"topic\":\"{{.topic}}\"{{end}}}]}",
     "limits": {
       "title": 200,
-      "body": 2000
+      "body_bytes": 2700
     },
     "group": "push",
     "success": {
@@ -1100,7 +1100,7 @@
     "body": "{\"to\":\"{{.to}}\",\"data\":{\"message\":\"{{.Title}}\"},\"notification\":{\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\",\"badge\":1}}",
     "limits": {
       "title": 200,
-      "body": 2000
+      "body_bytes": 2700
     },
     "group": "push",
     "each": "to",
@@ -1316,6 +1316,10 @@
     "url": "https://api.flashcat.cloud/event/push/alert/standard?integration_key={{urlquery .key}}",
     "content_type": "json",
     "body": "{\"title_rule\":\"{{.Title}}\",\"event_status\":\"{{if eq .Kind \"RECOVERY\"}}Ok{{else if eq .Priority \"low\"}}Warning{{else}}Critical{{end}}\",\"alert_key\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"description\":\"{{.Body}}\"}",
+    "limits": {
+      "title": 512,
+      "body": 2048
+    },
     "group": "incident",
     "docs": "https://docs.flashduty.com/zh/on-call/integration/alert-integration/alert-sources/standard-alert"
   },
@@ -1425,6 +1429,10 @@
     },
     "content_type": "json",
     "body": "[{\"eventType\":\"UnagikumaAlert\",\"kind\":\"{{.Kind}}\",\"incident\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"title\":\"{{.Title}}\",\"description\":\"{{.Body}}\"}]",
+    "limits": {
+      "title": 1000,
+      "body_bytes": 4000
+    },
     "group": "incident",
     "docs": "https://docs.newrelic.com/docs/data-apis/ingest-apis/event-api/introduction-event-api/"
   },
@@ -1973,7 +1981,7 @@
     "content_type": "form",
     "body": "from={{urlquery .from}}&to={{urlquery .to}}&secret={{urlquery .password}}&text={{urlquery .Text}}",
     "limits": {
-      "text": 3500
+      "text_bytes": 3500
     },
     "group": "chat",
     "each": "to",
@@ -2567,6 +2575,10 @@
     },
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"description\":\"{{.Body}}\",\"fingerprint\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"monitoring_tool\":\"unagikuma\",\"severity\":\"{{if eq .Priority \"low\"}}medium{{else}}critical{{end}}\"{{if eq .Kind \"RECOVERY\"}},\"end_time\":\"{{rfc3339 .Time}}\"{{end}}}",
+    "limits": {
+      "title": 200,
+      "body": 1000
+    },
     "group": "incident",
     "docs": "https://docs.gitlab.com/ee/operations/incident_management/integrations.html"
   },
