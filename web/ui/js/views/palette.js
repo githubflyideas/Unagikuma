@@ -4,7 +4,7 @@
 import { html, useState, useEffect, useLayoutEffect, useRef } from '../lib.js';
 import { t, currentLang } from '../i18n.js';
 import { get, post, listOf } from '../api.js';
-import { Pill, openMonitor, enc, toast, toastError, checkNow, useDialogFocus } from '../ui.js';
+import { Pill, openMonitor, enc, toast, toastError, checkNow, useDialogFocus, addQuick, quickText } from '../ui.js';
 
 export function openPalette() { dispatchEvent(new CustomEvent('unagikuma:palette')); }
 
@@ -27,7 +27,7 @@ function keywordQuery(q) {
 // looksLikeTarget guesses that the text is something to monitor rather
 // than a search.
 function looksLikeTarget(q) {
-  return /^(https?:\/\/|(tcp|udp|ping|dns|ntp|snmp|syslog|http|https)\s)/i.test(q) || /[.:]/.test(q.split(/\s/)[0]);
+  return /^([a-z][a-z+]*:\/\/|(tcp|udp|ping|dns|ntp|snmp|syslog|http|https)\s)/i.test(q) || /[.:]/.test(q.split(/\s/)[0]);
 }
 
 function Palette({ onClose }) {
@@ -56,10 +56,10 @@ function Palette({ onClose }) {
     if (p.errors.length) throw new Error(p.errors[0].msg);
     let n = 0;
     for (const r of p.records) {
-      await post('/monitors', { record: { name: r.name, type: r.type, target: r.target, opts: r.opts }, message: 'quick add' });
+      await addQuick(r, 'quick add');
       n++;
     }
-    toast(t('ui.pal.added', { n, what: p.records.map(r => r.text).join(' · ') }));
+    toast(t('ui.pal.added', { n, what: p.records.map(quickText).join(' · ') }));
     if (p.records.length === 1) openMonitor(p.records[0].name);
   };
 

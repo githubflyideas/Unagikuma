@@ -23247,7 +23247,8 @@
               "schema": {
                 "properties": {
                   "text": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "One target per line, at most 500 lines: a web address, host:port, a type and its target, or a connection address such as mysql://user:password@host/db. Lines that begin with # or ; are skipped."
                   }
                 },
                 "required": [

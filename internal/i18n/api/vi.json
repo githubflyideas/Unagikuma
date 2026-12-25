@@ -130,5 +130,10 @@
 "token": "token",
 "user": "người dùng",
 "version": "phiên bản",
-"monitor %s not found": "không tìm thấy mục giám sát %s"
+"monitor %s not found": "không tìm thấy mục giám sát %s",
+"one target per line; this part is left over: %s": "Mỗi dòng một đích; phần thừa: %s",
+"%s is a whole network; write one address per line": "%s là cả một mạng; hãy viết mỗi dòng một địa chỉ",
+"write one server per line, such as %s": "Hãy viết mỗi dòng một máy chủ, ví dụ %s",
+"%s is not known here; write the type and the address, such as %s": "%s không được hỗ trợ ở đây; hãy viết loại và địa chỉ, ví dụ %s",
+"at most %d lines at once; add the others afterwards": "Mỗi lần tối đa %d dòng; hãy thêm phần còn lại sau"
 }

@@ -130,5 +130,10 @@
 "token": "টোকেন",
 "user": "ব্যবহারকারী",
 "version": "সংস্করণ",
-"monitor %s not found": "মনিটর %s পাওয়া যায়নি"
+"monitor %s not found": "মনিটর %s পাওয়া যায়নি",
+"one target per line; this part is left over: %s": "প্রতি লাইনে একটি লক্ষ্য লিখুন; বাড়তি অংশ: %s",
+"%s is a whole network; write one address per line": "%s একটি সম্পূর্ণ নেটওয়ার্ক; প্রতি লাইনে একটি ঠিকানা লিখুন",
+"write one server per line, such as %s": "প্রতি লাইনে একটি সার্ভার লিখুন, যেমন %s",
+"%s is not known here; write the type and the address, such as %s": "%s এখানে সমর্থিত নয়; ধরন ও ঠিকানা লিখুন, যেমন %s",
+"at most %d lines at once; add the others afterwards": "একবারে সর্বোচ্চ %d লাইন; বাকিগুলো পরে যোগ করুন"
 }

@@ -2,7 +2,7 @@
 import { html, useState, useEffect } from '../lib.js';
 import { t, has, detailText, currentLang } from '../i18n.js';
 import { get, post, put, ifMatch, newKey, me, listOf } from '../api.js';
-import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, enc, go, toast, toastError, errText, useDocTitle, regionTitle, Copy } from '../ui.js';
+import { useFetch, Loading, ErrorBox, Field, Modal, Pill, msText, reasonText, enc, go, toast, toastError, errText, useDocTitle, regionTitle, Copy, addQuick, quickText } from '../ui.js';
 import { OptGrid, OptSection, DurationInput, optApplies, changeOpts, optLabel } from './options.js';
 
 // Check types, grouped for the type menu.
@@ -900,7 +900,7 @@ export function MonitorEditor({ name }) {
 const exTitle = () => { const v = t('ui.quick.ex_title'); return /\s/.test(v) ? '"' + v + '"' : v; };
 const quickExamples = () => [
   ['https://www.example.com', 'http'], ['http://1.3.5.7:8080', 'http'], ['ping 1.1.1.1', 'ping'], ['icmp 9.9.9.9', 'ping'],
-  ['tcp 12.23.23.23:22', 'tcp'], ['10.0.0.5:5432', 'tcp'], ['udp 8.8.8.8:53', 'udp'], ['udp 10.0.0.1:ntp', 'udp_kw'],
+  ['tcp 12.23.23.23:22', 'tcp'], ['10.0.0.5:5432', 'tcp'], ['mysql://user:password@db.example.com/shop', 'conn'], ['udp 8.8.8.8:53', 'udp'], ['udp 10.0.0.1:ntp', 'udp_kw'],
   ['https://shop.example.com name=shop tags=env:prod', 'opts'],
   ['https://pay.example.com name=pay title=' + exTitle() + ' region=global scope=wan group=payments tags=env:prod,tier:1 policy=default', 'full'],
 ];
@@ -928,7 +928,7 @@ export function QuickAdd({ onClose, onDone, region = '' }) {
         const opts = { ...r.opts };
         if (where.group) opts.group = where.group;
         if (where.region && where.region !== 'global') opts.region = where.region;
-        await post('/monitors', { record: { name: r.name, type: r.type, target: r.target, opts }, message: 'quick add' });
+        await addQuick({ ...r, opts }, 'quick add');
         n++;
       } catch (e) { toast(r.name + ': ' + errText(e), 'error'); }
     }
@@ -964,7 +964,7 @@ export function QuickAdd({ onClose, onDone, region = '' }) {
       ${parsed.errors.map(e => html`<div class="banner error small">${t('ui.quick.line', { line: e.line })}: ${e.msg}</div>`)}
       <table class="tbl"><tbody>${parsed.records.map((r, i) => html`<tr>
         <td style=${{ width: '28px' }}><input type="checkbox" checked=${pick.has(i)} onChange=${() => { const s = new Set(pick); s.has(i) ? s.delete(i) : s.add(i); setPick(s); }} /></td>
-        <td><code class="ltr">${r.text}</code>${r.warnings.map(w => html`<div class="small warn-text">${w}</div>`)}</td>
+        <td><code class="ltr">${quickText(r)}</code>${r.warnings.map(w => html`<div class="small warn-text">${w}</div>`)}</td>
       </tr>`)}</tbody></table>
     </div>`}
   <//>`;

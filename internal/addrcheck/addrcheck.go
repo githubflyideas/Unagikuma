@@ -4,6 +4,8 @@
 //   - Impossible forms (10.0.0.256, five numeric labels) are refused:
 //     they are not an IP address and never a host name either, because a
 //     top-level label of digits alone does not exist.
+//   - So are names with a character no host name has (a comma, a quote,
+//     a blank).
 //   - Ambiguous forms (010.0.0.1, 127.1, 0x7f.0.0.1, 2130706433) are
 //     refused with the plain dotted-quad form suggested. Some systems
 //     read these as addresses, each in its own way; silently picking a
@@ -45,6 +47,10 @@ func (e *Error) Error() string {
 		e.Host, e.Suggestion)
 }
 
+// impossible are the characters no name server has in a host name: two
+// addresses joined by a comma, a pasted quote or bracket.
+const impossible = " \t,;!'\"`()<>{}|\\^&=+*?#"
+
 // Check returns nil when host may be used as written, or an *Error
 // naming the input and, for an ambiguous form, suggesting the plain
 // form to write instead. Nothing is rewritten: the caller refuses the
@@ -53,6 +59,9 @@ func Check(host string) error {
 	h := strings.Trim(host, "[]")
 	if h == "" || strings.Contains(h, "$") {
 		return nil
+	}
+	if strings.ContainsAny(h, impossible) {
+		return &Error{Host: host}
 	}
 	if _, err := netip.ParseAddr(h); err == nil {
 		return nil // a plain IP address, zone included

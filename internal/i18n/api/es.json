@@ -130,5 +130,10 @@
 "token": "token",
 "user": "usuario",
 "version": "versión",
-"monitor %s not found": "monitor %s no encontrado"
+"monitor %s not found": "monitor %s no encontrado",
+"one target per line; this part is left over: %s": "Un destino por línea; sobra: %s",
+"%s is a whole network; write one address per line": "%s es una red completa; escriba una dirección por línea",
+"write one server per line, such as %s": "Escriba un servidor por línea, por ejemplo %s",
+"%s is not known here; write the type and the address, such as %s": "%s no se reconoce aquí; escriba el tipo y la dirección, por ejemplo %s",
+"at most %d lines at once; add the others afterwards": "Como máximo %d líneas a la vez; añada las demás después"
 }

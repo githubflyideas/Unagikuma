@@ -17,6 +17,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/notify"
 	"github.com/githubflyideas/unagikuma/internal/observation"
 	"github.com/githubflyideas/unagikuma/internal/probe"
@@ -1522,47 +1523,88 @@ func (s *Server) quickadd(w http.ResponseWriter, r *http.Request) (any, error) {
 			used[m.Name] = true
 		}
 	}
+	refuse := func(line int, err error) {
+		msg := err.Error()
+		var ae *APIError
+		if errors.As(err, &ae) {
+			msg = ae.localized(requestLang(r)).Message
+		}
+		out.Errors = append(out.Errors, lineErr{line, msg})
+	}
+	// The lines are judged together, in one pass over the configuration:
+	// one pass a line would take minutes for a long list on a large one.
+	type entry struct {
+		line int
+		spec config.RecordSpec
+	}
+	text := strings.TrimRight(cur.Text, "\n") + "\n"
+	first := strings.Count(text, "\n") + 1
+	var entries []entry
 	for i, line := range strings.Split(req.Text, "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" || strings.HasPrefix(line, ";") {
+		if line = quickLine(line); line == "" {
 			continue
 		}
+		if len(entries)+len(out.Errors) >= quickMaxLines {
+			refuse(i+1, quickErr("at most %d lines at once; add the others afterwards", quickMaxLines))
+			break
+		}
 		spec, err := quickRecord(line, used)
+		if err == nil && strings.ContainsAny(spec.Render(), "\n\r") {
+			err = quickErr("%s: invalid value; a valid example is %s", "target", "10.0.0.5")
+		}
 		if err != nil {
-			out.Errors = append(out.Errors, lineErr{i + 1, err.Error()})
+			refuse(i+1, err)
 			continue
 		}
 		used[spec.Name] = true
-		text := strings.TrimRight(cur.Text, "\n") + "\n" + spec.Render() + "\n"
+		entries = append(entries, entry{i + 1, spec})
+		text += spec.Render() + "\n"
+	}
+	found := map[int][]config.Diagnostic{}
+	if len(entries) > 0 {
 		_, diags := s.app.ValidateConfig([]byte(text))
-		rc := rec{Name: spec.Name, Type: spec.Type, Target: spec.Target, Opts: map[string]string{}, Text: spec.Render(), Warnings: []string{}}
-		for _, o := range spec.Opts {
+		for _, d := range diags {
+			if n := d.Pos.Line - first; n >= 0 && n < len(entries) { // the others are of the file as it is
+				found[n] = append(found[n], d)
+			}
+		}
+	}
+	for n, e := range entries {
+		rc := rec{Name: e.spec.Name, Type: e.spec.Type, Target: e.spec.Target, Opts: map[string]string{}, Text: e.spec.Render(), Warnings: []string{}}
+		for _, o := range e.spec.Opts {
 			rc.Opts[o.Key] = o.Value
 		}
 		bad := false
-		for _, d := range diags {
-			if d.Pos.Line < strings.Count(text, "\n") {
-				continue // diagnostics of the existing file
-			}
-			if d.Code == "duplicate_name" && !seesMonitor(r, spec.Name) {
+		for _, d := range found[n] {
+			if d.Code == "duplicate_name" && !seesMonitor(r, e.spec.Name) {
 				// A monitor of another group has the name: the answer is
 				// the same as if it were free; saving it is what refuses.
 				continue
 			}
 			if d.Severity == config.SevError {
-				out.Errors = append(out.Errors, lineErr{i + 1, d.Msg})
+				if !bad {
+					why := strings.TrimPrefix(d.Msg, e.spec.Name+": ")
+					if _, ae := explain(e.spec, d.Code, why); ae != nil {
+						refuse(e.line, ae)
+					} else {
+						refuse(e.line, errors.New(i18n.Detail(requestLang(r), why)))
+					}
+				}
 				bad = true
 			} else if d.Code == "same_check" && groupOf(r) != nil {
 				// It names a monitor the caller may not see.
 				continue
+			} else if d.Code == "plaintext_secret" && rc.Opts["password"] != "" && !readOnly(r) {
+				continue // it is stored encrypted when the monitor is added
 			} else {
-				rc.Warnings = append(rc.Warnings, d.Msg)
+				rc.Warnings = append(rc.Warnings, i18n.Detail(requestLang(r), d.Msg))
 			}
 		}
 		if !bad {
 			out.Records = append(out.Records, rc)
 		}
 	}
+	slices.SortStableFunc(out.Errors, func(a, b lineErr) int { return a.Line - b.Line })
 	return out, nil
 }
 

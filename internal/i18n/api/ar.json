@@ -130,5 +130,10 @@
 "token": "الرمز",
 "user": "المستخدم",
 "version": "الإصدار",
-"monitor %s not found": "المراقب %s غير موجود"
+"monitor %s not found": "المراقب %s غير موجود",
+"one target per line; this part is left over: %s": "هدف واحد في كل سطر؛ الجزء الزائد: %s",
+"%s is a whole network; write one address per line": "%s شبكة كاملة؛ اكتب عنوانًا واحدًا في كل سطر",
+"write one server per line, such as %s": "اكتب خادمًا واحدًا في كل سطر، مثل %s",
+"%s is not known here; write the type and the address, such as %s": "%s غير معروف هنا؛ اكتب النوع والعنوان، مثل %s",
+"at most %d lines at once; add the others afterwards": "%d سطرًا على الأكثر في المرة الواحدة؛ أضف الباقي بعد ذلك"
 }

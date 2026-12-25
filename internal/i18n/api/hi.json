@@ -130,5 +130,10 @@
 "token": "टोकन",
 "user": "उपयोगकर्ता",
 "version": "संस्करण",
-"monitor %s not found": "मॉनिटर %s नहीं मिला"
+"monitor %s not found": "मॉनिटर %s नहीं मिला",
+"one target per line; this part is left over: %s": "हर पंक्ति में एक लक्ष्य लिखें; अतिरिक्त भाग: %s",
+"%s is a whole network; write one address per line": "%s पूरा नेटवर्क है; हर पंक्ति में एक पता लिखें",
+"write one server per line, such as %s": "हर पंक्ति में एक सर्वर लिखें, जैसे %s",
+"%s is not known here; write the type and the address, such as %s": "%s यहाँ समर्थित नहीं है; प्रकार और पता लिखें, जैसे %s",
+"at most %d lines at once; add the others afterwards": "एक बार में अधिकतम %d पंक्तियाँ; बाकी अगली बार जोड़ें"
 }

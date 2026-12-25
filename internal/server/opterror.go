@@ -96,6 +96,10 @@ func explain(spec config.RecordSpec, code, why string) (option string, e *APIErr
 	switch {
 	case code == "missing_target":
 		return "target", say("%s is required", "target")
+	case code == "duplicate_name":
+		return "name", say("%s already exists", spec.Name)
+	case code == "invalid_keyword" && spec.Type == "UDP":
+		return "target", say("%s: invalid value; a valid example is %s", "target", targetExample["UDP"])
 	case code == "invalid_target" || targetMsg.MatchString(why):
 		ex := targetExample[spec.Type]
 		if ex == "" {

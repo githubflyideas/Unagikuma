@@ -130,5 +130,10 @@
 "token": "ٹوکن",
 "user": "صارف",
 "version": "ورژن",
-"monitor %s not found": "مانیٹر %s نہیں ملا"
+"monitor %s not found": "مانیٹر %s نہیں ملا",
+"one target per line; this part is left over: %s": "ہر سطر میں ایک ہدف لکھیں؛ زائد حصہ: %s",
+"%s is a whole network; write one address per line": "%s پورا نیٹ ورک ہے؛ ہر سطر میں ایک پتہ لکھیں",
+"write one server per line, such as %s": "ہر سطر میں ایک سرور لکھیں، مثلاً %s",
+"%s is not known here; write the type and the address, such as %s": "%s یہاں معروف نہیں؛ قسم اور پتہ لکھیں، مثلاً %s",
+"at most %d lines at once; add the others afterwards": "ایک بار میں زیادہ سے زیادہ %d سطریں؛ باقی بعد میں شامل کریں"
 }

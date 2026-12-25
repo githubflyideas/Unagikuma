@@ -130,5 +130,10 @@
 "token": "Token",
 "user": "Benutzer",
 "version": "Version",
-"monitor %s not found": "Monitor %s nicht gefunden"
+"monitor %s not found": "Monitor %s nicht gefunden",
+"one target per line; this part is left over: %s": "Ein Ziel pro Zeile; übrig ist: %s",
+"%s is a whole network; write one address per line": "%s ist ein ganzes Netz; schreiben Sie eine Adresse pro Zeile",
+"write one server per line, such as %s": "Schreiben Sie einen Server pro Zeile, zum Beispiel %s",
+"%s is not known here; write the type and the address, such as %s": "%s ist hier nicht bekannt; schreiben Sie Typ und Adresse, zum Beispiel %s",
+"at most %d lines at once; add the others afterwards": "Höchstens %d Zeilen auf einmal; fügen Sie die übrigen danach hinzu"
 }

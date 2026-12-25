@@ -1,10 +1,14 @@
 package server
 
 import (
+	"cmp"
 	"fmt"
 	"net"
+	"net/http"
+	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -18,7 +22,9 @@ var nameUnsafe = regexp.MustCompile(`[^a-z0-9_.-]+`)
 
 // quickRecord parses one quick-add line:
 //
-//	https://example.com            → HTTP
+//	https://example.com, www.example.com, example.com/health → HTTP
+//	mysql://user:password@db.lan/app and other connection addresses
+//	                                → the type the scheme names
 //	tcp db.lan:5432 / db.lan:5432  → TCP
 //	udp 10.1.1.1:snmp / 10.1.1.1:ntp → UDP keyword
 //	dns|ntp|snmp|syslog host[:port] → shorthand
@@ -55,12 +61,12 @@ func quickFields(line string) []string {
 }
 
 func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
-	fields := quickFields(line)
 	var spec config.RecordSpec
 	var opts []config.Opt
 	var words []string
-	for _, f := range fields {
-		if k, v, ok := strings.Cut(f, "="); ok && k != "" && !strings.Contains(k, "/") {
+	for i, f := range quickFields(line) {
+		k, v, ok := strings.Cut(f, "=")
+		if ok && k != "" && !strings.ContainsAny(k, "/?:：／？") {
 			if strings.ToLower(k) == "name" {
 				spec.Name = v
 				continue
@@ -68,71 +74,175 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 			opts = append(opts, config.Opt{Key: strings.ToLower(k), Value: strings.Trim(v, `"`)})
 			continue
 		}
-		words = append(words, f)
+		if i == 0 && listMark.MatchString(f) {
+			continue
+		}
+		if f = quickWord(f); f != "" {
+			words = append(words, f)
+		}
 	}
 	if len(words) == 0 {
-		return spec, fmt.Errorf("nothing to monitor")
+		return spec, quickErr("%s is required", "target")
 	}
-	typ, target := "", ""
-	if n := quickWords(words[0]); len(words) > n {
-		return spec, fmt.Errorf("one target per line: %q is left over", strings.Join(words[n:], " "))
+	typ, target := "", words[0]
+	n := quickWords(words[0])
+	if len(words) > n {
+		return spec, quickErr("one target per line; this part is left over: %s", strings.Join(words[n:], " "))
 	}
 	// A leading type word is any type the configuration accepts, read
 	// from config's list so a new type works here the day it exists.
-	if up := strings.ToUpper(words[0]); up == "ICMP" || up == "HTTPS" || config.IsMonitorType(up) {
-		typ = up
-		switch typ {
+	if n == 2 {
+		switch typ = strings.ToUpper(words[0]); typ {
 		case "ICMP":
 			typ = "PING"
 		case "HTTPS":
 			typ = "HTTP"
 		}
-		if len(words) < 2 {
-			if typ != "PUSH" && typ != "MANUAL" && typ != "COMPOSITE" {
-				return spec, fmt.Errorf("%s needs a target", words[0])
-			}
-		} else {
+		if target = ""; len(words) == 2 {
 			target = words[1]
+		} else if typ != "PUSH" && typ != "MANUAL" && typ != "COMPOSITE" {
+			return spec, quickErr("%s is required", "target")
 		}
-	} else {
-		target = words[0]
+	}
+	if scheme, _, ok := strings.Cut(target, "://"); ok && !strings.EqualFold(scheme, "http") && !strings.EqualFold(scheme, "https") && typ != "APP" && typ != "EXEC" {
+		t, tgt, more, err := quickURL(target)
+		if err != nil {
+			return spec, err
+		}
+		if typ != "" && typ != t && typ != "TCP" {
+			return spec, quickErr("one target per line; this part is left over: %s", scheme+"://")
+		}
+		if typ, target = cmp.Or(typ, t), tgt; typ == t {
+			for _, o := range more { // what the line itself sets wins
+				if !slices.ContainsFunc(opts, func(x config.Opt) bool { return x.Key == o.Key }) {
+					opts = append(opts, o)
+				}
+			}
+		}
+	} else if ok {
+		target = strings.ToLower(scheme) + target[len(scheme):]
 	}
 	if typ == "" {
-		switch {
-		case strings.HasPrefix(target, "http://") || strings.HasPrefix(target, "https://"):
-			typ = "HTTP"
-		default:
-			if _, p, err := net.SplitHostPort(target); err == nil {
-				if _, err := strconv.Atoi(p); err == nil {
-					typ = "TCP"
-				} else if _, ok := keywords.Lookup(p); ok {
-					typ = "UDP"
-				} else {
-					return spec, fmt.Errorf("unknown keyword %q", p)
-				}
-			} else {
-				typ = "PING"
-			}
+		t, err := quickType(target)
+		if err != nil {
+			return spec, err
 		}
+		typ = t
 	}
 	if typ == "HTTP" && !strings.Contains(target, "://") {
-		target = "https://" + target
+		scheme := webScheme(target)
+		if strings.EqualFold(words[0], "https") {
+			scheme = "https"
+		}
+		target = scheme + "://" + target
 	}
 	// An address form that cannot work, or that other systems read
 	// differently, is refused here with the plain form suggested;
 	// legitimate special forms (a zone, a trailing dot, a single
 	// label) pass as written.
 	if err := addrcheck.CheckTarget(typ, target); err != nil {
-		return spec, err
+		return spec, addrAPIError(err)
 	}
 	spec.Type, spec.Target, spec.Opts = typ, target, opts
 	if spec.Name == "" {
 		spec.Name = deriveName(typ, target, used)
+		// A host in another script leaves nothing for a name: the title
+		// says what it is.
+		if host, ok := addrcheck.TargetHost(typ, target); ok && strings.Trim(nameUnsafe.ReplaceAllString(strings.ToLower(host), ""), ".-_") == "" &&
+			!slices.ContainsFunc(opts, func(o config.Opt) bool { return o.Key == "title" }) {
+			spec.Opts = append(spec.Opts, config.Opt{Key: "title", Value: host})
+		}
 	}
 	if !config.ValidName(spec.Name) {
-		return spec, fmt.Errorf("invalid name %q", spec.Name)
+		return spec, quickErr("%s: invalid value; a valid example is %s", "name", "web-01")
 	}
 	return spec, nil
+}
+
+// quickMaxLines bounds what one request reads: any signed-in account may
+// send one.
+const quickMaxLines = 500
+
+func quickErr(format string, args ...any) error {
+	return Errorf(http.StatusBadRequest, CodeInvalid, format, args...)
+}
+
+// listMark is what stands before an entry of a pasted list.
+var listMark = regexp.MustCompile(`^([-*•·+]|\d{1,3}[.)、])$`)
+
+// quickLine is a line to read, "" for an empty one or a comment.
+func quickLine(line string) string {
+	line = strings.TrimSpace(line)
+	if strings.HasPrefix(line, ";") || strings.HasPrefix(line, "#") {
+		return ""
+	}
+	return line
+}
+
+// quickWord is an address as meant: without the quotes, brackets and
+// commas a text puts around it, and with the full-width signs of an East
+// Asian keyboard as the plain ones.
+func quickWord(w string) string {
+	w = strings.Map(func(r rune) rune {
+		switch {
+		case r >= '！' && r <= '～':
+			return r - '！' + '!'
+		case r == '。':
+			return '.'
+		case r == '、':
+			return ','
+		}
+		return r
+	}, w)
+	w = strings.TrimRight(w, ",;")
+	for _, q := range []string{`""`, "''", "``", "<>"} {
+		if len(w) > 2 && w[0] == q[0] && w[len(w)-1] == q[1] {
+			w = w[1 : len(w)-1]
+		}
+	}
+	return w
+}
+
+// quickType is the check an address without a type or a scheme asks for.
+func quickType(target string) (string, error) {
+	if strings.Contains(target, "://") {
+		return "HTTP", nil // every other scheme is read before
+	}
+	if host, path, ok := strings.Cut(target, "/"); ok {
+		if _, err := netip.ParsePrefix(target); err == nil {
+			return "", quickErr("%s is a whole network; write one address per line", target)
+		}
+		if host != "" && !strings.HasPrefix(path, "/") && strings.ContainsAny(host, ".:") && !strings.HasSuffix(host, ":") {
+			return "HTTP", nil
+		}
+	}
+	if strings.HasPrefix(strings.ToLower(target), "www.") && !strings.Contains(target, ":") {
+		return "HTTP", nil
+	}
+	if _, p, err := net.SplitHostPort(target); err == nil {
+		if _, err := strconv.Atoi(p); err == nil {
+			return "TCP", nil
+		} else if _, ok := keywords.Lookup(p); ok {
+			return "UDP", nil
+		}
+		return "", quickErr("%s: invalid value; a valid example is %s", "target", "10.0.0.5:5432")
+	}
+	return "PING", nil
+}
+
+// webScheme is what a web address without a scheme most likely speaks:
+// encrypted, unless it is a bare IP address or names another port.
+func webScheme(target string) string {
+	host, _, _ := strings.Cut(target, "/")
+	name, port, err := net.SplitHostPort(host)
+	if err != nil {
+		name, port = strings.Trim(host, "[]"), ""
+	}
+	_, err = netip.ParseAddr(name)
+	if port == "443" || port == "8443" || port == "" && err != nil {
+		return "https"
+	}
+	return "http"
 }
 
 func deriveName(typ, target string, used map[string]bool) string {

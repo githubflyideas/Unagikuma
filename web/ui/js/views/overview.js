@@ -6,7 +6,7 @@ import { html, useState } from '../lib.js';
 import { t, tn, tip, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
-import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, useDocTitle, gwBad, Modal, href } from '../ui.js';
+import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, errText, addQuick, useDocTitle, gwBad, Modal, href } from '../ui.js';
 import { ObservationCell, observationSummary } from '../observations.js';
 import { IncidentList } from './problems.js';
 import { machineNames } from '../by-machine.js';
@@ -456,20 +456,23 @@ function onboardDismissed() { return storageGet('unagikuma.onboard') === 'done';
 function Onboarding({ d, reload }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [errs, setErrs] = useState([]);
   const [hidden, setHidden] = useState(onboardDismissed());
   const steps = [(d.counts.total || 0) > 0, d.channels.length > 0, !!d.alerting_configured,
     d.channels.length > 0 && !d.contact_issues, (d.announcements || 0) > 0]; // who receives alerts is asked for once a channel writes to people
   if (hidden || steps.every(Boolean)) return null;
+  // A line that cannot be read is named under the box and nothing is added:
+  // this step goes away with the first monitor, and the line with it.
   const add = async () => {
     setBusy(true);
+    setErrs([]);
     try {
       const p = await post('/quickadd/parse', { text });
+      if (p.errors.length) { setErrs(p.errors); setBusy(false); return; }
       let n = 0;
       for (const r of p.records) {
-        await post('/monitors', { record: { name: r.name, type: r.type, target: r.target, opts: r.opts }, message: 'first monitors' });
-        n++;
+        try { await addQuick(r, 'first monitors'); n++; } catch (e) { toast(r.name + ': ' + errText(e), 'error'); }
       }
-      if (p.errors.length) toast(t('ui.quick.line', { line: p.errors[0].line }) + ': ' + p.errors[0].msg, 'error');
       if (n) { toast(t('ui.quick.added', { n })); setText(''); reload(); }
     } catch (e) { toastError(e); }
     setBusy(false);
@@ -486,7 +489,8 @@ function Onboarding({ d, reload }) {
   return html`<${Card} class="ob-card" title=${doneN ? t('ui.ob.title') + ' · ' + t('ui.ob.progress', { done: doneN, n: steps.length }) : t('ui.ob.title')} actions=${html`<button class="btn sm ghost" onClick=${dismiss}>${t('ui.ob.hide')}</button>`}>
     <div class="ob">
       ${step(0, t('ui.ob.s1'), t('ui.ob.s1_hint'), html`<div class="col">
-        <textarea class="ltr mono" rows="4" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'https://www.example.com\n10.0.0.5:5432\n10.0.0.1:ntp\nping 192.168.1.1'}></textarea>
+        <textarea class="ltr mono" rows="4" value=${text} onInput=${(e) => setText(e.target.value)} placeholder=${'https://www.example.com\n10.0.0.5:5432\nredis://10.0.0.6\nping 192.168.1.1'}></textarea>
+        ${errs.map(e => html`<div class="banner error small">${t('ui.quick.line', { line: e.line })}: ${e.msg}</div>`)}
         <div class="row"><button class="btn primary" disabled=${busy || !text.trim()} onClick=${add}>${t('ui.ob.add')}</button>
           <a class="btn" href="#/config/import">${t('ui.ob.import')}</a></div></div>`)}
       ${step(1, t('ui.ob.s2'), t('ui.ob.s2_hint'), html`<a class="btn sm primary" href="#/alerts/channels">${t('ui.ov.add_channel')}</a>`)}

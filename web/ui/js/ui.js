@@ -147,6 +147,12 @@ export async function checkNow(name, title) {
   return r;
 }
 
+// addQuick adds a monitor read from a quick-add line. A password in a pasted
+// connection address is stored encrypted, as from the monitor form.
+export const addQuick = (r, message) => post('/monitors', { record: { name: r.name, type: r.type, target: r.target, opts: r.opts }, message, encrypt_credentials: true });
+// quickText is that record as shown on the screen, without the password.
+export const quickText = (r) => (r.opts && r.opts.password ? r.text.replace(/ password=("(?:[^"\\]|\\.)*"|\S+)/, ' password=•••') : r.text);
+
 export function Toasts() {
   const [items, set] = useState([]);
   toastSet = set;
