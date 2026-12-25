@@ -78,6 +78,7 @@ func FuzzUpsertRoundTrip(f *testing.F) {
 		}
 	}
 	f.Add([]byte(scopeSrc), "x")
+	f.Add([]byte("0 IN A A=0\nbj-erp IN 0\nbj-erp IN 1\n"), "")
 	f.Add([]byte("@ IN SOA m. a.b. ( 1 1m 15s 5s 3 )\nweb  IN HTTP https://h/?a=b   title=\"A b\"  tags=x ; c\n"), "a=b")
 	f.Fuzz(func(t *testing.T, src []byte, val string) {
 		if !strings.Contains(string(src), "IN") || strings.ContainsAny(val, "\r\n") {
@@ -92,6 +93,15 @@ func FuzzUpsertRoundTrip(f *testing.F) {
 			if r, ok := StmtRecord(&file.Stmts[i]); ok && r.Type != "SOA" && ValidName(r.Name) {
 				recs = append(recs, r)
 			}
+		}
+		// Two records of one name are read here and refused when the file is
+		// loaded: which of them an edit means has no answer.
+		seen := map[string]bool{}
+		for _, r := range recs {
+			if seen[r.Name] {
+				return
+			}
+			seen[r.Name] = true
 		}
 		for _, r := range recs {
 			if r.TargetOK && r.Target == "" || dupKeys(r.Opts) != nil {
