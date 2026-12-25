@@ -12,6 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/githubflyideas/unagikuma/internal/app"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/probe"
@@ -292,6 +293,20 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.app.IsPushReceiver(name) {
+		if r.Header.Get(app.PushRelayHeader) == "" {
+			switch status, body, err := s.app.RelayPush(r.Context(), name, tok, r.URL.RawQuery); {
+			case err == nil && json.Valid(body):
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(status)
+				_, _ = w.Write(body)
+				return
+			case !errors.Is(err, app.ErrNoPushReceiver):
+				// The job must not take this for done: it can try again.
+				s.log.Warn("push not handed on", "monitor", name, "err", err)
+				writeJSON(w, http.StatusBadGateway, map[string]any{"ok": false, "msg": "the machine of the cluster that receives this push cannot be reached"})
+				return
+			}
+		}
 		// A token of a monitor this server does not take pushes for (no
 		// longer a push monitor, or received by another node): the same
 		// answer as an unknown token, not an internal error.

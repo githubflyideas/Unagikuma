@@ -870,17 +870,78 @@ func (s *Store) DeleteUserTokens(userID int64) (int, error) {
 // Only the hash is stored; the plaintext is derived from a per-install
 // secret (and a rotation counter) so the UI can show the URL again.
 func (s *Store) PushToken(monitor string) (string, error) {
+	plain, err := s.pushTokenOf(monitor)
+	if err != nil {
+		return "", err
+	}
+	return plain, s.storePushToken(monitor, plain)
+}
+
+func (s *Store) pushTokenOf(monitor string) (string, error) {
 	if plain, _ := s.Setting("push_plain:" + monitor); plain != "" {
-		// Brought over from another tool: kept as it was.
-		return plain, s.storePushToken(monitor, plain)
+		return plain, nil // brought over from another tool or machine: kept as it was
 	}
 	key, err := s.instanceKey()
 	if err != nil {
 		return "", err
 	}
 	gen, _ := s.Setting("push_gen:" + monitor)
-	plain := "p" + sha(key + "|push|" + monitor + "|" + gen)[:31]
-	return plain, s.storePushToken(monitor, plain)
+	return "p" + sha(key + "|push|" + monitor + "|" + gen)[:31], nil
+}
+
+// CopiedPushToken is the token CopyPushTokens brought for a monitor;
+// ErrNotFound before it did. One made here would be an address nobody knows.
+func (s *Store) CopiedPushToken(monitor string) (string, error) {
+	plain, err := s.Setting("push_plain:" + monitor)
+	if err == nil && plain == "" {
+		err = ErrNotFound
+	}
+	return plain, err
+}
+
+// CopyPushTokens takes over the push tokens of these monitors from src, the
+// master's state: a job keeps its address when another machine becomes the
+// master, and any machine of the cluster knows whose push it has received.
+// Tokens that are the same already cost one read each.
+func (s *Store) CopyPushTokens(src *Store, monitors []string) error {
+	news := map[string]string{}
+	for _, m := range monitors {
+		plain, err := src.pushTokenOf(m)
+		if err != nil {
+			return err
+		}
+		if have, err := s.MonitorByPushToken(plain); err == nil && have == m {
+			if kept, _ := s.pushTokenOf(m); kept == plain {
+				continue
+			}
+		}
+		news[m] = plain
+	}
+	if len(news) == 0 {
+		return nil
+	}
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	tx, err := s.core.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for m, plain := range news {
+		for _, q := range []struct {
+			sql  string
+			args []any
+		}{
+			{`DELETE FROM push_tokens WHERE hash=? AND monitor<>?`, []any{sha(plain), m}},
+			{`INSERT INTO push_tokens(hash,monitor,created_at) VALUES(?,?,?) ON CONFLICT(monitor) DO UPDATE SET hash=excluded.hash`, []any{sha(plain), m, ms(s.now())}},
+			{`INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, []any{"push_plain:" + m, plain}},
+		} {
+			if _, err := tx.Exec(q.sql, q.args...); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *Store) storePushToken(monitor, plain string) error {

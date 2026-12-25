@@ -1,6 +1,7 @@
 package store
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 )
@@ -77,6 +78,51 @@ func (s *Store) CopyControlFrom(src *Store, changes bool) error {
 	}
 	// Offboarding must also revoke an existing local login; never copy passwords.
 	if _, err := tx.Exec("UPDATE users SET disabled=1 WHERE username IN (SELECT username FROM people WHERE left_at>0 AND username!='')"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// CopyStatusPages brings the announcements and the subscribers of the
+// public status pages along when this server takes over: people who asked
+// to be told about outages must not have to ask again. What this server has
+// itself stays.
+func (s *Store) CopyStatusPages(src *Store) error {
+	copyRows := func(tx *sql.Tx, read, write string, n int) error {
+		rows, err := src.core.Query(read)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			v := make([]any, n)
+			p := make([]any, n)
+			for i := range v {
+				p[i] = &v[i]
+			}
+			if err := rows.Scan(p...); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(write, v...); err != nil {
+				return err
+			}
+		}
+		return rows.Err()
+	}
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	tx, err := s.core.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := copyRows(tx, `SELECT page,email,token,created_at,confirmed_at FROM subscribers`,
+		`INSERT OR IGNORE INTO subscribers(page,email,token,created_at,confirmed_at) VALUES(?,?,?,?,?)`, 5); err != nil {
+		return err
+	}
+	if err := copyRows(tx, `SELECT title,body,severity,author,pinned,starts_at,ends_at,created_at,updated_at,resolved_at FROM announcements ORDER BY id`,
+		`INSERT INTO announcements(title,body,severity,author,pinned,starts_at,ends_at,created_at,updated_at,resolved_at)
+		SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10 WHERE NOT EXISTS(SELECT 1 FROM announcements WHERE title=?1 AND created_at=?8)`, 10); err != nil {
 		return err
 	}
 	return tx.Commit()

@@ -85,3 +85,57 @@ func TestValuesAreKeptAsLongAsTheirRuleNeeds(t *testing.T) {
 		t.Fatalf("kept %v of ten days", n)
 	}
 }
+
+// The push tokens of the master's state are taken over as they are: the
+// address stays, a changed one replaces the old, and nothing is written when
+// nothing changed.
+func TestCopyPushTokens(t *testing.T) {
+	src, _, _ := open(t)
+	dst, _, _ := open(t)
+	want := map[string]string{}
+	for _, m := range []string{"backup", "nightly"} {
+		tok, err := src.PushToken(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want[m] = tok
+	}
+	if _, err := dst.CopiedPushToken("backup"); err == nil {
+		t.Fatal("an address before anything was copied")
+	}
+	// The receiving side already gave one of these tokens to another monitor.
+	if err := dst.SetPushToken("other", want["nightly"]); err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"backup", "nightly", "neverseen"}
+	if err := dst.CopyPushTokens(src, names); err != nil {
+		t.Fatal(err)
+	}
+	for m, tok := range want {
+		if got, err := dst.MonitorByPushToken(tok); err != nil || got != m {
+			t.Errorf("%s: %q %v", m, got, err)
+		}
+		if got, _ := dst.PushToken(m); got != tok {
+			t.Errorf("%s would show another address", m)
+		}
+	}
+	if tok, _ := src.PushToken("neverseen"); tok != "" {
+		if got, _ := dst.MonitorByPushToken(tok); got != "neverseen" {
+			t.Error("an address nobody has looked at yet is not known")
+		}
+	}
+	old := want["backup"]
+	fresh, err := src.RotatePushToken("backup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dst.CopyPushTokens(src, names); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := dst.MonitorByPushToken(old); err == nil {
+		t.Error("the old address still works")
+	}
+	if got, _ := dst.MonitorByPushToken(fresh); got != "backup" {
+		t.Error("the new address does not work")
+	}
+}

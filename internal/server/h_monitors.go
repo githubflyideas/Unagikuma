@@ -747,8 +747,8 @@ func (s *Server) monitorTimeline(w http.ResponseWriter, r *http.Request) (any, e
 
 func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error) {
 	name := s.monitorParam(r)
-	m := s.app.EffectiveConfig().FindMonitor(name)
-	if m == nil || m.Type != "PUSH" || !s.app.IsPushReceiver(name) || !seesMonitor(r, name) {
+	m := s.findMonitor(name)
+	if m == nil || m.Type != "PUSH" || !seesMonitor(r, name) {
 		return nil, notFound("push monitor")
 	}
 	// The push address is a credential: it lets its holder report this
@@ -761,7 +761,10 @@ func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error
 	if !s.allowsMonitor(ai, name) {
 		return nil, errOutsideAreas
 	}
-	tok, err := s.app.Store().PushToken(name)
+	tok, err := s.app.PushAddress(name)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, notFound("push address")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -770,7 +773,7 @@ func (s *Server) monitorPush(w http.ResponseWriter, r *http.Request) (any, error
 
 func (s *Server) monitorPushRotate(w http.ResponseWriter, r *http.Request) (any, error) {
 	name := s.monitorParam(r)
-	if m := s.app.EffectiveConfig().FindMonitor(name); m == nil || m.Type != "PUSH" || !s.app.IsPushReceiver(name) || !seesMonitor(r, name) {
+	if m := s.findMonitor(name); m == nil || m.Type != "PUSH" || !seesMonitor(r, name) {
 		return nil, notFound("push monitor")
 	}
 	if !s.allowsMonitor(authOf(r), name) {
@@ -784,6 +787,7 @@ func (s *Server) monitorPushRotate(w http.ResponseWriter, r *http.Request) (any,
 	if err != nil {
 		return nil, err
 	}
+	s.app.SharePushTokens()
 	return map[string]any{"token": tok, "path": "/api/push/" + tok}, nil
 }
 

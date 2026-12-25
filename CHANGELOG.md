@@ -41,6 +41,10 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Cluster: when another machine became the master, the address of every PUSH monitor changed. The jobs got a 404, and after one period all these monitors were down. The address is now the same on every machine and stays through a takeover, and a push that arrives at any machine is handed on to the one that judges the monitor.
+- Cluster: a takeover left the subscribers and the announcements of the status pages behind.
+- Cluster: the members wrote their messages in their own language, English unless set otherwise, so one outage was told in two languages on the same channel. They follow the master's, unless a language is chosen on the member.
+- PUSH monitors in a site's own configuration had no address, so they were always overdue.
 - An outage that ended while its alert was still on its way (a slow mail server, a second try) was announced and never called off: nobody heard that the service was back. The recovery now follows the alert.
 - A standby that could not take over (a damaged copy, less than 256 MB of free space) ended at every start and watched nothing. It now goes on as a member and says why.
 - A member with less than 256 MB of free space did not follow the configuration, and a new one checked nothing at all, while the master called it unreachable. The state of a cluster needs about 8 MB, and the master names the reason.

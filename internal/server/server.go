@@ -623,7 +623,7 @@ func notFound(what string) error {
 // which is edited where it runs, also on a member of a cluster.
 func (s *Server) ownRecord(pattern string, r *http.Request) bool {
 	switch pattern {
-	case "PUT /api/v1/monitors/{name}", "DELETE /api/v1/monitors/{name}":
+	case "PUT /api/v1/monitors/{name}", "DELETE /api/v1/monitors/{name}", "POST /api/v1/monitors/{name}/push/rotate":
 		return s.isSiteLocal(s.monitorParam(r))
 	}
 	return false
@@ -635,7 +635,7 @@ func sharedConfigRoute(path string) bool {
 	if strings.HasSuffix(path, "/pause") || strings.HasSuffix(path, "/bulk_pause") {
 		return false
 	}
-	if strings.HasSuffix(path, "/test") || strings.HasSuffix(path, "/predict") || strings.HasSuffix(path, "/push-token") || strings.HasSuffix(path, "/push/rotate") {
+	if strings.HasSuffix(path, "/test") || strings.HasSuffix(path, "/predict") || strings.HasSuffix(path, "/push-token") {
 		return false
 	}
 	for _, p := range []string{"/api/v1/config", "/api/v1/monitors", "/api/v1/channels", "/api/v1/policies", "/api/v1/teams", "/api/v1/people", "/api/v1/tunables", "/api/v1/maintenance", "/api/v1/nodes", "/api/v1/status_pages", "/api/v1/import"} {

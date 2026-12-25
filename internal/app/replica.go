@@ -179,7 +179,7 @@ func (a *App) keepReplicaCopy(archive, key string) (err error) {
 	if _, err := backup.Restore(f, tmp, cfgPath, key, true); err != nil {
 		return fmt.Errorf("unpack the master's state: %w", err)
 	}
-	if err := a.copySecrets(tmp); err != nil {
+	if err := a.copySecrets(tmp, cfgPath); err != nil {
 		// A check whose secret did not arrive says so by itself; the rest of
 		// the configuration is not held back for it.
 		a.log.Warn("could not copy the master's contacts and secrets; the next copy tries again", "err", err)
@@ -219,7 +219,19 @@ func (a *App) keepReplicaCopy(archive, key string) (err error) {
 	return nil
 }
 
-func (a *App) copySecrets(dir string) error {
+// pushMonitors names the PUSH monitors of a configuration.
+func pushMonitors(text []byte) []string {
+	f, _ := config.Parse(replicaConfig, text)
+	var out []string
+	for _, r := range f.Records() {
+		if r.Type == "PUSH" {
+			out = append(out, r.Name)
+		}
+	}
+	return out
+}
+
+func (a *App) copySecrets(dir, cfgPath string) error {
 	kek, err := store.LoadOrCreateKey(dir)
 	if err != nil {
 		return err
@@ -232,7 +244,32 @@ func (a *App) copySecrets(dir string) error {
 	if err := a.store.CopyControlFrom(st, false); err != nil {
 		return err
 	}
+	if text, err := os.ReadFile(cfgPath); err == nil {
+		if err := a.store.CopyPushTokens(st, pushMonitors(text)); err != nil {
+			return err
+		}
+	}
+	a.followMessageLang(st)
 	return copySecretStores(st.Secrets(kek), a.secrets)
+}
+
+// ownMessageLang marks a language that was chosen on this member.
+const ownMessageLang = "message_lang_own"
+
+// followMessageLang writes this member's messages in the master's language:
+// the channels are shared, and one outage would otherwise be told in two. A
+// language chosen on this machine after it joined stays.
+func (a *App) followMessageLang(master *store.Store) {
+	if own, _ := a.store.Setting(ownMessageLang); own != "" {
+		return
+	}
+	lang, err := master.Setting("message_lang")
+	if have, _ := a.store.Setting("message_lang"); err != nil || lang == "" || lang == have {
+		return
+	}
+	if err := a.store.SetSetting("message_lang", lang); err != nil {
+		a.log.Warn("could not take over the language of the messages", "err", err)
+	}
 }
 
 func copySecretStores(src, dst *store.Secrets) error {

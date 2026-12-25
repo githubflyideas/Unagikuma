@@ -219,7 +219,7 @@ function TLSCard({ tls }) {
   <//>`;
 }
 
-function PushBox({ name }) {
+function PushBox({ name, fixed }) {
   const p = useFetch(() => get(`/monitors/${enc(name)}/push`), [name]);
   if (!p.data) return null;
   const url = location.origin + p.data.path;
@@ -232,7 +232,7 @@ function PushBox({ name }) {
     <div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${url}</code><${Copy} text=${url} /></div>
     <p class="small muted">${t('ui.push.example')}</p>
     <pre class="code ltr">curl -fsS "${url}?status=up&msg=OK&ping="</pre>
-    <div class="row"><div class="spacer"></div><button class="btn sm danger" onClick=${rotate}>${t('ui.push.rotate')}</button></div>
+    ${!fixed && html`<div class="row"><div class="spacer"></div><button class="btn sm danger" onClick=${rotate}>${t('ui.push.rotate')}</button></div>`}
   <//>`;
 }
 
@@ -379,7 +379,7 @@ export function MonitorDetail({ name }) {
             ${Object.entries(row.metrics || {}).filter(([k]) => !k.startsWith('tls.') && !(row.value && (k === 'value' || k.startsWith('value.')))).map(([k, v]) => html`<dt title=${k}>${metricName(k)}</dt><dd>${fmtNum(Math.round(v * 100) / 100)}</dd>`)}
           </dl>
         <//>
-        ${row.type === 'PUSH' && html`<${PushBox} name=${name} />`}
+        ${row.type === 'PUSH' && html`<${PushBox} name=${name} fixed=${!!shared} />`}
         ${d.data.record && html`<${Card} title=${t('ui.mon.record')} actions=${html`<a class="btn sm" href="#/config/edit">${t('ui.mon.line', { line: d.data.record.line })}</a>`}>
           <pre class="code" tabindex="0">${d.data.record.text}</pre>
         <//>`}

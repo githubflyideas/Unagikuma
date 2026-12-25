@@ -601,6 +601,12 @@ func (t *takeover) prepare(dir string, opt config.Options) error {
 	if err := dst.CopyControlFrom(src, true); err != nil {
 		return err
 	}
+	if err := dst.CopyPushTokens(src, pushMonitors(t.config)); err != nil {
+		return err
+	}
+	if err := dst.CopyStatusPages(src); err != nil {
+		return err
+	}
 	return copySecretStores(src.Secrets(srcKey), dst.Secrets(dstKey))
 }
 

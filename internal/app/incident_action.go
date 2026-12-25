@@ -145,5 +145,9 @@ func (a *App) IsPushReceiver(name string) bool {
 		return false
 	}
 	m := c.FindMonitor(name)
+	if m == nil {
+		m = a.SiteLocalMonitor(name) // judged where it is written
+		return m != nil && m.Type == "PUSH"
+	}
 	return m != nil && m.Type == "PUSH" && len(m.Nodes) == 1 && m.Nodes[0] == a.nodeName()
 }

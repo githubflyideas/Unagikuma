@@ -834,6 +834,14 @@ func (a *App) SetSetting(key, value string) error {
 	if err := a.store.SetSetting(key, value); err != nil {
 		return err
 	}
+	if key == "message_lang" {
+		if a.isMember() {
+			_ = a.store.SetSetting(ownMessageLang, "1")
+		} else {
+			_ = a.store.DeleteSetting(ownMessageLang)
+			go a.syncStandbys() // the members write in it too
+		}
+	}
 	if !strings.HasPrefix(key, "heartbeat_") {
 		a.applyConfig(a.cfg.current().Config)
 	}
