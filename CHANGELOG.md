@@ -106,6 +106,11 @@
 - The help for `accept-from` suggested the value `any`, which is refused; the values are `connected`, `same-ip` and `any-port`.
 - The description of SNMP monitors stated that version 3 supports discovery only.
 
+**Security**
+- A monitor of a site's own configuration could be changed, through its page or `PUT /api/v1/monitors/{name}`, without the rules that hold for shared monitors: a caller who is not an administrator, such as an API token with write, could make it send a saved `${secret:…}` to an address of their choosing, aim it at this machine itself or a cloud metadata address, run an SQL query or write a message into a broker. Such an edit is judged by the same rules now.
+- **Test now** (`POST /api/v1/probe`) let a non-administrator run once what only an administrator may save: an SQL query, a MongoDB collection, filter or command, and `roundtrip=` or `message=` on AMQP, Kafka and MQTT. It is refused now.
+- A password, key, community, bearer or basic credential, a proxy password or a credential header written in the record itself (not as `${secret:…}`) was kept in a check's result when the service sent it back, as a Redis refusal that quotes the command or an HTTP error page that echoes an API key do. It is replaced by `***` now, like the values of secrets. A Redis reply to AUTH that is neither a refusal nor OK is a protocol error, not a refused login.
+
 ## v3.9.47 — 2026-12-23
 
 **Changed**
