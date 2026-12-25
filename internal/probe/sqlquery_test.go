@@ -28,8 +28,21 @@ func TestValidateQuery(t *testing.T) {
 		"SELECT count(*) FROM t LOCK IN SHARE MODE": false,
 		"SELECT count(*) FROM t for  no key update": false,
 		"SELECT 1 /* x */; DELETE FROM t":           false,
-		strings.Repeat("SELECT 1 ", 300):            false, // longer than the limit
-		"SELECT\x001":                               false,
+		"SELECT /*+ MAX_EXECUTION_TIME(500) */ 1":   true, // a hint, not a statement
+		"SELECT 1 /* how many */ FROM t":            true,
+		// A comment is a space between two words, and MySQL and MariaDB run
+		// what stands in one that begins with ! or M!.
+		"SELECT 1 FROM t FOR/**/UPDATE":                      false,
+		"SELECT 1 FROM t FOR /* a */ UPDATE":                 false,
+		"SELECT 1 FROM t FOR -- a\nUPDATE":                   false,
+		"SELECT 1 FROM t FOR # a\nUPDATE":                    false,
+		"SELECT '/*', 1 FROM t FOR/*x*/UPDATE":               false,
+		"SELECT 1 FROM t LOCK/**/IN/* */SHARE/**/MODE":       false,
+		"SELECT 1 /*!50000INTO OUTFILE '/tmp/x'*/ FROM t":    false,
+		"SELECT 1 FROM t /*!FOR UPDATE*/":                    false,
+		"SELECT 1 /*M!100100INTO DUMPFILE '/tmp/x'*/ FROM t": false,
+		strings.Repeat("SELECT 1 ", 300):                     false, // longer than the limit
+		"SELECT\x001":                                        false,
 	} {
 		if err := validateQuery(q); (err == nil) != ok {
 			t.Errorf("%q: ok=%v err=%v", q, ok, err)

@@ -14,7 +14,7 @@ import (
 // column of the first row is a number: that number is the value the rules
 // judge. A check must never change anything, so three things hold: the
 // statement is a single SELECT (no second statement, no INTO), the session
-// is made read-only before it runs (PostgreSQL: a startup parameter;
+// is made read-only before it runs (PostgreSQL: a read-only transaction;
 // MySQL: SET SESSION TRANSACTION READ ONLY), and the manual says to use an
 // account that can only read.
 
@@ -39,8 +39,16 @@ func remainingMS(ctx context.Context) int64 {
 var intoWord = regexp.MustCompile(`(?i)\binto\b`)
 
 // A locking read takes row locks even inside a read-only session (MySQL
-// allows it), so a check must not ask for one.
-var lockingRead = regexp.MustCompile(`(?i)\bfor\s+(update|share|no\s+key\s+update|key\s+share)\b|\block\s+in\s+share\s+mode\b`)
+// allows it), so a check must not ask for one. Comments between its words
+// are space. SQL Server's hints are refused in tsql.go.
+var lockingRead = func() *regexp.Regexp {
+	const gap = `(?:\s|/\*.*?\*/|--[^\n]*\n|#[^\n]*\n)+`
+	return regexp.MustCompile(strings.ReplaceAll(`(?is)\bfor_(?:update|share|no_key_update|key_share)\b|\block_in_share_mode\b`, "_", gap))
+}()
+
+// MySQL and MariaDB run what stands in a comment that begins with ! or M!,
+// from the version it may name on, and read no word boundary after that.
+var runComment = regexp.MustCompile(`(?i)/\*m?!`)
 
 // validateQuery checks the statement without running it.
 func validateQuery(q string) error {
@@ -61,6 +69,9 @@ func validateQuery(q string) error {
 	f := strings.Fields(body)
 	if len(f) < 2 || !strings.EqualFold(f[0], "select") {
 		return errors.New("query must be a SELECT")
+	}
+	if runComment.MatchString(body) {
+		return errors.New("query must not hold a comment that MySQL runs (/*! … */)")
 	}
 	if intoWord.MatchString(body) {
 		return errors.New("query must not use INTO")

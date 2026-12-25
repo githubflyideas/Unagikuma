@@ -21,7 +21,7 @@ func init() {
 		backup restore shutdown kill dbcc waitfor begin commit rollback save tran transaction declare set use if while goto
 		print raiserror throw return bulk reconfigure checkpoint openrowset openquery opendatasource into trigger writetext
 		updatetext readtext setuser revert disable enable go receive send add
-		updlock xlock tablockx tablock holdlock serializable paglock rowlock`) {
+		updlock xlock tablockx tablock holdlock serializable repeatableread paglock rowlock`) {
 		tsqlRefused[w] = true
 	}
 }

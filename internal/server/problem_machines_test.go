@@ -115,7 +115,23 @@ func TestProblemsNameTheirMachine(t *testing.T) {
 			t.Fatalf("after %s %d are handled", step.action, n)
 		}
 	}
-	if c := admin.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": ids, "action": "delete"}, nil); c != 400 {
-		t.Fatalf("an unknown action: %d", c)
+	// An unknown action is refused whatever it is asked of: also of nothing,
+	// and of problems the caller may not act on.
+	for who, e := range map[string]*env{"admin": admin, "alice": alice} {
+		for what, ids := range map[string][]int64{"some": ids, "none": {}, "one that is not there": {987654}} {
+			if c := e.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": ids, "action": "delete"}, nil); c != 400 {
+				t.Errorf("%s, an unknown action on %s: %d", who, what, c)
+			}
+		}
+	}
+	// What was not done is said, not left out, whoever asks.
+	for who, e := range map[string]*env{"admin": admin, "alice": alice} {
+		var part struct {
+			Done   int
+			Failed map[string]string
+		}
+		if c := e.do("POST", "/api/v1/incidents/bulk", map[string]any{"ids": []int64{987654}, "action": "ack"}, &part); c != 200 || part.Done != 0 || !strings.Contains(part.Failed["987654"], "not found") {
+			t.Errorf("%s: %d %+v", who, c, part)
+		}
 	}
 }

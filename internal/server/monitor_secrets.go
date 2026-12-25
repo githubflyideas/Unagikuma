@@ -152,8 +152,8 @@ func (s *Server) tryRecord(spec config.RecordSpec, old string) error {
 	if config.HasErrors(diags) {
 		return nil // reported by the save itself
 	}
-	for i, o := range spec.Opts { // a record is one line
-		spec.Opts = slices.Clone(spec.Opts)
+	spec.Opts = slices.Clone(spec.Opts) // the caller's stays as it was
+	for i, o := range spec.Opts {       // a record is one line
 		spec.Opts[i].Value = strings.ReplaceAll(o.Value, "\n", `\n`)
 	}
 	if old != "" && old != spec.Name {

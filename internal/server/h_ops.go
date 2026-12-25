@@ -410,14 +410,15 @@ func (s *Server) incidentBulk(w http.ResponseWriter, r *http.Request) (any, erro
 	if err := decodeJSON(r, s.maxBody(), &req); err != nil {
 		return nil, err
 	}
+	if req.Action != "ack" && req.Action != "unack" && req.Action != "silence" {
+		return nil, Errorf(http.StatusBadRequest, CodeInvalid, "action must be ack, unack or silence")
+	}
 	done := 0
 	failed := map[int64]string{}
 	for _, id := range req.IDs {
-		if s.incidentGate(r, id) != nil {
+		if err := s.incidentGate(r, id); err != nil {
+			failed[id] = err.Error()
 			continue
-		}
-		if req.Action != "ack" && req.Action != "unack" && req.Action != "silence" {
-			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "action must be ack, unack or silence")
 		}
 		err := s.app.ActOnIncident(r.Context(), id, app.IncidentAction{Action: req.Action, Actor: authOf(r).user, Comment: req.Comment, DurationS: req.DurationS}, incidentVia(r))
 		if err == nil {
