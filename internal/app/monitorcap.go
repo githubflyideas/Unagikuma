@@ -176,6 +176,13 @@ func (a *App) monitorCapDiag(old, new *config.Config) *config.Diagnostic {
 	return &config.Diagnostic{Pos: config.Pos{Line: 1, Col: 1}, Severity: config.SevError, Code: "monitor_limit", Msg: msg}
 }
 
+// MonitorLimitDiag is the refusal a changed configuration would get for the
+// number of its monitors, nil when it would not: for a list that is added
+// one by one, said before the first.
+func (a *App) MonitorLimitDiag(cfg *config.Config) *config.Diagnostic {
+	return a.monitorCapDiag(a.Config().Config, cfg)
+}
+
 // ImportSHAKey is the store setting the import command uses to mark
 // the configuration file it just wrote, so the running server applies
 // it under the import ceiling instead of refusing it as a hand edit

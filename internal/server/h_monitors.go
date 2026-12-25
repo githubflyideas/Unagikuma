@@ -1562,7 +1562,12 @@ func (s *Server) quickadd(w http.ResponseWriter, r *http.Request) (any, error) {
 	}
 	found := map[int][]config.Diagnostic{}
 	if len(entries) > 0 {
-		_, diags := s.app.ValidateConfig([]byte(text))
+		cfg, diags := s.app.ValidateConfig([]byte(text))
+		if cfg != nil { // said once and now, not by each of them as it is added
+			if d := s.app.MonitorLimitDiag(cfg); d != nil {
+				refuse(entries[len(entries)-1].line, errors.New(i18n.Detail(requestLang(r), d.Msg)))
+			}
+		}
 		for _, d := range diags {
 			if n := d.Pos.Line - first; n >= 0 && n < len(entries) { // the others are of the file as it is
 				found[n] = append(found[n], d)

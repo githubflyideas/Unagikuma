@@ -720,6 +720,23 @@ export function MonitorEditor({ name }) {
     setF({ ...f, opts: changeOpts(f.opts, pairs, specs) });
   };
   const setOwn = (k) => (e) => setOwnMany([[k, e.target.value]]);
+  // A whole address pasted into the empty target field: host:port fills both
+  // fields, and a connection address as programs keep it
+  // (mysql://user:password@host/db) the type and the account as well.
+  const pasteAddress = async (e) => {
+    const el = e.target, text = (e.clipboardData ? e.clipboardData.getData('text') : '').trim();
+    if (!text || el.selectionEnd - el.selectionStart !== el.value.length) return;
+    const [host, port] = splitHostPort(text);
+    if (hasPort(f.type) && port) { e.preventDefault(); setF({ ...f, target: host, port }); return; }
+    if (!/^(jdbc:)?[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(text) || /^https?:/i.test(text) || f.type === 'APP' || f.type === 'EXEC') return;
+    e.preventDefault();
+    try {
+      const p = await post('/quickadd/parse', { text }), r = p.records[0];
+      if (!r) throw { code: 'invalid', message: p.errors[0].msg };
+      const [h, n] = hasPort(r.type) ? splitHostPort(r.target) : [r.target, ''];
+      setF((now) => ({ ...now, type: r.type, target: h, port: n, opts: [...optsForType(now, r.type, schema.data.types[r.type] || []).filter(o => !(o.k in r.opts)), ...Object.entries(r.opts).map(([k, v]) => ({ k, v }))] }));
+    } catch (err) { setF((now) => ({ ...now, target: text })); toastError(err); }
+  };
   function record() {
     const opts = {};
     for (const o of f.opts) if (o.k.trim()) opts[o.k.trim()] = o.v;
@@ -789,10 +806,10 @@ export function MonitorEditor({ name }) {
           <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
         </div>
         ${!NO_TARGET.includes(f.type) && !hasPort(f.type) && html`<${Field} opt="target" error=${errorOf('target')} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
-          <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
+          <input type="text" class="ltr" value=${f.target} onInput=${set('target')} onPaste=${pasteAddress} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
         ${hasPort(f.type) && html`<div class="two">
           <${Field} opt="target" error=${errorOf('target')} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
-            <input type="text" class="ltr" value=${f.target} onInput=${set('target')} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
+            <input type="text" class="ltr" value=${f.target} onInput=${set('target')} onPaste=${pasteAddress} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
           <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
             ${DEFAULT_PORT[f.type]
               ? html`<input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${DEFAULT_PORT[f.type]} />`

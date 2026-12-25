@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -184,5 +185,40 @@ func TestQuickAddLinesAreBounded(t *testing.T) {
 	}
 	if took := time.Since(start); took > 3*time.Second {
 		t.Fatalf("took %v", took)
+	}
+}
+
+// More monitors than the installation may have are named before the first
+// one is added.
+func TestQuickAddNamesTheLimit(t *testing.T) {
+	conf := "$FILE revision=2026010101\n"
+	for i := range 495 {
+		conf += fmt.Sprintf("m%d IN MANUAL status=up\n", i)
+	}
+	e := newEnv(t, conf, nil)
+	e.setup()
+	ask := func(n int) (records, errs int, msg string) {
+		var out struct {
+			Records []struct{ Name string }
+			Errors  []struct {
+				Line int
+				Msg  string
+			}
+		}
+		text := ""
+		for i := range n {
+			text += fmt.Sprintf("10.0.0.%d\n", i+1)
+		}
+		e.do("POST", "/api/v1/quickadd/parse", map[string]any{"text": text}, &out, "Accept-Language", "zh")
+		if len(out.Errors) > 0 {
+			msg = out.Errors[0].Msg
+		}
+		return len(out.Records), len(out.Errors), msg
+	}
+	if r, n, msg := ask(5); r != 5 || n != 0 {
+		t.Fatalf("within the limit: %d %d %s", r, n, msg)
+	}
+	if r, n, msg := ask(9); r != 9 || n != 1 || !strings.Contains(msg, "500") || !strings.Contains(msg, "504") || strings.Contains(msg, "limit") {
+		t.Fatalf("past the limit: %d %d %s", r, n, msg)
 	}
 }

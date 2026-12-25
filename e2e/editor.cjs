@@ -137,6 +137,26 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
       assert.match(await page.locator('details[data-section=connect] > summary').innerText(), /Request method.*Request headers/);
       assert.match(await page.locator('details[data-section=timing] > summary').innerText(), /Default settings/);
     });
+    await step('a connection address pasted into the target fills the type, the host and the account', async () => {
+      await add('HTTP');
+      const paste = (text) => opt('target').locator('input').evaluate((el, v) => {
+        const data = new DataTransfer();
+        data.setData('text', v);
+        el.focus();
+        el.select();
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      }, text);
+      await paste('mysql://root:pasted-s3cret@127.0.0.1:3399/app');
+      await page.waitForFunction(() => document.querySelector('form.card select').value === 'MYSQL');
+      assert.equal(await opt('target').locator('input').inputValue(), '127.0.0.1');
+      assert.equal(await opt('password').locator('input').getAttribute('type'), 'password');
+      await save();
+      const o = await saved('127.0.0.1-3399');
+      assert.equal(o.user, 'root');
+      assert.equal(o.database, 'app');
+      assert.match(o.password, /^\$\{secret:mon_/);
+      assert.doesNotMatch(fs.readFileSync(path.join(dir, 'monitors.conf'), 'utf8'), /pasted-s3cret/);
+    });
     await step('members are picked; one name does not get in the way of a longer one', async () => {
       await add('COMPOSITE');
       await fill('name', 'databases');
