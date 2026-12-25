@@ -1390,7 +1390,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	// Judged on the effective record, so an option a $DEFAULT gives it
 	// counts the same as one written on it.
-	if !admin && (len(m.Refs) > 0 || usesSecret(m.Target) || monitorUsesSecretOpt(m.Opts)) {
+	if !admin && (len(m.Refs) > 0 || usesSecret(m.Target) || monitorUsesSecretOpt(m.Opts) || monitorAdminOnly(m)) {
 		return nil, errSecretAdmin
 	}
 	if !admin && config.LocalGuarded(m) {
@@ -1604,6 +1604,18 @@ func checkCompositeMembers(r *http.Request, spec config.RecordSpec) error {
 		}
 	}
 	return nil
+}
+
+// monitorAdminOnly reports whether a monitor runs an SQL query, reads what
+// a database collection holds or writes into a broker: what only an
+// administrator may save, and so may test.
+func monitorAdminOnly(m *config.Monitor) bool {
+	for k, v := range m.Opts {
+		if v != "" && (readsDatabase(m.Written, k) || readsDatabase(m.Type, k) || readsDatabase(m.Opts["proto"], k)) {
+			return true
+		}
+	}
+	return false
 }
 
 func monitorUsesSecretOpt(opts map[string]string) bool {

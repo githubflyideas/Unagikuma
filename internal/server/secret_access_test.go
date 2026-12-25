@@ -154,3 +154,38 @@ func TestAdminOnlyOptions(t *testing.T) {
 		}
 	}
 }
+
+// What an operator may not save, the operator may not run once with "test
+// now" either: an SQL query, a read of a collection, a message written
+// into a broker.
+func TestOperatorCannotTestAdminOnlyOptions(t *testing.T) {
+	admin := newEnv(t, testBind, nil)
+	admin.setup()
+	admin.register()
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "op", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("user: %d", c)
+	}
+	op := admin.loginAs("op", "secret123")
+	probe := func(typ string, opts map[string]string) int {
+		o := map[string]string{"user": "mon", "password": "plainpassword", "group": "ops", "timeout": "1s"}
+		for k, v := range opts {
+			o[k] = v
+		}
+		return op.do("POST", "/api/v1/probe", map[string]any{"record": map[string]any{"name": "t", "type": typ, "target": "192.0.2.1", "opts": o}}, nil)
+	}
+	for typ, o := range map[string]map[string]string{
+		"POSTGRES": {"query": "SELECT 1"},
+		"MSSQL":    {"query": "SELECT 1"},
+		"MONGODB":  {"command": `{"dbStats":1}`},
+		"KAFKA":    {"topic": "t", "roundtrip": "yes"},
+		"MQTT":     {"topic": "t", "roundtrip": "yes"},
+		"AMQP":     {"roundtrip": "yes"},
+	} {
+		if c := probe(typ, o); c != 403 {
+			t.Errorf("%s %v: an operator's test got %d, want 403", typ, o, c)
+		}
+	}
+	if c := probe("POSTGRES", nil); c == 403 {
+		t.Errorf("a plain login test was refused")
+	}
+}
