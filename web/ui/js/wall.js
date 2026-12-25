@@ -56,6 +56,14 @@ function useSize(ref) {
   return s;
 }
 
+// A name breaks between its words; one long word makes the whole name
+// smaller rather than being split in the middle.
+const breakable = (name) => name.replace(/([._:/@])(?=[^\s])/g, '$1\u200b');
+const nameFont = (name, font, room) => {
+  const longest = Math.max(1, ...breakable(name).split(/[\s\u200b]+|(?<=-)/).map(w => /[\u2e80-\uffdc]/.test(w) ? 1 : w.length));
+  return Math.max(9, Math.min(font, room / (longest * 0.57)));
+};
+
 function Hive({ items }) {
   const ref = useRef(null);
   const { w, h } = useSize(ref);
@@ -69,11 +77,11 @@ function Hive({ items }) {
   const ox = Math.max(0, (w - gridW) / 2), oy = Math.max(0, (h - gridH) / 2);
   return html`<div class="wall-hive" ref=${ref}>${size > 0 && items.map((m, i) => {
     const row = Math.floor(i / cols), col = i % cols;
-    const st = statusOf(m);
+    const st = statusOf(m), name = m.title || m.name;
     return html`<div class=${'wall-hex ' + st + (m.incident && m.incident.acked ? ' acked' : '')}
       style=${{ width: size - gap + 'px', height: hh - gap * 1.1547 + 'px', left: ox + col * size + (row % 2 ? size / 2 : 0) + gap / 2 + 'px', top: oy + row * hh * 0.75 + gap / 2 + 'px', '--hex-fs': font + 'px', paddingInline: size * 0.13 + 'px' }}
-      title=${m.title || m.name}>
-      <span class="name">${m.title || m.name}</span>
+      title=${name}>
+      <span class="name" style=${{ fontSize: nameFont(name, font, size * 0.74 - gap) + 'px' }}>${breakable(name)}</span>
       ${st !== 'ok' && size > 90 && html`<span class="st">${t(st === 'paused' ? 'ui.wall.paused' : 'status.' + st)}</span>`}
     </div>`;
   })}</div>`;

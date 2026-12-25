@@ -106,6 +106,7 @@ function Page({ name }) {
       <div class="bd col">${d.maintenance.map(m => html`<div><b>${m.title}</b>
         <span class="small muted"> · ${m.open ? t('ui.pub.maint_now') : t('ui.pub.maint_at', { time: fmtTime(m.start) })}${m.end ? ' – ' + fmtTime(m.end) : ''}</span>
         <div class="small muted">${m.monitors.join(', ')}</div></div>`)}</div></section>`}
+    ${d.monitors.length + (d.announcements || []).length + (d.maintenance || []).length === 0 && html`<section class="card"><div class="empty">${t('ui.notice.none')}</div></section>`}
     ${groups.map(g => html`<section class="card">
       ${g.name && html`<div class="hd"><h2>${g.name}</h2></div>`}
       <div class="bd flush">${g.items.map(m => html`<div class="mon">

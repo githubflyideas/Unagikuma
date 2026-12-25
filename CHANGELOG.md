@@ -63,6 +63,7 @@
 - `POST /api/v1/incidents/bulk` answered 200 to an unknown action when it had nothing to act on, and left out the problems the caller may not act on without a word. It answers 400, and names them under `failed`.
 - The notice that a configuration is past the number of monitors or nodes was a line of English in every language, with a line number that meant nothing.
 - Error messages named the missing thing in English inside a sentence of another language ("找不到 monitor"). The Traditional Chinese error messages still used mainland words (短信, 渠道, 服務器, 隻讀); they use the Taiwan ones now.
+- A public status page without monitors and announcements was blank; it says that there are none. The wall screen split a long word of a name in the middle; the name is smaller instead. The monitor list cut the port off an address at 1440px.
 - An SNMP monitor with `user=`, `auth=` or `priv=` but without `version=3` was read as SNMPv2c, and the account was not used, without a word. It is refused, as are `retry=0` (at least 500ms) and an unknown `field=` of a RabbitMQ monitor without a queue. An option that needs another one is refused in the language of the console and names the other.
 - An address with a character no host name has, such as `https://a.com,`, was accepted and then always down. It is refused.
 - Reading 200 quick-add lines with 3000 monitors configured took 6.6 seconds; it takes 0.07.
