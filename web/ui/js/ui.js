@@ -319,6 +319,11 @@ export function Modal({ title, onClose, children, footer, wide }) {
   </div>`;
 }
 
+// Toggle is an on/off switch for how a page shows something.
+export function Toggle({ on, onChange, title, children }) {
+  return html`<button type="button" class=${'tgl' + (on ? ' on' : '')} role="switch" aria-checked=${on ? 'true' : 'false'} title=${title || ''} onClick=${() => onChange(!on)}><i aria-hidden="true"></i>${children}</button>`;
+}
+
 // confirmDialog shows a modal and resolves true/false.
 let confirmSet = null;
 export function confirmDialog(message, { danger, ok } = {}) {

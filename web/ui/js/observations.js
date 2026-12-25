@@ -27,6 +27,11 @@ const siteChip = (r) => html`<span class="obs-site" title=${siteTip(r)}>${siteLa
 // One site and its mark, each in its own solid pill.
 const sitePill = (r) => html`<span class="obs-chip">${siteChip(r)} <b class=${clsOf(r)}>${markOf(r)}</b></span>`;
 const clsOf = (r) => r.stale ? 'muted' : r.status === 'up' ? 'ok-text' : r.status === 'down' ? 'err-text' : r.status === 'paused' ? 'paused-text' : 'muted';
+// sitesDisagree reports whether one site sees a monitor up and another down.
+export function sitesDisagree(snapshot) {
+ const marks = new Set((snapshot?.rows || []).map(markOf));
+ return marks.has('✓') && marks.has('✗');
+}
 export function ObservationMarks({ snapshot }) {
  const rows = snapshot?.rows || [];
  if (rows.length > MARKS_MAX) {

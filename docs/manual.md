@@ -546,6 +546,7 @@ The joining machine connects out to the master's port (8077 by default) over TLS
 - **Keeps its own acknowledgements and silences.** Acknowledging or silencing an alert affects the incident of the site that sent it, also when done on a node. Maintenance windows in the shared configuration apply at every site.
 - **Pauses and resumes on this site only.** Pausing or resuming a monitor stops or starts checks and alerts on the machine where you do it; other sites keep their own pause state. It works while the master is unreachable, and does not change the shared configuration. (`disabled=yes` in the configuration file remains a shared setting.)
 - **Sends its records to the master** every minute while connected, and everything it recorded on its own as soon as the link is back, tagged with the site that wrote it. The master's history and incident list show every site; each site keeps its own audit chain.
+- **Shows all sites side by side:** the monitor list has a line under each monitor with what every site sees. The switch **Observations by site** above the list turns that line off for a list of one row each; where the sites do not agree it stays.
 
 What that looks like with two machines, the master `unagikuma` and `b`:
 

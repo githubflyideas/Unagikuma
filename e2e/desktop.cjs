@@ -69,6 +69,38 @@ const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心�
         assert.ok(await sideways() <= 0, 'the page scrolls sideways');
       });
     }
+    await step('in a cluster the line with what each site sees can be switched off', async () => {
+      const lines = page.locator('.mon-table .mon-sites'), sw = page.getByRole('switch', { name: 'Observations by site' });
+      await page.goto(base + '/#/monitors');
+      await page.waitForSelector('.mon-table tbody tr');
+      assert.equal(await sw.count(), 0, 'one machine has no sites to show');
+      // A cluster's list, without a cluster: two sites, which disagree about one monitor.
+      const list = /\/api\/v1\/monitors\?/;
+      await page.route(list, async (route) => {
+        const r = await route.fetch(), d = await r.json();
+        const row = (node_id, status) => ({ node_id, title: '', status, checked_at: new Date().toISOString() });
+        for (const m of d.items) m.observations = { taken_at: new Date().toISOString(), gateway: '', uplink: '', rows: [row('osa', 'up'), row('chiba', m.name === 'svc3' ? 'down' : 'up')] };
+        await route.fulfill({ response: r, json: d });
+      });
+      await page.reload();
+      await lines.first().waitFor();
+      const all = await page.locator('.mon-table tbody tr').count(), high = (await page.locator('.mon-table').boundingBox()).height;
+      assert.equal(await lines.count(), all);
+      assert.equal(await sw.getAttribute('aria-checked'), 'true');
+      await sw.click();
+      await page.waitForFunction(() => document.querySelectorAll('.mon-table .mon-sites').length === 1);
+      const left = await lines.first().innerText();
+      assert.ok(/osa/.test(left) && /✗/.test(left), 'where the sites disagree the line stays: ' + left);
+      assert.ok((await page.locator('.mon-table').boundingBox()).height < high * 0.85, 'the list is not shorter');
+      await page.reload();
+      await page.waitForSelector('.mon-table tbody tr');
+      assert.equal(await sw.getAttribute('aria-checked'), 'false', 'the choice is kept');
+      assert.equal(await lines.count(), 1);
+      await sw.press('Space');
+      await page.waitForFunction((n) => document.querySelectorAll('.mon-table .mon-sites').length === n, all);
+      await page.unroute(list);
+      await page.reload();
+    });
     await step('the edit button of a row is an icon with a name, and opens the form', async () => {
       const row = page.locator('.mon-table tbody tr').first();
       await row.hover();

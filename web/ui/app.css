@@ -344,6 +344,11 @@ select.btn { width: auto; }
 .tabs a:hover { text-decoration: none; }
 .switch { display: inline-flex; align-items: center; gap: var(--sp-2); cursor: pointer; }
 .switch b { font-weight: 600; }
+/* an on/off switch for how a page shows something */
+.tgl { display: inline-flex; align-items: center; gap: var(--sp-2); height: var(--ctl-h); padding: 0 var(--sp-1); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--fs-meta); cursor: pointer; white-space: nowrap; border-radius: 6px; }
+.tgl i { position: relative; flex: none; width: 32px; height: 18px; border-radius: 999px; background: var(--border-strong); transition: background .15s ease; }
+.tgl i::after { content: ""; position: absolute; inset-block-start: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); transition: inset-inline-start .15s ease; }
+.tgl.on i { background: var(--accent); } .tgl.on i::after { inset-inline-start: 16px; background: var(--accent-text); }
 
 /* ---- notices ---- */
 .banner { padding: var(--sp-3) var(--sp-4); border: 1px solid; display: flex; gap: var(--sp-3); }

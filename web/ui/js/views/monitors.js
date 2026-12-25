@@ -6,8 +6,8 @@ import { t, tn, tip, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
 import { onLive } from '../live.js';
-import { ObservationMarks } from '../observations.js';
-import { useFetch, useLive, Loading, ErrorBox, Empty, Pill, Beats, Ago, Seg, pct, msText, reasonText, enc, go, toast, toastError, confirmDialog, useDocTitle, replaceRoute, monitorsPath, Modal, Field, regionTitle, Dot, Glyph } from '../ui.js';
+import { ObservationMarks, sitesDisagree } from '../observations.js';
+import { useFetch, useLive, Loading, ErrorBox, Empty, Pill, Beats, Ago, Seg, Toggle, pct, msText, reasonText, enc, go, toast, toastError, confirmDialog, useDocTitle, replaceRoute, monitorsPath, Modal, Field, regionTitle, Dot, Glyph } from '../ui.js';
 import { QuickAdd } from './editor.js';
 import { Hive, Legend } from './overview.js';
 
@@ -44,6 +44,8 @@ export function MonitorTabs({ tab }) {
 
 const PAGE = 200;
 
+const hasSites = (r) => !!(r.observations && r.observations.rows && r.observations.rows.length);
+
 export function Monitors({ query }) {
   useDocTitle(t('ui.nav.monitors'));
   const [q, setQ] = useState(query.get('q') || '');
@@ -53,6 +55,10 @@ export function Monitors({ query }) {
   const regions = useFetch(() => get('/regions'), []);
   const [view, setView] = useState(savedView());
   const changeView = (v) => { setView(v); storageSet('unagikuma.monview', v); };
+  // In a cluster each monitor has a line with what every site sees. It can
+  // be switched off for a shorter list; where sites disagree it stays.
+  const [sites, setSites] = useState(storageGet('unagikuma.monsites') !== 'off');
+  const showSites = (on) => { setSites(on); storageSet('unagikuma.monsites', on ? 'on' : 'off'); };
   // "-latency" is the latency order reversed.
   const sortKey = sort.replace(/^-/, ''), sortDesc = sort.startsWith('-');
   const list = useFetch(() => get('/monitors?sort=' + sortKey + (sortDesc ? '&order=desc' : '')), [sort]);
@@ -253,18 +259,19 @@ export function Monitors({ query }) {
                 ${r.incident && r.incident.acked && html`<span class="tag">${t('ui.inc.acked_short')}</span>`}</span>
                 <span class="tag type">${r.written_type}</span><span class="mon-more">${r.status !== 'ok' && r.reason ? html`<span class=${'mon-reason' + (r.status === 'critical' ? ' err-text' : '')}>${reasonText(r.reason, r.detail)}</span>` : ''}${r.group ? html`<span class="tag group" title=${t('ui.group')}>${r.group}</span>` : ''}<span class="ltr mon-target">${r.target}</span></span>
               </div>
-              ${r.observations && r.observations.rows && r.observations.rows.length > 0 && html`<div class="mon-sites"><${ObservationMarks} snapshot=${r.observations} /></div>`}
+              ${hasSites(r) && (sites || sitesDisagree(r.observations)) && html`<div class="mon-sites"><${ObservationMarks} snapshot=${r.observations} /></div>`}
             </td>
             <td class="hide-sm mon-beats"><${Beats} cells=${beats.data && beats.data.items[r.name]} /></td>
             <td class="right nowrap hide-sm">${msText(r.latency_ms)}</td>
             <td class="right nowrap mon-up" title=${r.uptime_24h == null && r.coverage_24h > 0 ? t('ui.uptime.coverage', { pct: pct(r.coverage_24h, 0) }) : ''}>${r.uptime_24h == null && r.status !== 'paused' ? html`<span class="faint small">${t('ui.uptime.collecting')}</span>` : pct(r.uptime_24h)}</td>
             <td class="nowrap small muted hide-sm hide-md"><${Ago} at=${r.last_change} /></td>
             <td class="right nowrap act">${!(me.member && !r.site_local) && html`<a class="btn sm icon" href=${'#/monitors/' + enc(r.name) + '/edit'} onClick=${(e) => e.stopPropagation()} title=${t('ui.edit')} aria-label=${t('ui.edit') + ': ' + r.title}><${Glyph} name="edit" /></a>`}</td>
-          </tr>`), [visible, beats.data, sel]);
+          </tr>`), [visible, beats.data, sel, sites]);
   return html`<div class="page list">
     <div class="row mon-head" style=${{ flexWrap: 'wrap', alignItems: 'center' }}>
       <${MonitorTabs} tab="list" />
       <div class="spacer"></div>
+      ${view === 'list' && list.data && list.data.items.some(hasSites) && html`<${Toggle} on=${sites} onChange=${showSites} title=${t('ui.mon.sites_hint')}>${t('ui.mon.votes')}<//>`}
       <${Seg} value=${view} onChange=${changeView} options=${[['list', t('ui.mon.view_list'), tip('ui.mon.view_list')], ['hive', t('ui.mon.view_hive'), tip('ui.mon.view_hive')]]} />
       ${me.member
         ? html`<button class="btn primary" disabled title=${t('ui.member.shared_on_master', { name: me.masterName })}>${t('ui.mon.quick_add')}</button>
