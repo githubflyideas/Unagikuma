@@ -8,7 +8,7 @@ import (
 )
 
 const machinesBind = `$FILE revision=2026110401 interval=1s retry=500ms timeout=300ms attempts=1
-$SET engine.first-round-delay=0s suspend.recheck-spread=0s api.login-rate=100/s
+$SET engine.first-round-delay=0s suspend.recheck-spread=0s api.login-rate=100/s notify.group-wait=1s
 log     IN CHANNEL log
 default IN POLICY chain=log
 web1    IN TCP 127.0.0.8:1 group=web
@@ -55,6 +55,30 @@ func TestProblemsNameTheirMachine(t *testing.T) {
 	for end := time.Now().Add(15 * time.Second); len(list(admin, "unhandled").Items) < 4; time.Sleep(100 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatalf("%+v", list(admin, "unhandled"))
+		}
+	}
+	// Until the machine has been told in one message: from then on each
+	// problem carries the id of that message, and the answer is held to the
+	// API's description with it.
+	told := func() (n int) {
+		var page struct {
+			Items []struct {
+				State struct{ Group string }
+			}
+		}
+		if c := admin.do("GET", "/api/v1/incidents?state=unhandled", nil, &page); c != 200 {
+			t.Fatalf("incidents: %d", c)
+		}
+		for _, it := range page.Items {
+			if it.State.Group != "" {
+				n++
+			}
+		}
+		return n
+	}
+	for end := time.Now().Add(15 * time.Second); told() < 3; time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("%d problems were told together, want 3", told())
 		}
 	}
 	l := list(admin, "unhandled")

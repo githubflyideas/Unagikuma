@@ -826,6 +826,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "group": {
+            "type": "string",
+            "description": "Id of the message this problem was told in together with others of its machine or its moment; absent when it was told on its own."
+          },
           "hard_at": {
             "format": "date-time",
             "type": "string"
