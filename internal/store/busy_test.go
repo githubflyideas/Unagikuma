@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/engine"
+	"github.com/githubflyideas/unagikuma/internal/observation"
 )
 
 // Another process holding the database locked must not stall what the
@@ -50,6 +51,24 @@ func TestEngineWritesDoNotStallOnLockedDatabase(t *testing.T) {
 			t.Fatalf("%s took %v while the database was locked", name, d)
 		}
 	}
+	// Twenty results are recorded in no time: each of them used to wait for
+	// the lock on its own, and the checks and the console with it.
+	begun := time.Now()
+	for i := range 20 {
+		if err := s.RecordSiteObservation(observation.Row{MonitorID: fmt.Sprint("m", i), NodeID: "n", Status: "down", CheckedAt: c.now(), IntervalMS: 1000, DefHash: "h"}); err != nil {
+			t.Fatalf("an observation was lost: %v", err)
+		}
+	}
+	for range 6000 { // more than a batch: that is written by the writer, not by who adds to it
+		s.Counter("x", 1)
+	}
+	if d := time.Since(begun); d > 500*time.Millisecond {
+		t.Fatalf("recording took %v while the database was locked", d)
+	}
+	// What was just seen is in the alert, written or not.
+	if snap, err := s.SiteObservationSnapshot("m3", "h", []string{"n"}, c.now()); err != nil || snap.Rows[0].Status != "down" {
+		t.Fatalf("%+v %v", snap, err)
+	}
 	var intentErr, incErr error
 	slow("SaveIntent", func() { intentErr = s.SaveIntent(&engine.Intent{ID: "i1", State: "pending", CreatedAt: c.now()}) })
 	slow("SaveIncident", func() { incErr = s.SaveIncident(&engine.Incident{Monitor: "web", SourceEpoch: "e", SourceNode: "n"}) })
@@ -66,6 +85,9 @@ func TestEngineWritesDoNotStallOnLockedDatabase(t *testing.T) {
 	var n int
 	if err := s.core.QueryRow(`SELECT COUNT(*) FROM intents WHERE id='i1'`).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("the intent was not kept for later: %d %v", n, err)
+	}
+	if err := s.core.QueryRow(`SELECT COUNT(*) FROM site_observations WHERE node='n'`).Scan(&n); err != nil || n != 20 {
+		t.Fatalf("%d observations were written after the lock, want 20: %v", n, err)
 	}
 	if err := s.core.QueryRow(`SELECT COUNT(*) FROM audit WHERE action='system.restarted'`).Scan(&n); err != nil || n < 1 {
 		t.Fatalf("the audit entry was lost: %d %v", n, err)

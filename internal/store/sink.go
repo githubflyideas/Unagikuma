@@ -302,6 +302,15 @@ func (s *Store) Saved(name, monitor string, n int) {
 // Flush writes pending batched items now.
 func (s *Store) Flush() { s.batch.flushNow() }
 
+// flushToRead writes what is pending so that a page shows it, unless the
+// last write failed: the page is not to wait for a disk that is full or a
+// database that another program holds locked.
+func (s *Store) flushToRead() {
+	if !s.writes.failing() {
+		s.batch.flushNow()
+	}
+}
+
 func (s *Store) logErr(what string, err error) {
 	if err != nil && !errors.Is(err, sql.ErrConnDone) {
 		if IsBusy(err) {
@@ -346,6 +355,7 @@ type batcher struct {
 	items    []item
 	every    time.Duration
 	keep     int
+	kick     chan struct{} // the queue is long: write now
 	quit     chan struct{}
 	done     chan struct{}
 	last     map[int64]lastVerdict // per monitor id, for uptime aggregation
@@ -369,7 +379,7 @@ func newBatcher(s *Store, every time.Duration, keep int) *batcher {
 	if keep <= 0 {
 		keep = 20
 	}
-	b := &batcher{s: s, every: every, keep: keep, quit: make(chan struct{}), done: make(chan struct{}), last: map[int64]lastVerdict{}}
+	b := &batcher{s: s, every: every, keep: keep, kick: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{}), last: map[int64]lastVerdict{}}
 	go b.loop()
 	return b
 }
@@ -380,7 +390,11 @@ func (b *batcher) add(it item) {
 	n := len(b.items)
 	b.mu.Unlock()
 	if n >= 5000 {
-		b.flushNow()
+		// Whoever adds may be the engine loop: it never writes itself.
+		select {
+		case b.kick <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -391,6 +405,8 @@ func (b *batcher) loop() {
 	for {
 		select {
 		case <-t.C:
+			b.flushNow()
+		case <-b.kick:
 			b.flushNow()
 		case <-b.quit:
 			b.flushNow()
@@ -416,26 +432,32 @@ func (b *batcher) flushNow() {
 	items := b.items
 	b.items = nil
 	b.mu.Unlock()
-	if len(items) == 0 {
+	sites := b.s.seen.take()
+	if len(items) == 0 && len(sites) == 0 {
 		return
 	}
 	start := time.Now()
 	var retry []item
+	failed := false
 	if !b.flushHistory(items) {
+		failed = true
 		for _, it := range items {
 			if it.verdict != nil {
 				retry = append(retry, it)
 			}
 		}
 	}
-	if !b.flushCore(items) {
+	if b.flushCore(items, sites) {
+		b.s.seen.written(sites)
+	} else {
+		failed = true
 		for _, it := range items {
 			if it.verdict == nil {
 				retry = append(retry, it)
 			}
 		}
 	}
-	if len(retry) > 0 {
+	if failed {
 		b.requeue(retry)
 	} else {
 		b.s.writes.ok()
@@ -514,6 +536,12 @@ func (w *writeHealth) ok() {
 	w.mu.Lock()
 	w.since, w.err = time.Time{}, ""
 	w.mu.Unlock()
+}
+
+func (w *writeHealth) failing() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return !w.since.IsZero()
 }
 
 // WriteHealth is whether results and events reach the disk: since when
@@ -717,7 +745,7 @@ func (b *batcher) spread(w *aggWriter, mid int64, from time.Time, d time.Duratio
 
 // flushCore writes events, deliveries, evidence and counters; false when
 // the batch did not reach the disk.
-func (b *batcher) flushCore(items []item) bool {
+func (b *batcher) flushCore(items []item, sites []*siteRow) bool {
 	s := b.s
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
@@ -772,6 +800,7 @@ func (b *batcher) flushCore(items []item) bool {
 		}
 		s.logErr("batch write", err)
 	}
+	s.logErr("site observations", s.writeSites(tx, sites))
 	for k := range touched {
 		_, err := tx.Exec(`DELETE FROM evidence WHERE site='' AND monitor=? AND node=? AND id NOT IN
 			(SELECT id FROM evidence WHERE site='' AND monitor=? AND node=? ORDER BY id DESC LIMIT ?)`, k[0], k[1], k[0], k[1], b.keep)

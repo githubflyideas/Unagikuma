@@ -163,6 +163,20 @@ func (e *Engine) groupsNow() *groupView {
 	return v
 }
 
+// releaseInTurn is releaseGroups for the loop, which comes by after every
+// result: with thousands of notices held, going through them takes a while,
+// and then the loop does other work for four times as long, though never
+// for more than the tenth of a second after which it looks at them anyway.
+func (e *Engine) releaseInTurn(now time.Time) {
+	begun := time.Now()
+	if begun.Before(e.releaseAgain) {
+		return
+	}
+	e.releaseGroups(now)
+	took := time.Since(begun)
+	e.releaseAgain = begun.Add(took + min(4*took, 100*time.Millisecond))
+}
+
 // releaseGroups turns held notices into messages once nothing is open
 // about their machines.
 func (e *Engine) releaseGroups(now time.Time) {

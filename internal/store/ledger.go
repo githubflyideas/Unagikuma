@@ -14,7 +14,7 @@ import (
 // plus the monitor's own entries (held, taken back, released) between
 // from and to, oldest first.
 func (s *Store) Decisions(incident int64, monitor string, from, to time.Time) ([]engine.Decision, error) {
-	s.Flush()
+	s.flushToRead()
 	var site, epoch string
 	_ = s.core.QueryRow(`SELECT site,source_epoch FROM incidents WHERE id=?`, incident).Scan(&site, &epoch)
 	q := `SELECT data FROM decisions WHERE site=? AND (incident_id=?`
@@ -44,7 +44,7 @@ func (s *Store) Decisions(incident int64, monitor string, from, to time.Time) ([
 
 // DeliveriesOf returns the notification log of one incident, oldest first.
 func (s *Store) DeliveriesOf(incident int64) ([]DeliveryRow, error) {
-	s.Flush()
+	s.flushToRead()
 	rows, err := s.core.Query(`SELECT id,intent_id,kind,seq,at,attempts,ok,fallback,drill,delayed_s FROM deliveries
 		WHERE incident_id=? ORDER BY at, id LIMIT 1000`, incident)
 	if err != nil {
@@ -69,7 +69,7 @@ func (s *Store) DeliveriesOf(incident int64) ([]DeliveryRow, error) {
 // EventsBetween returns events of the given types (all when none) in
 // [from, to], oldest first, at most limit.
 func (s *Store) EventsBetween(from, to time.Time, types []string, limit int, sites ...string) ([]EventRow, error) {
-	s.Flush()
+	s.flushToRead()
 	q := `SELECT id,at,type,severity,monitor,message,data FROM events WHERE at>=? AND at<=? AND site=?`
 	args := []any{ms(from), ms(to), selectedSite(sites)}
 	if len(sites) > 1 && sites[0] != "" {
@@ -116,7 +116,7 @@ type RoundRow struct {
 // Rounds returns a monitor's rounds in [from, to], oldest first (only
 // while raw history is kept), at most limit.
 func (s *Store) Rounds(monitor string, from, to time.Time, limit int, sites ...string) ([]RoundRow, error) {
-	s.Flush()
+	s.flushToRead()
 	mid := s.MonitorID(monitor)
 	if mid == 0 {
 		return nil, nil

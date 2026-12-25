@@ -17,6 +17,7 @@ func (s *Store) RotateDBEpoch(source string) error {
 	if err != nil {
 		return err
 	}
+	s.seen.drop(source)
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	tx, err := s.core.Begin()

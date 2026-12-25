@@ -48,6 +48,9 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- While another program held the database locked, every result of a check still waited for it, up to ten seconds each: the checks stood still, and so did the console. The last result of each monitor is now noted in memory and written with the next batch. With the database locked for 25 seconds the checks go on, the overview answers in under 15 ms, and all results are written afterwards.
+- When thousands of monitors failed in the same moment, going through the alerts that were held back took most of the time, and checks were skipped. 5000 monitors on 250 machines that all fail are now all judged, with their problems opened, within 15 seconds; it was one in ten.
+- Gotify, Pushover and Techulus: a recovery came with the priority of an alarm. It is of normal priority.
 - A node of a Redis Cluster that had lost the majority of its masters, and so refused every command, was reported as healthy because it answers `PING`. So were a Redis replica cut off from its master (`role=replica`), a Sentinel that knew the master was down, a MongoDB replica set without a primary, and a MongoDB member that was still starting or recovering. Found with real clusters whose members were stopped one after the other.
 - A RabbitMQ cluster without a majority made `roundtrip=yes` end in "no reply in time"; the result says what that means.
 - A new installation adds the ping monitors for its gateway and for 8.8.8.8 only once these have answered. Where ping is blocked, or 8.8.8.8 cannot be reached, the console began with a fault about a monitor nobody had set up.

@@ -58,6 +58,7 @@ type Store struct {
 	// Batch writer counters for /metrics.
 	flushes, flushMicros, flushedItems atomic.Int64
 	writes                             writeHealth
+	seen                               sitePending
 
 	// PrevClean reports whether the previous run shut down cleanly;
 	// PrevBeat is its last liveness timestamp.
@@ -135,6 +136,7 @@ func Open(dir string, o Options) (*Store, error) {
 	}
 	if !s.tool {
 		_ = s.SetSetting("clean_shutdown", "0")
+		_, _ = s.DBEpoch() // made here, so that nothing later waits to write it
 	}
 	s.batch = newBatcher(s, o.CommitInterval, o.EvidenceKeep)
 	return s, nil

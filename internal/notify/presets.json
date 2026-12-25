@@ -57,7 +57,7 @@
     "method": "POST",
     "url": "{{.server}}/message?token={{urlquery .token}}",
     "content_type": "json",
-    "body": "{\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":{{if eq .Priority \"low\"}}4{{else}}8{{end}}}",
+    "body": "{\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":{{if or (eq .Priority \"low\") (eq .Kind \"RECOVERY\")}}4{{else}}8{{end}}}",
     "group": "push",
     "docs": "https://gotify.net/docs/pushmsg"
   },
@@ -112,7 +112,7 @@
     "method": "POST",
     "url": "https://api.pushover.net/1/messages.json",
     "content_type": "json",
-    "body": "{\"token\":\"{{.token}}\",\"user\":\"{{index . \"user-key\"}}\",\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":{{if eq .Priority \"low\"}}0{{else}}1{{end}}}",
+    "body": "{\"token\":\"{{.token}}\",\"user\":\"{{index . \"user-key\"}}\",\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":{{if or (eq .Priority \"low\") (eq .Kind \"RECOVERY\")}}0{{else}}1{{end}}}",
     "success": {
       "field": "status",
       "equals": "1"
@@ -1073,7 +1073,7 @@
     "method": "POST",
     "url": "https://push.techulus.com/api/v1/notify/{{pathescape (index . \"api-key\")}}",
     "content_type": "json",
-    "body": "{\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\",\"timeSensitive\":{{if eq .Priority \"low\"}}false{{else}}true{{end}}}",
+    "body": "{\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\",\"timeSensitive\":{{if or (eq .Priority \"low\") (eq .Kind \"RECOVERY\")}}false{{else}}true{{end}}}",
     "group": "push",
     "docs": "https://docs.push.techulus.com/api-documentation"
   },

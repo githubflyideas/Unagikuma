@@ -297,6 +297,8 @@ type Engine struct {
 	told      map[string]*toldGroup
 	lastFresh map[groupFor]time.Time
 	holding   bool
+	// releaseAgain is when the loop goes through the held notices again.
+	releaseAgain time.Time
 
 	nextReminder time.Time
 	// Channel checks: when the next round is due, whether one is running, the last result of each.
@@ -542,6 +544,7 @@ func (e *Engine) Run(ctx context.Context) {
 			}
 		case r := <-e.results:
 			e.onResult(r)
+			e.moreResults()
 		case a := <-e.attempts:
 			e.onAttempt(a)
 		case f := <-e.cmds:
@@ -552,6 +555,21 @@ func (e *Engine) Run(ctx context.Context) {
 			case <-timer.C:
 			default:
 			}
+		}
+	}
+}
+
+// moreResults judges the results that are waiting as well, before the loop
+// looks through all that is due again. When thousands of checks fail in the
+// same moment, a look after each of them would take most of the time there
+// is, and the checks would fall behind.
+func (e *Engine) moreResults() {
+	for range e.maxInFlight {
+		select {
+		case r := <-e.results:
+			e.onResult(r)
+		default:
+			return
 		}
 	}
 }

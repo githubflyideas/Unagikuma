@@ -1,15 +1,19 @@
 package store
 
 import (
+	"cmp"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"github.com/githubflyideas/unagikuma/internal/observation"
+	"slices"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/observation"
 )
 
 // DBEpoch survives restarts and promotion, but not a newly initialized DB.
@@ -30,60 +34,157 @@ func (s *Store) DBEpoch() (string, error) {
 	err := s.core.QueryRow("SELECT value FROM settings WHERE key='db_epoch'").Scan(&epoch)
 	return epoch, err
 }
+
+// sitePending holds what this machine saw last of each monitor until the
+// batch writer has written it. Results come from the engine loop, which must
+// not wait for the disk, or for a program that holds the database locked.
+type sitePending struct {
+	mu   sync.Mutex
+	rows map[[2]string]*siteRow // node, monitor
+}
+
+type siteRow struct {
+	observation.Row
+	changed bool // the status changed since the row in the database
+}
+
+// RecordSiteObservation notes the latest result of a monitor on this
+// machine. It is written with the next batch; an alert sees it at once.
 func (s *Store) RecordSiteObservation(o observation.Row) error {
-	epoch, err := s.DBEpoch()
-	if err != nil {
-		return err
-	}
-	o.Epoch = epoch
 	o.ReceivedAt = s.now()
 	o.AgeMS = 0
 	o.Stale = false
 	if len(o.Error) > 2048 {
 		o.Error = o.Error[:2048]
 	}
-	s.wmu.Lock()
-	defer s.wmu.Unlock()
-	tx, err := s.core.Begin()
-	if err != nil {
-		return err
+	o.StatusSince = o.CheckedAt
+	n := &siteRow{Row: o}
+	p, k := &s.seen, [2]string{o.NodeID, o.MonitorID}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if old := p.rows[k]; old != nil {
+		n.changed = true
+		if old.Status == o.Status && old.DefHash == o.DefHash {
+			n.StatusSince, n.changed = old.StatusSince, old.changed
+		}
 	}
-	defer tx.Rollback()
-	var old string
-	err = tx.QueryRow("SELECT data FROM site_observations WHERE node=? AND monitor=?", o.NodeID, o.MonitorID).Scan(&old)
-	if err != nil && err != sql.ErrNoRows {
-		return err
+	if p.rows == nil {
+		p.rows = map[[2]string]*siteRow{}
 	}
-	var prev observation.Row
-	if json.Unmarshal([]byte(old), &prev) == nil && prev.Epoch == o.Epoch && prev.Status == o.Status && prev.DefHash == o.DefHash {
-		o.StatusSince = prev.StatusSince
-	} else {
-		o.StatusSince = o.CheckedAt
-	}
-	if _, err := tx.Exec("INSERT OR IGNORE INTO settings(key,value) VALUES('observation_seq','0')"); err != nil {
-		return err
-	}
-	if _, err := tx.Exec("UPDATE settings SET value=CAST(value AS INTEGER)+1 WHERE key='observation_seq'"); err != nil {
-		return err
-	}
-	var seq string
-	if err := tx.QueryRow("SELECT value FROM settings WHERE key='observation_seq'").Scan(&seq); err != nil {
-		return err
-	}
-	o.Seq, err = strconv.ParseInt(seq, 10, 64)
-	if err != nil {
-		return err
-	}
-	b, err := json.Marshal(o)
-	if err != nil {
-		return err
-	}
-	if _, err := tx.Exec("INSERT INTO site_observations(node,monitor,epoch,seq,data) VALUES(?,?,?,?,?) ON CONFLICT(node,monitor) DO UPDATE SET epoch=excluded.epoch,seq=excluded.seq,data=excluded.data", o.NodeID, o.MonitorID, o.Epoch, o.Seq, string(b)); err != nil {
-		return err
-	}
-	return tx.Commit()
+	p.rows[k] = n
+	return nil
 }
+
+// take returns the rows waiting to be written. They stay until written
+// says that they are, so that an alert finds them all the while.
+func (p *sitePending) take() []*siteRow {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]*siteRow, 0, len(p.rows))
+	for _, r := range p.rows {
+		out = append(out, r)
+	}
+	slices.SortFunc(out, func(a, b *siteRow) int {
+		return cmp.Or(cmp.Compare(a.NodeID, b.NodeID), cmp.Compare(a.MonitorID, b.MonitorID))
+	})
+	return out
+}
+
+func (p *sitePending) written(rows []*siteRow) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, r := range rows {
+		k := [2]string{r.NodeID, r.MonitorID}
+		switch now := p.rows[k]; {
+		case now == r:
+			delete(p.rows, k)
+		case now != nil && now.Status == r.Status && now.DefHash == r.DefHash:
+			now.changed = false // against the row that is in the database now
+		case now != nil:
+			now.changed = true
+		}
+	}
+}
+
+// drop forgets the waiting rows of a node.
+func (p *sitePending) drop(node string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for k := range p.rows {
+		if k[0] == node {
+			delete(p.rows, k)
+		}
+	}
+}
+
+// of returns the waiting rows of a monitor.
+func (p *sitePending) of(monitor string) []observation.Row {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var out []observation.Row
+	for k, r := range p.rows {
+		if k[1] == monitor {
+			out = append(out, r.Row)
+		}
+	}
+	return out
+}
+
+// epochIn is DBEpoch inside a transaction that writes.
+func epochIn(tx *sql.Tx) (string, error) {
+	var epoch string
+	err := tx.QueryRow("SELECT value FROM settings WHERE key='db_epoch'").Scan(&epoch)
+	if err != sql.ErrNoRows {
+		return epoch, err
+	}
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	epoch = hex.EncodeToString(b)
+	_, err = tx.Exec("INSERT INTO settings(key,value) VALUES('db_epoch',?)", epoch)
+	return epoch, err
+}
+
+// writeSites writes the rows, each under the next number of the sequence by
+// which other machines ask for what is new.
+func (s *Store) writeSites(tx *sql.Tx, rows []*siteRow) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	epoch, err := epochIn(tx)
+	if err != nil {
+		return err
+	}
+	var seq int64
+	if err := tx.QueryRow("SELECT CAST(value AS INTEGER) FROM settings WHERE key='observation_seq'").Scan(&seq); err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	for _, r := range rows {
+		o := r.Row
+		seq++
+		o.Epoch, o.Seq = epoch, seq
+		if !r.changed {
+			var old string
+			err := tx.QueryRow("SELECT data FROM site_observations WHERE node=? AND monitor=?", o.NodeID, o.MonitorID).Scan(&old)
+			if err != nil && err != sql.ErrNoRows {
+				return err
+			}
+			var prev observation.Row
+			if json.Unmarshal([]byte(old), &prev) == nil && prev.Epoch == epoch && prev.Status == o.Status && prev.DefHash == o.DefHash {
+				o.StatusSince = prev.StatusSince
+			}
+		}
+		if _, err := tx.Exec("INSERT INTO site_observations(node,monitor,epoch,seq,data) VALUES(?,?,?,?,?) ON CONFLICT(node,monitor) DO UPDATE SET epoch=excluded.epoch,seq=excluded.seq,data=excluded.data", o.NodeID, o.MonitorID, o.Epoch, o.Seq, mustJSON(o)); err != nil {
+			return err
+		}
+	}
+	_, err = tx.Exec("INSERT INTO settings(key,value) VALUES('observation_seq',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", strconv.FormatInt(seq, 10))
+	return err
+}
+
 func (s *Store) SiteObservationDelta(node, epoch string, after int64) (observation.Delta, error) {
+	s.flushToRead()
 	own, err := s.DBEpoch()
 	d := observation.Delta{NodeID: node, Epoch: own, Rows: []observation.Row{}}
 	if err != nil {
@@ -203,6 +304,7 @@ func (s *Store) SiteObservationSnapshot(monitor, defhash string, sites []string,
 		return nil, err
 	}
 	have := map[string]observation.Row{}
+	waiting := s.seen.of(monitor) // before the read: a row written in between is in one of the two
 	for rows.Next() {
 		var raw string
 		if err := rows.Scan(&raw); err != nil {
@@ -222,6 +324,11 @@ func (s *Store) SiteObservationSnapshot(monitor, defhash string, sites []string,
 	rows.Close()
 	if err != nil {
 		return nil, err
+	}
+	for _, o := range waiting {
+		if o.DefHash == defhash && !o.CheckedAt.Before(have[o.NodeID].CheckedAt) {
+			have[o.NodeID] = o
+		}
 	}
 	out := &observation.Snapshot{TakenAt: now, Rows: []observation.Row{}}
 	names := append([]string(nil), sites...)
@@ -252,6 +359,7 @@ func (s *Store) SiteObservationSnapshot(monitor, defhash string, sites []string,
 const ObservationStaleFloor = 3 * time.Minute
 
 func (s *Store) PruneObservationConfig(monitors map[string]string, sites map[string]bool) error {
+	s.flushToRead()
 	rows, err := s.core.Query("SELECT node,monitor,data FROM site_observations")
 	if err != nil {
 		return err

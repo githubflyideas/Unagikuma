@@ -49,7 +49,7 @@ func (e *Engine) dispatchIntents(ctx context.Context, wg *sync.WaitGroup) {
 	if len(e.intents) == 0 {
 		return
 	}
-	e.releaseGroups(now)
+	e.releaseInTurn(now)
 	e.coalesce(now)
 	paused := func(ch string) bool {
 		c, ok := e.cfg.Channels[ch]
