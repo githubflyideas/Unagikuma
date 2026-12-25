@@ -118,6 +118,49 @@ func execDefs(cfg *config.Config) map[string]string {
 	return out
 }
 
+// siteLocalAllowed applies the rules of saveAllowed to an edit of this
+// site's own configuration, which a monitor's form changes without the
+// shared file: an operator may not make a record there run a program, aim
+// at this machine itself or a cloud metadata address, use a secret, run a
+// query or write into a broker, nor change one that does.
+func siteLocalAllowed(ai *authInfo, cur, next *config.Config) error {
+	if ai == nil || ai.scopes["admin"] {
+		return nil
+	}
+	if cur == nil {
+		cur = &config.Config{}
+	}
+	if next == nil {
+		next = &config.Config{}
+	}
+	was := execDefs(cur)
+	for name, def := range execDefs(next) {
+		if was[name] != def {
+			return errExecAdmin
+		}
+	}
+	before := map[string]*config.Monitor{}
+	for _, m := range cur.Monitors {
+		before[m.Name] = m
+	}
+	for _, m := range next.Monitors {
+		if !config.LocalGuarded(m) {
+			continue
+		}
+		if old := before[m.Name]; old == nil || old.DefHash != m.DefHash ||
+			strings.Join(old.Nodes, ",") != strings.Join(m.Nodes, ",") || old.Region != m.Region {
+			return errLocalAdmin
+		}
+	}
+	secrets := secretMonitors(cur)
+	for name, def := range secretMonitors(next) {
+		if secrets[name] != def {
+			return errSecretAdmin
+		}
+	}
+	return nil
+}
+
 // saveAllowed lets only administrators add EXEC checks or change what
 // one runs, add a check aimed at this machine itself or a cloud
 // metadata address or change what such a check sends, and use records

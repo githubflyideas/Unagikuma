@@ -1007,6 +1007,15 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		if spec.Name != name {
 			del = name
 		}
+		if ai := authOf(r); ai != nil && !ai.scopes["admin"] {
+			next, err := s.app.SiteLocalAfter(&spec, del)
+			if err != nil {
+				return nil, s.monitorError(err, spec)
+			}
+			if err := siteLocalAllowed(ai, s.app.SiteLocalConfig(), next); err != nil {
+				return nil, err
+			}
+		}
 		if err := s.saveWithSecrets(r, req, spec, name, func(spec config.RecordSpec) error {
 			return s.app.EditSiteLocalRecord(authOf(r).user, &spec, del)
 		}); err != nil {
