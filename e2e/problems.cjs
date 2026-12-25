@@ -49,6 +49,9 @@ const N = 6, IP = '127.0.0.5'; // the machine; the other one is 127.0.0.6
     await step('a machine is one row that names its services', async () => {
       await page.goto(base + '/#/problems');
       await group.waitFor();
+      // A monitor is red a moment before its problem is on the page.
+      await page.locator('.tbl tr', { hasText: 'Another machine' }).first().waitFor();
+      await page.locator('.tbl tr.grp', { hasText: `${N} of ${N + 1}` }).waitFor();
       assert.equal(await group.count(), 1);
       const text = await group.innerText();
       assert.ok(text.includes(IP) && text.includes(`${N} of ${N + 1}`), text);
