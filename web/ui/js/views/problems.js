@@ -2,7 +2,7 @@
 import { html, useState } from '../lib.js';
 import { t, tn, tip, dur, detailText } from '../i18n.js';
 import { get, post, del } from '../api.js';
-import { useFetch, useLive, Loading, ErrorBox, Empty, Ago, Dot, Modal, Field, toast, toastError, reasonText, enc, href, useDocTitle, shortId } from '../ui.js';
+import { useFetch, useLive, Loading, ErrorBox, Empty, Ago, Dot, Modal, Field, toast, toastError, reasonText, moreDetail, enc, href, useDocTitle, shortId } from '../ui.js';
 
 import { Verdict } from '../verdict.js';
 import { byMachine, machineReasons } from '../by-machine.js';
@@ -181,7 +181,7 @@ function Row({ inc, inside, pick, ask, reload }) {
         ${silenced && html`<span class="tag">${t('ui.inc.silenced_until')} <${Ago} at=${st.silenced_until} /></span>`}
         ${st.capped && html`<span class="tag warn">${t('ui.inc.capped')}</span>`}
       </div>
-      <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' && reasonText(inc.reason, inc.detail) !== detailText(inc.detail) ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
+      <div class="sub">${reasonText(inc.reason, inc.detail)}${moreDetail(inc.reason, inc.detail) && html` · <span>${moreDetail(inc.reason, inc.detail)}</span>`}</div>
       <${AckTrail} inc=${inc} tag="div" cls="sub" />
     </td>
     <td class="nowrap small muted hide-sm inc-meta">

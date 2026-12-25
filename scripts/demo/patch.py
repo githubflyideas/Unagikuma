@@ -97,14 +97,21 @@ def fill_uptime(v):
 # Real-looking targets instead of the recording's local ports.
 TARGETS = {
     'official-site': 'https://www.example.com/', 'shop-frontend': 'shop.example.com:443', 'order-api': '10.20.1.21:8080',
-    'payment-gw': 'pay.example.com:443', 'user-center': '10.20.1.23:8080', 'search-svc': '10.20.1.31:9200',
-    'mysql-primary': '10.20.2.11:3306', 'mysql-replica': '10.20.2.12:3306', 'redis-cache': '10.20.2.21:6379',
+    'payment-gw': 'pay.example.com:443', 'user-center': '10.20.1.21:8081', 'search-svc': '10.20.1.31:9200',
+    'mysql-primary': '10.20.2.11:3306', 'mysql-primary-metrics': '10.20.2.11:9104', 'mysql-replica': '10.20.2.12:3306',
+    'mysql-replica-metrics': '10.20.2.12:9104', 'mysql-replica-ssh': '10.20.2.12:22', 'mysql-replica-backup': '10.20.2.12:8200',
+    'redis-cache': '10.20.2.21:6379',
     'kafka-broker': '10.20.2.31:9092', 'core-sw-muc': '10.1.0.1:22', 'core-sw-lax': '10.2.0.1:22', 'edge-router-tyo': '10.3.0.1:22',
     'vpn-gateway': 'vpn.example.com:443', 'dns-primary': '10.20.0.53:53', 'mail-relay': 'smtp.example.com:25',
     'cdn-origin': 'origin.example.com:443', 'backup-nas': '10.20.5.8:445', 'ntp-server': '10.20.0.123:123', 'monitoring-wall': '10.20.9.9:80',
 }
+# The machines behind them: an address of the recording and the one shown.
+MACHINES = {'127.0.1.21': '10.20.1.21', '127.0.1.31': '10.20.1.31', '127.0.1.41': '10.20.2.11', '127.0.1.42': '10.20.2.12', '127.0.1.51': '10.20.2.21',
+    '127.0.1.61': '10.20.2.31', '127.0.1.71': '10.1.0.1', '127.0.1.72': '10.2.0.1', '127.0.1.73': '10.3.0.1', '127.0.1.81': '10.20.0.53', '127.0.1.91': '10.20.5.8',
+    '127.0.1.82': '10.20.0.123', '127.0.1.99': '10.20.9.9', '127.0.1.11': 'www.example.com', '127.0.1.12': 'shop.example.com', '127.0.1.13': 'pay.example.com',
+    '127.0.1.14': 'vpn.example.com', '127.0.1.15': 'smtp.example.com', '127.0.1.16': 'origin.example.com'}
 import re
-LOCAL = re.compile(r'(https?://)?127\.0\.0\.1:\d+/?')
+LOCAL = re.compile(r'(https?://)?127\.0\.1\.\d+:\d+/?')
 
 def retarget(v, name):
     if isinstance(v, dict):
@@ -149,10 +156,9 @@ for k, v in (('/system', None), ('/system/port', None)):
             r['current'] = 8077
 
 # An international setting: sites in Los Angeles, Munich, Tokyo, Paris and
-# Singapore. The two gateways are pinged on the recording machine at
-# addresses that answer (127.0.0.2) and that do not (192.0.2.99).
+# Singapore. The two gateways are pinged on the recording machine.
 text = json.dumps(d, ensure_ascii=False)
-for a, b in (('127.0.0.2', '192.0.2.1'), ('192.0.2.99', '8.8.8.8')):
+for a, b in (('127.0.0.2', '192.0.2.1'), ('127.0.0.3', '8.8.8.8'), *sorted(MACHINES.items(), reverse=True)):
     text = text.replace(a, b)
 # Any other path of the recording machine (diagnostics, the editor, scripts).
 import re as _re

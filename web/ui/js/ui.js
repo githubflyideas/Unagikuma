@@ -416,6 +416,13 @@ export function reasonText(reason, detail) {
   return tr === k ? (detailText(detail) || reason) : tr;
 }
 
+// moreDetail is what the detail adds to the reason, '' when it only says
+// the same again ("Connection refused", "connection refused").
+export function moreDetail(reason, detail) {
+  const d = detailText(detail);
+  return d && d.toLowerCase() !== reasonText(reason, detail).toLowerCase() ? d : '';
+}
+
 export function useDocTitle(title) {
   useEffect(() => { document.title = title ? title + ' · ' + PRODUCT : PRODUCT; }, [title, PRODUCT]);
 }

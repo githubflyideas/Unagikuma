@@ -1,8 +1,8 @@
 // Monitor detail: state, availability, latency chart, evidence, history.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { t, tn, dur, fmtTime, fmtNum, currentLang, detailText, axisTimes, has } from '../i18n.js';
+import { t, tn, dur, fmtTime, fmtNum, currentLang, axisTimes, has } from '../i18n.js';
 import { get, post, del, ifMatch, me } from '../api.js';
-import { useFetch, useLive, Card, Loading, ErrorBox, Empty, Pill, Dot, Beats, Ago, Copy, Seg, pct, msText, reasonText, enc, go, toast, toastError, checkNow, confirmDialog, useDocTitle, gwBad, Glyph } from '../ui.js';
+import { useFetch, useLive, Card, Loading, ErrorBox, Empty, Pill, Dot, Beats, Ago, Copy, Seg, pct, msText, reasonText, moreDetail, enc, go, toast, toastError, checkNow, confirmDialog, useDocTitle, gwBad, Glyph } from '../ui.js';
 import { ObservationTable } from '../observations.js';
 import { StatusMark } from '../headline.js';
 import { IncidentList } from './problems.js';
@@ -246,7 +246,7 @@ function Evidence({ items }) {
       const st = r.vote === 'ok' ? (r.degraded ? 'degraded' : 'ok') : r.vote === 'fail' ? 'critical' : 'unknown';
       return html`<tr>
         <td class="nowrap small">${fmtTime(e.at)}${e.node && e.node !== 'local' ? html`<div class="sub">${e.node}</div>` : ''}</td>
-        <td><${Pill} status=${st} /> <span class="small">${reasonText(r.reason, '')}</span><div class="sub">${detailText(r.detail)}</div></td>
+        <td><${Pill} status=${st} /> <span class="small">${reasonText(r.reason, '')}</span><div class="sub">${moreDetail(r.reason, r.detail)}</div></td>
         <td class="right nowrap">${msText(r.latency_ms)}</td>
         <td class="small">
           ${ev.peer && html`<div class="ltr">${t('ui.ev.peer')}: ${ev.peer}</div>`}
@@ -323,7 +323,7 @@ export function MonitorDetail({ name }) {
       </div>
       ${status !== 'ok' && status !== 'pending' && (row.reason || row.unknown_reason) && html`<div class=${'banner ' + (status === 'critical' ? 'error' : 'warning')} style=${{ marginTop: 'var(--sp-3)' }}>
         <div><b>${reasonText(row.reason || row.unknown_reason, row.detail)}</b>
-          ${row.detail && html`<div class="small">${detailText(row.detail)}</div>`}
+          ${moreDetail(row.reason || row.unknown_reason, row.detail) && html`<div class="small">${moreDetail(row.reason || row.unknown_reason, row.detail)}</div>`}
           ${status === 'unreachable' && html`<div class="small">${t('ui.mon.unreachable_hint', { parent: (row.parents || []).join(', ') })}</div>`}
           ${row.state_type === 'soft' && html`<div class="small">${t('ui.mon.soft_hint', { attempt: row.attempt, max: row.max_attempts })}</div>`}
           ${row.incident && html`<div class="small">${tn('ui.inc.notified', row.incident.notify_count)}${row.incident.notify_max ? ' / ' + row.incident.notify_max : ''}${row.incident.acked ? ' · ' + t('ui.inc.acked_by', { who: row.incident.acked_by }) : ''}${row.status === 'paused' ? ' · ' + t('ui.inc.paused_quiet') : ''}</div>`}
