@@ -8,7 +8,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · **Français** · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Démo en ligne (lecture seule, données d'exemple)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [Démo en ligne (lecture seule, données d'exemple)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Lancer Unagikuma, ouvrir le navigateur, voir la liste des moniteurs](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@ Le nom vient de u(ptime) + nagi(os) + kuma (Uptime Kuma). C'est pour les personn
 
 ## Démarrage rapide
 
-**1.** Téléchargez le fichier correspondant à votre système depuis [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) et décompressez-le.
+**1.** Téléchargez le fichier correspondant à votre système depuis [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) et décompressez-le.
 
 **2.** Lancez-le :
 
@@ -65,7 +65,7 @@ Chaque version publie `SHA256SUMS` à côté des archives, et le fichier de somm
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. L'archive téléchargée correspond aux sommes signées :

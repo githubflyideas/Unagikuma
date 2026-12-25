@@ -8,7 +8,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · **한국어** · [繁體中文](README.zh-TW.md)
 
-**▶ [온라인 데모 (읽기 전용, 예시 데이터)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [온라인 데모 (읽기 전용, 예시 데이터)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma 실행, 브라우저 열기, 모니터 목록 보기](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@
 
 ## 빠른 시작
 
-**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest)에서 내 시스템에 맞는 파일을 내려받아 압축을 풉니다.
+**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest)에서 내 시스템에 맞는 파일을 내려받아 압축을 풉니다.
 
 **2.** 실행합니다:
 
@@ -65,7 +65,7 @@ macOS에서는 바이너리가 아직 공증되지 않아, 브라우저로 내�
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. 다운로드한 아카이브가 서명된 체크섬과 일치하는지:

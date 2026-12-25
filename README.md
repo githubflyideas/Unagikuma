@@ -10,7 +10,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 <br>
 
-### ▶ [Try the live demo (read-only, sample data)](https://route66traffic66-star.github.io/Unagikuma/)
+### ▶ [Try the live demo (read-only, sample data)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)
 
 <br>
 
@@ -43,7 +43,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 
 ## Quick start
 
-**1.** Download the file for your system from [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) and unpack it.
+**1.** Download the file for your system from [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) and unpack it.
 
 **2.** Run it:
 
@@ -82,7 +82,7 @@ GitHub — there is no private key to lose). To check a download:
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. The archive you downloaded matches the signed checksums:

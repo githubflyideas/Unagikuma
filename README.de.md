@@ -8,7 +8,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · **Deutsch** · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Live-Demo (nur lesen, Beispieldaten)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [Live-Demo (nur lesen, Beispieldaten)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma starten, den Browser öffnen, die Monitorliste ansehen](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 
 ## Schnellstart
 
-**1.** Laden Sie die Datei für Ihr System unter [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) herunter und entpacken Sie sie.
+**1.** Laden Sie die Datei für Ihr System unter [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) herunter und entpacken Sie sie.
 
 **2.** Starten:
 
@@ -65,7 +65,7 @@ Jede Version veröffentlicht `SHA256SUMS` neben den Archiven, und die Prüfsumme
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. Das heruntergeladene Archiv stimmt mit den signierten Prüfsummen überein:

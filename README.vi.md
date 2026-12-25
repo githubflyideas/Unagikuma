@@ -8,7 +8,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · **Tiếng Việt** · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Chạy Unagikuma, mở trình duyệt, xem danh sách giám sát](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 ## Bắt đầu nhanh
 
-**1.** Tải tệp phù hợp với hệ điều hành của bạn từ [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) rồi giải nén.
+**1.** Tải tệp phù hợp với hệ điều hành của bạn từ [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) rồi giải nén.
 
 **2.** Chạy:
 
@@ -65,7 +65,7 @@ Mỗi bản phát hành đều công bố `SHA256SUMS` cạnh các tệp nén, v
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. Tệp đã tải khớp với checksum đã ký:

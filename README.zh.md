@@ -8,7 +8,7 @@
 
 [English](README.md) · **简体中文** · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [在线演示（只读，示例数据）](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [在线演示（只读，示例数据）](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![运行 Unagikuma、打开浏览器、查看监控列表](docs/images/tour-v3939.gif)
 
@@ -39,7 +39,7 @@
 
 ## 快速上手
 
-**1.** 从 [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) 下载适合你系统的文件并解压。
+**1.** 从 [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) 下载适合你系统的文件并解压。
 
 **2.** 运行：
 
@@ -77,7 +77,7 @@ docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikum
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. 你下载的压缩包与已签名的校验和一致：

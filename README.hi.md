@@ -8,7 +8,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · **हिन्दी** · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [लाइव डेमो (केवल पढ़ने के लिए, नमूना डेटा)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [लाइव डेमो (केवल पढ़ने के लिए, नमूना डेटा)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma चलाना, ब्राउज़र खोलना, मॉनिटर सूची देखना](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@
 
 ## जल्दी शुरू करें
 
-**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) से अपने सिस्टम के लिए फ़ाइल डाउनलोड करें और उसे अनपैक करें।
+**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) से अपने सिस्टम के लिए फ़ाइल डाउनलोड करें और उसे अनपैक करें।
 
 **2.** इसे चलाएँ:
 
@@ -65,7 +65,7 @@ macOS पर बाइनरी अभी नोटराइज़ नहीं 
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. डाउनलोड किया आर्काइव हस्ताक्षरित चेकसम से मेल खाता है:

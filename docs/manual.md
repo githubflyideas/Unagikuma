@@ -19,7 +19,7 @@ How to install, configure and run Unagikuma. The [README](../README.md) has the 
 
 ## Quick start
 
-Download the archive for your platform from the [releases](https://github.com/route66traffic66-star/Unagikuma/releases), unpack it and run:
+Download the archive for your platform from the [releases](https://github.com/route66traffic66-star/Unagikuma/releases) (also at [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases)), unpack it and run:
 
 ```sh
 ./unagikuma            # listens on :8077, keeps its data in ./data

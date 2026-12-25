@@ -58,12 +58,14 @@
   // the top; it can be dismissed.
   addEventListener('DOMContentLoaded', () => {
     const zh = (navigator.language || '').startsWith('zh');
+    // Two accounts publish the project: the links go to the one whose page this is.
+    const repo = 'https://github.com/' + (location.hostname === 'githubflyideas.github.io' ? 'githubflyideas' : 'route66traffic66-star') + '/Unagikuma';
     const b = document.createElement('div');
     b.className = 'demo-ribbon';
     b.setAttribute('role', 'note');
     b.innerHTML = '<span>' + (zh
-      ? '这是 Unagikuma 的在线演示（只读，数据为示例）。 <a href="https://github.com/route66traffic66-star/Unagikuma/releases/latest">下载安装</a> · <a href="https://github.com/route66traffic66-star/Unagikuma">GitHub</a>'
-      : 'This is the Unagikuma demo (read-only, sample data). <a href="https://github.com/route66traffic66-star/Unagikuma/releases/latest">Download</a> · <a href="https://github.com/route66traffic66-star/Unagikuma">GitHub</a>') + '</span>';
+      ? '这是 Unagikuma 的在线演示（只读，数据为示例）。 <a href="' + repo + '/releases/latest">下载安装</a> · <a href="' + repo + '">GitHub</a>'
+      : 'This is the Unagikuma demo (read-only, sample data). <a href="' + repo + '/releases/latest">Download</a> · <a href="' + repo + '">GitHub</a>') + '</span>';
     const x = document.createElement('button');
     x.type = 'button';
     x.textContent = '×';

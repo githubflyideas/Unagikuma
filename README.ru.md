@@ -8,7 +8,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · **Русский** · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Онлайн-демо (только чтение, пример данных)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [Онлайн-демо (только чтение, пример данных)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Запуск Unagikuma, открытие браузера, список мониторов](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@
 
 ## Быстрый старт
 
-**1.** Скачайте файл для своей системы со страницы [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) и распакуйте его.
+**1.** Скачайте файл для своей системы со страницы [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) и распакуйте его.
 
 **2.** Запустите:
 
@@ -65,7 +65,7 @@
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. Скачанный архив совпадает с подписанными суммами:

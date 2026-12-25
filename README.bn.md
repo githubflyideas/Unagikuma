@@ -8,7 +8,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · **বাংলা** · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [লাইভ ডেমো (শুধু দেখা, নমুনা ডেটা)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [লাইভ ডেমো (শুধু দেখা, নমুনা ডেটা)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma চালানো, ব্রাউজার খোলা, মনিটর তালিকা দেখা](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@
 
 ## দ্রুত শুরু
 
-**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) থেকে আপনার সিস্টেমের ফাইলটি ডাউনলোড করে আনপ্যাক করুন।
+**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) থেকে আপনার সিস্টেমের ফাইলটি ডাউনলোড করে আনপ্যাক করুন।
 
 **2.** চালান:
 
@@ -65,7 +65,7 @@ macOS-এ বাইনারি এখনো নোটারাইজ করা 
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. ডাউনলোড করা আর্কাইভ স্বাক্ষরিত চেকসামের সঙ্গে মেলে:

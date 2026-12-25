@@ -12,7 +12,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · **العربية** · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [عرض حي (للقراءة فقط، بيانات نموذجية)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [عرض حي (للقراءة فقط، بيانات نموذجية)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![تشغيل Unagikuma وفتح المتصفح ورؤية قائمة المراقبة](docs/images/tour-v3939.gif)
 
@@ -48,7 +48,7 @@
 
 ## البدء السريع
 
-**1.** نزّل الملف المناسب لنظامك من [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) وفُكّ ضغطه.
+**1.** نزّل الملف المناسب لنظامك من [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) وفُكّ ضغطه.
 
 **2.** شغّله:
 
@@ -83,7 +83,7 @@
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. الأرشيف الذي نزّلته يطابق المجاميع الموقّعة:

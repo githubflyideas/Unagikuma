@@ -12,7 +12,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · **اردو** · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [لائیو ڈیمو (صرف پڑھنے کے لیے، نمونہ ڈیٹا)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [لائیو ڈیمو (صرف پڑھنے کے لیے، نمونہ ڈیٹا)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma چلانا، براؤزر کھولنا، مانیٹر فہرست دیکھنا](docs/images/tour-v3939.gif)
 
@@ -48,7 +48,7 @@
 
 ## فوری آغاز
 
-**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) سے اپنے سسٹم کے لیے فائل ڈاؤن لوڈ کریں اور اسے کھولیں (ان پیک کریں)۔
+**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) سے اپنے سسٹم کے لیے فائل ڈاؤن لوڈ کریں اور اسے کھولیں (ان پیک کریں)۔
 
 **2.** اسے چلائیں:
 
@@ -83,7 +83,7 @@ macOS پر بائنری ابھی نوٹرائز نہیں ہے، اس لیے اگ
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. ڈاؤن لوڈ کیا گیا آرکائیو دستخط شدہ چیک سم سے ملتا ہے:

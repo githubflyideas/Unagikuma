@@ -8,7 +8,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · **Bahasa Indonesia** · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [Demo daring (hanya baca, data contoh)](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [Demo daring (hanya baca, data contoh)](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Menjalankan Unagikuma, membuka browser, melihat daftar monitor](docs/images/tour-v3939.gif)
 
@@ -38,7 +38,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 ## Mulai cepat
 
-**1.** Unduh file untuk sistem Anda dari [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) lalu ekstrak.
+**1.** Unduh file untuk sistem Anda dari [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) lalu ekstrak.
 
 **2.** Jalankan:
 
@@ -65,7 +65,7 @@ Setiap rilis menerbitkan `SHA256SUMS` di samping arsipnya, dan file checksum itu
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. Arsip yang diunduh cocok dengan checksum yang ditandatangani:

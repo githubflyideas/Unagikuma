@@ -8,7 +8,7 @@
 
 [English](README.md) · [简体中文](README.zh.md) · [हिन्दी](README.hi.md) · [Español](README.es.md) · [Français](README.fr.md) · [العربية](README.ar.md) · [বাংলা](README.bn.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [اردو](README.ur.md) · [Bahasa Indonesia](README.id.md) · [Deutsch](README.de.md) · **日本語** · [Tiếng Việt](README.vi.md) · [한국어](README.ko.md) · [繁體中文](README.zh-TW.md)
 
-**▶ [オンラインデモ（読み取り専用・サンプルデータ）](https://route66traffic66-star.github.io/Unagikuma/)**
+**▶ [オンラインデモ（読み取り専用・サンプルデータ）](https://route66traffic66-star.github.io/Unagikuma/) / [githubflyideas](https://githubflyideas.github.io/Unagikuma/)**
 
 ![Unagikuma を起動し、ブラウザを開き、監視リストを見る](docs/images/tour-v3939.gif)
 
@@ -39,7 +39,7 @@
 
 ## クイックスタート
 
-**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) からお使いのシステム用のファイルをダウンロードして展開します。
+**1.** [Releases](https://github.com/route66traffic66-star/Unagikuma/releases/latest) / [githubflyideas](https://github.com/githubflyideas/Unagikuma/releases/latest) からお使いのシステム用のファイルをダウンロードして展開します。
 
 **2.** 実行します:
 
@@ -77,7 +77,7 @@ docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikum
 cosign verify-blob SHA256SUMS \
   --signature SHA256SUMS.sig \
   --certificate SHA256SUMS.pem \
-  --certificate-identity-regexp 'https://github.com/route66traffic66-star/Unagikuma/.github/workflows/release\.yml@.*' \
+  --certificate-identity-regexp '^https://github\.com/(route66traffic66-star|githubflyideas)/Unagikuma/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com'
 
 # 2. ダウンロードしたアーカイブが署名済みチェックサムと一致すること：
