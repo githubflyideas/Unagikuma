@@ -18,22 +18,22 @@ O nome é u(ptime) + nagi(os) + kuma (Uptime Kuma). É para quem cuida dos próp
 
 ## Por que o Unagikuma
 
-- **Baixe, execute e abra o navegador.** Sem instalador e sem conta num serviço na nuvem.
+- **Baixe, execute e abra o navegador.** Sem instalador e sem conta em um serviço na nuvem.
 - **Um único arquivo, nada mais para instalar.** Funciona em Linux, macOS, Windows e FreeBSD. Não precisa de Node.js nem Docker, nem de um servidor de banco de dados separado (o armazenamento é embutido); no Windows, `unagikuma service install` o executa como serviço.
 - **Vários lugares, uma só visão.** Adicione máquinas e elas formam um cluster: uma configuração compartilhada, e cada site verifica por conta própria e mostra o que os outros veem.
 - **Alterações com rede de segurança.** Cada alteração de configuração é uma versão. Compare-a com a atual e restaure qualquer versão anterior; a restauração é, ela própria, uma nova versão.
 - **Toda alteração fica registrada.** O registro de auditoria mostra quem mudou o quê, antes e depois, e sua cadeia de hashes revela se uma entrada foi alterada. Para lê-lo é preciso registro.
 - **35 tipos de monitor.** HTTP, TCP, UDP, ping, DNS, NTP, SNMP, syslog, push, verificações por script, Docker, gRPC, Redis, PostgreSQL, MySQL, vencimento de domínio e verificações de serviço para SMTP, WebSocket, MQTT, AMQP, MongoDB, SSH, Kafka, MSSQL, Oracle, SIP e RADIUS. Um monitor também pode vigiar um serviço do sistema, manter um estado posto à mão ou combinar outros monitores.
-- **HTTPS sem proxy reverso.** Configurações › HTTPS serve o console por TLS na mesma porta: certificado autoassinado (um ano, renovação automática) ou seu PEM, grátis; certificados automáticos Let's Encrypt após o registro. HTTP pode redirecionar para HTTPS. Uma instalação nova começa com o certificado autoassinado (descarregue-o lá para confiar nele nos seus dispositivos); uma existente mantém a definição, e `--http` bloqueia o HTTP simples.
+- **HTTPS sem proxy reverso.** Configurações › HTTPS serve o console por TLS na mesma porta: certificado autoassinado (um ano, renovação automática) ou seu PEM, grátis; certificados automáticos Let's Encrypt após o registro. HTTP pode redirecionar para HTTPS. Uma instalação nova começa com o certificado autoassinado (baixe-o lá para confiar nele nos seus dispositivos); uma existente mantém a configuração, e `--http` bloqueia o HTTP simples.
 - **127 formas de enviar um alerta.** E-mail, SMS e chamadas de voz; Feishu, DingTalk, WeCom, Telegram, Slack, Discord, Teams, LINE, Mattermost, Google Chat; PagerDuty, Jira Service Management, Datadog; ntfy, Gotify, Bark, Pushover, ServerChan, PushPlus, Apprise; e qualquer webhook. Cada canal pode ter seu próprio modelo de mensagem.
 - **Vê o TLS negociado.** Cada verificação HTTPS ou TLS mostra a versão, a suíte de cifra, a troca de chaves e a assinatura do certificado combinadas, marca ajustes fracos e anota uma troca de chaves pós-quântica quando negociada. Nada para ativar.
 - **Páginas de status** para manter seus usuários informados.
 - **Fácil de migrar.** Traga seus monitores do Uptime Kuma, Nagios, Checkmate ou Gatus, pela página web ou pela linha de comando.
-- **Também vigia números.** Tráfego de portas de switch e temperaturas por SNMP (v3 incluído), qualquer valor numa resposta JSON, os números de aplicações conhecidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO e mais, ou qualquer página Prometheus /metrics descoberta automaticamente), um campo do Redis INFO ou um número que uma consulta SQL devolve, com limites e alertas de mudança brusca.
+- **Também vigia números.** Tráfego de portas de switch e temperaturas por SNMP (v3 incluído), qualquer valor em uma resposta JSON, os números de aplicações conhecidas (nginx, Apache, Redis, Prometheus, etcd, Caddy, RabbitMQ, Grafana, Traefik, MinIO e mais, ou qualquer página Prometheus /metrics descoberta automaticamente), um campo do Redis INFO ou um número que uma consulta SQL devolve, com limites e alertas de mudança brusca.
 - **Asserções, não só no ar ou fora.** Respostas HTTP, TCP/UDP brutas e SNMP aceitam até seis asserções de conteúdo (corpo, caminhos JSON, hex, padrões) unidas em tudo-ou-qualquer, criadas como linhas no editor; limites de valor também aceitam faixas e igualdade.
-- **Fácil de fazer backup.** Baixe só a configuração ou tudo num arquivo cifrado, e restaure da mesma página.
-- **Grátis, apoiado por patrocínio.** A vigilância e os alertas funcionam sem registro: 5 contas de administrador, 500 monitores numa instalação única (num cluster 500 partilhados mais 50 na configuração própria de cada site), 3 nós num cluster (o mestre incluído) e seu próprio nome, logo e rodapé da página de status. Peça ao autor um código de registro para desbloquear mais monitores, contas e nós, papéis de conta, o registro de auditoria, certificados ACME automáticos e manter os dezasseis temas de cor e os estilos extra. Uma licença eleva os limites que indica e nunca dá menos.
-- **Temas e estilos.** Dezanove temas de cor, cada um claro e escuro: Classic Indigo, Engineering Blue e Forest Green são grátis (como a paleta Matcha predefinida e Campo); os outros dezasseis e os três outros estilos só podem ser experimentados neste separador do navegador (nada é guardado) e são mantidos após o registo. O administrador escolhe os padrões da instalação e cada conta pode usar os seus. As cores de estado mantêm o significado.
+- **Fácil de fazer backup.** Baixe só a configuração ou tudo em um arquivo cifrado, e restaure da mesma página.
+- **Grátis, apoiado por patrocínio.** A vigilância e os alertas funcionam sem registro: 5 contas de administrador, 500 monitores em uma instalação única (em um cluster 500 compartilhados mais 50 na configuração própria de cada site), 3 nós em um cluster (o mestre incluído) e seu próprio nome, logo e rodapé da página de status. Peça ao autor um código de registro para desbloquear mais monitores, contas e nós, papéis de conta, o registro de auditoria, certificados ACME automáticos e manter os dezesseis temas de cor e os estilos extra. Uma licença eleva os limites que indica e nunca dá menos.
+- **Temas e estilos.** Dezenove temas de cor, cada um claro e escuro: Classic Indigo, Engineering Blue e Forest Green são grátis (como a paleta Matcha predefinida e Campo); os outros dezesseis e os três outros estilos só podem ser experimentados nesta guia do navegador (nada é salvo) e são mantidos após o registro. O administrador escolhe os padrões da instalação e cada conta pode usar os seus. As cores de estado mantêm o significado.
 - **Fala a sua língua.** A interface está disponível em 16 idiomas.
 
 ## Primeiros passos
@@ -79,7 +79,7 @@ As versões também trazem uma lista de componentes de software (`unagikuma-<ver
 - **Uma máquina:** execute o arquivo, adicione um monitor e pronto. Sem servidor de banco de dados separado e sem agentes para instalar.
 - **Duas máquinas:** cole um código de adesão em **Modo de operação**. Cada máquina verifica e alerta por conta própria; se uma cair, os alertas continuam.
 - **Um cluster:** adicione mais sites, dentro do limite de nós da sua licença (3 nós grátis, o mestre incluído). Cada alerta mostra o que cada site vê, para distinguir "fora do ar em todo lugar" de "fora do ar daqui".
-- **Contas:** as contas de início de sessão pertencem a uma máquina e não são copiadas entre máquinas. Antes de um standby poder assumir, crie nele as contas de que precisa (**Definições › Utilizadores**).
+- **Contas:** as contas de login pertencem a uma máquina e não são copiadas entre máquinas. Antes de um standby poder assumir, crie nele as contas de que precisa (**Configurações › Usuários**).
 
 ![Um monitor com falha e o resultado de cada site](docs/images/screen-site-view.png)
 
@@ -87,7 +87,7 @@ As versões também trazem uma lista de componentes de software (`unagikuma-<ver
 
 - **Sua própria rede caiu?** Uma mensagem sobre a rede, não uma por monitor.
 - **Um host caiu?** Os serviços dele não são avisados um a um.
-- **Limites de ritmo com resumo.** Por padrão um canal envia no máximo 20 mensagens por minuto, e uma pessoa recebe no máximo 20 alertas por minuto; o que fica retido chega num único resumo que lista cada alerta retido. Mensagens sobre o próprio sistema sempre saem.
+- **Limites de ritmo com resumo.** Por padrão um canal envia no máximo 20 mensagens por minuto, e uma pessoa recebe no máximo 20 alertas por minuto; o que fica retido chega em um único resumo que lista cada alerta retido. Mensagens sobre o próprio sistema sempre saem.
 
 ## Vindo de outra ferramenta
 
@@ -119,11 +119,11 @@ Na máquina onde o Unagikuma roda:
 Digite a nova senha duas vezes (ela não aparece). Adicione `--generate` para receber uma aleatória.
 
 
-## Alertas, contactos e endereço de escuta
+## Alertas, contatos e endereço de escuta
 
-- E-mail/SMS só para contactos ativos. O teste do canal usa a mesma lista.
+- E-mail/SMS só para contatos ativos. O teste do canal usa a mesma lista.
 - Uma notificação falhada é repetida algumas vezes (`notify.channel-retries=0` desliga). As retentativas de sonda são separadas.
-- Uma instalação nova serve a UI por HTTPS autoassinado (muitas vezes `:8077`); uma existente mantém a definição. `--http` bloqueia o HTTP simples e `--tls-cert`/`--tls-key` o seu certificado. Os agentes já usam TLS fixado na mesma porta.
+- Uma instalação nova serve a UI por HTTPS autoassinado (muitas vezes `:8077`); uma existente mantém a configuração. `--http` bloqueia o HTTP simples e `--tls-cert`/`--tls-key` o seu certificado. Os agentes já usam TLS fixado na mesma porta.
 
 ## Saiba mais
 
@@ -132,4 +132,4 @@ Digite a nova senha duas vezes (ela não aparece). Adicione `--generate` para re
 
 ## Licença
 
-Unagikuma Source-Available License 1.0, veja [LICENSE](LICENSE). O uso em produção é gratuito dentro dos limites gratuitos (5 contas de administrador; 500 monitores numa instalação única, num cluster 500 partilhados mais 50 próprios por site; 3 nós num cluster), sem os contornar e sem o oferecer como serviço a terceiros; acima disso é necessária uma licença comercial. Nunca passa a código aberto: não há data de mudança. Oferecê-lo a terceiros como produto alojado, gerido, embutido, OEM ou de marca branca exige um acordo escrito. As versões até à v2.6.37 foram publicadas sob a Apache License 2.0 e da v2.7.0 à v3.1.5 sob a Business Source License 1.1; continuam sob a licença com que foram publicadas.
+Unagikuma Source-Available License 1.0, veja [LICENSE](LICENSE). O uso em produção é gratuito dentro dos limites gratuitos (5 contas de administrador; 500 monitores em uma instalação única, em um cluster 500 compartilhados mais 50 próprios por site; 3 nós em um cluster), sem contorná-los e sem oferecê-lo como serviço a terceiros; acima disso é necessária uma licença comercial. Nunca passa a código aberto: não há data de mudança. Oferecê-lo a terceiros como produto hospedado, gerenciado, embutido, OEM ou de marca branca exige um acordo escrito. As versões até a v2.6.37 foram publicadas sob a Apache License 2.0 e da v2.7.0 à v3.1.5 sob a Business Source License 1.1; continuam sob a licença com que foram publicadas.

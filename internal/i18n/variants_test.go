@@ -37,12 +37,7 @@ var (
 
 // staleEnglishKnown lists texts still left in an older English wording,
 // waiting for a translator. Remove a key once it is translated; never add one.
-var staleEnglishKnown = map[string][]string{
-	"ar": {"ui.opt.absent", "ui.opt.expect", "ui.opt.expect-num", "ui.opt.json-expect", "ui.opt.json-expect-num", "ui.opt.keyword"},
-	"bn": {"ui.opt.absent", "ui.opt.expect", "ui.opt.expect-num", "ui.opt.json-expect", "ui.opt.json-expect-num", "ui.opt.keyword"},
-	"hi": {"ui.opt.absent", "ui.opt.expect", "ui.opt.expect-num", "ui.opt.json-expect", "ui.opt.json-expect-num", "ui.opt.keyword"},
-	"ur": {"ui.opt.absent", "ui.opt.expect", "ui.opt.expect-num", "ui.opt.json-expect", "ui.opt.json-expect-num", "ui.opt.keyword"},
-}
+var staleEnglishKnown = map[string][]string{}
 
 // looksEnglish reports whether a text is mostly English words.
 func looksEnglish(v string) bool {
@@ -90,4 +85,99 @@ func TestNoOldEnglishInOtherScripts(t *testing.T) {
 			t.Errorf("%s: %s is still in English (an older wording): %q", code, k, catalogs[code][k])
 		}
 	}
+}
+
+var wordRe = regexp.MustCompile(`[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*`)
+
+func words(v string) []string {
+	return wordRe.FindAllString(strings.ToLower(codeOrOption.ReplaceAllString(v, " ")), -1)
+}
+
+// tuForms only occur when the reader is addressed as tú. The Spanish
+// catalog speaks to the reader as usted, as the AWS and Microsoft consoles do.
+var tuForms = map[string]bool{
+	"tú": true, "tu": true, "tus": true, "ti": true, "contigo": true, "te": true,
+	"puedes": true, "tienes": true, "quieres": true, "necesitas": true, "debes": true,
+	"sabes": true, "estás": true, "eres": true, "haces": true, "vuelves": true, "usas": true,
+	"asegúrate": true, "regístrate": true, "inténtalo": true, "cámbialo": true,
+	"pruébalo": true, "hazlo": true, "elígelo": true, "descárgalo": true,
+	"actualízalo": true, "envíalos": true, "ábrelo": true, "escríbelo": true,
+}
+
+func TestSpanishUsesUsted(t *testing.T) {
+	for k, v := range catalogs["es"] {
+		for _, w := range words(v) {
+			if tuForms[w] {
+				t.Errorf("es %s addresses the reader as tú (%q): %q", k, w, v)
+			}
+		}
+	}
+}
+
+// europeanPortuguese are words a Brazilian reader would not use in a
+// console; the catalog is Brazilian Portuguese, as the AWS, Google Cloud
+// and Microsoft consoles are.
+var europeanPortuguese = map[string]bool{
+	"ficheiro": true, "ficheiros": true, "ecrã": true, "ecrãs": true,
+	"utilizador": true, "utilizadores": true, "palavra-passe": true, "palavras-passe": true,
+	"registo": true, "registos": true, "registar": true, "telemóvel": true,
+	"partilhar": true, "partilhado": true, "partilhada": true, "partilhados": true, "partilhadas": true,
+	"secção": true, "consola": true, "contacto": true, "contactos": true,
+	"monitorização": true, "separador": true, "logótipo": true, "dezasseis": true,
+	"controlo": true, "equipa": true, "introduza": true, "anfitrião": true, "contentor": true,
+	"num": true, "numa": true, "definições": true, "guardar": true, "eliminar": true,
+}
+
+var estarAInfinitive = regexp.MustCompile(`\b(?:está|estão|estava|fica|continua) a \pL+[aei]r\b`)
+
+func TestPortugueseIsBrazilian(t *testing.T) {
+	for k, v := range catalogs["pt"] {
+		for _, w := range words(v) {
+			if europeanPortuguese[w] {
+				t.Errorf("pt %s uses the European Portuguese %q: %q", k, w, v)
+			}
+		}
+		if m := estarAInfinitive.FindString(v); m != "" {
+			t.Errorf("pt %s uses the European progressive %q: %q", k, m, v)
+		}
+	}
+}
+
+// TestKoreanTerms keeps one Korean word per idea: 모니터링 for monitoring,
+// 유지보수 for maintenance (점검 is a check), 무음 for an incident's silence
+// (음소거 is a monitor's mute) and 리전 for a region, as AWS writes it.
+func TestKoreanTerms(t *testing.T) {
+	ko, en := catalogs["ko"], catalogs["en"]
+	for k, v := range ko {
+		if strings.Contains(v, "감시") {
+			t.Errorf("ko %s says 감시; use 모니터링 or 모니터: %q", k, v)
+		}
+		src := strings.ToLower(en[k])
+		if strings.Contains(src, "maintenance") && strings.Contains(v, "점검") {
+			t.Errorf("ko %s calls maintenance 점검, which means a check here: %q", k, v)
+		}
+		if strings.Contains(src, "silence") && strings.Contains(v, "음소거") {
+			t.Errorf("ko %s calls a silence 음소거, which is a mute here: %q", k, v)
+		}
+		if strings.Contains(src, "region") && !strings.Contains(src, "country") && strings.Contains(v, "지역") {
+			t.Errorf("ko %s calls a region 지역; use 리전: %q", k, v)
+		}
+	}
+}
+
+// TestArabicScriptLetters keeps Urdu letters out of the Arabic catalog and
+// Arabic letter forms out of the Urdu one: they look alike but sort,
+// search and shape differently.
+func TestArabicScriptLetters(t *testing.T) {
+	check := func(code, bad, why string) {
+		for k, v := range catalogs[code] {
+			for _, r := range v {
+				if strings.ContainsRune(bad, r) {
+					t.Errorf("%s %s has %q (U+%04X): %s", code, k, r, r, why)
+				}
+			}
+		}
+	}
+	check("ar", "یکہھپچگٹڈڑ", "a Persian or Urdu letter")
+	check("ur", "يكهى", "the Arabic form; Urdu writes ی ک ہ")
 }
