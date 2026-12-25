@@ -48,7 +48,7 @@ El nombre es u(ptime) + nagi(os) + kuma (Uptime Kuma). Es para quienes gestionan
 
 En Windows, ejecuta `unagikuma.exe`.
 
-En macOS el binario aún no está notarizado, así que el primer arranque se bloquea: ejecuta una vez `xattr -d com.apple.quarantine ./unagikuma`, o haz clic derecho en Finder y elige *Abrir*.
+En macOS el binario aún no está notarizado; si descargaste el archivo con un navegador, el primer arranque se bloquea: ejecuta una vez `xattr -d com.apple.quarantine ./unagikuma`, o intenta arrancarlo y luego pulsa *Abrir igualmente* en Ajustes del Sistema › Privacidad y seguridad (hasta macOS 14 también sirve hacer clic derecho en Finder y elegir *Abrir*). Un archivo descargado con `curl` o `wget` no lleva esa marca y arranca directamente.
 
 **3.** Abre https://localhost:8077 en el navegador y crea tu cuenta de administrador. El navegador avisa una vez sobre el certificado autofirmado; es normal.
 

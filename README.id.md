@@ -48,7 +48,7 @@ Namanya dari u(ptime) + nagi(os) + kuma (Uptime Kuma). Ini untuk orang yang meng
 
 Di Windows, jalankan `unagikuma.exe`.
 
-Di macOS binernya belum dinotarisasi, jadi jalan pertama diblokir: jalankan sekali `xattr -d com.apple.quarantine ./unagikuma`, atau klik kanan di Finder dan pilih *Open*.
+Di macOS binernya belum dinotarisasi; bila arsip diunduh dengan peramban, jalan pertama diblokir: jalankan sekali `xattr -d com.apple.quarantine ./unagikuma`, atau coba jalankan lalu klik *Tetap Buka* di Pengaturan Sistem › Privasi & Keamanan (di macOS 14 dan sebelumnya, klik kanan di Finder lalu pilih *Buka* juga bisa). Arsip yang diambil dengan `curl` atau `wget` tidak diberi tanda itu dan langsung berjalan.
 
 **3.** Buka https://localhost:8077 di browser dan buat akun admin Anda. Peramban memperingatkan sekali tentang sertifikat yang ditandatangani sendiri; itu wajar.
 

@@ -27,6 +27,7 @@
 - **リバースプロキシなしの HTTPS。** 設定 › HTTPS で同じポートから TLS でコンソールを配信：自己署名証明書（1年、自動更新）または自分の PEM アップロードは無料。登録後は Let's Encrypt の自動証明書も使えます。平文 HTTP から HTTPS へリダイレクトできます。 新規インストールは自己署名証明書で始まります（そのページでダウンロードして端末で信頼できます）。既存のインストールは設定を維持し、`--http` で平文 HTTP に固定できます。
 - **通知の送り方は 127 通り。** メール、SMS、音声通話。Feishu、DingTalk、WeCom、Telegram、Slack、Discord、Teams、LINE、Mattermost、Google Chat。PagerDuty、Jira Service Management、Datadog。ntfy、Gotify、Bark、Pushover、ServerChan、PushPlus、Apprise。任意の Webhook も使えます。チャンネルごとにメッセージテンプレートを持てます。
 - **交渉した TLS が見えます。** HTTPS や TLS のチェックごとに、合意したバージョン、暗号スイート、鍵交換、証明書の署名を表示し、弱い設定に印を付け、ポスト量子鍵交換が成立したときはそれも示します。設定は不要です。
+- **ノックするだけでなく、サインインして確かめます。** データベース、ブローカー、ストア（PostgreSQL、MySQL、SQL Server、Oracle、MongoDB、Redis、RabbitMQ、Kafka）に読み取り専用アカウントでサインインし、数値を取得して判定します：SQL の結果、キューに溜まったメッセージ数、リーダーのないパーティション数、条件に合うドキュメント数など。RabbitMQ、Kafka、MQTT では戻ってくるはずのメッセージを実際に送ることもでき、MQTT ではデバイスのメッセージをトピックで見張れます。
 - **ステータスページ**で、利用者にいつでも状況を伝えられます。
 - **乗り換えもかんたん。** Uptime Kuma、Nagios、Checkmate、Gatus から、Web 画面でもコマンドラインでも監視を取り込めます。
 - **数値も見張ります。** SNMP のスイッチポート流量や温度（v3 対応）、JSON 応答の中の任意の値、よく知られたアプリの数値（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO など）、または自動検出する任意の Prometheus /metrics ページ）、Redis INFO のフィールド、SQL クエリが返す数値に、上限や急変のアラートを設定できます。
@@ -48,13 +49,24 @@
 
 Windows では `unagikuma.exe` を実行します。
 
-macOS ではバイナリがまだ公証されていないため、初回起動が止められます。`xattr -d com.apple.quarantine ./unagikuma` を 1 回実行するか、Finder で右クリックして「開く」を選んでください。
+macOS ではバイナリがまだ公証されていないため、ブラウザーでダウンロードしたアーカイブは初回起動が止められます。`xattr -d com.apple.quarantine ./unagikuma` を 1 回実行するか、一度起動を試してから「システム設定 › プライバシーとセキュリティ」で「このまま開く」を押してください（macOS 14 以前は Finder で右クリックして「開く」でも可）。`curl` や `wget` で取得したアーカイブにはこの印が付かず、そのまま起動できます。
 
 **3.** ブラウザーで https://localhost:8077 を開き、管理者アカウントを作成します。 ブラウザーが自己署名証明書について一度警告しますが、想定どおりです。
 
 **4.** **監視を追加** をクリックし、Web サイトのアドレスを入力すれば完了です。
 
 > 別のパソコンから開く場合は `https://<サーバーのアドレス>:8077` にアクセスし、データディレクトリの `setup-token` ファイルにある **セットアップトークン** を入力してください。ファイルの場所はログに出ます。
+
+**Docker**（自分でビルドします。イメージは今のところ公開していません）：
+
+```sh
+docker build -t unagikuma .
+docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data unagikuma
+```
+
+同梱の `compose.yaml` で `docker compose up -d --build` を実行しても、同じローカルイメージがビルドされます。その後 https://localhost:8077 を開きます（既定で HTTPS。ブラウザーは自己署名証明書について一度警告します）。別のパソコンから開く場合、セットアップトークンは `docker logs unagikuma` に出ます。
+
+アップグレード：ソースを更新して再ビルド（`docker build -t unagikuma .` または `docker compose up -d --build`）し、コンテナーを作り直します。データはボリュームに残ります。ボリュームではなくバインドマウントを使う場合は、先に `chown -R 10001:10001 <ディレクトリ>` を実行してください（イメージはこのユーザーで動きます）。
 
 ## ダウンロードの検証
 

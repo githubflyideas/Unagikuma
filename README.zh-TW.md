@@ -25,6 +25,7 @@
 - **每次修改都有記錄。** 稽核日誌記下誰改了什麼、改之前和改之後的內容，雜湊鏈能發現記錄被竄改。查看稽核日誌需要註冊。
 - **35 種監控類型。** HTTP、TCP、UDP、Ping、DNS、NTP、SNMP、Syslog、Push、腳本檢查、Docker、gRPC、Redis、PostgreSQL、MySQL、網域到期，還有 SMTP、WebSocket、MQTT、AMQP、MongoDB、SSH、Kafka、MSSQL、Oracle、SIP、RADIUS 等服務檢查。也可以盯一個系統服務、手動設一個狀態，或把幾個監控項目組合起來。
 - **看得見協商出的 TLS。** 每個 HTTPS 或 TLS 檢查都會顯示協商的版本、密碼套件、金鑰交換和憑證簽名，標出弱項，協商上後量子金鑰交換時也會註明。無需任何設定。
+- **能登入、能取數，不只是測連接埠。** PostgreSQL、MySQL、SQL Server、Oracle、MongoDB、Redis、RabbitMQ、Kafka 都能用唯讀帳號登入，取回一個數值來判斷：SQL 查詢結果、佇列積壓訊息數、沒有 leader 的分區數、符合條件的文件數等。RabbitMQ、Kafka、MQTT 還能實際送出一則訊息並確認收回，也能監聽 MQTT 主題，判斷裝置回報的內容。
 - **也盯數字。** SNMP 的交換器連接埠流量和溫度（支援 v3）、JSON 回覆裡的任意數值、常見應用的指標（nginx、Apache、Redis、Prometheus、etcd、Caddy、RabbitMQ、Grafana、Traefik、MinIO 等），或自動發現的任意 Prometheus /metrics 頁面）、Redis INFO 欄位、SQL 查詢回傳的數字，都可以設限值、雙欄位條件和與昨天同時刻相比的突變通知。
 - **不只是活著或掛了，還有斷言。** HTTP、原始 TCP/UDP 與 SNMP 回覆可加最多六條內容斷言（本文、JSON 路徑、hex、pattern），以 all-or-any 連結，在編輯器中以列建立；數值限制也接受範圍與等號。
 - **不用反向代理的 HTTPS。** 設定 › HTTPS 在同一連接埠用 TLS 提供主控台：自簽憑證（一年，自動續期）或上傳自己的 PEM，免費；註冊後可用 Let's Encrypt 自動憑證。明文 HTTP 可跳轉到 HTTPS。 新安裝預設使用自簽憑證（可在該頁下載並在你的裝置上信任）；已有安裝保持原設定，`--http` 可鎖定明文 HTTP。
@@ -46,13 +47,24 @@
 ./unagikuma
 ```
 
-Windows 上執行 `unagikuma.exe`。macOS 上執行檔還沒有公證，第一次啟動會被擋：先執行一次 `xattr -d com.apple.quarantine ./unagikuma`，或在 Finder 裡按右鍵選「打開」。
+Windows 上執行 `unagikuma.exe`。macOS 上執行檔還沒有公證，用瀏覽器下載的壓縮檔第一次啟動會被擋：先執行一次 `xattr -d com.apple.quarantine ./unagikuma`；或先嘗試啟動一次，再到「系統設定 › 隱私權與安全性」按「強制打開」（macOS 14 以前也可以在 Finder 裡按右鍵選「打開」）。用 `curl` 或 `wget` 下載的壓縮檔沒有這個標記，可以直接啟動。
 
 **3.** 在瀏覽器開啟 https://localhost:8077，建立管理員帳號。 瀏覽器會對自簽憑證警告一次，這是正常現象。
 
 **4.** 點 **新增監控項目**，填入網址，就完成了。
 
 > 從另一台電腦開啟？連到 `https://<伺服器位址>:8077`，並輸入資料目錄裡 `setup-token` 檔案中的 **初始化權杖**。日誌會寫明這個檔案在哪。
+
+**Docker**（需自行建置，目前不發布映像檔）：
+
+```sh
+docker build -t unagikuma .
+docker run -d --name unagikuma --restart unless-stopped -p 8077:8077 -v unagikuma-data:/data unagikuma
+```
+
+也可以用附帶的 `compose.yaml` 執行 `docker compose up -d --build`，建置的是同一個本機映像檔。接著開啟 https://localhost:8077（預設 HTTPS，瀏覽器會對自簽憑證警告一次）。從另一台電腦連線時，初始化權杖在 `docker logs unagikuma` 的輸出裡。
+
+升級：更新原始碼、重新建置（`docker build -t unagikuma .` 或 `docker compose up -d --build`），再重建容器；資料保留在磁碟區裡。不用磁碟區而用目錄掛載？先執行 `chown -R 10001:10001 <目錄>`——映像檔以這個使用者執行。
 
 ## 下載驗證
 

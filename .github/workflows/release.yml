@@ -58,8 +58,40 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: macOS signing tools
+        # Optional: with the Apple secrets set (see docs/releasing.md), the
+        # darwin binaries are signed with a Developer ID and notarized on
+        # this Linux runner with rcodesign (pinned by checksum). Without
+        # them the release is built as before, not notarized.
+        id: macos
+        env:
+          P12: ${{ secrets.MACOS_SIGN_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.MACOS_NOTARY_API_KEY_JSON }}
+        run: |
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ] || [ -z "$NOTARY_KEY" ]; then
+            echo "::warning::Apple signing secrets not set: the macOS binaries are not notarized"
+            exit 0
+          fi
+          v=0.29.0
+          curl -sSfL -o /tmp/rcodesign.tar.gz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$v/apple-codesign-$v-x86_64-unknown-linux-musl.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  /tmp/rcodesign.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/rcodesign.tar.gz -C /tmp
+          sudo install -m 0755 "/tmp/apple-codesign-$v-x86_64-unknown-linux-musl/rcodesign" /usr/local/bin/rcodesign
+          umask 077
+          printf '%s' "$P12" | base64 -d >"$RUNNER_TEMP/developer-id.p12"
+          printf '%s' "$NOTARY_KEY" >"$RUNNER_TEMP/notary-key.json"
+          echo "sign=1" >>"$GITHUB_OUTPUT"
       - name: build archives
+        env:
+          MACOS_SIGN: ${{ steps.macos.outputs.sign == '1' && '1' || '0' }}
+          MACOS_SIGN_P12_FILE: ${{ runner.temp }}/developer-id.p12
+          MACOS_SIGN_P12_PASSWORD: ${{ secrets.MACOS_SIGN_P12_PASSWORD }}
+          MACOS_NOTARY_KEY_FILE: ${{ runner.temp }}/notary-key.json
         run: scripts/dist.sh "$TAG"
+      - name: remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/notary-key.json"
       - name: sbom
         # CycloneDX 1.6 SBOM of the Go module, with syft (pinned). The
         # cataloger restriction keeps CI tooling out: the components

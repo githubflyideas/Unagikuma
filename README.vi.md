@@ -48,7 +48,7 @@ Tên gọi từ u(ptime) + nagi(os) + kuma (Uptime Kuma). Dành cho người t�
 
 Trên Windows, chạy `unagikuma.exe`.
 
-Trên macOS tệp nhị phân chưa được công chứng nên lần chạy đầu bị chặn: chạy một lần `xattr -d com.apple.quarantine ./unagikuma`, hoặc nhấp chuột phải trong Finder và chọn *Open*.
+Trên macOS tệp nhị phân chưa được công chứng; nếu tải kho lưu trữ bằng trình duyệt, lần chạy đầu bị chặn: chạy một lần `xattr -d com.apple.quarantine ./unagikuma`, hoặc thử chạy rồi bấm *Vẫn mở* trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật (trên macOS 14 trở về trước, nhấp chuột phải trong Finder và chọn *Mở* cũng được). Kho lưu trữ tải bằng `curl` hoặc `wget` không bị gắn dấu này và chạy ngay.
 
 **3.** Mở https://localhost:8077 trong trình duyệt và tạo tài khoản quản trị. Trình duyệt cảnh báo một lần về chứng chỉ tự ký; điều đó là dự kiến.
 

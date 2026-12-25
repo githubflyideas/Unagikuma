@@ -51,7 +51,7 @@ The name is u(ptime) + nagi(os) + kuma (Uptime Kuma). It is for people who run t
 ./unagikuma
 ```
 
-On Windows, double-click `unagikuma.exe`: no console window opens, it runs behind a tray icon (right-click it to open the dashboard or quit), and your browser opens on the dashboard. From a terminal the same file is the CLI as usual — `unagikuma.exe --version`, `unagikuma.exe service install`, and so on. On macOS the binary is not notarized yet, so the first start is blocked: run `xattr -d com.apple.quarantine ./unagikuma` once, or right-click it in Finder and choose *Open*.
+On Windows, double-click `unagikuma.exe`: no console window opens, it runs behind a tray icon (right-click it to open the dashboard or quit), and your browser opens on the dashboard. From a terminal the same file is the CLI as usual — `unagikuma.exe --version`, `unagikuma.exe service install`, and so on. On macOS the binary is not notarized yet, so when the archive was downloaded with a browser the first start is blocked. Run `xattr -d com.apple.quarantine ./unagikuma` once; or try to start it, then open System Settings › Privacy & Security and click *Open Anyway* (on macOS 14 and earlier, right-clicking it in Finder and choosing *Open* also works). An archive fetched with `curl` or `wget` carries no such mark and starts at once.
 
 **3.** Open https://localhost:8077 in your browser and create your admin account. The browser warns once about the self-signed certificate; that is expected.
 

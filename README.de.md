@@ -48,7 +48,7 @@ Der Name ist u(ptime) + nagi(os) + kuma (Uptime Kuma). Es ist für Leute, die ih
 
 Unter Windows starten Sie `unagikuma.exe`.
 
-Unter macOS ist die Datei noch nicht notarisiert, der erste Start wird blockiert: einmal `xattr -d com.apple.quarantine ./unagikuma` ausführen oder im Finder mit Rechtsklick *Öffnen* wählen.
+Unter macOS ist die Datei noch nicht notarisiert; wurde das Archiv mit einem Browser geladen, wird der erste Start blockiert: einmal `xattr -d com.apple.quarantine ./unagikuma` ausführen, oder den Start einmal versuchen und dann unter Systemeinstellungen › Datenschutz & Sicherheit auf *Dennoch öffnen* klicken (bis macOS 14 genügt auch Rechtsklick im Finder und *Öffnen*). Mit `curl` oder `wget` geladene Archive tragen diese Markierung nicht und starten sofort.
 
 **3.** Öffnen Sie https://localhost:8077 im Browser und legen Sie Ihr Administratorkonto an. Der Browser warnt einmal vor dem selbstsignierten Zertifikat; das ist zu erwarten.
 
