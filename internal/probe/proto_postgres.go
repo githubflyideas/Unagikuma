@@ -27,7 +27,7 @@ func postgresCheck(ctx context.Context, conn net.Conn, host string, o opts, r Re
 		}
 		conn, r = tc, res
 	}
-	l := &pgLogin{conn: conn, pass: o.str("password", ""), o: o}
+	l := &pgLogin{ctx: ctx, conn: conn, pass: o.str("password", ""), o: o}
 	user := o.str("user", "")
 	l.login = user != ""
 	if !l.login {
@@ -38,15 +38,6 @@ func postgresCheck(ctx context.Context, conn net.Conn, host string, o opts, r Re
 	var p []byte
 	p = binary.BigEndian.AppendUint32(p, 196608) // protocol 3.0
 	params := [][2]string{{"user", user}, {"database", db}, {"application_name", "unagikuma"}}
-	if o.has("query") || o.has("role") {
-		// Whatever the statement does, this session cannot write.
-		params = append(params, [2]string{"default_transaction_read_only", "on"})
-		// The server stops the statement when the check gives up: a slow
-		// query must not pile up one more run each interval.
-		if ms := remainingMS(ctx); ms > 0 {
-			params = append(params, [2]string{"statement_timeout", strconv.FormatInt(ms, 10)}, [2]string{"lock_timeout", strconv.FormatInt(ms, 10)})
-		}
-	}
 	for _, kv := range params {
 		p = append(p, kv[0]...)
 		p = append(p, 0)
@@ -105,6 +96,7 @@ func pgStartTLS(ctx context.Context, conn net.Conn, host string, o opts, r Resul
 
 // pgLogin follows the server's messages after the startup message.
 type pgLogin struct {
+	ctx        context.Context
 	conn       net.Conn
 	br         *bufio.Reader
 	user, pass string
@@ -217,12 +209,17 @@ func (l *pgLogin) selectOne(r Result) Result {
 		}
 		name += " (" + role + ")"
 	}
-	query := "SELECT 1"
+	var a pgAnswer
+	var err error
 	custom := l.o.has("query")
 	if custom {
-		query = statement(l.o.str("query", ""))
+		var refused string
+		if a, refused, err = l.read(statement(l.o.str("query", ""))); refused != "" {
+			return noData(r, "the session cannot be made read-only, so the query is not run: %s", refused)
+		}
+	} else {
+		a, err = l.ask("SELECT 1")
 	}
-	a, err := l.ask(query)
 	switch {
 	case err != nil:
 		return protoFail(r, "query", err)
@@ -252,6 +249,37 @@ type pgAnswer struct {
 	code, msg string
 }
 
+// read runs the monitor's statement in a transaction that cannot write,
+// whatever the statement does, and that the server ends when the check gives
+// up: a slow query must not pile up one more run each interval. Both hold
+// for the transaction alone. A pooler such as PgBouncer refuses them among
+// the start parameters, and would hand a session's settings on to the next
+// client. refused is why there is no such transaction; the statement did
+// not run then.
+func (l *pgLogin) read(query string) (a pgAnswer, refused string, err error) {
+	begin := func() (pgAnswer, error) { return l.ask("BEGIN TRANSACTION READ ONLY") }
+	if a, err = begin(); err != nil || a.code != "" {
+		return a, a.msg, err
+	}
+	if ms := remainingMS(l.ctx); ms > 0 {
+		if a, err = l.ask("SET LOCAL statement_timeout=" + strconv.FormatInt(ms, 10)); err != nil {
+			return a, "", err
+		}
+		if a.code != "" { // not known here: once more without it, the check's own timeout holds
+			if _, err = l.ask("ROLLBACK"); err != nil {
+				return a, "", err
+			}
+			if a, err = begin(); err != nil || a.code != "" {
+				return a, a.msg, err
+			}
+		}
+	}
+	if a, err = l.ask(query); err == nil {
+		_, _ = l.ask("ROLLBACK") // a pooler ends the server's connection otherwise
+	}
+	return a, "", err
+}
+
 // ask runs one statement and reads its answer to the end.
 func (l *pgLogin) ask(query string) (pgAnswer, error) {
 	var a pgAnswer
@@ -261,6 +289,11 @@ func (l *pgLogin) ask(query string) (pgAnswer, error) {
 	for {
 		typ, body, err := pgRead(l.br)
 		if err != nil {
+			if a.code != "" {
+				// The server ended the connection after an error; what it said
+				// is the answer all the same.
+				return a, nil
+			}
 			return a, err
 		}
 		switch typ {
@@ -268,12 +301,6 @@ func (l *pgLogin) ask(query string) (pgAnswer, error) {
 			if a.code, a.msg = pgError(body); a.code == "" {
 				a.code = "XX000"
 			}
-			// The server may end the connection after an error; what it said
-			// is the answer then as well.
-			if _, _, err := pgRead(l.br); err != nil {
-				return a, nil
-			}
-			return a, nil
 		case 'D':
 			if a.rows == 0 {
 				a.first, a.null = pgFirstColumn(body)

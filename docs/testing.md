@@ -22,7 +22,9 @@ The live tests that need more than one server have a script each:
 `oracle-cluster.sh` (a listener that sends clients on to two databases, over
 TCP and TLS), `replicas.sh` (Redis with Sentinels, a Redis Cluster, a MongoDB replica
 set, a RabbitMQ cluster, and PostgreSQL and MariaDB with a replica each;
-the test stops members and lets others take over), `tls.sh` (seven servers with a certificate of an authority of
+the test stops members and lets others take over), `sql-cluster.sh` (a Galera
+cluster and a MySQL replication group of three each, which lose their majority,
+and PgBouncer in front of PostgreSQL), `tls.sh` (seven servers with a certificate of an authority of
 their own) and `proxies.sh` (squid, tinyproxy and a SOCKS5 proxy in front
 of the real domain registries). What they do not cover: a real RAC, whose
 nodes share their data, and WHOIS over port 43, which needs a network that

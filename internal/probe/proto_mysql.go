@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -229,6 +230,7 @@ type myLogin struct {
 	secure          bool // the connection is TLS
 	o               opts
 	ctx             context.Context
+	member          *myGroup // once asked for
 }
 
 // reply handles one packet of the login; done says the check is over.
@@ -265,14 +267,24 @@ func (l *myLogin) ping(r Result) Result {
 	if want := strings.ToLower(l.o.str("role", "")); want != "" {
 		var ok bool
 		if part, r, ok = l.role(want, r); !ok {
-			l.m.seq = 0
-			_ = l.m.write([]byte{0x01}) // COM_QUIT
+			l.quit()
 			return r
 		}
 	}
 	if l.o.has("query") {
 		return l.query(part, r)
 	}
+	r = l.pong(part, r)
+	l.quit()
+	return r
+}
+
+func (l *myLogin) quit() {
+	l.m.seq = 0
+	_ = l.m.write([]byte{0x01}) // COM_QUIT
+}
+
+func (l *myLogin) pong(part string, r Result) Result {
 	m := l.m
 	m.seq = 0
 	if err := m.write([]byte{0x0e}); err != nil { // COM_PING
@@ -286,10 +298,8 @@ func (l *myLogin) ping(r Result) Result {
 		code, msg := myError(q)
 		return failKeep(r, ReasonAssertFailed, "COM_PING failed: %s (%d)", msg, code)
 	}
-	m.seq = 0
-	_ = m.write([]byte{0x01}) // COM_QUIT
 	r.Detail = oneLine("MySQL " + l.version + part + ": login and ping ok")
-	return r
+	return l.cluster(r)
 }
 
 // myResult is what a statement answered.
@@ -302,14 +312,22 @@ type myResult struct {
 	code  int      // the error number with err
 	names []string // the columns, the first myMaxNames of them
 	row   []byte   // the first row as it came
+	more  [][]byte // the rows after it, as far as they were asked for
 }
 
-const myMaxNames = 256
+const (
+	myMaxNames = 256
+	myMaxName  = 256       // bytes of a column's name
+	myMaxRows  = 256       // of a statement that is read to its end
+	myMaxBytes = 256 << 10 // of all its rows
+)
 
 // value is a column of the first row by one of its names, "" when it is
 // not there or null.
-func (m myResult) value(names ...string) string {
-	b := m.row
+func (m myResult) value(names ...string) string { return m.in(m.row, names...) }
+
+// in is a column of a row by one of its names.
+func (m myResult) in(b []byte, names ...string) string {
 	for _, n := range m.names {
 		var v string
 		if len(b) == 0 {
@@ -339,6 +357,9 @@ func myColumn(def []byte) string {
 			return ""
 		}
 		if i == 4 {
+			if n > myMaxName {
+				return ""
+			}
 			return string(rest[:n])
 		}
 		def = rest[n:]
@@ -348,7 +369,7 @@ func myColumn(def []byte) string {
 
 // role compares the server's part with the one it must have. A primary is
 // a server that takes writes; a replica one that receives and applies the
-// changes of another.
+// changes of another, or of all the others it follows.
 func (l *myLogin) role(want string, r Result) (string, Result, bool) {
 	if want == "primary" {
 		res, err := l.exec("SELECT @@global.read_only")
@@ -357,14 +378,20 @@ func (l *myLogin) role(want string, r Result) (string, Result, bool) {
 			return "", protoFail(r, "role", err), false
 		case res.err != "":
 			return "", failKeep(r, ReasonAssertFailed, "MySQL does not say whether it takes writes: %s", res.err), false
-		case res.first != "0":
+		case res.first != "0" && res.first != "OFF": // a word since MariaDB 12
 			return "", failKeep(r, ReasonAssertFailed, "MySQL is read-only, expected the primary"), false
 		}
 		return " (primary)", r, true
 	}
-	res, err := l.exec("SHOW REPLICA STATUS")
-	if err == nil && res.code == 1064 { // before MySQL 8.0.22 and MariaDB 10.5
-		res, err = l.exec("SHOW SLAVE STATUS")
+	// MariaDB lists the connections that have a name only when asked for all;
+	// the word REPLICA is known since MySQL 8.0.22 and MariaDB 10.5.
+	ask := []string{"SHOW REPLICA STATUS", "SHOW SLAVE STATUS"}
+	if l.maria() {
+		ask = []string{"SHOW ALL SLAVES STATUS", "SHOW SLAVE STATUS"}
+	}
+	res, err := l.execAll(ask[0])
+	if err == nil && res.code == 1064 {
+		res, err = l.execAll(ask[1])
 	}
 	switch {
 	case err != nil:
@@ -373,32 +400,175 @@ func (l *myLogin) role(want string, r Result) (string, Result, bool) {
 		return "", noData(r, "the account may not read the state of the replication: grant it REPLICATION CLIENT (MariaDB: REPLICA MONITOR): %s", res.err), false
 	case res.err != "":
 		return "", failKeep(r, ReasonAssertFailed, "MySQL does not say how it replicates: %s", res.err), false
-	case res.rows == 0:
-		return "", failKeep(r, ReasonAssertFailed, "MySQL is not a replica"), false
 	}
-	from := net.JoinHostPort(res.value("Source_Host", "Master_Host"), res.value("Source_Port", "Master_Port"))
 	why := func(text string) string {
 		if text == "" {
 			return "it reports no error"
 		}
 		return text
 	}
-	if s := res.value("Replica_IO_Running", "Slave_IO_Running"); s != "Yes" {
-		return "", failKeep(r, ReasonAssertFailed, "the MySQL replica receives nothing from %s: %s", from, why(res.value("Last_IO_Error"))), false
+	var from []string
+	behind := int64(-1)
+	for i := range res.rows {
+		row := res.row
+		if i > 0 {
+			row = res.more[i-1]
+		}
+		if strings.HasPrefix(res.in(row, "Channel_Name"), "group_replication_") {
+			continue // the group's own, which rest while all is well
+		}
+		addr := net.JoinHostPort(res.in(row, "Source_Host", "Master_Host"), res.in(row, "Source_Port", "Master_Port"))
+		if res.in(row, "Replica_IO_Running", "Slave_IO_Running") != "Yes" {
+			return "", failKeep(r, ReasonAssertFailed, "the MySQL replica receives nothing from %s: %s", addr, why(res.in(row, "Last_IO_Error"))), false
+		}
+		if res.in(row, "Replica_SQL_Running", "Slave_SQL_Running") != "Yes" {
+			return "", failKeep(r, ReasonAssertFailed, "the MySQL replica no longer applies the changes of %s: %s", addr, why(res.in(row, "Last_SQL_Error"))), false
+		}
+		from = append(from, addr)
+		if s, err := strconv.ParseInt(res.in(row, "Seconds_Behind_Source", "Seconds_Behind_Master"), 10, 64); err == nil {
+			behind = max(behind, s)
+		}
 	}
-	if s := res.value("Replica_SQL_Running", "Slave_SQL_Running"); s != "Yes" {
-		return "", failKeep(r, ReasonAssertFailed, "the MySQL replica no longer applies the changes of %s: %s", from, why(res.value("Last_SQL_Error"))), false
+	if len(from) == 0 {
+		return l.groupReplica(r)
 	}
-	part := " (replica of " + from
-	if s := res.value("Seconds_Behind_Source", "Seconds_Behind_Master"); s != "" {
-		part += ", " + s + " s behind"
+	part := " (replica of " + strings.Join(from, " and ")
+	if behind >= 0 {
+		part += ", " + strconv.FormatInt(behind, 10) + " s behind"
 	}
 	return part + ")", r, true
 }
 
+func (l *myLogin) maria() bool { return strings.Contains(l.version, "MariaDB") }
+
+// myGroup is what a member of a replication group knows of the group.
+type myGroup struct {
+	total, gone          int
+	state, role, primary string
+	denied               bool
+}
+
+// myGroupQuery gives one row in every case, of nulls where there is no group.
+const myGroupQuery = "SELECT COUNT(*) AS m_total, SUM(MEMBER_STATE='UNREACHABLE') AS m_gone, " +
+	"MAX(IF(MEMBER_ID=@@server_uuid,MEMBER_STATE,'')) AS m_state, MAX(IF(MEMBER_ID=@@server_uuid,MEMBER_ROLE,'')) AS m_role, " +
+	"MAX(IF(MEMBER_ROLE='PRIMARY',CONCAT(MEMBER_HOST,':',MEMBER_PORT),'')) AS m_primary FROM performance_schema.replication_group_members"
+
+// group asks for it once: MySQL before 8.0 and MariaDB have none.
+func (l *myLogin) group() (myGroup, error) {
+	if l.member != nil {
+		return *l.member, nil
+	}
+	var g myGroup
+	res, err := l.exec(myGroupQuery)
+	if err != nil {
+		return g, err
+	}
+	g.denied = res.code == 1142 || res.code == 1044
+	if res.err == "" {
+		g.total, _ = strconv.Atoi(res.value("m_total"))
+		g.gone, _ = strconv.Atoi(res.value("m_gone"))
+		g.state, g.role, g.primary = res.value("m_state"), res.value("m_role"), res.value("m_primary")
+	}
+	l.member = &g
+	return g, nil
+}
+
+func myDropped(r Result) Result {
+	return failKeep(r, ReasonAssertFailed, "the MySQL server has been dropped from its group: what it serves is no longer updated")
+}
+
+// groupReplica is the answer for a server that follows no other: a member
+// of a group that is not its primary is a replica all the same.
+func (l *myLogin) groupReplica(r Result) (string, Result, bool) {
+	var g myGroup
+	if !l.maria() {
+		var err error
+		if g, err = l.group(); err != nil {
+			return "", protoFail(r, "role", err), false
+		}
+	}
+	switch {
+	case g.state == "ERROR":
+		return "", myDropped(r), false
+	case (g.state == "ONLINE" || g.state == "RECOVERING") && g.role == "SECONDARY":
+		if g.primary == "" {
+			return " (replica in its group)", r, true
+		}
+		return " (replica of " + g.primary + ", in its group)", r, true
+	case g.denied:
+		return "", failKeep(r, ReasonAssertFailed, "MySQL is not a replica; a member of a replication group is known by performance_schema.replication_group_members, which the account may not read"), false
+	}
+	return "", failKeep(r, ReasonAssertFailed, "MySQL is not a replica"), false
+}
+
+// myClusterWait is how long a server that has answered may take to say how
+// its cluster is. One that says nothing has answered already.
+const myClusterWait = time.Second
+
+// cluster asks a member how the cluster around it is. A Galera node without
+// the majority lets clients in, answers a ping and SELECT 1, and refuses
+// every statement on a table; the primary of a replication group without it
+// says that it takes writes, and every write waits without end.
+func (l *myLogin) cluster(r Result) Result {
+	end := time.Now().Add(myClusterWait)
+	if l.ctx != nil {
+		if dl, ok := l.ctx.Deadline(); ok && dl.Before(end) {
+			end = dl
+		}
+	}
+	_ = l.m.c.SetReadDeadline(end)
+	show := func(what, name string) string {
+		res, err := l.exec("SHOW GLOBAL " + what + " LIKE '" + name + "'")
+		if err != nil {
+			return ""
+		}
+		return res.value("Value")
+	}
+	if strings.EqualFold(show("VARIABLES", "wsrep_on"), "ON") {
+		if strings.EqualFold(show("STATUS", "wsrep_ready"), "OFF") {
+			state, _, _ := strings.Cut(show("STATUS", "wsrep_local_state_comment"), ":")
+			return failKeep(r, ReasonAssertFailed, "the Galera node serves nothing: the cluster is %s, the node is %s", orUnknown(show("STATUS", "wsrep_cluster_status")), orUnknown(state))
+		}
+		return r
+	}
+	if l.maria() {
+		return r
+	}
+	g, err := l.group()
+	if err != nil || g.state == "" || g.state == "OFFLINE" {
+		return r
+	}
+	left := g.total - g.gone
+	switch {
+	case g.state == "ERROR":
+		return myDropped(r)
+	case g.gone > 0 && left*2 <= g.total && g.role == "PRIMARY":
+		return failKeep(r, ReasonAssertFailed, "the MySQL group has lost its majority (%d of %d members reachable): nothing can be written", left, g.total)
+	case g.gone > 0 && left*2 <= g.total:
+		r.Degraded = true
+		r.Detail = oneLine(fmt.Sprintf("%s; the MySQL group has lost its majority (%d of %d members reachable), so nothing can be written", r.Detail, left, g.total))
+	case g.state == "RECOVERING":
+		r.Degraded = true
+		r.Detail = oneLine(r.Detail + "; it is copying the data of its group")
+	}
+	return r
+}
+
+func orUnknown(s string) string {
+	if s == "" {
+		return "unknown"
+	}
+	return s
+}
+
 // exec sends COM_QUERY and reads the answer: an error, an OK, or a result
 // set of which only the first row is read.
-func (l *myLogin) exec(sql string) (myResult, error) {
+func (l *myLogin) exec(sql string) (myResult, error) { return l.run(sql, false) }
+
+// execAll reads the rows of the answer to their end, up to a limit.
+func (l *myLogin) execAll(sql string) (myResult, error) { return l.run(sql, true) }
+
+func (l *myLogin) run(sql string, all bool) (myResult, error) {
 	var res myResult
 	m := l.m
 	m.seq = 0
@@ -460,13 +630,23 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 			return res, errors.New("malformed row")
 		}
 		// One more packet tells one row from several; the rest is not read
-		// (the connection closes after the check).
-		p, err = m.read()
-		if err != nil {
-			return res, err
-		}
-		if len(p) == 0 || p[0] != 0xfe || len(p) >= 9 {
-			res.rows = 2
+		// (the connection closes after the check), unless all are asked for.
+		for size := len(p); ; {
+			p, err = m.read()
+			if err != nil {
+				return res, err
+			}
+			if len(p) > 0 && p[0] == 0xfe && len(p) < 9 {
+				break
+			}
+			res.rows++
+			if !all {
+				break
+			}
+			if size += len(p); res.rows > myMaxRows || size > myMaxBytes {
+				return res, errors.New("too many rows")
+			}
+			res.more = append(res.more, p)
 		}
 	}
 	return res, nil
@@ -493,8 +673,7 @@ func myLenEnc(b []byte) (uint64, []byte, bool) {
 // query runs the monitor's SELECT in a read-only session and judges the
 // number it returns.
 func (l *myLogin) query(part string, r Result) Result {
-	quit := func() { l.m.seq = 0; _ = l.m.write([]byte{0x01}) }
-	defer quit()
+	defer l.quit()
 	res, err := l.exec("SET SESSION TRANSACTION READ ONLY")
 	if err != nil {
 		return protoFail(r, "query", err)
@@ -521,7 +700,10 @@ func (l *myLogin) query(part string, r Result) Result {
 		return failKeep(r, ReasonAssertFailed, "the query failed: %s", res.err)
 	}
 	r.Detail = oneLine("MySQL " + l.version + part)
-	return queryNumber(r, l.o, res.first, res.null, res.rows)
+	if r = queryNumber(r, l.o, res.first, res.null, res.rows); r.Vote == VoteOK {
+		r = l.cluster(r)
+	}
+	return r
 }
 
 // moreAuth answers caching_sha2_password's extra round.

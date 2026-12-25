@@ -60,8 +60,16 @@ func pgQueryServer(t *testing.T, rows []*string, code string) string {
 		pgSend(c, 'R', pgAuth(0, nil))
 		pgSend(c, 'S', []byte("server_version\x0016.4\x00"))
 		pgSend(c, 'Z', []byte("I"))
-		if typ, _, _ := pgRead(br); typ != 'Q' {
-			return
+		for { // the transaction around the query
+			typ, q, _ := pgRead(br)
+			if typ != 'Q' {
+				return
+			}
+			if strings.HasPrefix(string(q), "SELECT") {
+				break
+			}
+			pgSend(c, 'C', []byte("BEGIN\x00"))
+			pgSend(c, 'Z', []byte("T"))
 		}
 		if code != "" {
 			pgSend(c, 'E', []byte("SERROR\x00C"+code+"\x00Mpermission denied for table pg_stat_replication\x00\x00"))

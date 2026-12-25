@@ -234,11 +234,23 @@ func TestPostgresRole(t *testing.T) {
 
 func myStr(s string) []byte { return append([]byte{byte(len(s))}, s...) }
 
-// myServer lets anybody in and answers each statement with a row, an empty
-// result, or an error.
+// myServer is an old server (it does not know the word REPLICA) that
+// answers each statement with a row, an empty result, or an error.
 func myServer(says func(sql string) (names, row []string, code int)) func(net.Conn) {
+	return myServerAt("5.7.44", func(sql string) myAnswer {
+		names, row, code := says(sql)
+		a := myAnswer{names: names, code: code}
+		if row != nil {
+			a.rows = [][]string{row}
+		}
+		return a
+	})
+}
+
+// myServerAt lets anybody in and answers each statement from says.
+func myServerAt(version string, says func(sql string) myAnswer) func(net.Conn) {
 	return func(c net.Conn) {
-		g := append([]byte{10}, "10.11.2-MariaDB\x00\x01\x00\x00\x00abcdefgh\x00"...)
+		g := append([]byte{10}, version+"\x00\x01\x00\x00\x00abcdefgh\x00"...)
 		caps := uint32(myProtocol41 | mySecureConn | myPluginAuth | myLongPassword | myConnectWithDB)
 		g = binary.LittleEndian.AppendUint16(g, uint16(caps))
 		g = append(g, 45, 2, 0)
@@ -257,20 +269,20 @@ func myServer(says func(sql string) (names, row []string, code int)) func(net.Co
 				myPacket(c, 1, []byte{0, 0, 0, 2, 0, 0, 0})
 				continue
 			}
-			names, row, code := says(string(p[1:]))
-			if code != 0 {
-				myPacket(c, 1, append(binary.LittleEndian.AppendUint16([]byte{0xff}, uint16(code)), "#42000no"...))
+			a := says(string(p[1:]))
+			if a.code != 0 {
+				myPacket(c, 1, append(binary.LittleEndian.AppendUint16([]byte{0xff}, uint16(a.code)), "#42000no"...))
 				continue
 			}
 			seq := byte(1)
 			send := func(b []byte) { myPacket(c, seq, b); seq++ }
-			send([]byte{byte(len(names))})
-			for _, n := range names {
+			send([]byte{byte(len(a.names))})
+			for _, n := range a.names {
 				send(append(append(append(myStr("def"), 0, 0, 0), myStr(n)...), append(myStr(n), 12, 45, 0, 0, 0, 0, 0, 253, 0, 0, 0, 0, 0)...))
 			}
 			eof := []byte{0xfe, 0, 0, 2, 0}
 			send(eof)
-			if row != nil {
+			for _, row := range a.rows {
 				var b []byte
 				for _, v := range row {
 					b = append(b, myStr(v)...)
