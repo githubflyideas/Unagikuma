@@ -194,9 +194,13 @@ func TestOracleFollowsTheListenerWithinTheCluster(t *testing.T) {
 		t.Fatal("the check connected to an address nobody named")
 	}
 	// Two listeners that send it back and forth end.
-	var a, b string
-	loop := func(to *string) func(net.Conn) { return func(c net.Conn) { redirectTo(*to, "")(c) } }
-	a, b = serve(t, loop(&b)), serve(t, loop(&a))
+	var toA, toB atomic.Value
+	loop := func(to *atomic.Value) func(net.Conn) {
+		return func(c net.Conn) { redirectTo(to.Load().(string), "")(c) }
+	}
+	a, b := serve(t, loop(&toB)), serve(t, loop(&toA))
+	toA.Store(a)
+	toB.Store(b)
 	start := time.Now()
 	r = clusterRun(t, a, login(a+","+b))
 	if r.Vote != VoteFail || !strings.Contains(r.Detail, "keeps sending") || time.Since(start) > time.Second {

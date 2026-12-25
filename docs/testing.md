@@ -20,7 +20,8 @@ frozen evals and comparisons with other tools are kept outside (see
 The live tests that need more than one server have a script each:
 `kafka-cluster.sh` (three brokers, of which the test stops and starts one),
 `oracle-cluster.sh` (a listener that sends clients on to two databases, over
-TCP and TLS) and `proxies.sh` (squid, tinyproxy and a SOCKS5 proxy in front
+TCP and TLS), `tls.sh` (seven servers with a certificate of an authority of
+their own) and `proxies.sh` (squid, tinyproxy and a SOCKS5 proxy in front
 of the real domain registries). What they do not cover: a real RAC, whose
 nodes share their data, and WHOIS over port 43, which needs a network that
 lets it out (`LIVE_WHOIS=whois.verisign-grs.com`).
