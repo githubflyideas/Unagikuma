@@ -39,14 +39,23 @@ func monitorCredential(k, v string) bool {
 // typedSecrets finds the credentials an administrator typed into a
 // monitor, and names the secret for each: mon_<monitor>_<option>, or the
 // next free name when something else uses that one. old is the monitor
-// being edited (its own secrets are replaced, not duplicated).
+// being edited (its own secrets are replaced, not duplicated). A monitor of
+// this site's own configuration has its installation in the name: the
+// master's secrets are copied to every machine, and a monitor of the same
+// name there must not replace this one's password.
 func (s *Server) typedSecrets(spec config.RecordSpec, old string) []typedSecret {
 	var out []typedSecret
+	site := ""
+	if old != "" && s.isSiteLocal(old) {
+		if epoch, err := s.app.Store().DBEpoch(); err == nil && len(epoch) >= 8 {
+			site = "_" + epoch[:8]
+		}
+	}
 	for i, o := range spec.Opts {
 		if !monitorCredential(o.Key, o.Value) {
 			continue
 		}
-		base := "mon_" + spec.Name + "_" + strings.NewReplacer("-", "_", ".", "_").Replace(o.Key)
+		base := "mon_" + spec.Name + "_" + strings.NewReplacer("-", "_", ".", "_").Replace(o.Key) + site
 		if !config.ValidName(base) {
 			sum := sha256.Sum256([]byte(base))
 			base = "mon_" + hex.EncodeToString(sum[:12])

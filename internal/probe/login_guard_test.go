@@ -115,7 +115,7 @@ func TestHeldLoginEnds(t *testing.T) {
 		t.Fatalf("a corrected password has to be tried at once: %+v", r)
 	}
 	pw.Store("AG1vbgBiYWRwYXNzMQ==") // the server's side is corrected instead
-	ForgetLogin(mailSpec(addr, "badpass1"))
+	LoginByHand(mailSpec(addr, "badpass1"))
 	if r := Run(context.Background(), mailSpec(addr, "badpass1")); r.Vote != VoteOK {
 		t.Fatalf("a check by hand has to try: %+v", r)
 	}
@@ -128,6 +128,46 @@ func TestHeldLoginEnds(t *testing.T) {
 	}
 	if len(logins.held) != 0 {
 		t.Fatal("an accepted login has to forget the refusals")
+	}
+}
+
+// Pressing "check now" or "test now" again and again signs in once, not each
+// time: Oracle locks an account after ten refusals, a domain often after five.
+func TestCheckByHandDoesNotLockTheAccount(t *testing.T) {
+	ahead := newGuard(t)
+	pw := &atomic.Value{}
+	pw.Store(good)
+	addr, n := mailLogin(t, pw)
+	spec := mailSpec(addr, "badpass1")
+	Run(context.Background(), spec)
+	for range 50 {
+		LoginByHand(spec)
+		if r := Run(context.Background(), spec); r.Reason != ReasonAuthError {
+			t.Fatalf("%+v", r)
+		}
+	}
+	if n.Load() != 2 {
+		t.Fatalf("%d logins after 50 checks by hand, want 2", n.Load())
+	}
+	LoginByHand(spec)
+	if r := Run(context.Background(), spec); !strings.Contains(r.Detail, "not signing in again before") {
+		t.Fatalf("it has to say why it does not try: %q", r.Detail)
+	}
+	for range 24 * 60 { // pressed every minute for a day, next to the monitor's own checks
+		*ahead += time.Minute
+		LoginByHand(spec)
+		Run(context.Background(), spec)
+		Run(context.Background(), spec)
+	}
+	if got := n.Load(); got > 6 {
+		t.Fatalf("%d logins in a day, want 6 at most", got)
+	}
+	// Corrected on the server: the next one by hand after a wait finds out.
+	pw.Store("AG1vbgBiYWRwYXNzMQ==")
+	*ahead += 25 * time.Hour
+	LoginByHand(spec)
+	if r := Run(context.Background(), spec); r.Vote != VoteOK || len(logins.held) != 0 {
+		t.Fatalf("%+v, %d held", r, len(logins.held))
 	}
 }
 

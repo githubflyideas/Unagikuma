@@ -34,6 +34,7 @@ type heldLogin struct {
 	until  time.Time
 	wait   time.Duration
 	seen   time.Time
+	byHand int // sign-ins somebody asked for since the last one of the monitor's own: 1 allowed, 2 done
 }
 
 // loginGuard remembers refused logins. Credentials are kept as a hash only.
@@ -57,13 +58,21 @@ func SetLoginRetry(d time.Duration) {
 	logins.mu.Unlock()
 }
 
-// ForgetLogin lets the next check sign in even if the login was refused
-// before: somebody asked for the check.
-func ForgetLogin(s Spec) {
-	if k, ok := loginOf(s); ok {
-		logins.mu.Lock()
-		delete(logins.held, k)
-		logins.mu.Unlock()
+// LoginByHand lets the next check sign in although the login was refused
+// before: somebody asked for the check, perhaps after correcting the account
+// on the server. It does so once between two sign-ins of the monitor's own,
+// and a refusal counts like any other: whoever presses the button again and
+// again must not lock the account either.
+func LoginByHand(s Spec) {
+	k, ok := loginOf(s)
+	if !ok {
+		return
+	}
+	logins.mu.Lock()
+	defer logins.mu.Unlock()
+	if h, held := logins.held[k]; held && h.byHand == 0 {
+		h.byHand = 1
+		logins.held[k] = h
 	}
 }
 
@@ -86,8 +95,18 @@ func (g *loginGuard) refusal(s Spec) (Result, bool) {
 	}
 	g.mu.Lock()
 	h, ok := g.held[k]
+	free := !ok || !g.now().Before(h.until)
+	if ok && (free || h.byHand == 1) {
+		// This sign-in uses up the one by hand, or is the next of its own.
+		h.byHand = 2
+		if free {
+			h.byHand = 0
+		}
+		free = true
+		g.held[k] = h
+	}
 	g.mu.Unlock()
-	if !ok || !g.now().Before(h.until) {
+	if free {
 		return Result{}, false
 	}
 	return Result{Vote: VoteFail, Reason: ReasonAuthError,

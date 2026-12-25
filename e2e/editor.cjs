@@ -67,6 +67,19 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
       assert.equal(o.timeout, '3s');
       assert.match(o.secret, /^\$\{secret:mon_/);
     });
+    await step('who is not an administrator is told what of it can be changed', async () => {
+      const told = page.locator('form.card .banner', { hasText: 'credentials that an administrator saved' });
+      assert.equal(await told.count(), 0);
+      const as = async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, json: { ...(await r.json()), role: 'operator' } }); };
+      await page.route('**/api/v1/session', as);
+      await page.reload();
+      await edit('10.0.0.5');
+      await told.waitFor();
+      await edit('other');
+      assert.equal(await told.count(), 0);
+      await page.unroute('**/api/v1/session', as);
+      await page.reload();
+    });
     await step('SNMP shows what its version needs', async () => {
       await add('SNMP');
       await fill('target', '10.0.0.2');

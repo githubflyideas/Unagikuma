@@ -3,6 +3,7 @@ package server
 import (
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/githubflyideas/unagikuma/internal/config"
@@ -152,13 +153,7 @@ func siteLocalAllowed(ai *authInfo, cur, next *config.Config) error {
 			return errLocalAdmin
 		}
 	}
-	secrets := secretMonitors(cur)
-	for name, def := range secretMonitors(next) {
-		if secrets[name] != def {
-			return errSecretAdmin
-		}
-	}
-	return nil
+	return secretsLocked(cur, next)
 }
 
 // saveAllowed lets only administrators add EXEC checks or change what
@@ -205,85 +200,120 @@ func (s *Server) saveAllowed(ai *authInfo, text []byte) error {
 	// A record that uses a secret (or an environment variable) sends its
 	// value wherever the record points: an operator who could add one, or
 	// change where one points, could read any secret the administrator
-	// saved. Such records are the administrators' to add and change;
-	// operators may still pause, acknowledge or delete them.
+	// saved. What such a record checks, and with what, is the
+	// administrators' to add and change; its title, group, timing, limits
+	// and alerts stay the operator's, as pausing and deleting do.
 	if f, err := config.Parse("", text); err == nil {
-		old := map[string]string{}
+		var old map[string]lockedCheck
 		if cf := s.app.Config().File; cf != nil {
-			old = secretRecords(cf)
+			old = lockedRecords(cf)
 		}
-		for name, etag := range secretRecords(f) {
-			if old[name] != etag {
-				return errSecretAdmin
-			}
+		recs := lockedRecords(f)
+		for _, m := range next.Monitors {
+			delete(recs, m.Name) // judged below by what it does, however it is written
 		}
-		etags := f.RecordETags()
-		for name, etag := range old {
-			if now, ok := etags[name]; ok && now != etag {
-				return errSecretAdmin // the reference was taken out, the rest changed with it
-			}
+		if err := locksHold(old, recs); err != nil {
+			return err
 		}
 	}
-	// The same for what a monitor takes from a $DEFAULT written above it:
-	// a record without a secret of its own still sends one that a $DEFAULT
+	// A monitor also takes options from a $DEFAULT written above it: a
+	// record without a secret of its own still sends one that a $DEFAULT
 	// gives it, and a $DEFAULT can change where an administrator's check
 	// sends its secret (proxy=, a header) without touching the record.
-	was := secretMonitors(s.app.EffectiveConfig())
-	for name, def := range secretMonitors(next) {
-		if was[name] != def {
+	return secretsLocked(s.app.EffectiveConfig(), next)
+}
+
+// lockedCheck is what a check does and sends, and whether that is the
+// administrators' to say.
+type lockedCheck struct {
+	def   string
+	admin bool
+}
+
+// openOpts are the options that change neither what a check sends nor to
+// whom nor from where: how it is named, when it runs, how its number is
+// judged and who is told.
+var openOpts = map[string]bool{
+	"title": true, "description": true, "tags": true, "group": true,
+	"interval": true, "retry": true, "timeout": true, "attempts": true, "recover-attempts": true, "grace": true,
+	"degraded": true, "warn": true, "crit": true, "for": true, "change": true, "compare": true, "min": true, "direction": true,
+	"policy": true, "mute": true, "system-channel": true, "disabled": true, "parent": true,
+}
+
+// lockOf is the locked part of a check. An open option that uses a secret
+// is locked as well: a title shows it.
+func lockOf(typ, target, where string, opts map[string]string) lockedCheck {
+	l := lockedCheck{admin: usesSecret(target)}
+	parts := make([]string, 0, len(opts))
+	for k, v := range opts {
+		uses := usesSecret(v)
+		l.admin = l.admin || uses || v != "" && (readsDatabase(typ, k) || readsDatabase(opts["proto"], k))
+		if uses || !openOpts[k] {
+			parts = append(parts, k+"="+v)
+		}
+	}
+	slices.Sort(parts)
+	l.def = strings.Join(append([]string{typ, target, where}, parts...), "\x00")
+	return l
+}
+
+// locksHold refuses a change of a check that is the administrators', before
+// the change or after it: a reference taken out changes the rest with it.
+func locksHold(was, next map[string]lockedCheck) error {
+	for name, n := range next {
+		w, known := was[name]
+		if n.admin && (!known || w.def != n.def) || known && w.admin && w.def != n.def {
 			return errSecretAdmin
 		}
 	}
 	return nil
 }
 
-// secretMonitors maps every monitor whose effective definition (its own
-// options and those of the $DEFAULT it is under) uses a secret or an
-// environment variable, or runs an SQL query, to that definition.
-func secretMonitors(cfg *config.Config) map[string]string {
-	out := map[string]string{}
-	if cfg == nil {
+// secretsLocked is locksHold for whole configurations: a monitor's own
+// options and those of the $DEFAULT it is under.
+func secretsLocked(cur, next *config.Config) error {
+	locks := func(cfg *config.Config) map[string]lockedCheck {
+		out := map[string]lockedCheck{}
+		if cfg == nil {
+			return out
+		}
+		for _, m := range cfg.Monitors {
+			typ := m.Written
+			if typ == "" {
+				typ = m.Type
+			}
+			l := lockOf(typ, m.Target, m.Region+" "+strings.Join(m.Nodes, ","), m.Opts)
+			l.admin = l.admin || len(m.Refs) > 0
+			for k, v := range m.Opts {
+				l.admin = l.admin || v != "" && readsDatabase(m.Type, k)
+			}
+			out[m.Name] = l
+		}
 		return out
 	}
-	for _, m := range cfg.Monitors {
-		uses := len(m.Refs) > 0 || usesSecret(m.Target)
-		for _, v := range m.Opts {
-			uses = uses || usesSecret(v)
-		}
-		for k, v := range m.Opts {
-			uses = uses || (v != "" && (readsDatabase(m.Written, k) || readsDatabase(m.Type, k) || readsDatabase(m.Opts["proto"], k)))
-		}
-		if uses {
-			out[m.Name] = m.DefHash // what is sent and where; timing and ownership are not
-		}
-	}
-	return out
+	return locksHold(locks(cur), locks(next))
 }
 
-var errSecretAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add or change records that use ${secret:…} or ${env:…}, run an SQL query or send a message through a broker: they act with credentials the administrator saved")
-
-// secretRecords maps every record that uses a secret or an environment
-// variable, or runs an SQL query, to its entity tag.
-func secretRecords(f *config.File) map[string]string {
-	out := map[string]string{}
-	for i := range f.Stmts {
-		r, ok := config.StmtRecord(&f.Stmts[i])
-		if !ok || r.Type == "SOA" {
+// lockedRecords are the records of a file as they are written.
+func lockedRecords(f *config.File) map[string]lockedCheck {
+	out := map[string]lockedCheck{}
+	for _, r := range f.Records() {
+		if r.Type == "SOA" {
 			continue
 		}
-		uses := usesSecret(r.Target)
+		opts := map[string]string{}
 		for _, o := range r.Opts {
-			uses = uses || usesSecret(o.Value)
-			// A query runs with the monitor's database account, whatever
-			// its owner may otherwise do there.
-			uses = uses || readsDatabase(r.Type, o.Key) || readsDatabase(protoOf(r.Opts), o.Key)
+			if v, twice := opts[o.Key]; twice {
+				o.Value = v + "\x01" + o.Value
+			}
+			opts[o.Key] = o.Value
 		}
-		if uses {
-			out[r.Name] = f.RecordETag(r.Name)
-		}
+		out[r.Name] = lockOf(r.Type, r.Target, "", opts)
 	}
 	return out
 }
+
+var errSecretAdmin = Errorf(http.StatusForbidden, CodeForbidden, "only administrators may add a record that uses ${secret:…} or ${env:…}, runs an SQL query or sends a message through a broker, or change what it checks and with what: it acts with credentials the administrator saved. Its title, group, timing, limits and alerts can be changed")
 
 // readsDatabase reports whether an option makes a check read what a
 // database holds (an SQL query, a count of a MongoDB collection), or write
@@ -298,16 +328,6 @@ func readsDatabase(typ, key string) bool {
 		return key == "roundtrip" || key == "message"
 	}
 	return false
-}
-
-// protoOf is the proto= of a TCP record.
-func protoOf(opts []config.Opt) string {
-	for _, o := range opts {
-		if o.Key == "proto" {
-			return o.Value
-		}
-	}
-	return ""
 }
 
 func usesSecret(s string) bool {

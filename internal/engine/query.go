@@ -319,7 +319,7 @@ func (e *Engine) checkNow(name string, byHand bool) error {
 		}
 		rt.CheckNowAt = now
 		if byHand {
-			probe.ForgetLogin(m.Probe)
+			probe.LoginByHand(m.Probe)
 		}
 		err = nil
 		if !rt.Running {
@@ -376,7 +376,7 @@ func (e *Engine) TestChannel(ctx context.Context, ch notify.Channel) notify.Atte
 
 // ProbeOnce runs a check outside any round ("test now" in the editor).
 func (e *Engine) ProbeOnce(ctx context.Context, s probe.Spec) probe.Result {
-	probe.ForgetLogin(s)
+	probe.LoginByHand(s)
 	return e.deps.Probe(ctx, s)
 }
 

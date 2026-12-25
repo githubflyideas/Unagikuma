@@ -234,3 +234,78 @@ func TestNonAdminEditOfSiteLocalMonitor(t *testing.T) {
 		t.Errorf("a plain edit: %d", c)
 	}
 }
+
+// What an operator may change on a check that acts with the administrator's
+// credentials: how it is named, when it runs, how its number is judged and
+// who is told. Not where it goes, what it sends, from which machine, nor a
+// text that would show the secret. It goes through the form as the operator
+// reads it, for shared monitors and for the site's own.
+func TestOperatorEditsAroundASecret(t *testing.T) {
+	admin := newEnv(t, testBind, nil)
+	admin.setup()
+	admin.register()
+	for _, n := range []string{"db", "other"} {
+		if c := admin.do("PUT", "/api/v1/secrets/"+n, map[string]string{"value": "s3cr3t-value"}, nil); c != 204 {
+			t.Fatalf("secret: %d", c)
+		}
+	}
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "op", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("user: %d", c)
+	}
+	var tok struct{ Token string }
+	if c := admin.do("POST", "/api/v1/tokens", map[string]any{"name": "w", "scopes": []string{"read", "write"}}, &tok); c != 200 {
+		t.Fatalf("token: %d", c)
+	}
+	base := map[string]string{"user": "mon", "password": "${secret:db}", "query": "SELECT count(*) FROM jobs", "warn": ">10", "title": "Jobs", "group": "ops"}
+	if c := admin.do("POST", "/api/v1/monitors", map[string]any{"record": map[string]any{"name": "jobs", "type": "POSTGRES", "target": "192.168.1.30:5432", "opts": base}}, nil); c != 200 {
+		t.Fatalf("add: %d", c)
+	}
+	if c := admin.do("PUT", "/api/v1/cluster/site_local", map[string]any{"text": "local IN POSTGRES 192.168.1.31:5432 user=mon password=${secret:db} query=\"SELECT 1\" title=Local group=ops\n"}, nil); c != 200 {
+		t.Fatalf("site-local: %d", c)
+	}
+	waitUntil(t, func() bool { return admin.do("GET", "/api/v1/monitors/local", nil, nil) == 200 })
+	operator, token := admin.loginAs("op", "secret123"), bearer{admin, tok.Token}
+	for name, do := range map[string]func(method, path string, body, out any) int{
+		"jobs":  func(m, p string, body, out any) int { return operator.do(m, p, body, out) },
+		"local": func(m, p string, body, out any) int { return token.do(m, p, body, out) },
+	} {
+		put := func(target string, change map[string]string) int {
+			var d struct{ Opts map[string]string }
+			if c := do("GET", "/api/v1/monitors/"+name, nil, &d); c != 200 {
+				t.Fatalf("%s: read: %d", name, c)
+			}
+			if target == "" {
+				target = map[string]string{"jobs": "192.168.1.30:5432", "local": "192.168.1.31:5432"}[name]
+			}
+			for k, v := range change {
+				if d.Opts[k] = v; v == "" {
+					delete(d.Opts, k)
+				}
+			}
+			return do("PUT", "/api/v1/monitors/"+name, map[string]any{"record": map[string]any{"name": name, "type": "POSTGRES", "target": target, "interval": "2m", "opts": d.Opts}}, nil)
+		}
+		for what, change := range map[string]map[string]string{
+			"title": {"title": "Open jobs"}, "description": {"description": "nightly"}, "limits": {"warn": ">20", "crit": ">50"}, "timing": {"attempts": "4", "timeout": "8s"},
+		} {
+			if c := put("", change); c != 200 {
+				t.Errorf("%s: an operator's change of the %s got %d", name, what, c)
+			}
+		}
+		for what, change := range map[string]map[string]string{
+			"account": {"user": "root"}, "secret": {"password": "${secret:other}"}, "secret taken out": {"password": "x", "query": "SELECT 2"}, "query": {"query": "SELECT 2"},
+			"title that shows it": {"title": "${secret:db}"}, "TLS checks": {"ssl": "yes", "insecure": "yes"}, "role": {"role": "replica"},
+		} {
+			if c := put("", change); c != 403 {
+				t.Errorf("%s: an operator's change of the %s got %d, want 403", name, what, c)
+			}
+		}
+		if c := put("203.0.113.9:5432", nil); c != 403 {
+			t.Errorf("%s: an operator sent the secret elsewhere: %d", name, c)
+		}
+	}
+	for text, want := range map[string]string{admin.app.Config().Text: "Open jobs", admin.app.SiteLocal(): "Open jobs"} {
+		if !strings.Contains(text, want) || !strings.Contains(text, "${secret:db}") || strings.Contains(text, "203.0.113.9") {
+			t.Errorf("saved: %s", text)
+		}
+	}
+}

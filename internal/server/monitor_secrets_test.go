@@ -170,3 +170,40 @@ func TestCredentialsStayInlineUnlessAsked(t *testing.T) {
 		t.Errorf("%d secrets, the record says %q", len(l), d.Opts["secret"])
 	}
 }
+
+// Every machine of a cluster gets the master's secrets. A monitor of a
+// machine's own configuration stores its password under a name that no
+// monitor of the same name elsewhere gives.
+func TestSiteLocalCredentialHasANameOfItsOwn(t *testing.T) {
+	names := map[string]bool{}
+	for _, pass := range []string{"master-pass", "member-pass"} {
+		e := newEnv(t, testBind, nil)
+		e.setup()
+		if c := e.do("PUT", "/api/v1/cluster/site_local", map[string]any{"text": "ledger IN MYSQL 192.0.2.20 user=mon\n"}, nil); c != 200 {
+			t.Fatalf("site-local: %d", c)
+		}
+		waitUntil(t, func() bool { return e.do("GET", "/api/v1/monitors/ledger", nil, nil) == 200 })
+		save := func(pw string) string {
+			if c := e.do("PUT", "/api/v1/monitors/ledger", map[string]any{"encrypt_credentials": true, "record": map[string]any{"name": "ledger", "type": "MYSQL", "target": "192.0.2.20", "opts": map[string]string{"user": "mon", "password": pw}}}, nil); c != 200 {
+				t.Fatalf("save: %d", c)
+			}
+			_, after, ok := strings.Cut(e.app.SiteLocal(), "${secret:")
+			if !ok {
+				t.Fatalf("not stored: %s", e.app.SiteLocal())
+			}
+			name, _, _ := strings.Cut(after, "}")
+			if v, err := e.app.SecretStore().Get(name); err != nil || v != pw || !strings.HasPrefix(name, "mon_ledger_password_") {
+				t.Fatalf("%s holds %q (%v)", name, v, err)
+			}
+			return name
+		}
+		name := save(pass)
+		if again := save(pass + "2"); again != name {
+			t.Errorf("a new password made a second secret: %s, %s", name, again)
+		}
+		names[name] = true
+	}
+	if len(names) != 2 || names["mon_ledger_password"] {
+		t.Errorf("two machines use the same name: %v", names)
+	}
+}

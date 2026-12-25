@@ -809,9 +809,11 @@ export function MonitorEditor({ name }) {
           const targetHost = (f.target || '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\/(?:[^/@]+@)?/, '').split('/')[0].replace(/:\d+$/, '');
           const isLocalTarget = !NO_TARGET.includes(f.type) && /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|::1|169\.254\.169\.254)$/.test(targetHost);
           const hasPlainURLAuth = /^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+:[^/@\s]+@/i.test(f.target || '') && !(f.target || '').includes('${secret:');
+          const usesSaved = [f.target, ...f.opts.map(o => o.v)].some(v => /\$\{(secret|env):/.test(v || '')) || (SQL_TYPES.includes(f.type) && optVal('query'));
           const hasPlainOptAuth = ['basic', 'bearer', 'header.Authorization'].some(k => { const v = optVal(k); return v && !v.includes('${secret:'); });
           return html`
             ${isLocalTarget && html`<div class="banner warning small">${t('ui.mon.local_target_warn')}</div>`}
+            ${editing && me.role !== 'admin' && usesSaved && html`<div class="banner info small">${t('ui.mon.admin_check')}</div>`}
             ${(hasPlainURLAuth || (hasPlainOptAuth && me.role !== 'admin')) && html`<div class="banner warning small">${t('ui.mon.plaintext_secret_warn')}</div>`}
           `;
         })()}
