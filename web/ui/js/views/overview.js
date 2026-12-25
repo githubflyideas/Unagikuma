@@ -107,6 +107,10 @@ function hopStates(p) {
   return { gw, up, ex };
 }
 
+// partOf names a machine's part next to its name: the master of a cluster,
+// or the machine whose console this is.
+const partOf = (p) => p.master ? t('ui.ov.master') : p.self ? t('ui.node.self') : '';
+
 function countScope(rows) {
   const c = { ok: 0, warn: 0, bad: 0, acked: 0, held: 0 };
   for (const r of rows) {
@@ -203,7 +207,7 @@ function FaultPath({ paths, rows }) {
         ${s.up === 'bad' && html`<${Break} x=${(xG + xU) / 2} y=${y} label=${t(p.self ? 'ui.ov.break_uplink_self' : 'ui.ov.break_uplink_node')} />`}
         ${s.ex === 'warn' && html`<${Break} warn x=${(xU + xB) / 2} y=${y + (yWan - y) / 2} label=${t('ui.ov.break_exit', { addr: p.exit.addr })} />`}
         <${Hop} x=${xN} y=${y} kind="node" st=${node} />
-        <text class="fp-lbl" x=${xN + 28} y=${y - 12}>${p.title || p.name}${p.self ? html` <tspan class="fp-sub">${t('ui.ov.master')}</tspan>` : ''}${s.off ? html` <tspan class="fp-sub" style="fill:var(--critical)">${t('ui.ov.node_offline')}</tspan>` : ''}</text>
+        <text class="fp-lbl" x=${xN + 28} y=${y - 12}>${p.title || p.name}${partOf(p) ? html` <tspan class="fp-sub">${partOf(p)}</tspan>` : ''}${s.off ? html` <tspan class="fp-sub" style="fill:var(--critical)">${t('ui.ov.node_offline')}</tspan>` : ''}</text>
         <${Hop} x=${xG} y=${y} kind="gateway" st=${s.gw} />
         <text class="fp-sub" x=${xG} y=${y + 37} text-anchor="middle">${(p.gateway && p.gateway.addr) || '–'}</text>
         <${Hop} x=${xU} y=${y} kind="uplink" st=${s.up} />
@@ -236,7 +240,7 @@ function PathList({ paths, lan, wan }) {
       const s = hopStates(p);
       return html`<div class="fp-node">
         <div class="row nowrap"><${Dot} status=${s.off ? 'paused' : s.gw === 'bad' || s.up === 'bad' ? 'critical' : 'ok'} /><b class="ellipsis">${p.title || p.name}</b>
-          ${p.self && html`<span class="tag">${t('ui.ov.master')}</span>`}${s.off && html`<span class="tag">${t('ui.ov.node_offline')}</span>`}</div>
+          ${partOf(p) && html`<span class="tag">${partOf(p)}</span>`}${s.off && html`<span class="tag">${t('ui.ov.node_offline')}</span>`}</div>
         <div class="hops">${hop(s.gw, t('ui.health.gateway'), p.gateway && p.gateway.addr)}<i>→</i>${hop(s.up, t('ui.ov.col_uplink'))}<i>→</i>${t('ui.ov.col_targets')}</div>
         ${p.exit && s.ex !== 'dead' && html`<div class="hops">${hop(s.ex, t('ui.ov.col_exit'), p.exit.addr)} <span class="muted">${exitText(p, s.ex)}</span></div>`}
         ${s.gw === 'bad' && html`<div class="small err-text">${t('ui.ov.break_gateway')}</div>`}

@@ -478,8 +478,17 @@ func (e *Engine) tellGroup(u *unit, down []*Incident, now time.Time) {
 		}
 	}
 	group := u.group
+	var before *Incident
 	if group == "" {
-		group = cmp.Or(incs[0].GlobalID, "group-"+newID())
+		if u.class == classProblem && !u.low {
+			before = e.toldBefore(incs, u.policy)
+		}
+		if before != nil {
+			// The message goes on with the problem that was told: a service
+			// that keeps alerts by their id gets one, and one end for it.
+			group = before.GlobalID
+		}
+		group = cmp.Or(group, incs[0].GlobalID, "group-"+newID())
 	}
 	tell := incs
 	if down != nil {
@@ -521,6 +530,10 @@ func (e *Engine) tellGroup(u *unit, down []*Incident, now time.Time) {
 			}
 			e.saveIncident(inc)
 		}
+		if before != nil {
+			before.State.Group, before.State.LastNotifyAt = group, now
+			e.saveIncident(before)
+		}
 	}
 	for i, o := range u.ins {
 		if i > 0 {
@@ -531,6 +544,27 @@ func (e *Engine) tellGroup(u *unit, down []*Incident, now time.Time) {
 	if e.enqueue(in) {
 		e.decideIntent(in, LedQueued, "")
 	}
+}
+
+// toldBefore is a failure told on its own before the rest of its machine
+// failed. The message about the machine names it again, so its end belongs
+// to the end of the machine's. One at most: each was a message with an id
+// of its own, and the machine's can go on with only one of them.
+func (e *Engine) toldBefore(incs []*Incident, policy string) *Incident {
+	h := e.machines()
+	var first *Incident
+	for _, inc := range incs {
+		for _, n := range h.on[h.of[inc.Monitor]] {
+			o := e.byMonitor[n]
+			if o == nil || slices.Contains(incs, o) || o.State.Group != "" || !o.State.Open() || !o.State.told() || o.State.QuietFlaps > 0 || !samePolicy(o.Policy, policy) {
+				continue
+			}
+			if first == nil || o.State.HardAt.Before(first.State.HardAt) {
+				first = o
+			}
+		}
+	}
+	return first
 }
 
 // replaced ends a held notice that another message tells.
@@ -656,7 +690,19 @@ func (e *Engine) describe(in *Intent, incs, down []*Incident, now time.Time) (al
 	}
 	group.Trim(maxNamed)
 	msg.Title = notify.GroupTitle(msg)
-	in.obs = e.groupFetch(in.monitors(), since)
+	if back {
+		// All of them are back since the last one was: what a site saw of
+		// any of them before that is from before.
+		since = incs[0].State.ResolvedAt
+		for _, inc := range incs[1:] {
+			if inc.State.ResolvedAt.After(since) {
+				since = inc.State.ResolvedAt
+			}
+		}
+	}
+	if in.obs = e.groupFetch(in.monitors(), since); in.obs != nil {
+		in.obs.back = back
+	}
 	in.obs.prefetch()
 	return false
 }
@@ -749,8 +795,7 @@ func (e *Engine) retell(in *Intent, now time.Time) {
 	in.Message = e.message(incs[0], PlannedNotice{Kind: NoticeKind(in.Kind), Seq: in.Seq, Max: in.Message.Max}, now)
 	in.Message.GlobalIncidentID, in.Message.Count, in.Message.DeliveryID = group, count, in.ID
 	if e.describe(in, incs, nil, now) {
-		in.obs = e.observationFetch(incs[0].Monitor)
-		in.obs.prefetch()
+		e.observe(in, incs[0].Monitor)
 	}
 	_ = e.deps.Sink.SaveIntent(in)
 }
@@ -773,7 +818,7 @@ func (e *Engine) groupFetch(names []string, since time.Time) *obsFetch {
 	if len(parts) == 0 {
 		return nil
 	}
-	f := &obsFetch{since: since, gateway: parts[0].gateway, uplink: parts[0].uplink, wait: observationReadWait, done: make(chan struct{}), log: parts[0].log}
+	f := &obsFetch{since: since, self: parts[0].self, gateway: parts[0].gateway, uplink: parts[0].uplink, wait: observationReadWait, done: make(chan struct{}), log: parts[0].log}
 	f.read = func() (*observation.Snapshot, error) {
 		var snaps []*observation.Snapshot
 		for _, p := range parts {

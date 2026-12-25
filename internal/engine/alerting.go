@@ -94,8 +94,7 @@ func (e *Engine) escalate(now time.Time) {
 		in := &Intent{IncidentID: inc.ID, Kind: string(NoticeEscalate), Policy: inc.Policy, Message: msg,
 			CreatedAt: now, DueAt: now, Chain: step.Channels, System: inc.Kind == IncidentSystem}
 		if inc.Kind != IncidentSystem {
-			in.obs = e.observationFetch(inc.Monitor)
-			in.obs.prefetch()
+			e.observe(in, inc.Monitor)
 		}
 		if e.enqueue(in) {
 			e.hold(in, inc, now)

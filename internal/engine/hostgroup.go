@@ -274,10 +274,22 @@ func (e *Engine) askMachine(m *MonitorSpec, failed bool, now time.Time) {
 	if e.groupWait() <= 0 || m.passive() {
 		return
 	}
-	others := e.othersOn(m)
-	if len(others) == 0 {
+	var ask []string
+	for _, n := range e.othersOn(m) {
+		o, rt := e.monitors[n], e.states[n]
+		if rt == nil || !rt.asking.IsZero() || failed == (rt.State.Avail == StatusCritical) {
+			continue
+		}
+		if rt.askedFailed == failed && now.Sub(rt.askedAt) < min(o.Interval/4, 15*time.Minute) {
+			continue // asked the same a moment ago
+		}
+		ask = append(ask, n)
+	}
+	if len(ask) == 0 {
 		return
 	}
+	// One outage asks once: the services it is found out about by asking
+	// have nobody left to ask, and must not use up what the next one needs.
 	rate := e.hosts.onFail
 	if !failed {
 		rate = e.hosts.onBack
@@ -285,15 +297,12 @@ func (e *Engine) askMachine(m *MonitorSpec, failed bool, now time.Time) {
 	if ok, _ := rate.Allow(e.hosts.of[m.Name], now); !ok {
 		return
 	}
-	for _, n := range others {
-		o, rt := e.monitors[n], e.states[n]
-		if rt == nil || !rt.asking.IsZero() || failed == (rt.State.Avail == StatusCritical) || len(e.hosts.queue) >= maxAsked {
-			continue
+	for _, n := range ask {
+		if len(e.hosts.queue) >= maxAsked {
+			break
 		}
-		if failed && now.Sub(rt.LastCheck) < min(o.Interval/4, 15*time.Minute, time.Second) || now.Sub(rt.askedAt) < min(o.Interval/4, 15*time.Minute) {
-			continue // just checked, or asked a moment ago
-		}
-		rt.asking, rt.askedAt = now, now
+		rt := e.states[n]
+		rt.asking, rt.askedAt, rt.askedFailed = now, now, failed
 		e.hosts.queue = append(e.hosts.queue, n)
 	}
 	e.feedAsked(now)

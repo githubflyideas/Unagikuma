@@ -214,6 +214,62 @@ func TestMachineWithTwentyServicesIsOneMessage(t *testing.T) {
 	}
 }
 
+// A machine that goes away again soon after it came back is one message
+// again, and its end is one: the checks are 20 s apart, so its services
+// know of each other only by being asked.
+func TestMachineDownAgainIsOneMessage(t *testing.T) {
+	names := []string{"dns", "http", "tcp"}
+	var mons []MonitorSpec
+	for i, n := range names {
+		m := svcOn(n, fmt.Sprintf("10.0.0.5:%d", 80+i))
+		m.Interval = 20 * time.Second
+		mons = append(mons, m)
+	}
+	d := newMachines(t, mons, func(_ *Config, tun map[string]string) { tun["probe.check-now-rate"] = "1s" })
+	// One of them is due and sees it first; the others only when asked.
+	turn := func(reason, first string) {
+		d.set(reason, names...)
+		if err := d.e.CheckNow(first); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, step := range []struct{ reason, first, kind string }{
+		{probe.ReasonConnRefused, "http", "PROBLEM"}, {"", "tcp", "RECOVERY"},
+		{probe.ReasonConnRefused, "tcp", "REOPEN"}, {"", "dns", "RECOVERY"},
+	} {
+		turn(step.reason, step.first)
+		got := d.only(i+1, 2*time.Second)
+		if got[i].Kind != step.kind || got[i].Group == nil {
+			t.Fatalf("message %d:\n%s", i+1, d.text())
+		}
+		lists(t, got[i], names...)
+	}
+}
+
+// A service told alone, and the rest of its machine after it: the message
+// about the machine takes it in, and the end is one message.
+func TestMachineTakesInTheServiceToldBefore(t *testing.T) {
+	names := []string{"dns", "http", "tcp"}
+	var mons []MonitorSpec
+	for i, n := range names {
+		mons = append(mons, svcOn(n, fmt.Sprintf("10.0.0.5:%d", 80+i)))
+	}
+	d := newMachines(t, mons)
+	d.set(probe.ReasonConnRefused, "tcp")
+	if got := d.only(1, 2*time.Second); got[0].Monitor != "tcp" || got[0].Group != nil {
+		t.Fatalf("the one service:\n%s", d.text())
+	}
+	d.set(probe.ReasonConnRefused, "dns", "http")
+	got := d.only(2, 2*time.Second)
+	lists(t, got[1], names...)
+	d.set("", names...)
+	got = d.only(3, 3*time.Second)
+	if got[2].Kind != "RECOVERY" || got[2].Group == nil || got[2].GlobalIncidentID != got[1].GlobalIncidentID {
+		t.Fatalf("the end:\n%s", d.text())
+	}
+	lists(t, got[2], names...)
+}
+
 // One service failing on a machine whose others are fine is told at once:
 // nobody waits for the rest of the machine.
 func TestOneServiceOfAMachineIsNotDelayed(t *testing.T) {

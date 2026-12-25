@@ -358,8 +358,10 @@ type monRuntime struct {
 	// failing check, before it was confirmed); zero while not failing.
 	FailSince time.Time
 	// asking is when this monitor was asked because another service of its
-	// machine changed, until it answers; askedAt when it last was.
+	// machine changed, until it answers; askedAt when it last was, and
+	// askedFailed whether the other one had failed or come back.
 	asking, askedAt time.Time
+	askedFailed     bool
 }
 
 // NodeName is the name this node votes under in single-node mode.

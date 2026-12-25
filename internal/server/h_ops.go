@@ -30,6 +30,7 @@ type pathView struct {
 	Title   string         `json:"title,omitempty"`
 	Region  string         `json:"region,omitempty"`
 	Self    bool           `json:"self,omitempty"`
+	Master  bool           `json:"master,omitempty"` // of a cluster; alone, a machine is nobody's
 	Online  bool           `json:"online"`
 	Gateway map[string]any `json:"gateway"`
 	Uplink  string         `json:"uplink"`
@@ -228,11 +229,12 @@ func (s *Server) overviewNodes(h *engine.Health) (string, []nodeView, []pathView
 		if !v.Probe {
 			continue
 		}
+		p := pathOf(v, v.Health)
 		if v.Self {
-			paths = append(paths, pathOf(v, h))
-		} else {
-			paths = append(paths, pathOf(v, v.Health))
+			p = pathOf(v, h)
 		}
+		p.Master = len(views) > 1 && v.Name == s.app.EffectiveConfig().MName
+		paths = append(paths, p)
 	}
 	return layout, nodes, paths
 }

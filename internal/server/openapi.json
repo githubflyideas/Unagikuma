@@ -1526,6 +1526,10 @@
           "title": {
             "description": "The site's title, when it has one.",
             "type": "string"
+          },
+          "before": {
+            "type": "boolean",
+            "description": "In a message: the site last checked before the failure, or the recovery, the message is about."
           }
         },
         "required": [
@@ -1567,6 +1571,10 @@
           },
           "uplink": {
             "type": "string"
+          },
+          "recovery": {
+            "type": "boolean",
+            "description": "In a message about a recovery: since is when it was back."
           }
         },
         "required": [
@@ -2156,6 +2164,10 @@
           },
           "uplink": {
             "type": "string"
+          },
+          "master": {
+            "type": "boolean",
+            "description": "The master of the cluster. Left out for a machine on its own."
           }
         },
         "required": [

@@ -40,3 +40,45 @@ func TestLatencySaysItsWindow(t *testing.T) {
 		t.Errorf("%v to %v", d.From, d.To)
 	}
 }
+
+// The overview names the master of a cluster on every machine, and does not
+// call a member that; a machine on its own is no master.
+func TestOverviewNamesTheMaster(t *testing.T) {
+	masters := func(e *env) string {
+		var ov struct {
+			Paths []struct {
+				Name         string
+				Self, Master bool
+			}
+		}
+		if c := e.do("GET", "/api/v1/overview", nil, &ov); c != 200 {
+			t.Fatalf("%d", c)
+		}
+		out := ""
+		for _, p := range ov.Paths {
+			if p.Master {
+				out += p.Name + " "
+			}
+			if p.Self {
+				out += "(self " + p.Name + ") "
+			}
+		}
+		return out
+	}
+	master := tlsEnv(t, testBind+fastLogin)
+	if got := masters(master); got != "(self unagikuma) " {
+		t.Errorf("alone: %q", got)
+	}
+	var jc struct{ Code string }
+	if master.do("POST", "/api/v1/cluster/join_codes", map[string]any{}, &jc) != 200 {
+		t.Fatal("join code")
+	}
+	b := tlsEnv(t, "$FILE revision=2026102801 interval=1s\n"+fastLogin)
+	if c := b.do("POST", "/api/v1/cluster/join", map[string]any{"code": jc.Code, "node": "bj"}, nil); c != 200 {
+		t.Fatalf("join: %d", c)
+	}
+	if got := masters(master); got != "unagikuma (self unagikuma) " {
+		t.Errorf("on the master: %q", got)
+	}
+	waitUntil(t, func() bool { return masters(b) == "(self bj) unagikuma " })
+}

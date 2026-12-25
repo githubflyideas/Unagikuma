@@ -26,6 +26,10 @@ type Row struct {
 	AgeMS       int64     `json:"age_ms"`
 	DefHash     string    `json:"def_hash"`
 	Stale       bool      `json:"stale"`
+	// Before: the site last checked before the change a message is about (a
+	// snapshot's Since), so its status is from before it. Never set for the
+	// site that sends the message, nor outside of messages.
+	Before bool `json:"before,omitempty"`
 	// Down of Of monitors fail on this site, in the sum of several
 	// monitors' rows (see Sum); zero in the row of one monitor.
 	Down int `json:"down,omitempty"`
@@ -43,10 +47,12 @@ type Snapshot struct {
 	// Since is when the failure the snapshot is taken for was first seen
 	// here (zero when it is not for a failure): rows checked before it
 	// show the sites' state from before the failure.
-	Since   time.Time `json:"since,omitempty"`
-	Rows    []Row     `json:"rows"`
-	Gateway string    `json:"gateway"`
-	Uplink  string    `json:"uplink"`
+	Since time.Time `json:"since,omitempty"`
+	// Recovery: it is taken for a recovery, and Since is when that was.
+	Recovery bool   `json:"recovery,omitempty"`
+	Rows     []Row  `json:"rows"`
+	Gateway  string `json:"gateway"`
+	Uplink   string `json:"uplink"`
 }
 
 func (s Snapshot) Summary() string {
@@ -71,6 +77,15 @@ func (s Snapshot) Summary() string {
 // CheckedHere is when the row's check was made, on the receiving site's
 // clock: the time it arrived less its age then. Clocks of other sites are
 // never compared with this one.
+// Mark notes which rows are from before Since; self names the site the
+// snapshot was taken on.
+func (s *Snapshot) Mark(self string) {
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		r.Before = !s.Since.IsZero() && !r.Stale && r.NodeID != self && r.CheckedHere().Before(s.Since)
+	}
+}
+
 func (r Row) CheckedHere() time.Time {
 	if r.ReceivedAt.IsZero() {
 		return r.CheckedAt

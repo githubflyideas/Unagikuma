@@ -434,7 +434,7 @@ td .rdot, h3 .rdot { margin-top: 0; }
 .auth .hd { display: flex; align-items: center; gap: var(--sp-2); }
 .auth .hd h2 { margin: 0; }
 .auth-lang { margin-inline-start: auto; }
-.auth-lang select { width: auto; min-width: 8.5rem; max-width: 11rem; }
+.auth .hd .auth-lang select { width: auto; min-width: 8.5rem; max-width: 11rem; }
 .auth-submit { width: 100%; justify-content: center; }
 .auth .banner { display: block; }
 .auth .banner a { font-weight: 700; white-space: nowrap; }
@@ -1857,6 +1857,8 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .modal { border-radius: 18px; box-shadow: 0 24px 80px -12px rgba(0, 0, 0, .45); }
 .modal > .hd { padding: var(--sp-4) var(--sp-6); } .modal > .bd { padding: var(--sp-4) var(--sp-6); } .modal > .ft { padding: var(--sp-3) var(--sp-6); background: var(--panel-2); }
 .modal-bg { background: rgba(14, 18, 8, .5); backdrop-filter: blur(3px); }
+/* The space kept for the scrollbar is painted by the root: it dims with the rest. */
+html:has(.modal-bg) { background: color-mix(in srgb, var(--bg) 50%, rgb(14, 18, 8)); }
 .hitem, .path-hop, .rule-box { border-color: transparent; border-radius: 12px; background: var(--panel-2); }
 .toast { border-radius: 12px; padding: var(--sp-3) var(--sp-4); box-shadow: 0 12px 32px -6px rgba(0, 0, 0, .35); }
 
@@ -2042,6 +2044,7 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
     radial-gradient(70% 45% at 95% 100%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%),
     linear-gradient(160deg, color-mix(in srgb, var(--accent) 48%, #0d1109), color-mix(in srgb, var(--accent) 20%, #0b0e07)); }
   .auth-box { position: static; }
+  .auth .hd .auth-lang { position: absolute; inset-block-start: var(--sp-6); inset-inline-end: var(--sp-6); }
   .auth .logo { position: absolute; inset-inline-start: 0; inset-block: 0; width: max(380px, 44%); margin: 0; padding: var(--sp-8); color: #f3f6ea; font-size: var(--fs-display); letter-spacing: -.02em; gap: var(--sp-6); }
   .auth .logo img { width: 144px; height: 144px; filter: drop-shadow(0 18px 40px rgba(0, 0, 0, .35)); }
 }

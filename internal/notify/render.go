@@ -222,9 +222,15 @@ func startedLine(m *Message) string {
 // ⊘ no recent word. For an alert about a failure, other sites' rows say
 // whether they were checked after it began (asked to check at once) or
 // are from before it, and how long before: those are the sites' last word,
-// not proof either way. self is the site sending the alert.
+// not proof either way. For a recovery the same is said of the moment it
+// was back: a site that still says ✗ has mostly not checked since. self is
+// the site sending the alert.
 func ObservationText(lang string, s *observation.Snapshot, self string) string {
 	var parts []string
+	before, after := "msg.obs.before", "msg.obs.after"
+	if s.Recovery {
+		before, after = "msg.obs.before_back", "msg.obs.after_back"
+	}
 	for _, r := range s.Rows {
 		mark := "?"
 		switch {
@@ -244,9 +250,9 @@ func ObservationText(lang string, s *observation.Snapshot, self string) string {
 		isSelf := r.NodeID == self || (r.Title != "" && r.Title == self)
 		if !r.Stale && r.Status != "paused" && !s.Since.IsZero() && !isSelf {
 			if at := r.CheckedHere(); at.Before(s.Since) {
-				p += " (" + i18n.T(lang, "msg.obs.before", "age", i18n.Duration(s.Since.Sub(at).Round(time.Second), lang)) + ")"
+				p += " (" + i18n.T(lang, before, "age", i18n.Duration(s.Since.Sub(at).Round(time.Second), lang)) + ")"
 			} else {
-				p += " (" + i18n.T(lang, "msg.obs.after") + ")"
+				p += " (" + i18n.T(lang, after) + ")"
 			}
 		}
 		parts = append(parts, p)

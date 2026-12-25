@@ -50,6 +50,8 @@ const observationReadWait = 3 * time.Second
 type obsFetch struct {
 	read    func() (*observation.Snapshot, error)
 	since   time.Time
+	back    bool   // since is when it recovered, not when it failed
+	self    string // this site's name in the rows
 	gateway string
 	uplink  string
 	wait    time.Duration
@@ -92,7 +94,8 @@ func (f *obsFetch) readOnce() *observation.Snapshot {
 		return nil
 	}
 	if snap != nil {
-		snap.Since, snap.Gateway, snap.Uplink = f.since, f.gateway, f.uplink
+		snap.Since, snap.Recovery, snap.Gateway, snap.Uplink = f.since, f.back, f.gateway, f.uplink
+		snap.Mark(f.self)
 	}
 	return snap
 }
@@ -134,6 +137,17 @@ func (f *obsFetch) ready() *observation.Snapshot {
 		return nil
 	}
 	return f.result
+}
+
+// observe prepares the sites' observations for a notice about one monitor.
+// For a recovery what counts is whether a site has checked since the
+// monitor was back: one that has not still calls it down.
+func (e *Engine) observe(in *Intent, monitor string) {
+	in.obs = e.observationFetch(monitor)
+	if inc := e.incidents[in.IncidentID]; in.obs != nil && inc != nil && classOfNotice(in.Kind) == classBack {
+		in.obs.since, in.obs.back = inc.State.ResolvedAt, true
+	}
+	in.obs.prefetch()
 }
 
 // observationFetch prepares, in the engine loop, what an alert about a
@@ -189,6 +203,7 @@ func (e *Engine) observationFetch(name string) *obsFetch {
 			}
 			return snap, err
 		},
+		self: e.cfg.SourceNode,
 		wait: observationReadWait,
 		done: make(chan struct{}),
 		log:  func(msg string, args ...any) { e.log.Warn(msg, append([]any{"monitor", name}, args...)...) },

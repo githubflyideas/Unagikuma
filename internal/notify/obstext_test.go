@@ -37,3 +37,27 @@ func TestObservationText(t *testing.T) {
 		t.Errorf("zh: %q", zh)
 	}
 }
+
+// A recovery says the same of the moment it was back: a site that still
+// calls it down has not checked since.
+func TestObservationTextOfARecovery(t *testing.T) {
+	back := time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)
+	s := &observation.Snapshot{Since: back, Recovery: true, Rows: []observation.Row{
+		{NodeID: "a", Status: "up", ReceivedAt: back.Add(-time.Second)},
+		{NodeID: "b", Status: "down", ReceivedAt: back.Add(-20 * time.Second)},
+		{NodeID: "c", Status: "down", Down: 2, Of: 2, ReceivedAt: back.Add(-20 * time.Second)},
+		{NodeID: "d", Status: "up", ReceivedAt: back.Add(3 * time.Second)},
+	}}
+	if got, want := ObservationText("en", s, "a"), "a ✓, b ✗ (20s before the recovery), c ✗ 2/2 (20s before the recovery), d ✓ (checked after the recovery)"; got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	if zh := ObservationText("zh", s, "a"); !strings.Contains(zh, "恢复前 20") || !strings.Contains(zh, "恢复后复查") {
+		t.Errorf("zh: %q", zh)
+	}
+	s.Mark("a")
+	for i, want := range []bool{false, true, true, false} {
+		if s.Rows[i].Before != want {
+			t.Errorf("%s: before=%v", s.Rows[i].NodeID, s.Rows[i].Before)
+		}
+	}
+}

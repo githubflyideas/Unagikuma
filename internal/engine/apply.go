@@ -136,8 +136,7 @@ func (e *Engine) apply(cfg Config) {
 		// observations now that the configuration is in.
 		for _, in := range e.intents {
 			if in.State == IntentPending && in.obs == nil && !in.System && in.Message.Observations == nil && in.Message.Monitor != "" {
-				in.obs = e.observationFetch(in.Message.Monitor)
-				in.obs.prefetch()
+				e.observe(in, in.Message.Monitor)
 			}
 		}
 	}
@@ -236,8 +235,7 @@ func (e *Engine) Restore(states []StateRecord, incidents []*Incident, intents []
 		}
 		in.Delivery.Recover()
 		if e.applied && !in.System && in.Message.Observations == nil && in.Message.Monitor != "" {
-			in.obs = e.observationFetch(in.Message.Monitor)
-			in.obs.prefetch()
+			e.observe(in, in.Message.Monitor)
 		}
 		e.intents[in.ID] = in
 		if in.Message.Group == nil {

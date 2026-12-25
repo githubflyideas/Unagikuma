@@ -243,8 +243,7 @@ func (e *Engine) notices(inc *Incident, ns []PlannedNotice, now time.Time) {
 			Message: msg, CreatedAt: now, DueAt: now, System: inc.Kind == IncidentSystem, Evidence: evidence,
 		}
 		if inc.Kind != IncidentSystem {
-			in.obs = e.observationFetch(inc.Monitor)
-			in.obs.prefetch()
+			e.observe(in, inc.Monitor)
 		}
 		if e.enqueue(in) {
 			e.decideIntent(in, LedQueued, "")
