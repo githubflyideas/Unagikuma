@@ -1007,6 +1007,15 @@ func (s *Server) monitorUpdate(w http.ResponseWriter, r *http.Request) (any, err
 		if spec.Name != name {
 			del = name
 		}
+		if ai := authOf(r); ai != nil && !ai.scopes["admin"] {
+			next, err := s.app.SiteLocalAfter(&spec, del)
+			if err != nil {
+				return nil, s.monitorError(err, spec)
+			}
+			if err := siteLocalAllowed(ai, s.app.SiteLocalConfig(), next); err != nil {
+				return nil, err
+			}
+		}
 		if err := s.saveWithSecrets(r, req, spec, name, func(spec config.RecordSpec) error {
 			return s.app.EditSiteLocalRecord(authOf(r).user, &spec, del)
 		}); err != nil {
@@ -1390,7 +1399,7 @@ func (s *Server) probeOnce(w http.ResponseWriter, r *http.Request) (any, error) 
 	}
 	// Judged on the effective record, so an option a $DEFAULT gives it
 	// counts the same as one written on it.
-	if !admin && (len(m.Refs) > 0 || usesSecret(m.Target) || monitorUsesSecretOpt(m.Opts)) {
+	if !admin && (len(m.Refs) > 0 || usesSecret(m.Target) || monitorUsesSecretOpt(m.Opts) || monitorAdminOnly(m)) {
 		return nil, errSecretAdmin
 	}
 	if !admin && config.LocalGuarded(m) {
@@ -1604,6 +1613,18 @@ func checkCompositeMembers(r *http.Request, spec config.RecordSpec) error {
 		}
 	}
 	return nil
+}
+
+// monitorAdminOnly reports whether a monitor runs an SQL query, reads what
+// a database collection holds or writes into a broker: what only an
+// administrator may save, and so may test.
+func monitorAdminOnly(m *config.Monitor) bool {
+	for k, v := range m.Opts {
+		if v != "" && (readsDatabase(m.Written, k) || readsDatabase(m.Type, k) || readsDatabase(m.Opts["proto"], k)) {
+			return true
+		}
+	}
+	return false
 }
 
 func monitorUsesSecretOpt(opts map[string]string) bool {

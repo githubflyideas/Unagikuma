@@ -27,7 +27,7 @@ func Run(ctx context.Context, s Spec) (r Result) {
 		if r.Depth == "" {
 			r.Depth = DepthOf(s)
 		}
-		scrub(&r, s.Secrets)
+		scrub(&r, append(credentials(s.Opts), s.Secrets...))
 		for k, v := range r.Metrics {
 			if !finite(v) {
 				delete(r.Metrics, k) // whatever path produced it: never stored or shown
@@ -317,6 +317,42 @@ func newEvidence(peer string, req, resp []byte) *Evidence {
 		return append([]byte(nil), b...)
 	}
 	return &Evidence{Peer: peer, Request: cut(req), Response: cut(resp)}
+}
+
+// credentials are the values of a check's options that are credentials,
+// written in the record as they are or taken from ${env:…}: like the
+// values of secrets, they never appear in what a check records, even when
+// the service sends them back in an error.
+func credentials(o map[string]string) []string {
+	var out []string
+	for k, v := range o {
+		if v == "" {
+			continue
+		}
+		switch k = strings.ToLower(k); {
+		case k == "password", k == "auth-pass", k == "priv-pass", k == "secret", k == "key", k == "bearer":
+			out = append(out, v)
+		case k == "community" && v != "public" && v != "private":
+			out = append(out, v)
+		case k == "basic":
+			out = append(out, v)
+			if _, pass, ok := strings.Cut(v, ":"); ok {
+				out = append(out, pass)
+			}
+		case k == "proxy":
+			if u, err := url.Parse(v); err == nil && u.User != nil {
+				if pass, ok := u.User.Password(); ok {
+					out = append(out, pass)
+				}
+			}
+		case strings.HasPrefix(k, "header.") && isSecretHeader(strings.TrimPrefix(k, "header.")):
+			out = append(out, v)
+			if _, tok, ok := strings.Cut(v, " "); ok { // Bearer …, Basic …
+				out = append(out, tok)
+			}
+		}
+	}
+	return out
 }
 
 // scrub replaces every secret value in what a result records.

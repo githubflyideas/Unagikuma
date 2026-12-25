@@ -154,3 +154,83 @@ func TestAdminOnlyOptions(t *testing.T) {
 		}
 	}
 }
+
+// What an operator may not save, the operator may not run once with "test
+// now" either: an SQL query, a read of a collection, a message written
+// into a broker.
+func TestOperatorCannotTestAdminOnlyOptions(t *testing.T) {
+	admin := newEnv(t, testBind, nil)
+	admin.setup()
+	admin.register()
+	if c := admin.do("POST", "/api/v1/users", map[string]any{"username": "op", "password": "secret123", "role": "operator", "groups": []string{"ops"}}, nil); c != 200 {
+		t.Fatalf("user: %d", c)
+	}
+	op := admin.loginAs("op", "secret123")
+	probe := func(typ string, opts map[string]string) int {
+		o := map[string]string{"user": "mon", "password": "plainpassword", "group": "ops", "timeout": "1s"}
+		for k, v := range opts {
+			o[k] = v
+		}
+		return op.do("POST", "/api/v1/probe", map[string]any{"record": map[string]any{"name": "t", "type": typ, "target": "192.0.2.1", "opts": o}}, nil)
+	}
+	for typ, o := range map[string]map[string]string{
+		"POSTGRES": {"query": "SELECT 1"},
+		"MSSQL":    {"query": "SELECT 1"},
+		"MONGODB":  {"command": `{"dbStats":1}`},
+		"KAFKA":    {"topic": "t", "roundtrip": "yes"},
+		"MQTT":     {"topic": "t", "roundtrip": "yes"},
+		"AMQP":     {"roundtrip": "yes"},
+	} {
+		if c := probe(typ, o); c != 403 {
+			t.Errorf("%s %v: an operator's test got %d, want 403", typ, o, c)
+		}
+	}
+	if c := probe("POSTGRES", nil); c == 403 {
+		t.Errorf("a plain login test was refused")
+	}
+}
+
+// A monitor of the site's own configuration is edited through the same
+// form, without the shared file: a caller who is not an administrator (an
+// API token with write, which no group limits) may not make it run a
+// query, aim at this machine, use a secret or write into a broker there.
+func TestNonAdminEditOfSiteLocalMonitor(t *testing.T) {
+	admin := newEnv(t, testBind, nil)
+	admin.setup()
+	admin.register()
+	if c := admin.do("PUT", "/api/v1/cluster/site_local", map[string]any{"text": "printer IN TCP 192.0.2.20:9100\n"}, nil); c != 200 {
+		t.Fatalf("site-local configuration: %d", c)
+	}
+	if c := admin.do("PUT", "/api/v1/secrets/db", map[string]string{"value": "top-secret-val"}, nil); c != 204 {
+		t.Fatalf("secret: %d", c)
+	}
+	var tok struct{ Token string }
+	if c := admin.do("POST", "/api/v1/tokens", map[string]any{"name": "w", "scopes": []string{"read", "write"}}, &tok); c != 200 {
+		t.Fatalf("token: %d", c)
+	}
+	op := bearer{admin, tok.Token}
+	waitUntil(t, func() bool { return op.do("GET", "/api/v1/monitors/printer", nil, nil) == 200 })
+	edit := func(typ, target string, opts map[string]string) int {
+		return op.do("PUT", "/api/v1/monitors/printer", map[string]any{"record": map[string]any{"name": "printer", "type": typ, "target": target, "opts": opts}}, nil)
+	}
+	for _, tc := range []struct {
+		typ, target string
+		opts        map[string]string
+	}{
+		{"POSTGRES", "192.0.2.20", map[string]string{"user": "mon", "password": "plainpassword", "query": "SELECT 1"}},
+		{"KAFKA", "192.0.2.20", map[string]string{"topic": "t", "roundtrip": "yes"}},
+		{"POSTGRES", "192.0.2.20", map[string]string{"user": "mon", "password": "${secret:db}"}},
+		{"TCP", "127.0.0.1:9100", nil},
+		{"TCP", "192.0.2.20:9100", map[string]string{"allow-metadata": "yes"}},
+	} {
+		if c := edit(tc.typ, tc.target, tc.opts); c != 403 {
+			t.Errorf("%s %s %v: a write token got %d, want 403", tc.typ, tc.target, tc.opts, c)
+		}
+	}
+	if !strings.Contains(admin.app.SiteLocal(), "192.0.2.20:9100") || strings.Contains(admin.app.SiteLocal(), "query") {
+		t.Fatalf("the site's configuration changed: %q", admin.app.SiteLocal())
+	}
+	if c := edit("TCP", "192.0.2.21:9100", nil); c != 200 {
+		t.Errorf("a plain edit: %d", c)
+	}
+}

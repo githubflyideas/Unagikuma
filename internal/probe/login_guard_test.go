@@ -79,13 +79,13 @@ func TestRefusedLoginIsNotRepeated(t *testing.T) {
 	pw := &atomic.Value{}
 	pw.Store(good)
 	addr, n := mailLogin(t, pw)
-	first := Run(context.Background(), mailSpec(addr, "wrong"))
+	first := Run(context.Background(), mailSpec(addr, "badpass1"))
 	if first.Reason != ReasonAuthError || n.Load() != 1 {
 		t.Fatalf("%+v after %d logins", first, n.Load())
 	}
 	for range 50 {
 		*ahead += time.Minute
-		r := Run(context.Background(), mailSpec(addr, "wrong"))
+		r := Run(context.Background(), mailSpec(addr, "badpass1"))
 		if r.Vote != VoteFail || r.Reason != ReasonAuthError || !strings.Contains(r.Detail, "wrong password") || !strings.Contains(r.Detail, "not signing in again before") {
 			t.Fatalf("%+v", r)
 		}
@@ -96,7 +96,7 @@ func TestRefusedLoginIsNotRepeated(t *testing.T) {
 	// The wait doubles: 1, 2, 4, 8, 16, then 24 hours at most.
 	for range 7 * 24 * 60 {
 		*ahead += time.Minute
-		Run(context.Background(), mailSpec(addr, "wrong"))
+		Run(context.Background(), mailSpec(addr, "badpass1"))
 	}
 	if got := n.Load(); got < 9 || got > 12 {
 		t.Fatalf("%d logins in a week, want about 11", got)
@@ -110,20 +110,20 @@ func TestHeldLoginEnds(t *testing.T) {
 	pw := &atomic.Value{}
 	pw.Store(good)
 	addr, n := mailLogin(t, pw)
-	Run(context.Background(), mailSpec(addr, "wrong"))
+	Run(context.Background(), mailSpec(addr, "badpass1"))
 	if r := Run(context.Background(), mailSpec(addr, "right")); r.Vote != VoteOK || n.Load() != 2 {
 		t.Fatalf("a corrected password has to be tried at once: %+v", r)
 	}
-	pw.Store("AG1vbgB3cm9uZw==") // the server's side is corrected instead
-	ForgetLogin(mailSpec(addr, "wrong"))
-	if r := Run(context.Background(), mailSpec(addr, "wrong")); r.Vote != VoteOK {
+	pw.Store("AG1vbgBiYWRwYXNzMQ==") // the server's side is corrected instead
+	ForgetLogin(mailSpec(addr, "badpass1"))
+	if r := Run(context.Background(), mailSpec(addr, "badpass1")); r.Vote != VoteOK {
 		t.Fatalf("a check by hand has to try: %+v", r)
 	}
 	pw.Store(good)
-	Run(context.Background(), mailSpec(addr, "wrong"))
+	Run(context.Background(), mailSpec(addr, "badpass1"))
 	*ahead += 61 * time.Minute
-	pw.Store("AG1vbgB3cm9uZw==")
-	if r := Run(context.Background(), mailSpec(addr, "wrong")); r.Vote != VoteOK {
+	pw.Store("AG1vbgBiYWRwYXNzMQ==")
+	if r := Run(context.Background(), mailSpec(addr, "badpass1")); r.Vote != VoteOK {
 		t.Fatalf("tried again after the wait: %+v", r)
 	}
 	if len(logins.held) != 0 {
@@ -138,7 +138,7 @@ func TestLoginGuardOffAndBounded(t *testing.T) {
 	addr, n := mailLogin(t, pw)
 	SetLoginRetry(0)
 	for range 3 {
-		Run(context.Background(), mailSpec(addr, "wrong"))
+		Run(context.Background(), mailSpec(addr, "badpass1"))
 	}
 	if n.Load() != 3 {
 		t.Fatalf("0 = off: %d logins", n.Load())

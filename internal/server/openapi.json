@@ -16605,24 +16605,49 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "etag": {
-                      "type": "string"
+                  "oneOf": [
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "etag": {
+                          "type": "string"
+                        },
+                        "record_etag": {
+                          "type": "string"
+                        },
+                        "serial": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "etag",
+                        "record_etag",
+                        "serial"
+                      ],
+                      "type": "object"
                     },
-                    "record_etag": {
-                      "type": "string"
-                    },
-                    "serial": {
-                      "type": "integer"
+                    {
+                      "additionalProperties": false,
+                      "description": "A monitor of this site's own configuration: it has no etag of the shared file.",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "site_local": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "id",
+                        "site_local"
+                      ],
+                      "type": "object"
                     }
-                  },
-                  "required": [
-                    "etag",
-                    "record_etag",
-                    "serial"
-                  ],
-                  "type": "object"
+                  ]
                 }
               }
             },

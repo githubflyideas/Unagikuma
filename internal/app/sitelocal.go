@@ -314,3 +314,36 @@ func (a *App) EditSiteLocalRecord(author string, spec *config.RecordSpec, delete
 		return nil
 	})
 }
+
+// SiteLocalAfter is this site's own configuration as it would be with a
+// record put in (spec, nil for none) and another taken out (deleteName),
+// without saving it: what an edit is judged on before it is written.
+func (a *App) SiteLocalAfter(spec *config.RecordSpec, deleteName string) (*config.Config, error) {
+	cur := a.SiteLocal()
+	if strings.TrimSpace(cur) == "" {
+		cur = "$FILE revision=1\n"
+	}
+	f, diags := config.Parse(a.siteLocalPath(), []byte(withFileHeader(cur)))
+	if config.HasErrors(diags) {
+		return nil, errors.New("this site's own configuration has errors; fix it before changing it")
+	}
+	if deleteName != "" {
+		if err := f.DeleteRecord(deleteName); err != nil {
+			return nil, err
+		}
+	}
+	if spec != nil {
+		if err := f.UpsertRecord(*spec); err != nil {
+			return nil, err
+		}
+	}
+	_, next, diags := config.Load(a.siteLocalPath(), f.Bytes(), a.validators())
+	if config.HasErrors(diags) {
+		return nil, &InvalidError{Diags: diags}
+	}
+	return next, nil
+}
+
+// SiteLocalConfig is this site's own configuration as it runs, nil when it
+// has none.
+func (a *App) SiteLocalConfig() *config.Config { return a.appliedSiteLocal() }
