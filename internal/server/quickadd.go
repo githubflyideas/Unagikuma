@@ -136,6 +136,14 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 		}
 		target = scheme + "://" + target
 	}
+	if u, err := url.Parse(target); typ == "HTTP" && err == nil && u.User != nil && !strings.Contains(target, "${") &&
+		!slices.ContainsFunc(opts, func(o config.Opt) bool { return o.Key == "basic" }) {
+		if pw, ok := u.User.Password(); ok { // the address is shown everywhere; an option is kept encrypted
+			opts = append(opts, config.Opt{Key: "basic", Value: u.User.Username() + ":" + pw})
+			u.User = nil
+			target = u.String()
+		}
+	}
 	// An address form that cannot work, or that other systems read
 	// differently, is refused here with the plain form suggested;
 	// legitimate special forms (a zone, a trailing dot, a single

@@ -21,6 +21,9 @@ func TestQuickTakesAddressesAsPasted(t *testing.T) {
 		"www.example.com": "HTTP https://www.example.com", "example.com/health": "HTTP https://example.com/health",
 		"www.example.com/a?b=c": "HTTP https://www.example.com/a?b=c", "10.0.0.5:8080/metrics": "HTTP http://10.0.0.5:8080/metrics", "https 10.0.0.5:8080": "HTTP https://10.0.0.5:8080", "http example.com": "HTTP https://example.com", "http 10.0.0.5:8080": "HTTP http://10.0.0.5:8080",
 		"HTTPS://Example.com": "HTTP https://Example.com",
+		// The account of a web address goes where it is kept encrypted.
+		"https://user:p%40ss@example.com/a": "HTTP https://example.com/a basic=user:p@ss", "https://token@example.com/": "HTTP https://token@example.com/",
+		"https://${secret:who}@example.com/": "HTTP https://${secret:who}@example.com/",
 		// Marks of a list, a sentence, a chat or a Chinese keyboard.
 		"- https://example.com": "HTTP https://example.com", "* 10.0.0.5": "PING 10.0.0.5", "1. tcp db:22": "TCP db:22", "2) example.com": "PING example.com",
 		"https://example.com,": "HTTP https://example.com", "10.0.0.5；": "PING 10.0.0.5", "<https://example.com>": "HTTP https://example.com",

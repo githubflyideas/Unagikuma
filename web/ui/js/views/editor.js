@@ -728,7 +728,7 @@ export function MonitorEditor({ name }) {
     if (!text || el.selectionEnd - el.selectionStart !== el.value.length) return;
     const [host, port] = splitHostPort(text);
     if (hasPort(f.type) && port) { e.preventDefault(); setF({ ...f, target: host, port }); return; }
-    if (!/^(jdbc:)?[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(text) || /^https?:/i.test(text) || f.type === 'APP' || f.type === 'EXEC') return;
+    if (!/^(jdbc:)?[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(text) || /^https?:\/\/(?![^/@\s]+:[^/@\s]+@)/i.test(text) || f.type === 'APP' || f.type === 'EXEC') return;
     e.preventDefault();
     try {
       const p = await post('/quickadd/parse', { text }), r = p.records[0];

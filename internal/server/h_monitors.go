@@ -1599,7 +1599,7 @@ func (s *Server) quickadd(w http.ResponseWriter, r *http.Request) (any, error) {
 			} else if d.Code == "same_check" && groupOf(r) != nil {
 				// It names a monitor the caller may not see.
 				continue
-			} else if d.Code == "plaintext_secret" && rc.Opts["password"] != "" && !readOnly(r) {
+			} else if d.Code == "plaintext_secret" && (rc.Opts["password"] != "" || rc.Opts["basic"] != "") && !readOnly(r) {
 				continue // it is stored encrypted when the monitor is added
 			} else {
 				rc.Warnings = append(rc.Warnings, i18n.Detail(requestLang(r), d.Msg))
