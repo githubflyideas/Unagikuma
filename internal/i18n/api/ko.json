@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s은(는) 네트워크 전체입니다. 한 줄에 주소 하나씩 쓰십시오",
 "write one server per line, such as %s": "한 줄에 서버 하나씩 쓰십시오(예: %s)",
 "%s is not known here; write the type and the address, such as %s": "%s은(는) 지원하지 않습니다. 유형과 주소를 쓰십시오(예: %s)",
-"at most %d lines at once; add the others afterwards": "한 번에 최대 %d줄입니다. 나머지는 다음에 추가하십시오"
+"at most %d lines at once; add the others afterwards": "한 번에 최대 %d줄입니다. 나머지는 다음에 추가하십시오",
+"%s applies only with %s": "%s은(는) %s을(를) 설정한 경우에만 적용됩니다"
 }

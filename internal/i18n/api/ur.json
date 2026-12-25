@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s پورا نیٹ ورک ہے؛ ہر سطر میں ایک پتہ لکھیں",
 "write one server per line, such as %s": "ہر سطر میں ایک سرور لکھیں، مثلاً %s",
 "%s is not known here; write the type and the address, such as %s": "%s یہاں معروف نہیں؛ قسم اور پتہ لکھیں، مثلاً %s",
-"at most %d lines at once; add the others afterwards": "ایک بار میں زیادہ سے زیادہ %d سطریں؛ باقی بعد میں شامل کریں"
+"at most %d lines at once; add the others afterwards": "ایک بار میں زیادہ سے زیادہ %d سطریں؛ باقی بعد میں شامل کریں",
+"%s applies only with %s": "%s صرف %s کے ساتھ لاگو ہوتا ہے"
 }

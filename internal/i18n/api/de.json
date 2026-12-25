@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s ist ein ganzes Netz; schreiben Sie eine Adresse pro Zeile",
 "write one server per line, such as %s": "Schreiben Sie einen Server pro Zeile, zum Beispiel %s",
 "%s is not known here; write the type and the address, such as %s": "%s ist hier nicht bekannt; schreiben Sie Typ und Adresse, zum Beispiel %s",
-"at most %d lines at once; add the others afterwards": "Höchstens %d Zeilen auf einmal; fügen Sie die übrigen danach hinzu"
+"at most %d lines at once; add the others afterwards": "Höchstens %d Zeilen auf einmal; fügen Sie die übrigen danach hinzu",
+"%s applies only with %s": "%s gilt nur zusammen mit %s"
 }

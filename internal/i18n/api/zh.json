@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s 是整个网段；请每行写一个地址",
 "write one server per line, such as %s": "每行只写一台服务器，例如 %s",
 "%s is not known here; write the type and the address, such as %s": "不支持 %s；请写类型和地址，例如 %s",
-"at most %d lines at once; add the others afterwards": "一次最多 %d 行；其余的请下一次添加"
+"at most %d lines at once; add the others afterwards": "一次最多 %d 行；其余的请下一次添加",
+"%s applies only with %s": "%s 只在设置了 %s 时有效"
 }

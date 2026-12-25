@@ -269,6 +269,7 @@ func TestSNMPv3(t *testing.T) {
 	for _, bad := range []map[string]string{
 		{"version": "3"},
 		{"version": "3", "user": "u", "auth": "sha", "auth-pass": "short"},
+		{"user": "u"}, {"auth": "sha", "auth-pass": "longenough"}, {"version": "2c", "user": "u"}, {"priv": "aes"}, {"auth": "zzz"}, // read as SNMPv2c, so none of it would be used
 		{"version": "3", "user": "u", "priv": "aes", "priv-pass": "longenough"},
 		{"version": "3", "user": "u", "auth": "sha1x", "auth-pass": "longenough"},
 		{"port": "x", "sensor": "y"},

@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s adalah satu jaringan penuh; tulis satu alamat per baris",
 "write one server per line, such as %s": "Tulis satu server per baris, misalnya %s",
 "%s is not known here; write the type and the address, such as %s": "%s tidak dikenal di sini; tulis jenis dan alamatnya, misalnya %s",
-"at most %d lines at once; add the others afterwards": "Paling banyak %d baris sekaligus; tambahkan sisanya setelah itu"
+"at most %d lines at once; add the others afterwards": "Paling banyak %d baris sekaligus; tambahkan sisanya setelah itu",
+"%s applies only with %s": "%s hanya berlaku bersama %s"
 }

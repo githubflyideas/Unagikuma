@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s একটি সম্পূর্ণ নেটওয়ার্ক; প্রতি লাইনে একটি ঠিকানা লিখুন",
 "write one server per line, such as %s": "প্রতি লাইনে একটি সার্ভার লিখুন, যেমন %s",
 "%s is not known here; write the type and the address, such as %s": "%s এখানে সমর্থিত নয়; ধরন ও ঠিকানা লিখুন, যেমন %s",
-"at most %d lines at once; add the others afterwards": "একবারে সর্বোচ্চ %d লাইন; বাকিগুলো পরে যোগ করুন"
+"at most %d lines at once; add the others afterwards": "একবারে সর্বোচ্চ %d লাইন; বাকিগুলো পরে যোগ করুন",
+"%s applies only with %s": "%s কেবল %s-এর সঙ্গে প্রযোজ্য"
 }

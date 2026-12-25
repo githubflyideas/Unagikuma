@@ -803,7 +803,7 @@ func TestDeepSettings(t *testing.T) {
 	long := strings.Repeat("x", 300)
 	bad := []map[string]string{
 		{"proto": "amqp", "queue": "q"}, {"proto": "amqp", "vhost": "/"}, {"proto": "amqp", "password": "x"},
-		deepOpts("amqp", "queue", long), deepOpts("amqp", "vhost", long), deepOpts("amqp", "field", "messages"), deepOpts("amqp", "queue", "q", "field", "bytes"),
+		deepOpts("amqp", "queue", long), deepOpts("amqp", "vhost", long), deepOpts("amqp", "field", "messages"), deepOpts("amqp", "field", "zzz"), deepOpts("amqp", "queue", "q", "field", "bytes"),
 		deepOpts("amqp", "crit", "> 5"), deepOpts("amqp", "topic", "t"), deepOpts("amqp", "queue", "q", "crit", "nothing > 5"), deepOpts("amqp", "query", "SELECT 1"),
 		deepOpts("kafka", "mechanism", "gssapi"), deepOpts("kafka", "topic", "a b"), deepOpts("kafka", "topic", strings.Repeat("t", 250)), deepOpts("kafka", "field", "lag"), {"proto": "kafka", "mechanism": "plain"},
 		deepOpts("mongodb", "field", "a", "collection", "c", "database", "d"), deepOpts("mongodb", "collection", "c"), deepOpts("mongodb", "database", "d"), deepOpts("mongodb", "filter", "{}"),

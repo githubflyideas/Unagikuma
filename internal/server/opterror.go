@@ -80,7 +80,9 @@ func errorOf(diags []config.Diagnostic, name string) (config.Diagnostic, bool) {
 
 var (
 	intervalMsg = regexp.MustCompile(`^(interval |invalid interval)`)
-	targetMsg   = regexp.MustCompile(`^([A-Z]+ )?target (must|is) `)
+	// "user needs version=3: …", "change= judges a queue …: set queue= or …"
+	withMsg   = regexp.MustCompile(`^([a-z][a-z.-]*)=? (?:needs|goes with|judges .*: set) ([a-z][a-z-]*=[a-z0-9]*)`)
+	targetMsg = regexp.MustCompile(`^([A-Z]+ )?target (must|is) `)
 )
 
 // explain says which part of the monitor a refusal is about and words it;
@@ -110,6 +112,9 @@ func explain(spec config.RecordSpec, code, why string) (option string, e *APIErr
 		return "interval", say("%s: must be a time from %s to %s, such as %s", "interval", "1s", "720h", "1m")
 	}
 	f, ok := probe.FindFault(spec.Type, opts, why)
+	if m := withMsg.FindStringSubmatch(why); m != nil && opts[m[1]] != "" && f.Fault != probe.FaultMissing {
+		return m[1], say("%s applies only with %s", m[1], m[2])
+	}
 	if !ok {
 		return "", nil
 	}

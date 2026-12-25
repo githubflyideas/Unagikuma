@@ -63,6 +63,7 @@
 - `POST /api/v1/incidents/bulk` answered 200 to an unknown action when it had nothing to act on, and left out the problems the caller may not act on without a word. It answers 400, and names them under `failed`.
 - The notice that a configuration is past the number of monitors or nodes was a line of English in every language, with a line number that meant nothing.
 - Error messages named the missing thing in English inside a sentence of another language ("找不到 monitor"). The Traditional Chinese error messages still used mainland words (短信, 渠道, 服務器, 隻讀); they use the Taiwan ones now.
+- An SNMP monitor with `user=`, `auth=` or `priv=` but without `version=3` was read as SNMPv2c, and the account was not used, without a word. It is refused, as are `retry=0` (at least 500ms) and an unknown `field=` of a RabbitMQ monitor without a queue. An option that needs another one is refused in the language of the console and names the other.
 - An address with a character no host name has, such as `https://a.com,`, was accepted and then always down. It is refused.
 - Reading 200 quick-add lines with 3000 monitors configured took 6.6 seconds; it takes 0.07.
 - New Relic drops an event whose text is longer than 4096 characters and still answers that all is well, so an alert about a machine with hundreds of services was lost. The text is kept within the limit. For Flashduty and GitLab, which cut a longer text themselves, the message ends with how many lines are missing.

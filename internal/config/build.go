@@ -824,12 +824,8 @@ func (o *monOpts) common() {
 	o.dur("retry", &m.Retry, false)
 	o.dur("timeout", &m.Timeout, false)
 	for _, k := range []string{"retry", "timeout"} {
-		if _, ok := m.Opts[k]; ok {
-			d := m.Retry
-			if k == "timeout" {
-				d = m.Timeout
-			}
-			if d > 0 {
+		if v, ok := m.Opts[k]; ok {
+			if d, err := tunables.ParseDuration(v); err == nil && d >= 0 { // else refused above
 				b.span(o.pos(k), k, d)
 			}
 		}

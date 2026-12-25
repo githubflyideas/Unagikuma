@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s はネットワーク全体です。1 行に 1 つのアドレスを書いてください",
 "write one server per line, such as %s": "1 行にサーバーを 1 台ずつ書いてください（例: %s）",
 "%s is not known here; write the type and the address, such as %s": "%s には対応していません。種類とアドレスを書いてください（例: %s）",
-"at most %d lines at once; add the others afterwards": "一度に読み取れるのは %d 行までです。残りは次に追加してください"
+"at most %d lines at once; add the others afterwards": "一度に読み取れるのは %d 行までです。残りは次に追加してください",
+"%s applies only with %s": "%s は %s を設定した場合にのみ有効です"
 }

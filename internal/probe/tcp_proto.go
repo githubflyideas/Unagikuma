@@ -323,7 +323,7 @@ func validateNumber(o opts, proto string) error {
 	case proto == "mongodb":
 		judged, where = o.has("field") || o.has("collection") || o.has("json-path"), "judges a number of serverStatus, a count or a number in the reply to a command: set field=, collection= or command= with json-path="
 	}
-	for _, k := range []string{"warn", "crit", "change", "compare", "min", "for", "direction"} {
+	for _, k := range []string{"field", "warn", "crit", "change", "compare", "min", "for", "direction"} {
 		if !o.has(k) {
 			continue
 		}

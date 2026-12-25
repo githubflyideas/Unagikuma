@@ -118,6 +118,13 @@ func validateSNMPValues(o opts) error {
 			return errors.New("priv must be des or aes")
 		}
 	}
+	if v != "3" { // an account that is not used would read as one that is
+		for _, k := range []string{"user", "auth", "auth-pass", "priv", "priv-pass"} {
+			if o.has(k) {
+				return fmt.Errorf("%s needs version=3: SNMPv%s signs in with a community", k, v)
+			}
+		}
+	}
 	if o.has("port") && o.has("sensor") {
 		return errors.New("port= and sensor= cannot be used together")
 	}

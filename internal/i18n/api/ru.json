@@ -135,5 +135,6 @@
 "%s is a whole network; write one address per line": "%s — это целая сеть; пишите по одному адресу на строку",
 "write one server per line, such as %s": "Пишите по одному серверу на строку, например %s",
 "%s is not known here; write the type and the address, such as %s": "%s здесь не поддерживается; укажите тип и адрес, например %s",
-"at most %d lines at once; add the others afterwards": "Не более %d строк за раз; остальные добавьте потом"
+"at most %d lines at once; add the others afterwards": "Не более %d строк за раз; остальные добавьте потом",
+"%s applies only with %s": "%s действует только вместе с %s"
 }

@@ -26,6 +26,8 @@ func TestRecordLimits(t *testing.T) {
 		bad  []string
 	}{
 		{"m IN TCP h:1 degraded=%s", []string{"0", "1ms", "10m"}, []string{"1ns", "999us", "11m", "3650d", "99999999999999"}},
+		{"m IN TCP h:1 retry=%s", []string{"500ms", "15s", "1h"}, []string{"0", "0s", "1ms", "499ms"}},
+		{"m IN TCP h:1 timeout=%s", []string{"1s", "30s"}, []string{"0", "0s", "1ns"}},
 		{"m IN PUSH period=%s", []string{"1s", "7d", "366d"}, []string{"0", "1ns", "999ms", "367d", "36500d"}},
 		{"m IN PUSH period=1h grace=%s", []string{"0", "1s", "30d"}, []string{"31d", "3650d"}},
 		{"m IN POLICY chain=c repeat=%s", []string{"0", "1m", "7d"}, []string{"1s", "59s", "8d"}},
