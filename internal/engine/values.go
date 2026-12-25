@@ -42,6 +42,26 @@ func (e *Engine) valueTracker(m *MonitorSpec) *valueState {
 	return vs
 }
 
+// ValueSpans is how long the values of each monitor are needed, for the
+// monitors with a rule that compares them with earlier ones.
+func ValueSpans(ms []MonitorSpec, window time.Duration) map[string]time.Duration {
+	out := map[string]time.Duration{}
+	for i := range ms {
+		m := &ms[i]
+		if m.Probe.Opts["change"] == "" {
+			continue
+		}
+		rules, err := valuerule.ParseWith(func(k string) string { return m.Probe.Opts[k] }, probe.ValueUnit(m.Probe), probe.ValueFields(m.Probe))
+		if err != nil {
+			continue
+		}
+		if d := rules.Span(window); d > 0 {
+			out[m.Name] = d
+		}
+	}
+	return out
+}
+
 // LoadValues gives the engine the values kept before a restart, by
 // monitor and definition, oldest first. Call it before Run.
 func (e *Engine) LoadValues(v map[string]map[string][]valuerule.Sample) { e.preload = v }
@@ -55,11 +75,10 @@ func (e *Engine) applyValues(m *MonitorSpec, res probe.Result, at time.Time) pro
 	if vs.tr == nil {
 		return res
 	}
-	vs.tr.Retain = e.cfg.Tunables.Duration("values.retain")
 	vs.tr.Window = e.cfg.Tunables.Duration("values.median-window")
 	out := vs.tr.Observe(at, res.Metrics)
 	vs.last = out
-	if out.Sampled {
+	if out.Keep {
 		e.deps.Sink.Value(m.Name, m.DefHash, at, out.Value)
 	}
 	res.Metrics = maps.Clone(res.Metrics)

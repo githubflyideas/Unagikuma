@@ -6,6 +6,42 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/valuerule"
 )
 
+// SetValueSpans says how long the values of each monitor are needed; the
+// clean-up drops older ones, and those of a monitor not named.
+func (s *Store) SetValueSpans(m map[string]time.Duration) { s.valueSpans.Store(&m) }
+
+// pruneValues drops the values no rule needs any more, monitor by monitor:
+// one that compares with last month does not keep a month of all others.
+func (s *Store) pruneValues(now time.Time) error {
+	spans := s.valueSpans.Load()
+	if spans == nil {
+		return nil // nothing applied yet: what is needed is not known
+	}
+	rows, err := s.core.Query(`SELECT DISTINCT monitor FROM value_samples`)
+	if err != nil {
+		return err
+	}
+	var names []string
+	for rows.Next() {
+		var n string
+		if err := rows.Scan(&n); err != nil {
+			rows.Close()
+			return err
+		}
+		names = append(names, n)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, n := range names {
+		if err := s.prune(pruneStep{s.core, true, "value_samples", "rowid", "monitor=? AND at<?", []any{n, ms(now.Add(-(*spans)[n]))}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // ValueSamples returns the values monitors' rules judged since a time, by
 // monitor and the definition that produced them, oldest first.
 func (s *Store) ValueSamples(since time.Time) (map[string]map[string][]valuerule.Sample, error) {

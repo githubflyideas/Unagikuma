@@ -258,14 +258,22 @@ type unpacker struct {
 
 type stagedFile struct{ tmp, dst string }
 
-// Unpacking leaves diskReserve free; files other than the databases (the
+// Unpacking a large archive leaves diskReserve free. The state a member of a
+// cluster copies is a few hundred KB, and a small disk must not keep it from
+// following the configuration or from taking over: a small archive leaves as
+// much again as it takes, and at least minReserve. Files other than the databases (the
 // configuration, keys, identity) are never larger than maxSmallFile.
 const (
 	diskReserve  = 256 << 20
+	minReserve   = 8 << 20
 	maxSmallFile = 16 << 20
 )
 
 var freeSpace = diskFree
+
+func reserveFor(n int64) int64 { return min(diskReserve, max(minReserve, n)) }
+
+func inMB(n int64) string { return fmt.Sprintf("%.1f MB", float64(n)/(1<<20)) }
 
 // A database compresses perhaps 10 to 50 times; an archive that unpacks to
 // more than restoreRatio times what was read, beyond restoreSlack, is a
@@ -349,8 +357,8 @@ func (u *unpacker) entry(h *tar.Header, tr *tar.Reader) error {
 	// it, so an archive that unpacks to more than the disk can take is
 	// refused before it fills the disk the running server needs.
 	u.written += h.Size
-	if free, ok := freeSpace(u.dataDir); ok && uint64(u.written)+diskReserve > free {
-		return fmt.Errorf("not enough disk space to unpack this backup: %s needs %d MB, %d MB are free", h.Name, h.Size>>20, free>>20)
+	if free, ok := freeSpace(u.dataDir); ok && uint64(u.written+reserveFor(u.written)) > free {
+		return fmt.Errorf("not enough disk space to unpack this backup: %s are needed and %s are free", inMB(u.written+reserveFor(u.written)), inMB(int64(free)))
 	}
 	dst := filepath.Join(u.dataDir, filepath.FromSlash(h.Name))
 	isConfig := h.Name == configEntry

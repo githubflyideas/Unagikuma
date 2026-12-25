@@ -73,10 +73,11 @@ func TestValueRules(t *testing.T) {
 		"old": {{At: time.Now().Add(-time.Hour), V: 99}},
 	}})
 	spec.DefHash = "c"
+	spec.Probe.Opts = map[string]string{"field": spec.Probe.Opts["field"], "change": "50%"}
 	e.Apply(Config{Tunables: ts, Location: time.UTC, Monitors: []MonitorSpec{spec}})
 	e.applyValues(e.monitors["room"], probe.Result{Vote: probe.VoteOK, Metrics: map[string]float64{"value": 34}}, time.Now())
-	if s := e.values["room"].tr.Samples(); len(s) != 2 || s[0].V != 33 {
-		t.Fatalf("restored samples: %v", s)
+	if vs := e.values["room"]; vs.last.Ref != 33 || len(vs.tr.Samples()) != 1 {
+		t.Fatalf("reference %v, kept %v; want 33 and the last value", vs.last.Ref, vs.tr.Samples())
 	}
 }
 

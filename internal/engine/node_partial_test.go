@@ -68,3 +68,21 @@ func (c *clusterEnv) age(t *testing.T, node string, d time.Duration) {
 		t.Fatal("the node is not known to miss anything")
 	}
 }
+
+// A node in contact that could never use a configuration (no room to unpack
+// it) is not called unreachable: the message says what is wrong with it.
+func TestNodeWithoutAConfigurationIsNotCalledUnreachable(t *testing.T) {
+	cfg := clusterCfg(clusterMonitor("m", "a"), "a")
+	cfg.Nodes[0].Timeout = time.Second
+	c := newClusterEnv(t, cfg)
+	c.e.NodeState(NodeStatus{Node: "a", Online: false, Since: time.Now(), LastSeen: time.Now(), Refused: "not enough disk space"})
+	time.Sleep(1500 * time.Millisecond)
+	if _, open := c.sink.open(IncidentSystem, nodeOfflineKey("a")); open {
+		t.Fatal("reported as unreachable")
+	}
+	c.age(t, "a", 2*time.Minute)
+	c.waitOpen(nodePartialKey("a"), true)
+	// Out of contact, it is.
+	c.e.NodeState(NodeStatus{Node: "a", Online: false, Since: time.Now(), LastSeen: time.Now().Add(-time.Hour), Refused: "not enough disk space"})
+	c.waitOpen(nodeOfflineKey("a"), true)
+}

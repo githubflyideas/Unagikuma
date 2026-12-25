@@ -357,6 +357,50 @@ func TestIncidentWhileDiskFull(t *testing.T) {
 	}
 }
 
+// What began, or ended, while the disk was full is written once there is
+// room again, also when the engine has long forgotten the incident.
+func TestIncidentsOfAFullDiskAreWrittenLater(t *testing.T) {
+	sink := &fullSink{memSink: newMemSink()}
+	now := t0
+	e := New(Deps{Sink: sink, Clock: func() time.Time { return now }})
+	ts, _ := tunables.New(nil)
+	e.cfg = Config{Tunables: ts, Location: time.UTC}
+	before := &Incident{Monitor: "db", State: IncidentState{OpenedAt: t0}}
+	e.saveIncident(before)
+	sink.full = true
+	during := &Incident{Monitor: "web", State: IncidentState{OpenedAt: t0}}
+	e.saveIncident(during)
+	for _, inc := range []*Incident{before, during} {
+		inc.State.ResolvedAt, inc.State.Closed = t0.Add(time.Minute), true
+		e.saveIncident(inc)
+		e.retireClosed(inc)
+	}
+	now = t0.Add(time.Hour)
+	e.saveUnsaved(now)
+	if len(e.unsavedIncs) != 2 {
+		t.Fatalf("%d waiting", len(e.unsavedIncs))
+	}
+	sink.full = false
+	e.saveUnsaved(now) // too soon after the last try
+	if len(e.unsavedIncs) != 2 {
+		t.Fatal("tried again at once: a full disk would cost every tick a try")
+	}
+	now = now.Add(unsavedRetry)
+	e.saveUnsaved(now)
+	if len(e.unsavedIncs) != 0 || during.ID <= 0 {
+		t.Fatalf("%d still waiting, id %d", len(e.unsavedIncs), during.ID)
+	}
+	if e.incidents[before.ID] != nil || e.incidents[during.ID] != nil {
+		t.Error("an incident that is over came back to life")
+	}
+	for i := range maxUnsaved + 100 {
+		e.keepUnsaved(&Incident{ID: int64(i)})
+	}
+	if len(e.unsavedIncs) > maxUnsaved {
+		t.Errorf("%d kept", len(e.unsavedIncs))
+	}
+}
+
 // A service that failed on its own just before a local outage, and timed
 // out once the cut began, did not fail with the outage: its incident is not
 // taken back. One that failed at the network level is.

@@ -401,6 +401,9 @@ func (e *Engine) saveIncident(inc *Incident) {
 	}
 	if err := e.deps.Sink.SaveIncident(inc); err != nil {
 		e.log.Error("cannot persist incident", "err", err, "monitor", inc.Monitor)
+		e.keepUnsaved(inc)
+	} else {
+		delete(e.unsavedIncs, inc)
 	}
 	switch {
 	case inc.ID == 0 && temp < 0:
@@ -423,6 +426,59 @@ func (e *Engine) saveIncident(inc *Incident) {
 		}
 	}
 	e.incidents[inc.ID] = inc
+}
+
+// Incidents that could not be written are tried again until they are: one
+// that began and ended while the disk was full would be missing from the
+// history, and one that only ended then would come back as open after a
+// restart.
+const (
+	maxUnsaved   = 2000 // the oldest go first
+	unsavedRetry = 5 * time.Second
+	unsavedBatch = 20 // per tick of the loop
+)
+
+func (e *Engine) keepUnsaved(inc *Incident) {
+	if e.unsavedIncs == nil {
+		e.unsavedIncs = map[*Incident]time.Time{}
+	}
+	if _, ok := e.unsavedIncs[inc]; !ok && len(e.unsavedIncs) >= maxUnsaved {
+		var oldest *Incident
+		for i, at := range e.unsavedIncs {
+			if oldest == nil || at.Before(e.unsavedIncs[oldest]) {
+				oldest = i
+			}
+		}
+		delete(e.unsavedIncs, oldest)
+	}
+	now := e.now()
+	if _, ok := e.unsavedIncs[inc]; !ok {
+		e.unsavedIncs[inc] = now
+	}
+	e.unsavedNext = now.Add(unsavedRetry)
+}
+
+// saveUnsaved writes what could not be written before, oldest first. The
+// first failure ends the attempt: the loop never waits for more than one.
+func (e *Engine) saveUnsaved(now time.Time) {
+	if len(e.unsavedIncs) == 0 || now.Before(e.unsavedNext) {
+		return
+	}
+	list := make([]*Incident, 0, len(e.unsavedIncs))
+	for inc := range e.unsavedIncs {
+		list = append(list, inc)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].State.OpenedAt.Before(list[j].State.OpenedAt) })
+	for _, inc := range list[:min(len(list), unsavedBatch)] {
+		live := e.incidents[inc.ID] == inc
+		e.saveIncident(inc)
+		if !live {
+			delete(e.incidents, inc.ID) // over and forgotten here: only its record was missing
+		}
+		if _, failed := e.unsavedIncs[inc]; failed {
+			return
+		}
+	}
 }
 
 func (e *Engine) saveState(name string, rt *monRuntime) {

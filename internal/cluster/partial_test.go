@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -70,4 +71,36 @@ func TestMasterKnowsWhatANodeCannotRead(t *testing.T) {
 	refused.Store("a later syntax")
 	a.PushStatus()
 	waitFor(t, "why it refuses the file", func() bool { return lastState(c).Refused == "a later syntax" })
+}
+
+// A node that is new in the list is checked at once: until its first check
+// it counts as out of reach, and a whole interval of that raised an alert
+// about a node that had only just joined.
+func TestNewPeerIsCheckedAtOnce(t *testing.T) {
+	a, err := NewAgent(AgentOptions{Server: "https://127.0.0.1:1", Node: "bj", Token: "t", Fingerprint: "sha256:" + strings.Repeat("0", 64)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	kicked := func() bool {
+		select {
+		case <-a.peersKick:
+			return true
+		default:
+			return false
+		}
+	}
+	kicked()
+	list := Peers{Master: "m", Nodes: []PeerAddr{{Name: "sh", Addr: "127.0.0.1:2"}}}
+	a.setPeers(list)
+	if !kicked() {
+		t.Fatal("a new node waits for the next interval")
+	}
+	a.setPeers(list)
+	if kicked() {
+		t.Fatal("the same list is no news: the master sends it often")
+	}
+	list.Nodes[0].Addr = "127.0.0.1:3"
+	if a.setPeers(list); !kicked() {
+		t.Fatal("a node that moved waits for the next interval")
+	}
 }

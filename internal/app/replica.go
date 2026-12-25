@@ -155,7 +155,16 @@ func (a *App) configLeft() (left []string, refused string) {
 // keepReplicaCopy unpacks a fresh state archive: the master's configuration
 // is kept for checking on its own, its secrets are re-encrypted into this
 // server's secret store so its channels and checks keep working.
-func (a *App) keepReplicaCopy(archive, key string) error {
+func (a *App) keepReplicaCopy(archive, key string) (err error) {
+	applied := false
+	defer func() {
+		if err != nil && !applied {
+			// The configuration before goes on; the master is told why.
+			a.replica.mu.Lock()
+			a.replica.refused = err.Error()
+			a.replica.mu.Unlock()
+		}
+	}()
 	tmp, err := os.MkdirTemp(a.dataPath(standbyDir), ".unpack-*")
 	if err != nil {
 		return err
@@ -171,7 +180,9 @@ func (a *App) keepReplicaCopy(archive, key string) error {
 		return fmt.Errorf("unpack the master's state: %w", err)
 	}
 	if err := a.copySecrets(tmp); err != nil {
-		return fmt.Errorf("copy notification configuration: %w", err)
+		// A check whose secret did not arrive says so by itself; the rest of
+		// the configuration is not held back for it.
+		a.log.Warn("could not copy the master's contacts and secrets; the next copy tries again", "err", err)
 	}
 	if c, err := readCarry(tmp, a.now()); err != nil {
 		a.log.Warn("could not read silences and changes from the master's state", "err", err)
@@ -189,8 +200,9 @@ func (a *App) keepReplicaCopy(archive, key string) error {
 	// Only a copy that can be used replaces the one kept: after a restart
 	// this server runs what it finds here.
 	if err := a.useReplica(b, a.now()); err != nil {
-		return fmt.Errorf("the master's configuration: %w", err)
+		return err
 	}
+	applied = true
 	dst := a.dataPath(replicaDir, replicaConfig)
 	if err := os.WriteFile(dst+".tmp", b, 0o600); err != nil {
 		return err

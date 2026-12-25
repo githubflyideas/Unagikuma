@@ -51,8 +51,10 @@ func validatePing(o opts) error {
 		return err
 	} else if o.has("interval") && gap < MinEchoGap {
 		return fmt.Errorf("interval=%s: the gap between echoes is at least %s", gap, MinEchoGap)
+	} else if gap > MaxEchoGap {
+		return fmt.Errorf("interval=%s: the gap between echoes is at most %s", gap, MaxEchoGap)
 	}
-	if _, err := o.durOpt("rtt", 0); err != nil {
+	if _, err := o.durIn("rtt", 0, MinRTTLimit, MaxRTTLimit); err != nil {
 		return err
 	}
 	if o.has("source") {
@@ -80,6 +82,16 @@ func validatePing(o opts) error {
 const (
 	MinEchoTimeout = 100 * time.Millisecond
 	MaxEchoTimeout = time.Minute
+
+	// MaxEchoGap: a longer wait between echoes belongs into the interval
+	// of the monitor.
+	MaxEchoGap = 10 * time.Second
+
+	// Bounds of rtt= and of max-offset=.
+	MinRTTLimit   = time.Millisecond
+	MaxRTTLimit   = time.Minute
+	MinClockLimit = time.Millisecond
+	MaxClockLimit = 24 * time.Hour
 )
 
 // errNoICMP: neither unprivileged nor raw ICMP sockets are available.

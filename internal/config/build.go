@@ -139,6 +139,15 @@ func (b *builder) build() {
 		b.errf(Pos{File: b.f.Path, Line: 1, Col: 1}, "invalid_tunable", "%v", err)
 	}
 	b.cfg.Tunables = ts
+	if err == nil {
+		if k := "cluster.node-timeout"; ts.Duration(k) < b.peerFloor() {
+			p, ok := st.setPos[k]
+			if !ok {
+				p = st.setPos["cluster.peer-interval"]
+			}
+			b.tooSoon(p, k, ts.Duration(k))
+		}
+	}
 	for _, r := range st.later {
 		if r.Type == "NODE" {
 			b.node(r)
@@ -830,6 +839,9 @@ func (o *monOpts) common() {
 	o.enum("on-filtered", &m.OnFiltered, "fail", "abstain")
 	o.enum("scope", &m.Scope, "auto", "lan", "wan")
 	o.dur("degraded", &m.Degraded, false)
+	if m.Degraded > 0 {
+		b.within(o.pos("degraded"), "degraded", m.Degraded, time.Millisecond, maxTimeout)
+	}
 	o.num("cert-days", &m.CertDays, 0, 3650)
 	o.num("cert-critical-days", &m.CertCritical, 0, 3650)
 }
@@ -1068,7 +1080,7 @@ func (b *builder) pushTarget(m *Monitor, r Record, p Pos) {
 		d, err := tunables.ParseDuration(v)
 		if err != nil || d <= 0 {
 			b.errf(r.NamePos, "invalid_duration", "period: invalid duration %q", v)
-		} else {
+		} else if b.within(r.NamePos, "period", d, minEvery, maxPeriod) {
 			m.Period = d
 		}
 	}
@@ -1077,7 +1089,7 @@ func (b *builder) pushTarget(m *Monitor, r Record, p Pos) {
 		d, err := tunables.ParseDuration(v)
 		if err != nil || d < 0 {
 			b.errf(r.NamePos, "invalid_duration", "grace: invalid duration %q", v)
-		} else {
+		} else if b.within(r.NamePos, "grace", d, 0, maxGrace) {
 			m.Grace = d
 		}
 	}
@@ -1334,6 +1346,8 @@ func (b *builder) node(r Record) {
 			d, err := tunables.ParseDuration(o.Value)
 			if err != nil || d <= 0 {
 				b.errf(o.Pos, "invalid_duration", "node-timeout: invalid duration")
+			} else if b.within(o.Pos, "node-timeout", d, 10*time.Second, 24*time.Hour) && d < b.peerFloor() {
+				b.tooSoon(o.Pos, "node-timeout", d)
 			}
 			n.NodeTimeout = d
 		default:
@@ -1484,6 +1498,9 @@ func (b *builder) policyOpt(p *Policy, o Opt) {
 			b.errf(o.Pos, "invalid_duration", "%s: invalid duration %q", o.Key, o.Value)
 			return
 		}
+		if lim := policySpans[o.Key]; d > 0 && !b.within(o.Pos, o.Key, d, lim[0], lim[1]) {
+			return
+		}
 		*dst = d
 		return
 	}
@@ -1498,8 +1515,10 @@ func (b *builder) policyOpt(p *Policy, o Opt) {
 	switch o.Key {
 	case "chain":
 		p.Chain = append(p.Chain, splitNames(o.Value)...)
+		b.atMost(o.Pos, "chain", len(p.Chain), maxChain)
 	case "network":
 		p.Network = append(p.Network, splitNames(o.Value)...)
+		b.atMost(o.Pos, "network", len(p.Network), maxChain)
 	case "mode":
 		v := strings.ToLower(o.Value)
 		if v != "fallback" && v != "all" {
@@ -1528,7 +1547,11 @@ func (b *builder) policyOpt(p *Policy, o Opt) {
 // while the incident is open and unacknowledged.
 func (b *builder) escalation(p *Policy, o Opt) {
 	var last time.Duration
-	for _, step := range strings.Split(o.Value, ",") {
+	steps := strings.Split(o.Value, ",")
+	if !b.atMost(o.Pos, "escalate", len(steps), maxSteps) {
+		return
+	}
+	for _, step := range steps {
 		after, chans, ok := strings.Cut(strings.TrimSpace(step), ":")
 		d, err := tunables.ParseDuration(after)
 		if !ok || err != nil || d <= 0 || chans == "" {
@@ -1539,7 +1562,10 @@ func (b *builder) escalation(p *Policy, o Opt) {
 			b.errf(o.Pos, "invalid_value", "escalate: delays must increase")
 		}
 		last = d
-		p.Escalate = append(p.Escalate, Escalation{After: d, Channels: strings.Split(chans, "+")})
+		b.within(o.Pos, "escalate", d, time.Minute, 30*24*time.Hour)
+		to := strings.Split(chans, "+")
+		b.atMost(o.Pos, "escalate", len(to), maxChain)
+		p.Escalate = append(p.Escalate, Escalation{After: d, Channels: to})
 	}
 }
 
@@ -1560,9 +1586,14 @@ func (b *builder) statusPage(r Record) {
 			}
 		case "windows":
 			sp.Windows = strings.Split(o.Value, ",")
+			if !b.atMost(o.Pos, "windows", len(sp.Windows), maxWindows) {
+				continue
+			}
 			for _, w := range sp.Windows {
-				if _, err := tunables.ParseDuration(w); err != nil {
+				if d, err := tunables.ParseDuration(w); err != nil {
 					b.errf(o.Pos, "invalid_value", "windows: invalid duration %q", w)
+				} else {
+					b.within(o.Pos, "windows", d, time.Hour, maxPeriod)
 				}
 			}
 		case "path":
@@ -2065,6 +2096,53 @@ const (
 	minTimeout = 100 * time.Millisecond
 	maxTimeout = 10 * time.Minute
 )
+
+// Bounds of the other times and lists a record takes.
+const (
+	maxPeriod  = 366 * 24 * time.Hour // a job that runs once a year
+	maxGrace   = 30 * 24 * time.Hour
+	maxChain   = 50 // channels of one policy or one escalation step
+	maxSteps   = 10 // escalation steps
+	maxWindows = 10 // of a status page: each is computed for its visitors
+)
+
+// policySpans are the bounds of a policy's times; 0 turns each of them off.
+var policySpans = map[string][2]time.Duration{
+	"repeat":        {time.Minute, 7 * 24 * time.Hour},
+	"delay":         {time.Second, 24 * time.Hour},
+	"reopen-window": {time.Second, 24 * time.Hour},
+	"ack-expire":    {time.Minute, 30 * 24 * time.Hour},
+}
+
+// peerFloor is the shortest time after which a node can be called
+// unreachable: the nodes check each other every cluster.peer-interval, and
+// one check that comes late must not raise an alert.
+func (b *builder) peerFloor() time.Duration {
+	return 2 * b.cfg.Tunables.Duration("cluster.peer-interval")
+}
+
+func (b *builder) tooSoon(p Pos, name string, d time.Duration) {
+	b.errf(p, "out_of_range", "%s %s is too short: the nodes check each other every %s (cluster.peer-interval), so it must be at least %s", name, d,
+		b.cfg.Tunables.Duration("cluster.peer-interval"), b.peerFloor())
+}
+
+// within reports a time outside its bounds, and says whether it is inside.
+func (b *builder) within(pos Pos, name string, d, lo, hi time.Duration) bool {
+	if d < lo || d > hi {
+		b.errf(pos, "out_of_range", "%s %s is out of range: it must be between %s and %s", name, d, lo, hi)
+		return false
+	}
+	return true
+}
+
+// atMost reports a list with too many entries.
+func (b *builder) atMost(pos Pos, name string, n, limit int) bool {
+	if n > limit {
+		b.errf(pos, "out_of_range", "%s has %d entries: at most %d", name, n, limit)
+		return false
+	}
+	return true
+}
 
 // span reports an interval, retry or timeout outside its bounds. It says
 // whether the value is usable.

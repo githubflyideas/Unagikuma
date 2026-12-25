@@ -282,6 +282,9 @@ var ErrNodeName = errors.New("invalid node name")
 func (a *App) AcceptJoin(req cluster.JoinRequest) (cluster.JoinResponse, error) {
 	resp := cluster.JoinResponse{Node: req.Node}
 	cfg := a.Config().Config
+	if a.InRepair() {
+		return resp, ErrMasterRepair
+	}
 	// A replaced master (or healed peer) may reclaim its existing NODE
 	// with a rejoin-scoped join code, or when promoted.json names it.
 	rejoin := false
@@ -412,6 +415,9 @@ func (a *App) updateMembership(f func(*Membership)) {
 		a.log.Warn("save membership", "err", err)
 	}
 }
+
+// ErrMasterRepair refuses a machine while the master itself runs on nothing.
+var ErrMasterRepair = errors.New("the master's own monitors.conf has errors: correct it there first")
 
 // onStateNotice fetches the master's state when told to (standbys).
 func (a *App) onStateNotice() {

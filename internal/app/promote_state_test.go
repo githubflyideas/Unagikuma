@@ -127,3 +127,49 @@ func promoteFrom(t *testing.T, src *App, dir string) {
 		t.Fatal(ok, err)
 	}
 }
+
+// A standby that cannot take over (a damaged copy, no room) goes on as the
+// member it was. Ending at every start would leave nobody watching at the
+// moment the master is lost.
+func TestTakeoverThatCannotBeginLeavesAWorkingMember(t *testing.T) {
+	src, _, _, _ := newApp(t, testConfig)
+	defer src.store.Close()
+	rec := httptest.NewRecorder()
+	if err := src.writeState(rec); err != nil {
+		t.Fatal(err)
+	}
+	whole := rec.Body.Bytes()
+	for name, archive := range map[string][]byte{"cut off": whole[:len(whole)/2], "not an archive": []byte("x"), "missing": nil} {
+		_, dir := memberOf(t, testConfig)
+		before, err := os.ReadFile(filepath.Join(dir, "monitors.conf"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.MkdirAll(filepath.Join(dir, standbyDir), 0o700)
+		if archive != nil {
+			os.WriteFile(filepath.Join(dir, standbyDir, stateFile), archive, 0o600)
+		}
+		b, _ := json.Marshal(StandbyState{Key: rec.Header().Get(cluster.StateKeyHeader), Term: 1})
+		os.WriteFile(filepath.Join(dir, standbyDir, stateMetaFile), b, 0o600)
+		b, _ = json.Marshal(promoteRequest{Term: 2})
+		os.WriteFile(filepath.Join(dir, promoteFile), b, 0o600)
+
+		a, err := New(Options{DataDir: dir, Instance: "test", Probe: (&fakeProbes{fail: map[string]bool{}}).run})
+		if err != nil {
+			t.Fatalf("%s: the server does not start: %v", name, err)
+		}
+		if !a.isMember() || a.Term() != 0 {
+			t.Errorf("%s: no member any more (term %d)", name, a.Term())
+		}
+		if ec, ok := a.localEngineConfig(); !ok || len(ec.Monitors) == 0 {
+			t.Errorf("%s: it checks nothing", name)
+		}
+		if _, err := os.Stat(filepath.Join(dir, promoteFile)); err == nil {
+			t.Errorf("%s: every start would try again", name)
+		}
+		if after, _ := os.ReadFile(filepath.Join(dir, "monitors.conf")); string(after) != string(before) {
+			t.Errorf("%s: its configuration was changed", name)
+		}
+		a.store.Close()
+	}
+}

@@ -24,9 +24,8 @@ import (
 
 // Store is the persistence layer. Safe for concurrent use.
 type Store struct {
-	// ValueRetain is how long value samples are kept (values.retain);
-	// zero keeps a day.
-	ValueRetain time.Duration
+	// valueSpans is how long each monitor's value samples are kept.
+	valueSpans atomic.Pointer[map[string]time.Duration]
 	// UserLimit, when set, is the number of accounts allowed (0 = no
 	// limit); a new account is refused inside the same transaction that
 	// would add it, so requests at the same moment cannot both pass.

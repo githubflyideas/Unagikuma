@@ -205,3 +205,34 @@ func TestRestoreRefusesBomb(t *testing.T) {
 		t.Errorf("left behind: %v", left)
 	}
 }
+
+// The state of a cluster is a few hundred KB: a small disk has room for it,
+// while a large archive still leaves the running server its reserve.
+func TestSmallArchiveOnASmallDisk(t *testing.T) {
+	old := freeSpace
+	defer func() { freeSpace = old }()
+	var buf bytes.Buffer
+	if _, err := Write(context.Background(), &buf, func(_ context.Context, _ string, w io.Writer) error {
+		_, err := w.Write(make([]byte, 200<<10))
+		return err
+	},
+		Options{DataDir: t.TempDir(), Config: []byte("$FILE revision=1\n"), Passphrase: "p", Now: time.Unix(1, 0)}); err != nil {
+		t.Fatal(err)
+	}
+	for free, want := range map[uint64]bool{40 << 20: true, 9 << 20: true, 8 << 20: false, 0: false} {
+		freeSpace = func(string) (uint64, bool) { return free, true }
+		dir := t.TempDir()
+		_, err := Restore(bytes.NewReader(buf.Bytes()), dir, filepath.Join(dir, "c"), "p", true)
+		if (err == nil) != want {
+			t.Errorf("%d MB free: %v", free>>20, err)
+		}
+		if err != nil && !strings.Contains(err.Error(), "8.2 MB are needed") {
+			t.Errorf("the message does not say what is needed: %v", err)
+		}
+	}
+	for n, want := range map[int64]int64{1: minReserve, 100 << 20: 100 << 20, 10 << 30: diskReserve} {
+		if got := reserveFor(n); got != want {
+			t.Errorf("reserve for %d: %d, want %d", n, got, want)
+		}
+	}
+}

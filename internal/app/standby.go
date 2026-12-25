@@ -476,8 +476,32 @@ func PromoteOffline(dir string, now time.Time) (uint64, StandbyState, error) {
 	return term, meta, writePromote(dir, term, now)
 }
 
+// takeoverError is a takeover that could not begin: nothing was changed, so
+// the server goes on as the member it was.
+type takeoverError struct{ error }
+
+func (e *takeoverError) Unwrap() error { return e.error }
+
+// takeover is all that a promotion puts in place, read and checked before
+// the first file of this server changes.
+type takeover struct {
+	req       promoteRequest
+	meta      StandbyState
+	self      string
+	prev      []string // where the master this standby followed can be reached
+	oldMaster string
+	config    []byte
+	certs     map[string][]byte
+	licence   []byte // nil: the master had none
+	install   []byte
+	base      store.Snapshot
+}
+
 // applyPromote runs at start, before anything is opened: a standby told
-// to take over restores the master's state and becomes the master.
+// to take over restores the master's state and becomes the master. When it
+// cannot (a damaged copy, no room to unpack it) it returns a takeoverError
+// and forgets the request: a standby that tried again at every start, and
+// ended each time, would watch nothing at the very moment it is needed.
 func applyPromote(dir, configPath string, opt config.Options) (bool, error) {
 	b, err := os.ReadFile(filepath.Join(dir, promoteFile))
 	if errors.Is(err, os.ErrNotExist) {
@@ -486,120 +510,130 @@ func applyPromote(dir, configPath string, opt config.Options) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	var req promoteRequest
-	if err := json.Unmarshal(b, &req); err != nil {
-		return false, fmt.Errorf("%s: %w", promoteFile, err)
+	t := takeover{certs: map[string][]byte{}}
+	if err = json.Unmarshal(b, &t.req); err != nil {
+		err = fmt.Errorf("%s: %w", promoteFile, err)
+	} else {
+		err = t.prepare(dir, opt)
 	}
-	var meta StandbyState
+	if err != nil {
+		if rerr := os.Remove(filepath.Join(dir, promoteFile)); rerr != nil {
+			return false, rerr
+		}
+		return false, &takeoverError{err}
+	}
+	return true, t.apply(dir, configPath)
+}
+
+func (t *takeover) prepare(dir string, opt config.Options) error {
 	mb, err := os.ReadFile(filepath.Join(dir, standbyDir, stateMetaFile))
-	if err != nil || json.Unmarshal(mb, &meta) != nil {
-		return false, ErrNoState
+	if err != nil || json.Unmarshal(mb, &t.meta) != nil {
+		return ErrNoState
 	}
 	f, err := os.Open(filepath.Join(dir, standbyDir, stateFile))
 	if err != nil {
-		return false, ErrNoState
+		return ErrNoState
 	}
 	defer f.Close()
 	// The master this standby followed: it is told to step down once it
 	// can be reached, in case it was only cut off and comes back.
-	var prev []string
-	var self string
 	if b, err := os.ReadFile(filepath.Join(dir, agentFile)); err == nil {
 		var m Membership
 		if json.Unmarshal(b, &m) == nil && m.Server != "" {
-			prev = append(prev, m.Server)
-			self = m.Node
+			t.prev = append(t.prev, m.Server)
+			t.self = m.Node
 		}
 	}
 	// Restore into isolation: a promotion transfers control, never runtime state.
 	tmp, err := os.MkdirTemp(dir, ".promote-*")
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer os.RemoveAll(tmp)
 	tmpConfig := filepath.Join(tmp, "config")
-	if _, err := backup.Restore(f, tmp, tmpConfig, meta.Key, true); err != nil {
-		return false, fmt.Errorf("unpack authority snapshot: %w", err)
-	}
-	src, err := store.Open(tmp, store.Options{Tool: true})
-	if err != nil {
-		return false, err
-	}
-	defer src.Close()
-	dst, err := store.Open(dir, store.Options{Tool: true})
-	if err != nil {
-		return false, err
-	}
-	srcKey, err := store.LoadOrCreateKey(tmp)
-	if err != nil {
-		dst.Close()
-		return false, err
-	}
-	dstKey, err := store.LoadOrCreateKey(dir)
-	if err != nil {
-		dst.Close()
-		return false, err
-	}
-	if err = dst.CopyControlFrom(src, true); err == nil {
-		err = copySecretStores(src.Secrets(srcKey), dst.Secrets(dstKey))
-	}
-	dst.Close()
-	if err != nil {
-		return false, err
+	if _, err := backup.Restore(f, tmp, tmpConfig, t.meta.Key, true); err != nil {
+		return fmt.Errorf("unpack the copy of the master's state: %w", err)
 	}
 	for _, name := range []string{"cluster-ca.crt", "cluster-ca.key", "cluster.crt", "cluster.key"} {
-		b, err := os.ReadFile(filepath.Join(tmp, name))
-		if err != nil {
-			return false, err
-		}
-		if err := writePeerAtomic(filepath.Join(dir, name), b); err != nil {
-			return false, err
+		if t.certs[name], err = os.ReadFile(filepath.Join(tmp, name)); err != nil {
+			return fmt.Errorf("the copy of the master's state is not complete: no %s", name)
 		}
 	}
 	// The licence is the cluster's, issued for the master's installation
 	// number: without it the new master falls back to the free limits and
 	// refuses the cluster's own monitors.conf. A master without one leaves
 	// this machine's own licence.
-	if lic, err := os.ReadFile(filepath.Join(tmp, license.FileName)); err == nil {
-		inst, err := os.ReadFile(filepath.Join(tmp, license.InstallationFile))
-		if err != nil {
-			return false, fmt.Errorf("the master's licence came without its installation number: %w", err)
-		}
-		if err := writeFileAtomic(filepath.Join(dir, license.InstallationFile), inst, 0o644); err != nil {
-			return false, err
-		}
-		if err := writeFileAtomic(filepath.Join(dir, license.FileName), lic, 0o644); err != nil {
-			return false, err
+	if t.licence, err = os.ReadFile(filepath.Join(tmp, license.FileName)); err == nil {
+		if t.install, err = os.ReadFile(filepath.Join(tmp, license.InstallationFile)); err != nil {
+			return errors.New("the master's licence came without its installation number")
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		return false, err
+		return err
 	}
-	cfg, err := os.ReadFile(tmpConfig)
+	if t.oldMaster, err = adoptPromotedConfig(tmpConfig, t.self, opt); err != nil {
+		return fmt.Errorf("adopt the configuration as this node: %w", err)
+	}
+	if t.config, err = os.ReadFile(tmpConfig); err != nil {
+		return err
+	}
+	src, err := store.Open(tmp, store.Options{Tool: true})
 	if err != nil {
-		return false, err
+		return err
 	}
-	if err := writePeerAtomic(configPath, cfg); err != nil {
-		return false, err
+	defer src.Close()
+	t.base, _ = src.SnapshotsAt(1 << 62)
+	t.base.Text = ""
+	// People, contacts and secrets: what every copy of the state already
+	// brings to a member, so having them changes nothing for one.
+	dst, err := store.Open(dir, store.Options{Tool: true})
+	if err != nil {
+		return err
+	}
+	defer dst.Close()
+	srcKey, err := store.LoadOrCreateKey(tmp)
+	if err != nil {
+		return err
+	}
+	dstKey, err := store.LoadOrCreateKey(dir)
+	if err != nil {
+		return err
+	}
+	if err := dst.CopyControlFrom(src, true); err != nil {
+		return err
+	}
+	return copySecretStores(src.Secrets(srcKey), dst.Secrets(dstKey))
+}
+
+func (t *takeover) apply(dir, configPath string) error {
+	for name, b := range t.certs {
+		if err := writePeerAtomic(filepath.Join(dir, name), b); err != nil {
+			return err
+		}
+	}
+	if t.licence != nil {
+		if err := writeFileAtomic(filepath.Join(dir, license.InstallationFile), t.install, 0o644); err != nil {
+			return err
+		}
+		if err := writeFileAtomic(filepath.Join(dir, license.FileName), t.licence, 0o644); err != nil {
+			return err
+		}
+	}
+	if err := writePeerAtomic(configPath, t.config); err != nil {
+		return err
 	}
 	markPromotedClean(dir)
-	oldMaster, err := adoptPromotedConfig(configPath, self, opt)
-	if err != nil {
-		return false, fmt.Errorf("adopt the configuration as this node: %w", err)
-	}
-	base, _ := src.SnapshotsAt(1 << 62)
-	base.Text = ""
-	pb, _ := json.Marshal(promoted{Self: self, OldMaster: oldMaster, Term: req.Term, PrevTerm: meta.Term, Base: base, OwnMerged: true, Marks: map[string]int64{}})
+	pb, _ := json.Marshal(promoted{Self: t.self, OldMaster: t.oldMaster, Term: t.req.Term, PrevTerm: t.meta.Term, Base: t.base, OwnMerged: true, Marks: map[string]int64{}})
 	if err := os.WriteFile(filepath.Join(dir, promotedFile), pb, 0o600); err != nil {
-		return false, err
+		return err
 	}
 	for _, name := range []string{agentFile, agentTokenFile, supersededFile, promoteFile, pendingRejoinFile} {
 		_ = os.Remove(filepath.Join(dir, name))
 	}
-	if len(prev) > 0 {
-		b, _ := json.Marshal(prev)
+	if len(t.prev) > 0 {
+		b, _ := json.Marshal(t.prev)
 		_ = os.WriteFile(filepath.Join(dir, previousFile), b, 0o644)
 	}
-	return true, os.WriteFile(filepath.Join(dir, termFile), []byte(strconv.FormatUint(req.Term, 10)+"\n"), 0o644)
+	return os.WriteFile(filepath.Join(dir, termFile), []byte(strconv.FormatUint(t.req.Term, 10)+"\n"), 0o644)
 }
 
 // markPromotedClean records that a promote restart is a clean handover, not

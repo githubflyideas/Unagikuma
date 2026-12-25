@@ -30,6 +30,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/probe"
 	"github.com/githubflyideas/unagikuma/internal/store"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
+	"github.com/githubflyideas/unagikuma/internal/valuerule"
 )
 
 // Options configure the application.
@@ -138,7 +139,15 @@ func New(o Options) (*App, error) {
 	}
 	a := &App{opts: o, log: o.Log, started: o.Now(), publish: func(string, any) {}, restart: make(chan struct{}), bgStop: make(chan struct{})}
 	a.portHome.Store(int32(o.PortHome))
-	if promoted, err := applyPromote(o.DataDir, o.ConfigPath, checkOptions(o)); err != nil {
+	var notYet *takeoverError
+	if promoted, err := applyPromote(o.DataDir, o.ConfigPath, checkOptions(o)); errors.As(err, &notYet) {
+		o.Log.Error("this server could not take over as master and goes on as a member", "err", err)
+		defer func() {
+			if a.engine != nil {
+				a.engine.TakeoverFailed(err.Error())
+			}
+		}()
+	} else if err != nil {
 		return nil, fmt.Errorf("taking over as master: %w", err)
 	} else if promoted {
 		o.Log.Warn("this server took over as master with the state of the previous one")
@@ -321,9 +330,8 @@ func (a *App) restoreEngine() error {
 	incidents, _ := st.OpenIncidents()
 	intents, _ := st.PendingIntents()
 	a.engine.Restore(states, incidents, intents)
-	retain := a.cfg.current().Config.Tunables.Duration("values.retain")
-	st.ValueRetain = retain
-	if v, err := st.ValueSamples(a.now().Add(-retain)); err == nil {
+	// The clean-up keeps as much as the rules need, so all of it is theirs.
+	if v, err := st.ValueSamples(a.now().Add(-valuerule.MaxSpan - 24*time.Hour)); err == nil {
 		a.engine.LoadValues(v)
 	}
 	a.applyConfig(a.cfg.current().Config)
@@ -495,6 +503,7 @@ func (a *App) applyLocked(cfg *config.Config) {
 		a.log.Warn("prune observation configuration", "err", err)
 	}
 	a.syncLocalPauseObservations(runtimeCfg, ec.SourceNode)
+	a.store.SetValueSpans(engine.ValueSpans(ec.Monitors, ec.Tunables.Duration("values.median-window")))
 	a.engine.Apply(ec)
 	a.master.SetConfigs(agentConfigs(cfg, agentEC))
 	go a.syncStandbys()
@@ -541,7 +550,10 @@ func (a *App) Run(ctx context.Context) error {
 	run(func() { a.runGatewayMonitors(ctx) })
 	run(func() { a.runWeeklyReport(ctx) })
 	run(func() { a.every(ctx, 2*time.Second, a.cfg.check) })
-	run(func() { a.every(ctx, 30*time.Second, func() { _ = a.store.Beat() }) })
+	run(func() {
+		_ = a.store.Beat() // a crash in the first half minute has a time too
+		a.every(ctx, 30*time.Second, func() { _ = a.store.Beat() })
+	})
 	run(func() { a.every(ctx, 15*time.Second, func() { a.watchStorage(); a.watchPort() }) })
 	run(func() {
 		a.every(ctx, time.Hour, func() {

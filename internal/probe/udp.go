@@ -139,7 +139,7 @@ func validateUDP(s Spec, o opts) error {
 	case "dns":
 		return validateDNS(o)
 	case "ntp", "time":
-		if _, err := o.durOpt("max-offset", 0); err != nil {
+		if _, err := o.durIn("max-offset", 0, MinClockLimit, MaxClockLimit); err != nil {
 			return err
 		}
 		_, err := o.intOpt("max-stratum", 15, 1, 16)

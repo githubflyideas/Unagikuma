@@ -403,8 +403,15 @@ func (e *Engine) credit(in *Intent) {
 	}
 	for _, id := range ids {
 		if inc := e.incidents[id]; inc != nil {
+			first := !inc.State.told()
 			inc.State.Delivered()
 			e.saveIncident(inc)
+			if first && !inc.State.ResolvedAt.IsZero() {
+				// It ended while the message was on its way, when nobody had
+				// been told yet and no recovery was owed. Now one is.
+				now := e.now()
+				e.notices(inc, recovered(&inc.State, now, e.effectivePolicy(inc, e.policy(inc.Policy))), now)
+			}
 		}
 	}
 }

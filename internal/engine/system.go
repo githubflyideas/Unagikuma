@@ -31,6 +31,12 @@ func (e *Engine) StorageFailing(on bool, since time.Time, why string, lost int64
 	})
 }
 
+// TakeoverFailed tells the administrators that this server was asked to
+// become the master and could not. Call it before Run or while it runs.
+func (e *Engine) TakeoverFailed(why string) {
+	e.doOrInline(func() { e.systemNotice(e.now(), e.text("takeover_failed", why)) })
+}
+
 // PortTaken reports that this installation's own port is held by another
 // program and the server answers on port now instead; port 0 ends it.
 func (e *Engine) PortTaken(port int, now string) {

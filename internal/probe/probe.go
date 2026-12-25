@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/unagikuma/internal/keywords"
+	"github.com/githubflyideas/unagikuma/internal/tunables"
 )
 
 // CheckTypes are the check types this build runs. Nodes announce them
@@ -215,6 +216,15 @@ func (o opts) intOpt(k string, def, lo, hi int) (int, error) {
 	return n, nil
 }
 
+// durIn is durOpt for a time with bounds.
+func (o opts) durIn(k string, def, lo, hi time.Duration) (time.Duration, error) {
+	d, err := o.durOpt(k, def)
+	if err == nil && o.has(k) && (d < lo || d > hi) {
+		return def, fmt.Errorf("%s: want a time between %s and %s, got %q", k, lo, hi, o[k])
+	}
+	return d, err
+}
+
 func (o opts) durOpt(k string, def time.Duration) (time.Duration, error) {
 	v, ok := o[k]
 	if !ok {
@@ -245,27 +255,9 @@ func (o opts) percent(k string, def float64) (float64, error) {
 	return f / scale, nil
 }
 
-// parseDuration accepts Go durations, a d unit and bare seconds.
-func parseDuration(s string) (time.Duration, error) {
-	s = strings.TrimSpace(s)
-	if n, err := strconv.Atoi(s); err == nil {
-		return time.Duration(n) * time.Second, nil
-	}
-	if i := strings.Index(s, "d"); i > 0 {
-		days, err := strconv.Atoi(s[:i])
-		if err != nil {
-			return 0, err
-		}
-		rest := time.Duration(0)
-		if s[i+1:] != "" {
-			if rest, err = time.ParseDuration(s[i+1:]); err != nil {
-				return 0, err
-			}
-		}
-		return time.Duration(days)*24*time.Hour + rest, nil
-	}
-	return time.ParseDuration(s)
-}
+// parseDuration reads a time as monitors.conf does: Go durations, a d unit
+// and bare seconds, and never one too large to hold.
+func parseDuration(s string) (time.Duration, error) { return tunables.ParseDuration(s) }
 
 // commonOpts are accepted by every type.
 var commonOpts = map[string]bool{"family": true, "allow-metadata": true, "on-filtered": true, "authorized": true, NoLocal: true}

@@ -197,6 +197,9 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 		if err != nil || d < 0 {
 			return nil, fmt.Errorf("compare must be previous, or a time such as 24h, got %q", v)
 		}
+		if d > MaxSpan {
+			return nil, fmt.Errorf("compare=%s is too long: at most 30d", v)
+		}
 		if d > time.Minute { // a minute or less is the previous sample
 			r.Compare = d
 		}
@@ -215,6 +218,9 @@ func ParseWith(get func(string) string, unit string, fields Fields) (*Rules, err
 		d, err := ParseSpan(v)
 		if err != nil || d < 0 {
 			return nil, fmt.Errorf("for must be a time such as 5m, got %q", v)
+		}
+		if d > MaxSpan {
+			return nil, fmt.Errorf("for=%s is too long: at most 30d", v)
 		}
 		r.For = d
 	}
@@ -714,12 +720,14 @@ var unitClass = map[string]string{
 
 // ParseSpan reads a length of time: Go's durations plus days, so 1d12h is
 // 36 hours (not 13, nor an error).
+//
+// The number of days is bounded, or the sum would not fit.
 func ParseSpan(v string) (time.Duration, error) {
 	v = strings.TrimSpace(v)
 	var days time.Duration
 	if i := strings.IndexByte(v, 'd'); i > 0 {
 		n, err := strconv.Atoi(v[:i])
-		if err != nil {
+		if err != nil || n > maxSpanDays || n < -maxSpanDays {
 			return 0, fmt.Errorf("want a time such as 90s, 5m, 2h or 1d12h, got %q", v)
 		}
 		days, v = time.Duration(n)*24*time.Hour, v[i+1:]
@@ -841,7 +849,6 @@ type Sample struct {
 // Tracker holds what one monitor's rules need between rounds.
 type Tracker struct {
 	Rules   *Rules
-	Retain  time.Duration // how long samples are kept
 	Window  time.Duration // the reference is the median over this window
 	samples []Sample
 	// counters: the last raw reading of each counter, for rates; exact:
@@ -878,6 +885,8 @@ type Outcome struct {
 	LearningLeft time.Duration
 	// Sampled reports whether Value was recorded (a new sample to keep).
 	Sampled bool
+	// Keep: a rule needs this value later, so it is to survive a restart.
+	Keep bool
 }
 
 func condNeedsPrimary(c *Cond) bool {
@@ -963,8 +972,7 @@ func (t *Tracker) Observe(now time.Time, m map[string]float64) Outcome {
 	}
 	if ok {
 		out.Value, out.Sampled = v, true
-		t.samples = append(t.samples, Sample{now, v})
-		t.prune(now)
+		out.Keep = t.keep(Sample{now, v})
 	}
 	if ok && note != "" && out.Level < Warn {
 		out.Level, out.Detail = Warn, note
@@ -1319,10 +1327,13 @@ func (t *Tracker) reference(now time.Time) (float64, bool, time.Duration) {
 	at := now.Add(-t.Rules.Compare)
 	half := t.Window / 2
 	var vals []float64
-	for _, s := range t.samples {
-		if !s.At.Before(at.Add(-half)) && !s.At.After(at.Add(half)) {
-			vals = append(vals, s.V)
+	from := at.Add(-half)
+	first := sort.Search(len(t.samples), func(i int) bool { return !t.samples[i].At.Before(from) })
+	for _, s := range t.samples[first:] {
+		if s.At.After(at.Add(half)) {
+			break
 		}
+		vals = append(vals, s.V)
 	}
 	if len(vals) == 0 {
 		left := t.Rules.Compare
@@ -1339,14 +1350,44 @@ func (t *Tracker) reference(now time.Time) (float64, bool, time.Duration) {
 	return vals[mid], true, 0
 }
 
-func (t *Tracker) prune(now time.Time) {
-	keep := t.Retain
-	if t.Rules.Compare+t.Window > keep {
-		keep = t.Rules.Compare + t.Window
+// MaxSpan is the longest compare= and for=.
+const MaxSpan = 30 * 24 * time.Hour
+
+// maxSpanDays bounds the days of any time a rule reads.
+const maxSpanDays = 100000
+
+// maxSamples is about how many values a comparison holds: they are spread
+// over its time, and never further apart than half of the window the
+// reference is taken from.
+const maxSamples = 5000
+
+// Span is how long the values have to be kept for these rules, 0 for rules
+// that need none from before. window is Tracker.Window.
+func (r *Rules) Span(window time.Duration) time.Duration {
+	if r.Change <= 0 {
+		return 0
+	}
+	return r.Compare + window
+}
+
+// keep holds a value for the rules that compare with earlier ones, and
+// reports whether it did.
+func (t *Tracker) keep(s Sample) bool {
+	span := t.Rules.Span(t.Window)
+	if span == 0 {
+		return false
+	}
+	if t.Rules.Compare == 0 {
+		t.samples = append(t.samples[:0], s) // the one before is all it takes
+		return true
+	}
+	if n := len(t.samples); n > 0 && s.At.Sub(t.samples[n-1].At) < min(span/maxSamples, t.Window/2) {
+		return false
 	}
 	i := 0
-	for i < len(t.samples) && now.Sub(t.samples[i].At) > keep {
+	for i < len(t.samples) && s.At.Sub(t.samples[i].At) > span {
 		i++
 	}
-	t.samples = t.samples[i:]
+	t.samples = append(t.samples[i:], s)
+	return true
 }

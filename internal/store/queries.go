@@ -831,7 +831,6 @@ func (s *Store) Prune(r Retention) error {
 		{s.core, true, "decisions", "rowid", "at<?", []any{cut}},
 		{s.core, true, "intents", "rowid", "state!='pending' AND updated_at<?", []any{cut}},
 		{s.core, true, "saved_alerts", "rowid", "at<?", []any{ms(now.Add(-8 * 24 * time.Hour))}},
-		{s.core, true, "value_samples", "rowid", "at<?", []any{ms(now.Add(-max(s.ValueRetain, 24*time.Hour)))}},
 		{s.core, true, "evidence", "rowid", "at<?", []any{ms(now.Add(-r.Raw))}},
 		{s.core, true, "acks", "rowid", "at<? AND incident_id NOT IN(SELECT id FROM incidents)", []any{now.Add(-r.Events).Unix()}},
 		{s.core, true, "sessions", "rowid", "expires_at<?", []any{ms(now)}},
@@ -842,6 +841,9 @@ func (s *Store) Prune(r Retention) error {
 		if err := s.prune(st); err != nil && first == nil {
 			first = err
 		}
+	}
+	if err := s.pruneValues(now); err != nil && first == nil {
+		first = err
 	}
 	s.wmu.Lock()
 	if _, err := s.core.Exec(`DELETE FROM merged WHERE tbl='incidents' AND local_id NOT IN(SELECT id FROM incidents)`); err != nil && first == nil {

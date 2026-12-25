@@ -290,6 +290,12 @@ func Recover(s *IncidentState, now time.Time, p NotifyPolicy) []PlannedNotice {
 		return nil
 	}
 	s.ResolvedAt = now
+	return recovered(s, now, p)
+}
+
+// recovered are the notices owed for the end of an incident. It is asked
+// again when a problem notice arrives only after the end.
+func recovered(s *IncidentState, now time.Time, p NotifyPolicy) []PlannedNotice {
 	switch {
 	case s.Low, !s.told(), !p.Recovery:
 		// Low-priority incidents and incidents nobody was told about end

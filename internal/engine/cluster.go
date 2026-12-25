@@ -252,7 +252,7 @@ const partialNamed = 10
 func (e *Engine) checkPartial(n NodeSpec, nr *nodeRuntime, now time.Time) {
 	key := nodePartialKey(n.Name)
 	missed, refused := nr.status.Unsupported, nr.status.Refused
-	if !nr.status.Online {
+	if !nr.status.Online && !e.connectedWithoutState(nr, now) {
 		nr.partialSince = time.Time{}
 		return // the offline incident says so; what it misses is not known
 	}
@@ -286,6 +286,13 @@ func (e *Engine) checkPartial(n NodeSpec, nr *nodeRuntime, now time.Time) {
 	e.openSystemAs(key, pol, e.text("node_partial_title", label), e.text("node_partial_detail", label, len(missed), names), now)
 }
 
+// connectedWithoutState reports a node that is in contact and could never use
+// a configuration of this cluster: it counts as offline because it checks
+// nothing, and "cannot be reached" would send people to look at the network.
+func (e *Engine) connectedWithoutState(nr *nodeRuntime, now time.Time) bool {
+	return nr.status.Refused != "" && now.Sub(nr.status.LastSeen) < e.cfg.Tunables.Duration("cluster.node-timeout")
+}
+
 // SystemMinority is the system incident of a node that cannot reach more
 // than half of the cluster: it cannot tell who is down, so it says so
 // instead of reporting the others.
@@ -305,7 +312,7 @@ func (e *Engine) checkNodes(now time.Time) {
 		}
 		e.checkStandby(n, nr, now)
 		e.checkPartial(n, nr, now)
-		if nr.status.Online || nr.offlineSince.IsZero() {
+		if nr.status.Online || nr.offlineSince.IsZero() || e.connectedWithoutState(nr, now) {
 			nr.status.Verdict = NodeOK
 			continue
 		}

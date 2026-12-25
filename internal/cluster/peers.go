@@ -70,15 +70,27 @@ func (a *Agent) setPeers(p Peers) {
 		ps.reachKey = k
 		key = k
 	}
-	keep := map[string]bool{}
+	keep, news := map[string]bool{}, false
+	defer func() {
+		if news {
+			// A node nobody has checked yet counts as out of reach, so it is
+			// checked now and not after a whole interval.
+			select {
+			case a.peersKick <- struct{}{}:
+			default:
+			}
+		}
+	}()
 	for _, n := range p.Nodes {
 		if n.Name == a.o.Node {
 			continue
 		}
 		keep[n.Name] = true
 		if v := ps.views[n.Name]; v != nil {
+			news = news || v.Addr != n.Addr || v.Fingerprint != n.Fingerprint
 			v.Addr, v.Fingerprint = n.Addr, n.Fingerprint
 		} else {
+			news = true
 			ps.views[n.Name] = &PeerView{Name: n.Name, Addr: n.Addr, Fingerprint: n.Fingerprint}
 		}
 	}

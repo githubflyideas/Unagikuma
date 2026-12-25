@@ -86,6 +86,7 @@ var plainTexts = map[string]struct {
 	"node_back":              {"sys.node_back", []string{"node"}},
 	"standby_stale_title":    {"sys.standby_stale_title", []string{"node"}},
 	"standby_stale_detail":   {"sys.standby_stale_detail", []string{"node", "age"}},
+	"takeover_failed":        {"sys.takeover_failed", []string{"why"}},
 	"port_taken":             {"sys.port_taken", []string{"port", "now"}},
 	"node_partial_title":     {"sys.node_partial_title", []string{"node"}},
 	"node_partial_detail":    {"sys.node_partial_detail", []string{"node", "n", "names"}},

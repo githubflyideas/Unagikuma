@@ -12,7 +12,7 @@ func rules(t *testing.T, opts map[string]string, unit string) *Tracker {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &Tracker{Rules: r, Retain: 24 * time.Hour, Window: 10 * time.Minute}
+	return &Tracker{Rules: r, Window: 10 * time.Minute}
 }
 
 func TestLimits(t *testing.T) {
@@ -549,4 +549,79 @@ func TestNamedCondPartialDataAndWarnNotMasked(t *testing.T) {
 	if out := (&Tracker{Rules: r3}).Observe(now, map[string]float64{"app.busy": 60, "app.queue": 150}); out.Level != Warn {
 		t.Fatalf("named warn masked by missing primary: got %+v, want Warn", out)
 	}
+}
+
+// Only a rule about change needs the values from before: the others keep
+// none, in memory or in the database.
+func TestOnlyChangeKeepsValues(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	limit := &Tracker{Rules: rulesOf(t, map[string]string{"warn": "80", "crit": "90"}), Window: 10 * time.Minute}
+	prev := &Tracker{Rules: rulesOf(t, map[string]string{"change": "50%"}), Window: 10 * time.Minute}
+	for i := range 5000 {
+		at := now.Add(time.Duration(i) * time.Second)
+		if out := limit.Observe(at, map[string]float64{"value": 1}); out.Keep || !out.Sampled {
+			t.Fatalf("a limit keeps its values: %+v", out)
+		}
+		if out := prev.Observe(at, map[string]float64{"value": 1}); !out.Keep || !out.HasRef && i > 0 {
+			t.Fatalf("%d: a change needs the value before: %+v", i, out)
+		}
+	}
+	if n := len(limit.Samples()); n != 0 {
+		t.Errorf("%d values kept for limits", n)
+	}
+	if n := len(prev.Samples()); n > 1 {
+		t.Errorf("%d values kept to compare with the one before", n)
+	}
+}
+
+// A comparison with a month ago at a check every ten seconds holds a bounded
+// number of values, and still finds its reference.
+func TestLongComparisonIsBounded(t *testing.T) {
+	tr := &Tracker{Rules: rulesOf(t, map[string]string{"change": "50%", "compare": "30d"}), Window: 10 * time.Minute}
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	kept, step := 0, 10*time.Second
+	var last Outcome
+	for at := start; at.Before(start.Add(31 * 24 * time.Hour)); at = at.Add(step) {
+		v := 100.0
+		if at.Sub(start) > 30*24*time.Hour+time.Hour {
+			v = 200
+		}
+		if last = tr.Observe(at, map[string]float64{"value": v}); last.Keep {
+			kept++
+		}
+	}
+	if n := len(tr.Samples()); n > 9000 {
+		t.Errorf("%d values in memory", n)
+	}
+	if kept > 9500 {
+		t.Errorf("%d values written in a month", kept)
+	}
+	if !last.HasRef || last.Ref != 100 || last.Level != Warn {
+		t.Errorf("the value of a month ago was not found: %+v", last)
+	}
+}
+
+func TestTimesOfRulesAreBounded(t *testing.T) {
+	for _, o := range []map[string]string{
+		{"change": "50%", "compare": "31d"}, {"change": "50%", "compare": "3650d"}, {"change": "50%", "compare": "999999999999d"}, {"change": "50%", "compare": "-1h"},
+		{"warn": "1", "for": "31d"}, {"warn": "1", "for": "9999999999d"}, {"warn": "1", "for": "-5m"},
+	} {
+		if _, err := Parse(func(k string) string { return o[k] }, ""); err == nil {
+			t.Errorf("%v is accepted", o)
+		}
+	}
+	for _, o := range []map[string]string{{"change": "50%", "compare": "30d"}, {"warn": "1", "for": "30d"}, {"warn": "1", "for": "0s"}} {
+		if _, err := Parse(func(k string) string { return o[k] }, ""); err != nil {
+			t.Errorf("%v: %v", o, err)
+		}
+	}
+}
+
+func rulesOf(t *testing.T, o map[string]string) *Rules {
+	t.Helper()
+	r, err := Parse(func(k string) string { return o[k] }, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
 }

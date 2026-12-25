@@ -50,3 +50,38 @@ func TestValueSamplesFollowDefinitions(t *testing.T) {
 		t.Fatalf("inherited: %v", got["gone"])
 	}
 }
+
+// Each monitor's values stay for as long as its own rule reaches back: a
+// comparison with last week finds its reference after a restart, and does
+// not keep a week of the values of all others.
+func TestValuesAreKeptAsLongAsTheirRuleNeeds(t *testing.T) {
+	s, _, _ := open(t)
+	for i := range 10 {
+		at := t0.Add(-time.Duration(i) * 24 * time.Hour)
+		s.Value("weekly", "h", at, 1)
+		s.Value("daily", "h", at, 1)
+		s.Value("limits", "h", at, 1)
+	}
+	s.Flush()
+	count := func() (n [3]int) {
+		got, err := s.ValueSamples(t0.Add(-100 * 24 * time.Hour))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return [3]int{len(got["weekly"]["h"]), len(got["daily"]["h"]), len(got["limits"]["h"])}
+	}
+	// Before a configuration is applied nobody knows what is needed.
+	if err := s.Prune(Retention{Raw: time.Hour, Events: time.Hour}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != [3]int{10, 10, 10} {
+		t.Fatalf("dropped too early: %v", n)
+	}
+	s.SetValueSpans(map[string]time.Duration{"weekly": 7*24*time.Hour + 10*time.Minute, "daily": 24*time.Hour + 10*time.Minute})
+	if err := s.Prune(Retention{Raw: time.Hour, Events: time.Hour}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n[0] < 8 || n[1] > 2 || n[1] < 1 || n[2] > 1 {
+		t.Fatalf("kept %v of ten days", n)
+	}
+}

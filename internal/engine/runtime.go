@@ -239,6 +239,8 @@ type Engine struct {
 	intents   map[string]*Intent   // undelivered intents
 	// tempIncident numbers incidents the store could not save yet (< 0).
 	tempIncident int64
+	unsavedIncs  map[*Incident]time.Time // not written yet, since when
+	unsavedNext  time.Time
 	chanRate     map[string]*ratelimit.Bucket
 	// chanWindow counts each channel's sends of the last minute against
 	// its service's limit; chanHold keeps a channel quiet until the time a
@@ -560,6 +562,7 @@ func (e *Engine) onTick() {
 	e.checkMaint(now)
 	e.checkNodes(now)
 	e.advanceIncidents(now)
+	e.saveUnsaved(now)
 	e.escalate(now)
 	e.dailyReminder(now)
 	e.dailyReport(now)

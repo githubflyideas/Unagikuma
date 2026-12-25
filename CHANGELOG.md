@@ -29,6 +29,7 @@
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**
+- The setting `values.retain`: how long values are kept follows from the rules.
 - The Opsgenie, LunaSea, MessageBird, Pushbullet and Keep channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**
@@ -40,6 +41,14 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- An outage that ended while its alert was still on its way (a slow mail server, a second try) was announced and never called off: nobody heard that the service was back. The recovery now follows the alert.
+- A standby that could not take over (a damaged copy, less than 256 MB of free space) ended at every start and watched nothing. It now goes on as a member and says why.
+- A member with less than 256 MB of free space did not follow the configuration, and a new one checked nothing at all, while the master called it unreachable. The state of a cluster needs about 8 MB, and the master names the reason.
+- Outages that began or ended while the disk was full were missing from the history, or came back as open after a restart. They are written as soon as there is room.
+- `change=` with `compare=7d` lost its reference at every restart and judged nothing for a week, because only a day of values was kept. Values are kept for as long as each rule needs them. Monitors with `warn=` and `crit=` only no longer write every value to the database, which each member of a cluster copied as well (about 11 MB a day per 100 monitors at one check a minute).
+- Times without an upper limit are refused outside a sensible range, naming the line: `degraded=`, `rtt=`, `max-offset=`, `period=`, `grace=`, `for=`, `compare=`, the times of a `POLICY`, `node-timeout=`, and the windows of a status page. A `period=` of a nanosecond or a `compare=` of ten years was accepted; very large numbers ran over into small ones. A policy takes at most 50 channels and 10 escalation steps, a status page 10 windows.
+- Cluster: a node that had just joined could be reported as unreachable, because the others checked it only after a whole interval. `cluster.node-timeout` has to be at least twice `cluster.peer-interval`.
+- The notice about an abnormal exit named no time when the program had run for less than half a minute.
 - Cluster: one check, option or channel that a member does not know (its release is older than the master's, or a variable is not allowed there) made it refuse the whole configuration. It kept running the old one, the master showed it in sync, and after a restart it checked nothing. A member now sets aside only what it cannot read, shows why, tells the master, and the master opens a system incident. The last usable copy survives a restart, and such a member can take over as master.
 - Cluster: a change made while a member was still copying the one before was not copied until the next periodic sync (5 minutes), and a member that came back after a while ran its old copy until then. Both follow at once, and the master shows the configuration a member runs instead of the one it was told about.
 - Cluster: members copied `monitors.conf` as it lay on the master's disk, also when the master had refused it. They get the configuration the master runs.

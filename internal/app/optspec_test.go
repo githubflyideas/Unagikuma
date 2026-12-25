@@ -284,8 +284,16 @@ func TestOptionSpecsMatchTheValidation(t *testing.T) {
 				bad("a word", "many")
 			case probe.OptDuration:
 				bad("a word", "soon")
+				if s.Min == "" || s.Max == "" {
+					t.Errorf("%s %s: a time without limits", typ, s.Key)
+				}
 				if s.Min != "" {
 					ok("the lower limit", s.Min)
+				}
+				// Large enough to run over: it must not come out small.
+				bad("a time too large to hold", "18446744074")
+				if s.Min != "0s" && s.Key != "degraded" && s.Key != "retry" {
+					bad("no time at all", "0s")
 				}
 				if s.Max != "" && s.Key != "timeout" {
 					ok("the upper limit", s.Max)

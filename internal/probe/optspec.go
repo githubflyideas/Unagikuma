@@ -279,7 +279,7 @@ func typeSpecs(typ string) []OptSpec {
 	case "PING":
 		out := []OptSpec{
 			{Key: "loss", Kind: OptPercent, Section: SectionJudge, Example: "20%", Suggest: []string{"10%", "20%", "50%"}},
-			span("rtt", SectionJudge, "", "", "", "150ms", "50ms", "100ms", "200ms", "500ms"),
+			span("rtt", SectionJudge, "1ms", "1m", "", "150ms", "50ms", "100ms", "200ms", "500ms"),
 			choice("value", SectionJudge, "", "loss", "jitter", "rtt").help("value.ping"),
 		}
 		out = append(out, valueRules()...)
@@ -320,7 +320,7 @@ func typeSpecs(typ string) []OptSpec {
 		}
 	case "NTP":
 		return []OptSpec{
-			span("max-offset", SectionJudge, "", "", "", "500ms", "100ms", "500ms", "1s", "5s"),
+			span("max-offset", SectionJudge, "1ms", "24h", "", "500ms", "100ms", "500ms", "1s", "5s"),
 			whole("max-stratum", SectionJudge, "1", "16", "", "15", "4"),
 		}
 	case "SNMP":
@@ -378,8 +378,8 @@ func typeSpecs(typ string) []OptSpec {
 		}
 	case "PUSH":
 		return []OptSpec{
-			span("period", SectionCheck, "", "", "", "24h", "5m", "1h", "24h", "7d"),
-			span("grace", SectionCheck, "", "", "", "2h", "1m", "5m", "30m", "2h"),
+			span("period", SectionCheck, "1s", "366d", "", "24h", "5m", "1h", "24h", "7d"),
+			span("grace", SectionCheck, "0s", "30d", "", "2h", "1m", "5m", "30m", "2h"),
 			span("max-age", SectionJudge, "1s", "24h", "", "15m", "5m", "15m", "1h"),
 		}
 	}
@@ -420,7 +420,7 @@ func OptionSpecs(typ string) []OptSpec {
 		timeout := span("timeout", SectionTiming, "100ms", "10m", "", "10s", "2s", "5s", "10s", "30s", "1m")
 		if typ != "DOMAIN" {
 			// Slower than this is shown as slow.
-			out = append(out, span("degraded", SectionJudge, "", "", "", "800ms", "300ms", "500ms", "1s", "3s"))
+			out = append(out, span("degraded", SectionJudge, "1ms", "10m", "", "800ms", "300ms", "500ms", "1s", "3s"))
 		}
 		out = append(out, timeout,
 			span("retry", SectionTiming, "500ms", "720h", "", "30s", "5s", "15s", "30s", "1m"),
