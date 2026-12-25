@@ -46,6 +46,7 @@ func TestOpenCleanShutdown(t *testing.T) {
 	// Simulate a crash: drop the handles without Close.
 	s.batch.stop()
 	s.core.Close()
+	s.loop.Close()
 	s.hist.Close()
 	s, err = Open(dir, Options{})
 	if err != nil {

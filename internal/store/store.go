@@ -115,7 +115,7 @@ func Open(dir string, o Options) (*Store, error) {
 	// behind them.
 	if s.loop, err = openDB(filepath.Join(dir, "core.db")); err != nil {
 		s.core.Close()
-		return nil, err
+		return nil, openError(dir, err)
 	}
 	s.loop.SetMaxOpenConns(1)
 	if s.hist, err = openDB(filepath.Join(dir, "history.db")); err != nil {
