@@ -17,6 +17,14 @@ frozen evals and comparisons with other tools are kept outside (see
 | Browser | the console as people use it: the monitor form of every type, the channel form, the daily pages on a desktop, the problems of a machine that went away, and every page style in every colour theme | `e2e/editor.cjs`, `channels.cjs`, `desktop.cjs`, `problems.cjs`, `themes.cjs` | `node e2e/themes.cjs bin/unagikuma` |
 | Live | the same checks against real servers | build tag `live`, servers started by `scripts/live/` | `go test -tags live ./internal/probe` |
 
+The live tests that need more than one server have a script each:
+`kafka-cluster.sh` (three brokers, of which the test stops and starts one),
+`oracle-cluster.sh` (a listener that sends clients on to two databases, over
+TCP and TLS) and `proxies.sh` (squid, tinyproxy and a SOCKS5 proxy in front
+of the real domain registries). What they do not cover: a real RAC, whose
+nodes share their data, and WHOIS over port 43, which needs a network that
+lets it out (`LIVE_WHOIS=whois.verisign-grs.com`).
+
 All of them but the live ones run on every push. The unit tests run there
 in four parts at the same time (`.github/workflows/ci.yml`).
 

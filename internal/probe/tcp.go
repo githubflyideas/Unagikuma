@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net"
 	"strconv"
 	"strings"
 	"time"
@@ -118,31 +117,33 @@ func runTCP(ctx context.Context, s Spec) Result {
 	if r, held := logins.refusal(s); held {
 		return r
 	}
-	host, port, _ := splitHostPort(s.Target)
-	ips, err := resolveDial(ctx, host, o)
-	if err != nil {
-		return classify(err, false, o)
+	if o.has("cluster") && strings.EqualFold(o.str("proto", ""), "kafka") {
+		return kafkaCluster(ctx, s, o)
 	}
+	return runTCPAt(ctx, s, s.Target)
+}
+
+// runTCPAt runs the check against one address.
+func runTCPAt(ctx context.Context, s Spec, target string) Result {
+	o := opts(s.Opts)
+	host, port, _ := splitHostPort(target)
 	start := time.Now()
-	var d net.Dialer
-	conn, addr, err := dialAny(ctx, &d, ips, strconv.Itoa(port))
+	conn, addr, err := dialTCP(ctx, host, strconv.Itoa(port), o)
 	if err != nil {
 		r := classify(err, false, o)
-		r.Evidence = &Evidence{Peer: addr}
+		if addr != "" {
+			r.Evidence = &Evidence{Peer: addr}
+		}
 		return r
 	}
 	defer conn.Close()
-	if dl, ok := ctx.Deadline(); ok {
-		_ = conn.SetDeadline(dl)
-	}
 	r := ok("TCP connect ok")
 	r.Latency = time.Since(start)
 	r.Metrics = map[string]float64{"latency_ms": ms(r.Latency)}
 	r.Evidence = &Evidence{Peer: addr}
 
 	if o.on("tls") {
-		sn := o.str("servername", host)
-		tc := tls.Client(conn, &tls.Config{ServerName: sn, InsecureSkipVerify: o.on("insecure"), NextProtos: tlsALPN(o)}) //nolint:gosec // opt-in
+		tc := tls.Client(conn, tcpTLS(o, host))
 		if err := tc.HandshakeContext(ctx); err != nil {
 			return failKeep(r, ReasonTLS, "TLS handshake failed: %v", rootErr(err))
 		}

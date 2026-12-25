@@ -149,4 +149,7 @@ type Result struct {
 	TLS      *TLSInfo           `json:"tls,omitempty"` // set when the check made a TLS handshake
 
 	refused bool // the service turned the login down (see loginGuard)
+	// idle: the server answers and cannot take the message at the moment
+	// (a Kafka broker that leads no partition); another one may.
+	idle bool
 }

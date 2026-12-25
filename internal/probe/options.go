@@ -54,13 +54,13 @@ func OptionsFor(typ string) []string {
 		add("path")
 		add(tlsOpts...)
 	case "ORACLE":
-		add("service", "user", "password", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("service", "user", "password", "cluster", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "AMQP":
 		add("user", "password", "vhost", "queue", "roundtrip", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "KAFKA":
-		add("user", "password", "mechanism", "topic", "roundtrip", "message", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("user", "password", "mechanism", "cluster", "topic", "roundtrip", "message", "field", "warn", "crit", "change", "compare", "min", "for", "direction")
 		add(tlsOpts...)
 	case "MONGODB":
 		add("user", "password", "auth-source", "role", "field", "database", "collection", "filter", "command", "json-path", "json-expect", "json-expect-num", "warn", "crit", "change", "compare", "min", "for", "direction")

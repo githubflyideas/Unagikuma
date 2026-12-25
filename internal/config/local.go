@@ -9,8 +9,9 @@ import (
 )
 
 // AimsLocal reports a monitor whose written aim is this machine itself
-// or a cloud metadata address: its target host, the proxy or registry
-// server it is told to ask, or a container on the probing node. A check
+// or a cloud metadata address: its target host, another node of its
+// cluster, the proxy or registry server it is told to ask, or a container
+// on the probing node. A check
 // aimed at the local network does not aim local. Only an administrator
 // may add such a check or change what it sends; every other saved check
 // runs with a dial guard, so a name or a redirect cannot take it here.
@@ -41,6 +42,11 @@ func aims(m *Monitor, local func(string) bool) bool {
 			v = h
 		}
 		if local(v) {
+			return true
+		}
+	}
+	for _, v := range strings.Split(m.Opts["cluster"], ",") {
+		if h, _, err := net.SplitHostPort(strings.TrimSpace(v)); err == nil && local(h) {
 			return true
 		}
 	}

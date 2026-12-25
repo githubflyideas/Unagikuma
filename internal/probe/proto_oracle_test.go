@@ -365,9 +365,10 @@ func TestOracleDeep(t *testing.T) {
 		{"listener asks for ever", server(func(f *fakeOracle) { f.resend = 1000 }), bare, ReasonProtoError, "keeps asking", 0},
 		{"listener without the service", listener(false, tnsRefuse, refuse("12514")), bare, ReasonProtoError, "no service SHOP (ORA-12514)", 0},
 		{"listener full", listener(false, tnsRefuse, refuse("12519")), bare, ReasonAssertFailed, "takes no more connections", 0},
+		{"no handler", listener(false, tnsRefuse, refuse("12520")), bare, ReasonAssertFailed, "or the listener cannot reach the instance", 0},
 		{"instance starting", listener(false, tnsRefuse, refuse("12528")), bare, ReasonAssertFailed, "starting or restricted", 0},
 		{"listener sends on", listener(false, tnsRedirect, moved), bare, ReasonOK, "node2.lan:1522", -1},
-		{"a login is not sent on", listener(false, tnsRedirect, moved), login, ReasonAssertFailed, "monitor that address", 0},
+		{"a login is not sent on", listener(false, tnsRedirect, moved), login, ReasonAssertFailed, "add that address to cluster=", 0},
 		{"another service", listener(false, 'P', "/1.1 400 Bad Request\r\n\r\n"), bare, ReasonProtoError, "TNS packet type 80", 0},
 		{"encryption demanded", server(func(f *fakeOracle) { f.flags = 0x10 }), login, ReasonAssertFailed, "native network encryption", 0},
 

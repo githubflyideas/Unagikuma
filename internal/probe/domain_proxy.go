@@ -128,6 +128,9 @@ func (n *registryNet) client() *http.Client {
 }
 
 func proxyRefused(addr string, resp *http.Response) error {
+	if resp.StatusCode == http.StatusProxyAuthRequired {
+		return errors.New("the proxy asks for a user and password, or does not accept the ones in proxy= (HTTP 407)")
+	}
 	return fmt.Errorf("the proxy refused to connect to %s: HTTP %d", addr, resp.StatusCode)
 }
 

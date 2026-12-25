@@ -163,7 +163,15 @@ func (c *kafkaConn) roundtrip(o opts, topic string, parts []kafkaPart, r Result)
 		break
 	}
 	if part < 0 {
-		return 0, failKeep(r, ReasonAssertFailed, "this broker leads no partition of the Kafka topic %s, so it takes no message: monitor one that does", topic), false
+		// So does every broker for some minutes after a restart: the cluster
+		// is fine, only this address cannot take the message now.
+		hint := "name them in cluster="
+		if o.has("cluster") {
+			hint = "cluster= does not name them"
+		}
+		r.idle, r.Degraded = true, true
+		r.Detail += "; no message was sent: other brokers lead the partitions (" + hint + ")"
+		return 0, r, false
 	}
 	for range kafkaMaxFetches {
 		req := []byte{0xff, 0xff, 0xff, 0xff} // as a consumer

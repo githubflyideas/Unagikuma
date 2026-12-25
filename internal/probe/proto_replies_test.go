@@ -172,7 +172,9 @@ func TestKafkaAndOracleReplies(t *testing.T) {
 			h[4] = typ
 			s.Write(h)
 		}
-		return pipeServe(t, srv, func(c net.Conn) Result { return oracleCheck(t.Context(), c, opts{"service": "XE"}, okResult()) })
+		return pipeServe(t, srv, func(c net.Conn) Result {
+			return oracleCheck(t.Context(), c, "127.0.0.1", opts{"service": "XE"}, okResult())
+		})
 	}
 	want(t, oracle(2), VoteOK, ReasonOK)
 	want(t, oracle(4), VoteFail, ReasonProtoError)

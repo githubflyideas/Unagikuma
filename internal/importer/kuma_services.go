@@ -364,7 +364,17 @@ func (b *kumaSpec) kafka() bool {
 	}
 	b.target("KAFKA", m.KafkaBrokers[0])
 	if len(m.KafkaBrokers) > 1 {
-		b.it.attention("It names several brokers; the first one is checked.", "Add a monitor for each of the others.")
+		// The check judges the cluster, as Uptime Kuma's client does.
+		var others []string
+		for _, a := range m.KafkaBrokers[1:] {
+			if a = strings.TrimSpace(a); a != "" && !strings.Contains(a, ":") {
+				a += ":9092"
+			}
+			if a != "" && len(others) < 16 {
+				others = append(others, a)
+			}
+		}
+		b.add("cluster", strings.Join(others, ","))
 	}
 	switch mech := strings.ToLower(m.KafkaSASL.Mechanism); mech {
 	case "", "none":

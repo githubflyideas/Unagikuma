@@ -229,6 +229,7 @@ func typeSpecs(typ string) []OptSpec {
 		out := account(text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
 		out[1] = out[1].must()
 		out = append([]OptSpec{text("service", SectionCheck, "ORCLPDB1").help("service.oracle")}, out...)
+		out = append(out, text("cluster", SectionConnect, "10.0.0.12:1521,10.0.0.13:1521").help("cluster.oracle"))
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "AMQP":
 		out := account(text("vhost", SectionCheck, "shop").needs("user"), text("queue", SectionCheck, "orders").needs("user"),
@@ -241,7 +242,8 @@ func typeSpecs(typ string) []OptSpec {
 			text("topic", SectionCheck, "orders"),
 			toggle("roundtrip", SectionCheck).needs("topic").help("roundtrip.kafka"),
 			text("message", SectionCheck, "ping").needs("roundtrip"),
-			choice("field", SectionCheck, "", kafkaFields...).help("field.kafka"))
+			choice("field", SectionCheck, "", kafkaFields...).help("field.kafka"),
+			text("cluster", SectionConnect, "10.0.0.12:9092,10.0.0.13:9092").help("cluster.kafka"))
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "MONGODB":
 		out := account(text("auth-source", SectionCheck, "admin").needs("user"),

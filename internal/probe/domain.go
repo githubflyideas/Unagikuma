@@ -63,6 +63,17 @@ func runDomain(ctx context.Context, s Spec) Result {
 	if n.used != "" {
 		source += " through " + n.used
 	}
+	if errors.Is(err, errNotRegistered) {
+		// The registry is the one that knows: the name was deleted, or it
+		// was never registered.
+		hint := ""
+		if strings.Count(name, ".") > 1 {
+			hint = " (name the registered domain, not a host in it)"
+		}
+		r := fail(ReasonDNSNXDomain, "the registry does not know %s: it is not registered%s", name, hint)
+		r.Evidence = &Evidence{Peer: source}
+		return r
+	}
 	if err != nil {
 		r := abstain(ReasonRegistry, "%v", err)
 		r.Evidence = &Evidence{Peer: source}
@@ -86,10 +97,15 @@ func runDomain(ctx context.Context, s Spec) Result {
 	return r
 }
 
-// domainExpiry asks RDAP first, then WHOIS.
+// errNotRegistered is a registry's answer that it has no such domain.
+var errNotRegistered = errors.New("the registry does not know this domain")
+
+// domainExpiry asks RDAP first, then WHOIS. A registry that does not know
+// the domain is believed when no other source has a date for it.
 func domainExpiry(ctx context.Context, name string, n *registryNet) (time.Time, string, error) {
 	o := n.o
 	var errs []string
+	unknown := "" // the source that does not know it
 	if !o.has("whois") {
 		bases := []string{o.str("rdap", "")}
 		if bases[0] == "" {
@@ -103,8 +119,14 @@ func domainExpiry(ctx context.Context, name string, n *registryNet) (time.Time, 
 			if err == nil {
 				return exp, base, nil
 			}
+			if errors.Is(err, errNotRegistered) {
+				unknown = base
+			}
 			errs = append(errs, err.Error())
 		}
+	}
+	if o.has("rdap") && unknown != "" {
+		return time.Time{}, unknown, errNotRegistered
 	}
 	if o.has("rdap") {
 		return time.Time{}, o.str("rdap", ""), errors.New(strings.Join(errs, "; "))
@@ -112,6 +134,12 @@ func domainExpiry(ctx context.Context, name string, n *registryNet) (time.Time, 
 	exp, server, err := whoisExpiry(ctx, name, o.str("whois", ""), n)
 	if err == nil {
 		return exp, "whois://" + server, nil
+	}
+	if errors.Is(err, errNotRegistered) {
+		unknown = "whois://" + server
+	}
+	if unknown != "" {
+		return time.Time{}, unknown, errNotRegistered
 	}
 	errs = append(errs, err.Error())
 	return time.Time{}, server, errors.New(strings.Join(errs, "; "))
@@ -170,7 +198,7 @@ func getJSON(ctx context.Context, url string, out any, n *registryNet) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
-		return errors.New("the registry does not know this domain")
+		return errNotRegistered
 	}
 	if resp.StatusCode/100 != 2 {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
@@ -186,7 +214,7 @@ func rdapExpiry(ctx context.Context, base, name string, n *registryNet) (time.Ti
 		} `json:"events"`
 	}
 	if err := getJSON(ctx, strings.TrimRight(base, "/")+"/domain/"+name, &doc, n); err != nil {
-		return time.Time{}, fmt.Errorf("RDAP %s: %v", base, err)
+		return time.Time{}, fmt.Errorf("RDAP %s: %w", base, err)
 	}
 	for _, e := range doc.Events {
 		if strings.EqualFold(e.Action, "expiration") {
@@ -199,6 +227,9 @@ func rdapExpiry(ctx context.Context, base, name string, n *registryNet) (time.Ti
 }
 
 var (
+	// whoisNoneRe is how registries say that nobody holds a name, at the
+	// beginning of a line: "not found" inside one can be about a contact.
+	whoisNoneRe   = regexp.MustCompile(`(?im)^\s*%*\s*(?:no match(?:ing record)?\b|(?:not|nothing) found\b|no (?:data|entries|object) found\b|domain (?:"?[\w.-]+"? )?not found\b|the queried object does not exist\b|(?:this|the) domain (?:name )?has not been registered\b|no information available about domain\b|we do not have an entry in our database\b|[\w-]+(?:\.[\w-]+)+ is free\s*$|status:\s*(?:free|available)\s*$)`)
 	whoisReferRe  = regexp.MustCompile(`(?im)^\s*(?:refer|whois):\s*(\S+)`)
 	whoisExpiryRe = regexp.MustCompile(`(?im)^\s*(?:registry expiry date|registrar registration expiration date|expiration date|expiry date|expiration time|expires on|expire date|paid-till|expires)\s*:\s*(.+?)\s*$`)
 )
@@ -224,6 +255,9 @@ func whoisExpiry(ctx context.Context, name, server string, n *registryNet) (time
 	if err != nil {
 		return time.Time{}, server, fmt.Errorf("WHOIS %s: %v", server, err)
 	}
+	if whoisNoneRe.MatchString(reply) {
+		return time.Time{}, server, errNotRegistered
+	}
 	for _, m := range whoisExpiryRe.FindAllStringSubmatch(reply, -1) {
 		if t, ok := parseExpiry(m[1]); ok {
 			return t, server, nil
@@ -248,6 +282,9 @@ func whoisQuery(ctx context.Context, server, q string, n *registryNet) (string, 
 	sc := bufio.NewScanner(io.LimitReader(conn, 1<<20))
 	for sc.Scan() {
 		b.WriteString(sc.Text() + "\n")
+	}
+	if strings.TrimSpace(b.String()) == "" {
+		return "", errors.New("it closed the connection without an answer")
 	}
 	return b.String(), nil
 }

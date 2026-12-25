@@ -1,4 +1,8 @@
 [
+  {"key": "domain_unregistered", "re": "^the registry does not know (?<name>\\S+): it is not registered( \\(name the registered domain, not a host in it\\))?$"},
+  {"key": "kafka_gone", "re": "^(?<inner>.+); no answer from (?<who>[^;]+)$"},
+  {"key": "kafka_fewer", "re": "^(?<inner>.+); the cluster has (?<n>\\d+) of the (?<of>\\d+) brokers named in cluster=$"},
+  {"key": "oracle_sends_on", "re": "^the Oracle listener sends clients on to (?<to>\\S+): add that address to cluster= to sign in there$"},
 {"key": "http_status", "re": "^HTTP (?<code>\\d+), expected (?<want>.+)$"},
 {"key": "conn_refused", "re": "^connection refused$"},
 {"key": "timeout", "re": "^no response within the timeout$"},

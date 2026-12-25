@@ -229,7 +229,7 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 		return failKeep(r, ReasonProtoError, "Kafka metadata reply is malformed: %v", err)
 	}
 	vals := map[string]float64{"brokers": float64(m.brokers)}
-	r.Detail = fmt.Sprintf("Kafka: %d brokers", m.brokers)
+	r.Detail = fmt.Sprintf("Kafka: %d %s", m.brokers, plural(m.brokers, "broker", "brokers"))
 	if m.controller < 0 {
 		r.Detail += ", no controller"
 	}
@@ -248,7 +248,7 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 				return failKeep(r, ReasonAssertFailed, "Kafka topic %s: %s", topic, kafkaError(m.topicError))
 			}
 		}
-		r.Detail += fmt.Sprintf("; %s: %d partitions, %d without a leader, %d under-replicated", name, m.partitions, m.offline, m.under)
+		r.Detail += fmt.Sprintf("; %s: %d %s, %d without a leader, %d under-replicated", name, m.partitions, plural(m.partitions, "partition", "partitions"), m.offline, m.under)
 	}
 	r = namedValues(r, vals, field)
 	judged := rulesSet(o) && (field == "offline" || strings.Contains(o.str("warn", "")+" "+o.str("crit", ""), "offline"))
@@ -262,6 +262,10 @@ func (c *kafkaConn) metadata(o opts, r Result) Result {
 	}
 	took, res, ok := c.roundtrip(o, topic, m.lead, r)
 	if !ok {
+		if res.idle && (o.str("field", "") == roundtripField || strings.Contains(o.str("warn", "")+" "+o.str("crit", ""), roundtripField)) {
+			res = noData(res, "this Kafka broker leads no partition of the topic %s at the moment, so no message was sent", topic)
+			res.idle = true
+		}
 		return res
 	}
 	r.Detail += fmt.Sprintf("; a message was written and read in %.1f ms", took)

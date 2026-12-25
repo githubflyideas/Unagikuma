@@ -302,7 +302,7 @@ func TestKafkaRoundtrip(t *testing.T) {
 		{"round trip", serve(&kafkaLog{leads: leads(0)}, nil), round, ReasonOK, "a message was written and read in", -1},
 		{"led by the last broker asked", serve(&kafkaLog{leads: leads(3)}, nil), round, ReasonOK, "written and read", -1},
 		{"own text", serve(&kafkaLog{leads: leads(0)}, nil), deepOpts("kafka", "topic", "orders", "roundtrip", "yes", "message", `{"check":true}`), ReasonOK, "written and read", -1},
-		{"leads nothing", serve(&kafkaLog{leads: leads()}, nil), round, ReasonAssertFailed, "leads no partition", 0},
+		{"leads nothing", serve(&kafkaLog{leads: leads()}, nil), round, ReasonOK, "no message was sent", -1},
 		{"replicas missing", serve(&kafkaLog{leads: leads(0), code: 19}, nil), round, ReasonAssertFailed, "not enough replicas are in sync", 0},
 		{"may not write", serve(&kafkaLog{leads: leads(0), code: 29}, nil), round, ReasonAuthError, "did not take the message", 0},
 		{"may not read", serve(&kafkaLog{leads: leads(0), read: 29}, nil), round, ReasonAuthError, "does not let it be read", 0},

@@ -49,13 +49,16 @@ func TestDomainExpiryRDAP(t *testing.T) {
 		{"soon.test", VoteOK, ReasonOK, true},
 		{"edge.test", VoteFail, ReasonExpiring, false},
 		{"gone.test", VoteFail, ReasonExpiring, false},
-		{"unknown.test", VoteAbstain, ReasonRegistry, false},
+		// The registry answers that there is no such domain: it was deleted
+		// after it expired, or never registered. Nothing is worse for its owner.
+		{"unknown.test", VoteFail, ReasonDNSNXDomain, false},
+		{"other.zone", VoteAbstain, ReasonRegistry, false}, // no registry could be asked
 	} {
 		r := Run(context.Background(), Spec{Name: c.name, Type: "DOMAIN", Target: c.name, Timeout: 5 * time.Second})
 		if r.Vote != c.vote || r.Reason != c.reason || r.Degraded != c.degraded {
 			t.Errorf("%s: %+v", c.name, r)
 		}
-		if c.vote != VoteAbstain && r.Metrics["domain.days"] == 0 {
+		if c.vote != VoteAbstain && c.reason != ReasonDNSNXDomain && r.Metrics["domain.days"] == 0 {
 			t.Errorf("%s: no days metric", c.name)
 		}
 	}
@@ -83,6 +86,31 @@ func TestDomainExpiryWHOIS(t *testing.T) {
 	r := Run(context.Background(), Spec{Name: "cn", Type: "DOMAIN", Target: "example.cn", Timeout: 5 * time.Second, Opts: map[string]string{"whois": l.Addr().String()}})
 	if r.Vote != VoteOK || r.Metrics["domain.days"] < 365 {
 		t.Fatalf("%+v", r)
+	}
+	// What registries that have only WHOIS say about a name nobody holds,
+	// and a server that says nothing, which is no such answer.
+	for _, c := range []struct {
+		reply, reason, detail string
+	}{
+		{"No match for \"EXAMPLE.CN\".\r\n>>> Last update of whois database <<<\r\n", ReasonDNSNXDomain, "not registered"},
+		{"% terms\n\nDomain: example.cn\nStatus: free\n", ReasonDNSNXDomain, "not registered"},
+		{"No matching record.\r\n", ReasonDNSNXDomain, "not registered"},
+		{"NOT FOUND\n", ReasonDNSNXDomain, "not registered"},
+		{"%% NOT FOUND\n", ReasonDNSNXDomain, "not registered"},
+		{"% nothing found\n", ReasonDNSNXDomain, "not registered"},
+		{"domain \"example.cn\" not found.\n", ReasonDNSNXDomain, "not registered"},
+		{"Domain not found.\n", ReasonDNSNXDomain, "not registered"},
+		{"\r\n    This domain name has not been registered.\r\n", ReasonDNSNXDomain, "not registered"},
+		{"example.cn is free\n", ReasonDNSNXDomain, "not registered"},
+		{"Domain Name: example.cn\nStatus: active\nThis service is free\nExpires: soon\n", ReasonRegistry, "no expiry date in the reply"},
+		{"Domain Name: example.cn\nRemarks: contact not found\n", ReasonRegistry, "no expiry date in the reply"},
+		{"", ReasonRegistry, "closed the connection without an answer"},
+	} {
+		at := serve(t, func(s net.Conn) { _, _ = bufio.NewReader(s).ReadString('\n'); fmt.Fprint(s, c.reply) })
+		r := Run(context.Background(), Spec{Name: "cn", Type: "DOMAIN", Target: "example.cn", Timeout: 5 * time.Second, Opts: map[string]string{"whois": at}})
+		if r.Reason != c.reason || !strings.Contains(r.Detail, c.detail) {
+			t.Errorf("%q: %v %s %s", c.reply, r.Vote, r.Reason, r.Detail)
+		}
 	}
 	for _, bad := range []Spec{
 		{Type: "DOMAIN", Target: "not a domain"},

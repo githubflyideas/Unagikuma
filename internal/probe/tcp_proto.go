@@ -35,7 +35,9 @@ var protoOpts = map[string]bool{"proto": true, "path": true, "user": true, "pass
 	// What a broker or a document store is asked about.
 	"vhost": true, "queue": true, "mechanism": true, "topic": true, "auth-source": true, "collection": true, "filter": true, "command": true,
 	// What a broker carries: a message sent through it, or one that arrives.
-	"roundtrip": true, "message": true, "keyword": true, "json-path": true, "json-expect": true, "json-expect-num": true}
+	"roundtrip": true, "message": true, "keyword": true, "json-path": true, "json-expect": true, "json-expect-num": true,
+	// The other nodes the account is for.
+	"cluster": true}
 
 // protoOnly names the options that belong to certain protocols.
 var protoOnly = []struct {
@@ -48,7 +50,7 @@ var protoOnly = []struct {
 	{"query", []string{"postgres", "mysql", "mssql", "oracle"}}, {"field", []string{"redis", "amqp", "kafka", "mongodb"}},
 	{"vhost", []string{"amqp"}}, {"queue", []string{"amqp"}}, {"mechanism", []string{"kafka"}}, {"topic", []string{"kafka", "mqtt"}},
 	{"roundtrip", roundtripProtos}, {"message", []string{"kafka", "mqtt"}}, {"keyword", []string{"mqtt"}}, {"json-path", []string{"mqtt", "mongodb"}}, {"json-expect", []string{"mqtt", "mongodb"}}, {"json-expect-num", []string{"mqtt", "mongodb"}},
-	{"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}}, {"command", []string{"mongodb"}},
+	{"cluster", []string{"kafka", "oracle"}}, {"auth-source", []string{"mongodb"}}, {"collection", []string{"mongodb"}}, {"filter", []string{"mongodb"}}, {"command", []string{"mongodb"}},
 }
 
 // protoNumber lists the protocols whose check can read a number that the
@@ -176,6 +178,9 @@ func validateAsked(o opts, p string) error {
 			}
 		}
 	case "kafka":
+		if _, err := clusterAddrs(o); err != nil {
+			return err
+		}
 		if v := strings.ToLower(o.str("mechanism", "plain")); v != "plain" && v != "scram-sha-256" && v != "scram-sha-512" {
 			return errors.New("mechanism must be plain, scram-sha-256 or scram-sha-512")
 		}
@@ -203,6 +208,9 @@ func validateAsked(o opts, p string) error {
 			return errors.New("database takes at most 128 characters")
 		}
 	case "oracle":
+		if _, err := clusterAddrs(o); err != nil {
+			return err
+		}
 		if o.has("service") && !oracleService.MatchString(o.str("service", "")) {
 			return errors.New("service must be a service name (letters, digits and . _ - $ #, at most 64)")
 		}
@@ -245,7 +253,7 @@ func runProto(ctx context.Context, conn net.Conn, host string, o opts, r Result,
 	case "mssql":
 		res = mssqlCheck(ctx, conn, host, o, r)
 	case "oracle":
-		res = oracleCheck(ctx, conn, o, r)
+		res = oracleCheck(ctx, conn, host, o, r)
 	case "sftp":
 		res = sftpCheck(conn, host, o, r)
 	case "minecraft":

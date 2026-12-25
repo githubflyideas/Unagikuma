@@ -1,6 +1,7 @@
 package probe
 
 import (
+	"bytes"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -9,6 +10,7 @@ import (
 	"crypto/rand"
 	"crypto/sha1" //nolint:gosec // the 11g password verifier
 	"crypto/sha512"
+	"crypto/tls"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -36,12 +38,13 @@ const (
 
 	oraLogin1, oraLogin2, oraExecute, oraLogoff = 118, 115, 94, 9
 
-	oraSDU        = 8192    // what the check asks for; the server never sends a larger packet
-	oraMaxPacket  = 32767   // what it takes all the same
-	oraMaxReply   = 1 << 20 // one reply of the server, of all its packets
-	oraMaxPackets = 512     // packets of one reply: a stream of empty ones ends too
-	oraMaxColumns = 1000
-	oraMaxRounds  = 100000 // rounds of the password hash a server may ask for (4096 is usual)
+	oraSDU            = 8192    // what the check asks for; the server never sends a larger packet
+	oraMaxPacket      = 32767   // what it takes all the same
+	oraMaxReply       = 1 << 20 // one reply of the server, of all its packets
+	oraMaxDescription = 4096    // what a listener may have the check send to a node
+	oraMaxPackets     = 512     // packets of one reply: a stream of empty ones ends too
+	oraMaxColumns     = 1000
+	oraMaxRounds      = 100000 // rounds of the password hash a server may ask for (4096 is usual)
 
 	oraField  = 12 // the version of the messages the check speaks: 19c, which every later server takes
 	oraOldest = 6  // 11.2
@@ -49,7 +52,11 @@ const (
 
 // tnsConnectPacket asks the listener for a service.
 func tnsConnectPacket(service string) []byte {
-	cd := "(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=" + service + ")(SERVER=DEDICATED)(CID=(PROGRAM=unagikuma)(HOST=unagikuma)(USER=unagikuma))))"
+	return tnsConnectWith("(DESCRIPTION=(CONNECT_DATA=(SERVICE_NAME=" + service + ")(SERVER=DEDICATED)(CID=(PROGRAM=unagikuma)(HOST=unagikuma)(USER=unagikuma))))")
+}
+
+// tnsConnectWith asks with the description a listener gave.
+func tnsConnectWith(cd string) []byte {
 	const offset = 74
 	b := make([]byte, offset, offset+len(cd))
 	binary.BigEndian.PutUint16(b[8:], 319)     // version
@@ -70,47 +77,75 @@ func tnsConnectPacket(service string) []byte {
 	return b
 }
 
-func oracleCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
+// oraMaxHops is how often a listener may send the check on: the address of
+// a cluster to a node, and that node to one of its processes.
+const oraMaxHops = 2
+
+func oracleCheck(ctx context.Context, conn net.Conn, host string, o opts, r Result) Result {
 	c := &oraConn{conn: conn}
 	var body []byte
+	var typ byte
 	pkt := tnsConnectPacket(o.str("service", "ORCL"))
-	typ := byte(tnsResend)
-	// The process the listener hands the connection to asks for the request
-	// again; one that keeps asking is not a listener.
-	for try := 0; typ == tnsResend; try++ {
-		if try == 3 {
-			return failKeep(r, ReasonProtoError, "the Oracle listener keeps asking for the request again")
+	for hop := 0; ; hop++ {
+		var res Result
+		var ok bool
+		if typ, body, res, ok = c.ask(ctx, pkt, host, o, r); !ok {
+			return res
 		}
-		if _, err := conn.Write(pkt); err != nil {
-			return protoFail(r, "CONNECT", err)
+		if typ != tnsRedirect {
+			break
 		}
-		var err error
-		if typ, body, err = c.packet(); err != nil {
-			return protoFail(r, "TNS reply", err)
-		}
-	}
-	switch typ {
-	case tnsAccept:
-	case tnsRedirect:
 		if len(body) <= 2 { // the address comes in a packet of its own
 			var err error
 			if _, body, err = c.packet(); err != nil {
 				return protoFail(r, "TNS reply", err)
 			}
 		}
-		to := tnsValue(string(body), "HOST")
-		if port := tnsValue(string(body), "PORT"); to != "" && port != "" {
+		// Before the address stands its length, after it, behind a zero, what
+		// to ask the node for.
+		where, connect, _ := strings.Cut(string(body[max(0, bytes.IndexByte(body, '(')):]), "\x00")
+		to := tnsValue(where, "HOST")
+		if port := tnsValue(where, "PORT"); to != "" && port != "" {
 			to = net.JoinHostPort(to, port)
 		}
 		if to == "" {
 			to = "another address"
 		}
-		r.Detail = oneLine("Oracle listener answered: it sends clients on to " + to)
-		if o.has("user") {
-			// The credentials belong to the address they were set for.
-			return failKeep(r, ReasonAssertFailed, "the Oracle listener sends clients on to %s: monitor that address to sign in", to)
+		if !inCluster(o, host, to) {
+			r.Detail = oneLine("Oracle listener answered: it sends clients on to " + to)
+			if o.has("user") {
+				// The credentials belong to the addresses they were set for.
+				return failKeep(r, ReasonAssertFailed, "the Oracle listener sends clients on to %s: add that address to cluster= to sign in there", to)
+			}
+			return r
 		}
-		return r
+		if hop == oraMaxHops {
+			return failKeep(r, ReasonProtoError, "the Oracle listener keeps sending the check on, last to %s", to)
+		}
+		node, port, _ := net.SplitHostPort(to)
+		next, peer, err := dialTCP(ctx, node, port, o)
+		if err != nil {
+			res := classify(err, false, o)
+			res.Detail, res.Evidence, res.Latency = oneLine("the Oracle listener sent the check on to "+to+": "+res.Detail), &Evidence{Peer: peer}, r.Latency
+			return res
+		}
+		defer next.Close()
+		if o.on("tls") {
+			tc := tls.Client(next, tcpTLS(o, node))
+			if err := tc.HandshakeContext(ctx); err != nil {
+				return failKeep(r, ReasonTLS, "TLS handshake with %s failed: %v", to, rootErr(err))
+			}
+			next = tc
+		}
+		c.conn, host = next, node
+		r.Evidence = &Evidence{Peer: peer}
+		if len(connect) > 0 && len(connect) <= oraMaxDescription {
+			pkt = tnsConnectWith(connect) // names the instance the listener chose
+		}
+		pkt[5] = 4 // sent on
+	}
+	switch typ {
+	case tnsAccept:
 	case tnsRefuse:
 		return oracleRefused(string(body[min(len(body), 4):]), o, r)
 	default:
@@ -191,6 +226,33 @@ func oracleCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
 	return r
 }
 
+// ask sends the request and returns the listener's answer. The process the
+// listener hands the connection to asks for the request again; one that
+// keeps asking is not a listener. Over TLS that process shares no keys with
+// the listener: it asks for a handshake of its own on the same connection.
+func (c *oraConn) ask(ctx context.Context, pkt []byte, host string, o opts, r Result) (byte, []byte, Result, bool) {
+	for range 3 {
+		if _, err := c.conn.Write(pkt); err != nil {
+			return 0, nil, protoFail(r, "CONNECT", err), false
+		}
+		typ, body, err := c.packet()
+		if err != nil {
+			return 0, nil, protoFail(r, "TNS reply", err), false
+		}
+		if typ != tnsResend {
+			return typ, body, r, true
+		}
+		if old, ok := c.conn.(*tls.Conn); ok && c.flags&8 != 0 {
+			fresh := tls.Client(old.NetConn(), tcpTLS(o, host))
+			if err := fresh.HandshakeContext(ctx); err != nil {
+				return 0, nil, failKeep(r, ReasonTLS, "TLS handshake with the Oracle server behind the listener failed: %v", rootErr(err)), false
+			}
+			c.conn = fresh
+		}
+	}
+	return 0, nil, failKeep(r, ReasonProtoError, "the Oracle listener keeps asking for the request again"), false
+}
+
 // tnsValue is the value of a key in a TNS description, "" if it has none.
 func tnsValue(s, key string) string {
 	_, rest, ok := strings.Cut(s, "("+key+"=")
@@ -210,7 +272,9 @@ func oracleRefused(text string, o opts, r Result) Result {
 	switch code := tnsValue(text, "ERR"); code {
 	case "12514", "12505", "12504":
 		return failKeep(r, ReasonProtoError, "the Oracle listener has no service %s (ORA-%s): set service= to one it offers", service, code)
-	case "12516", "12518", "12519", "12520":
+	case "12516", "12520": // also when the listener knows the instance but cannot reach it
+		return failKeep(r, ReasonAssertFailed, "Oracle has no free process for service %s (ORA-%s): its processes are used up, or the listener cannot reach the instance", service, code)
+	case "12518", "12519":
 		return failKeep(r, ReasonAssertFailed, "Oracle takes no more connections for service %s (ORA-%s): its processes or sessions are used up", service, code)
 	case "12526", "12527", "12528":
 		return failKeep(r, ReasonAssertFailed, "the Oracle instance behind service %s is starting or restricted (ORA-%s)", service, code)
@@ -252,6 +316,7 @@ var (
 // returns nothing, and the caller looks at err once.
 type oraConn struct {
 	conn  net.Conn
+	flags byte // of the last packet
 	long  bool // packets carry a length of four bytes
 	field byte // the version of the messages, the lower of the two sides
 	newer bool // a server of 21c or later adds to its errors whatever the version agreed on
@@ -278,6 +343,7 @@ func (c *oraConn) packet() (byte, []byte, error) {
 	if n < 8 || n > oraMaxPacket {
 		return 0, nil, fmt.Errorf("not an Oracle listener: the reply has length %d", n)
 	}
+	c.flags = h[5]
 	b := make([]byte, n-8)
 	_, err := io.ReadFull(c.conn, b)
 	return h[4], b, err
