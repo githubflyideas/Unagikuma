@@ -68,6 +68,9 @@ type PlannedNotice struct {
 	Max int // cap in force (0 = unlimited)
 	// Flaps is the number of reopens folded into a RECOVERY summary.
 	Flaps int
+	// Again marks a failure told although it is being held back: the
+	// readers had heard that it was over.
+	Again bool
 }
 
 // Incident lifecycle events worth recording.
@@ -123,6 +126,11 @@ type IncidentState struct {
 	// Group is the id of the message this incident was told in together
 	// with others (see alertgroup.go); "" when it was told on its own.
 	Group string `json:"group,omitzero"`
+	// ToldUp: the last the readers heard of it is that it had recovered.
+	ToldUp bool `json:"told_up,omitzero"`
+	// DownAgain is when a failure that is held back (capped, ACKed,
+	// silenced) is told after all, because of ToldUp.
+	DownAgain time.Time `json:"down_again,omitzero"`
 	// Escalated counts the escalation steps already sent.
 	Escalated int `json:"escalated,omitzero"`
 	// Responders was written by on-call rotations (removed); it is kept so
@@ -139,7 +147,10 @@ func (s *IncidentState) told() bool {
 }
 
 // Delivered books a problem notification that reached someone.
-func (s *IncidentState) Delivered() { s.Told++; s.Undelivered, s.RetryAt = 0, time.Time{} }
+func (s *IncidentState) Delivered() {
+	s.Told++
+	s.Undelivered, s.RetryAt, s.ToldUp = 0, time.Time{}, false
+}
 
 // NotDelivered books a problem notification that no channel delivered. It
 // does not count towards the cap, and the next one is due after wait,
@@ -162,6 +173,9 @@ func (s *IncidentState) NotDelivered(now time.Time, wait, most time.Duration) {
 		wait = most // the repeat interval would send it by then anyway
 	}
 	s.RetryAt = now.Add(wait)
+	if s.ToldUp { // they still think it is over, whatever holds it back
+		s.DownAgain = s.RetryAt
+	}
 }
 
 // Open reports whether the incident is currently failing.
@@ -210,8 +224,12 @@ func Fail(prev *IncidentState, now time.Time, reasonClass string, p NotifyPolicy
 		n, e := Advance(s, now, p)
 		notices, events = append(notices, n...), append(events, e...)
 	case s.quiet(now):
-		// Capped, ACKed or silenced: fold the flap into the summary.
+		// Capped, ACKed or silenced: fold the flap into the summary. Who
+		// was told it had recovered hears of it if it stays down.
 		s.QuietFlaps++
+		if s.ToldUp {
+			s.DownAgain = now.Add(downAgainAfter(p))
+		}
 	case max == 0 || s.NotifyCount < max:
 		notices = append(notices, s.sent(NoticeReopen, now, max))
 		if s.Capped {
@@ -221,10 +239,17 @@ func Fail(prev *IncidentState, now time.Time, reasonClass string, p NotifyPolicy
 	return s, notices, events
 }
 
+// downAgainAfter is how long a failure held back must last, after its
+// readers were told it had recovered, before they hear of it: longer than
+// a quick flap, so that flapping stays quiet.
+func downAgainAfter(p NotifyPolicy) time.Duration {
+	return min(5*time.Minute, p.ReopenWindow/2)
+}
+
 // sent books one problem notification.
 func (s *IncidentState) sent(kind NoticeKind, now time.Time, max int) PlannedNotice {
 	s.NotifyCount++
-	s.LastNotifyAt = now
+	s.LastNotifyAt, s.DownAgain = now, time.Time{}
 	if max > 0 && s.NotifyCount >= max {
 		s.Capped = true
 	}
@@ -249,7 +274,7 @@ func Advance(s *IncidentState, now time.Time, p NotifyPolicy) (notices []Planned
 	if !s.ResolvedAt.IsZero() {
 		if !s.SummaryDue.IsZero() && !now.Before(s.SummaryDue) {
 			notices = append(notices, PlannedNotice{Kind: NoticeRecovery, Seq: s.NotifyCount, Max: p.max(s.Low), Flaps: s.QuietFlaps})
-			s.SummaryDue, s.QuietFlaps = time.Time{}, 0
+			s.SummaryDue, s.QuietFlaps, s.ToldUp = time.Time{}, 0, true
 		}
 		if now.Sub(s.ResolvedAt) >= p.ReopenWindow && s.SummaryDue.IsZero() {
 			s.Closed = true
@@ -257,10 +282,22 @@ func Advance(s *IncidentState, now time.Time, p NotifyPolicy) (notices []Planned
 		}
 		return notices, events
 	}
+	max := p.max(s.Low)
+	if !s.DownAgain.IsZero() && !now.Before(s.DownAgain) && !now.Before(s.SilencedUntil) {
+		// Past the cap and the ACK: the last they heard was "recovered".
+		// A notice beyond the cap counts as the last one of it, so that it
+		// is tried again like any other when nobody gets it.
+		if max > 0 && s.NotifyCount >= max {
+			s.NotifyCount = max - 1
+		}
+		s.RetryAt = time.Time{}
+		n := s.sent(NoticeReopen, now, max)
+		n.Again = true
+		return append(notices, n), events
+	}
 	if s.quiet(now) {
 		return notices, events
 	}
-	max := p.max(s.Low)
 	if s.Low && !p.NotifyDegraded {
 		return notices, events
 	}
@@ -299,6 +336,7 @@ func Recover(s *IncidentState, now time.Time, p NotifyPolicy) []PlannedNotice {
 // recovered are the notices owed for the end of an incident. It is asked
 // again when a problem notice arrives only after the end.
 func recovered(s *IncidentState, now time.Time, p NotifyPolicy) []PlannedNotice {
+	s.DownAgain = time.Time{}
 	switch {
 	case s.Low, !s.told(), !p.Recovery:
 		// Low-priority incidents and incidents nobody was told about end
@@ -313,6 +351,7 @@ func recovered(s *IncidentState, now time.Time, p NotifyPolicy) []PlannedNotice 
 	case s.Acked && !p.RecoveryAfterAck:
 		return nil
 	}
+	s.ToldUp = true
 	return []PlannedNotice{{Kind: NoticeRecovery, Seq: s.NotifyCount, Max: p.max(s.Low)}}
 }
 

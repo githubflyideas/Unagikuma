@@ -324,3 +324,147 @@ func TestRecoveryOnlyAfterDelivery(t *testing.T) {
 		t.Fatalf("recovery of an older incident: %+v", ns)
 	}
 }
+
+// flapUntilCapped is an incident of the default policy whose notifications
+// were used up by a service that flaps: the last its readers heard is that
+// it had recovered, at at.
+func flapUntilCapped(t *testing.T, p NotifyPolicy) (*IncidentState, time.Time) {
+	t.Helper()
+	s, _, _ := Fail(nil, t0, "", p)
+	s.Delivered()
+	at := t0
+	for i := range p.Max {
+		if i > 0 {
+			at = at.Add(time.Minute)
+			if _, ns, _ := Fail(s, at, "", p); len(ns) != 1 {
+				t.Fatalf("reopen %d: %+v", i, ns)
+			}
+			s.Delivered()
+		}
+		at = at.Add(time.Minute)
+		if ns := Recover(s, at, p); len(ns) != 1 || ns[0].Kind != NoticeRecovery {
+			t.Fatalf("recovery %d: %+v", i, ns)
+		}
+	}
+	if !s.Capped {
+		t.Fatalf("not capped: %+v", s)
+	}
+	return s, at
+}
+
+// advanced are the notices of every minute from from to to.
+func advanced(s *IncidentState, from, to time.Time, p NotifyPolicy) (out []PlannedNotice, at []time.Time) {
+	for now := from; !now.After(to); now = now.Add(time.Minute) {
+		ns, _ := Advance(s, now, p)
+		for _, n := range ns {
+			out, at = append(out, n), append(at, now)
+			s.Delivered()
+		}
+	}
+	return out, at
+}
+
+// The service that used up its notifications by flapping and then stays
+// down: its readers were told it had recovered, so they are told again,
+// once, after it has stayed down for a while.
+func TestDownAgainAfterRecoveryIsTold(t *testing.T) {
+	p := defaultPolicy()
+	s, at := flapUntilCapped(t, p)
+	down := at.Add(time.Minute)
+	if _, ns, _ := Fail(s, down, "", p); len(ns) != 0 {
+		t.Fatalf("told at once: %+v", ns)
+	}
+	ns, when := advanced(s, down, down.Add(24*time.Hour), p)
+	if len(ns) != 1 || ns[0].Kind != NoticeReopen || !ns[0].Again || ns[0].Seq != 3 || ns[0].Max != 3 || !when[0].Equal(down.Add(5*time.Minute)) {
+		t.Fatalf("down for a day: %+v at %v", ns, when)
+	}
+}
+
+// Flapping faster than that stays as quiet as before: one summary once it
+// has been fine for the whole reopen window.
+func TestQuickFlapsStayQuiet(t *testing.T) {
+	p := defaultPolicy()
+	s, at := flapUntilCapped(t, p)
+	for range 60 {
+		at = at.Add(time.Minute)
+		if _, ns, _ := Fail(s, at, "", p); len(ns) != 0 {
+			t.Fatalf("flap: %+v", ns)
+		}
+		if ns, _ := Advance(s, at.Add(30*time.Second), p); len(ns) != 0 {
+			t.Fatalf("while down briefly: %+v", ns)
+		}
+		at = at.Add(time.Minute)
+		if ns := Recover(s, at, p); len(ns) != 0 {
+			t.Fatalf("flap recovery: %+v", ns)
+		}
+	}
+	ns, _ := advanced(s, at, at.Add(time.Hour), p)
+	if len(ns) != 1 || ns[0].Kind != NoticeRecovery || ns[0].Flaps != 60 {
+		t.Fatalf("summary: %+v", ns)
+	}
+}
+
+// Silence holds it until the silence ends.
+func TestDownAgainWaitsForSilence(t *testing.T) {
+	p := defaultPolicy()
+	s, at := flapUntilCapped(t, p)
+	Silence(s, at.Add(time.Hour))
+	Fail(s, at.Add(time.Minute), "", p)
+	ns, when := advanced(s, at.Add(time.Minute), at.Add(3*time.Hour), p)
+	if len(ns) != 1 || !when[0].Equal(at.Add(time.Hour)) {
+		t.Fatalf("%+v at %v", ns, when)
+	}
+}
+
+// Who acknowledged and was then told it had recovered is told that it
+// failed again, once; the acknowledgement still stops the repeats.
+func TestDownAgainAfterAck(t *testing.T) {
+	p := defaultPolicy()
+	s, _, _ := Fail(nil, t0, "network", p)
+	s.Delivered()
+	Ack(s, "alice", t0.Add(time.Minute), 0, p)
+	if ns := Recover(s, t0.Add(2*time.Minute), p); len(ns) != 1 {
+		t.Fatalf("recovery: %+v", ns)
+	}
+	down := t0.Add(3 * time.Minute)
+	if _, ns, _ := Fail(s, down, "network", p); len(ns) != 0 {
+		t.Fatalf("told at once: %+v", ns)
+	}
+	ns, when := advanced(s, down, down.Add(5*time.Hour), p)
+	if len(ns) != 1 || ns[0].Kind != NoticeReopen || !when[0].Equal(down.Add(5*time.Minute)) {
+		t.Fatalf("%+v at %v", ns, when)
+	}
+}
+
+// When no channel delivers it, it is tried again, acknowledged or not.
+func TestDownAgainNotDelivered(t *testing.T) {
+	p := defaultPolicy()
+	s, at := flapUntilCapped(t, p)
+	s.Acked = true
+	down := at.Add(time.Minute)
+	Fail(s, down, "", p)
+	due := down.Add(5 * time.Minute)
+	if ns, _ := Advance(s, due, p); len(ns) != 1 {
+		t.Fatalf("%+v", ns)
+	}
+	s.NotDelivered(due, 2*time.Minute, p.Repeat)
+	if ns, _ := Advance(s, due.Add(time.Minute), p); len(ns) != 0 {
+		t.Fatalf("retried too soon: %+v", ns)
+	}
+	if ns, _ := Advance(s, due.Add(2*time.Minute), p); len(ns) != 1 || !ns[0].Again {
+		t.Fatalf("not retried: %+v", ns)
+	}
+}
+
+// A short reopen window shortens the wait with it.
+func TestDownAgainShortWindow(t *testing.T) {
+	p := defaultPolicy()
+	p.ReopenWindow = 4 * time.Minute
+	s, at := flapUntilCapped(t, p)
+	down := at.Add(time.Minute)
+	Fail(s, down, "", p)
+	_, when := advanced(s, down, down.Add(time.Hour), p)
+	if len(when) != 1 || !when[0].Equal(down.Add(2*time.Minute)) {
+		t.Fatalf("%v", when)
+	}
+}

@@ -337,6 +337,9 @@ func (e *Engine) message(inc *Incident, n PlannedNotice, now time.Time) notify.M
 	if msg.Title == "" {
 		msg.Title = inc.Monitor
 	}
+	if n.Again {
+		msg.Body = e.text("down_again")
+	}
 	if n.Kind == NoticeRecovery {
 		msg.Status = StatusOK
 		if n.Flaps > 0 {
