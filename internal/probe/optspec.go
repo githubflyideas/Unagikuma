@@ -215,7 +215,8 @@ func typeSpecs(typ string) []OptSpec {
 		return append(append(out, valueRules()...), tlsSpecs()...)
 	case "POSTGRES", "MYSQL":
 		out := login(text("database", SectionCheck, "app"),
-			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"))
+			text("query", SectionCheck, "SELECT count(*) FROM orders").needs("user"),
+			choice("role", SectionJudge, "", sqlRoles...).needs("user").help("role.sql"))
 		return append(append(out, valueRules()...), toggle("ssl", SectionConnect))
 	case "SFTP":
 		out := login()

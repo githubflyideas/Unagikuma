@@ -72,7 +72,7 @@ func OptionsFor(typ string) []string {
 		// Neither protocol runs over TLS: a certificate option would never
 		// be judged.
 	case "POSTGRES", "MYSQL":
-		add("user", "password", "database", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
+		add("user", "password", "database", "role", "ssl", "query", "warn", "crit", "change", "compare", "min", "for", "direction")
 	case "PING":
 		addMap(pingOpts)
 		delete(set, "interval") // the spacing of echoes, not the monitor's interval; rarely wanted

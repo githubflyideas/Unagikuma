@@ -291,6 +291,10 @@ func (c *amqpConn) roundtrip(r Result) Result {
 	}
 	p, res, ok := c.expect(50, 11, "temporary queue", r)
 	if !ok {
+		if res.Reason == ReasonTimeout {
+			// It says nothing: the nodes that are left wait for the others.
+			res.Detail = "the AMQP broker created no queue in time; a RabbitMQ cluster that has lost its majority answers like this"
+		}
 		return res
 	}
 	if len(p) < 1 || p[0] == 0 || len(p) < 1+int(p[0]) {

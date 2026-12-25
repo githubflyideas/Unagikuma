@@ -265,6 +265,23 @@ orders IN POSTGRES db1 user=monitor password=${secret:pg} database=shop query="S
 conn   IN MYSQL    db2 user=monitor password=${secret:my} query="SELECT COUNT(*) FROM information_schema.processlist" warn=150
 ```
 
+**Members of a replicated service.** A server can answer while the service around it is broken. `role=` holds a member to its part, and then the check also asks whether that part is fulfilled:
+
+| Type | `role=` | Fails when | Degraded when |
+|---|---|---|---|
+| `POSTGRES` | `primary` | the server is a standby | |
+| | `replica` | it is a primary, or receives nothing from its primary | |
+| `MYSQL` (and MariaDB) | `primary` | the server is read-only | |
+| | `replica` | it is no replica, or receives or applies nothing; the reason the server gives is in the result, and otherwise how many seconds it is behind | |
+| `REDIS` (and Valkey) | `master` | it is a replica | |
+| | `replica` | it is a master, or not connected to its master | it is copying the data of its master |
+| | `sentinel` | the Sentinels agree that a master is down and none took its place | this Sentinel alone misses a master, or too few Sentinels are left to replace one |
+| `MONGODB` | `primary`, `secondary`, … | the member has another part | the replica set has no primary, so nothing can be written |
+
+`POSTGRES` and `MYSQL` need `user=` for it; the account of a MySQL replica needs `REPLICATION CLIENT` (MariaDB: `REPLICA MONITOR`) and is told so when it lacks it. A standby of PostgreSQL that takes its changes from an archive, and services that replicate in their own way, are held to the part alone. How far a standby is behind is a query: `query="SELECT coalesce(extract(epoch FROM now() - pg_last_xact_replay_timestamp()), 0)" warn=60`.
+
+Without `role=`, a `REDIS` monitor fails when the node belongs to a Redis Cluster that serves nothing (it looks up one key, `unagikuma`, that need not exist), a `MONGODB` monitor when the member is neither primary nor secondary, and it is degraded when the set has no primary. A RabbitMQ cluster that has lost its majority still accepts logins and names its queues: `roundtrip=yes` finds that out.
+
 More services are signed in to and asked for a number. Each needs an account that can only read; without `user=` the check ends at the service's greeting, as before.
 
 - `MSSQL` signs in with a SQL Server login and runs `SELECT 1`, or `query=` with the same rules as above (`database=` picks the database). The login is sent over an encrypted connection only, and a server without encryption is refused; `ssl=yes` also verifies its certificate, which many servers sign themselves. `tls=yes` is for a server that expects TLS from the first byte (TDS 8, "strict"). SQL Server has no read-only session, so the statement itself is held to one `SELECT`: no word that starts another statement, writes or locks, and no comments; write a column with such a name in `[brackets]`. Windows authentication is not supported.

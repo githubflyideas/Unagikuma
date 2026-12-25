@@ -16,7 +16,9 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strconv"
+	"strings"
 )
 
 const (
@@ -259,8 +261,17 @@ func (l *myLogin) reply(p []byte, r Result) (Result, bool) {
 
 // ping sends COM_PING once logged in (or runs the monitor's query).
 func (l *myLogin) ping(r Result) Result {
+	part := ""
+	if want := strings.ToLower(l.o.str("role", "")); want != "" {
+		var ok bool
+		if part, r, ok = l.role(want, r); !ok {
+			l.m.seq = 0
+			_ = l.m.write([]byte{0x01}) // COM_QUIT
+			return r
+		}
+	}
 	if l.o.has("query") {
-		return l.query(r)
+		return l.query(part, r)
 	}
 	m := l.m
 	m.seq = 0
@@ -277,7 +288,7 @@ func (l *myLogin) ping(r Result) Result {
 	}
 	m.seq = 0
 	_ = m.write([]byte{0x01}) // COM_QUIT
-	r.Detail = "MySQL " + l.version + ": login and ping ok"
+	r.Detail = oneLine("MySQL " + l.version + part + ": login and ping ok")
 	return r
 }
 
@@ -288,7 +299,101 @@ type myResult struct {
 	rows  int  // 0, 1, or 2 for more than one (the rest is not read)
 	ok    bool // an OK packet: no result set
 	err   string
-	code  int // the error number with err
+	code  int      // the error number with err
+	names []string // the columns, the first myMaxNames of them
+	row   []byte   // the first row as it came
+}
+
+const myMaxNames = 256
+
+// value is a column of the first row by one of its names, "" when it is
+// not there or null.
+func (m myResult) value(names ...string) string {
+	b := m.row
+	for _, n := range m.names {
+		var v string
+		if len(b) == 0 {
+			return ""
+		}
+		if b[0] == 0xfb { // null
+			b = b[1:]
+		} else {
+			size, rest, ok := myLenEnc(b)
+			if !ok || uint64(len(rest)) < size {
+				return ""
+			}
+			v, b = string(rest[:size]), rest[size:]
+		}
+		if slices.Contains(names, n) {
+			return v
+		}
+	}
+	return ""
+}
+
+// myColumn is the name in a column definition: the fifth of its texts.
+func myColumn(def []byte) string {
+	for i := range 5 {
+		n, rest, ok := myLenEnc(def)
+		if !ok || uint64(len(rest)) < n {
+			return ""
+		}
+		if i == 4 {
+			return string(rest[:n])
+		}
+		def = rest[n:]
+	}
+	return ""
+}
+
+// role compares the server's part with the one it must have. A primary is
+// a server that takes writes; a replica one that receives and applies the
+// changes of another.
+func (l *myLogin) role(want string, r Result) (string, Result, bool) {
+	if want == "primary" {
+		res, err := l.exec("SELECT @@global.read_only")
+		switch {
+		case err != nil:
+			return "", protoFail(r, "role", err), false
+		case res.err != "":
+			return "", failKeep(r, ReasonAssertFailed, "MySQL does not say whether it takes writes: %s", res.err), false
+		case res.first != "0":
+			return "", failKeep(r, ReasonAssertFailed, "MySQL is read-only, expected the primary"), false
+		}
+		return " (primary)", r, true
+	}
+	res, err := l.exec("SHOW REPLICA STATUS")
+	if err == nil && res.code == 1064 { // before MySQL 8.0.22 and MariaDB 10.5
+		res, err = l.exec("SHOW SLAVE STATUS")
+	}
+	switch {
+	case err != nil:
+		return "", protoFail(r, "role", err), false
+	case res.code == 1227 || res.code == 1142 || res.code == 1045:
+		return "", noData(r, "the account may not read the state of the replication: grant it REPLICATION CLIENT (MariaDB: REPLICA MONITOR): %s", res.err), false
+	case res.err != "":
+		return "", failKeep(r, ReasonAssertFailed, "MySQL does not say how it replicates: %s", res.err), false
+	case res.rows == 0:
+		return "", failKeep(r, ReasonAssertFailed, "MySQL is not a replica"), false
+	}
+	from := net.JoinHostPort(res.value("Source_Host", "Master_Host"), res.value("Source_Port", "Master_Port"))
+	why := func(text string) string {
+		if text == "" {
+			return "it reports no error"
+		}
+		return text
+	}
+	if s := res.value("Replica_IO_Running", "Slave_IO_Running"); s != "Yes" {
+		return "", failKeep(r, ReasonAssertFailed, "the MySQL replica receives nothing from %s: %s", from, why(res.value("Last_IO_Error"))), false
+	}
+	if s := res.value("Replica_SQL_Running", "Slave_SQL_Running"); s != "Yes" {
+		return "", failKeep(r, ReasonAssertFailed, "the MySQL replica no longer applies the changes of %s: %s", from, why(res.value("Last_SQL_Error"))), false
+	}
+	part := " (replica of " + from
+	if s := res.value("Seconds_Behind_Source", "Seconds_Behind_Master"); s != "" {
+		part += ", " + s + " s behind"
+	}
+	return part + ")", r, true
 }
 
 // exec sends COM_QUERY and reads the answer: an error, an OK, or a result
@@ -321,8 +426,12 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 		return res, errors.New("malformed result set")
 	}
 	for i := uint64(0); i < cols; i++ { // column definitions
-		if _, err := m.read(); err != nil {
+		def, err := m.read()
+		if err != nil {
 			return res, err
+		}
+		if i < myMaxNames {
+			res.names = append(res.names, myColumn(def))
 		}
 	}
 	p, err = m.read() // EOF after the definitions
@@ -342,7 +451,7 @@ func (l *myLogin) exec(sql string) (myResult, error) {
 		res.err, res.code = fmt.Sprintf("%s (%d)", msg, code), code
 	case len(p) > 0 && p[0] == 0xfe && len(p) < 9: // no rows
 	default:
-		res.rows = 1
+		res.rows, res.row = 1, p
 		if len(p) > 0 && p[0] == 0xfb {
 			res.null = true
 		} else if n, rest, ok := myLenEnc(p); ok && uint64(len(rest)) >= n {
@@ -383,7 +492,7 @@ func myLenEnc(b []byte) (uint64, []byte, bool) {
 
 // query runs the monitor's SELECT in a read-only session and judges the
 // number it returns.
-func (l *myLogin) query(r Result) Result {
+func (l *myLogin) query(part string, r Result) Result {
 	quit := func() { l.m.seq = 0; _ = l.m.write([]byte{0x01}) }
 	defer quit()
 	res, err := l.exec("SET SESSION TRANSACTION READ ONLY")
@@ -411,7 +520,7 @@ func (l *myLogin) query(r Result) Result {
 	if res.err != "" {
 		return failKeep(r, ReasonAssertFailed, "the query failed: %s", res.err)
 	}
-	r.Detail = "MySQL " + l.version
+	r.Detail = oneLine("MySQL " + l.version + part)
 	return queryNumber(r, l.o, res.first, res.null, res.rows)
 }
 

@@ -57,13 +57,25 @@ func mongoCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
 		}
 		return failKeep(r, ReasonAssertFailed, "MongoDB role is %s, expected %s", role, want)
 	}
+	if role == mongoIdle {
+		return failKeep(r, ReasonAssertFailed, "the MongoDB member serves nothing: it is neither primary nor secondary (starting, copying the data, or recovering)")
+	}
 	switch {
 	case o.has("field"):
-		return m.status(o.str("field", ""), r)
+		r = m.status(o.str("field", ""), r)
 	case o.has("collection"):
-		return m.count(o, r)
+		r = m.count(o, r)
 	case o.has("command"):
-		return m.command(o, r)
+		r = m.command(o, r)
+	}
+	// A set that has lost its majority still answers and reads: the member
+	// says it by naming no primary.
+	if t, v, ok := bsonField(reply, "setName"); ok && r.Vote == VoteOK && role != "primary" {
+		if _, _, named := bsonField(reply, "primary"); !named {
+			set, _ := bsonString(t, v)
+			r.Degraded = true
+			r.Detail = oneLine(r.Detail + "; the replica set " + set + " has no primary, so nothing can be written")
+		}
 	}
 	return r
 }
@@ -77,6 +89,9 @@ func bsonNumber2(doc []byte, name string) (float64, bool) {
 }
 
 // mongoRole is what the member says it is.
+// mongoIdle is a member that has no part in its set at the moment.
+const mongoIdle = "neither primary nor secondary"
+
 func mongoRole(hello []byte) string {
 	is := func(k string) bool { v, _ := bsonNumber2(hello, k); return v == 1 }
 	t, v, _ := bsonField(hello, "msg")
@@ -94,8 +109,8 @@ func mongoRole(hello []byte) string {
 			return "primary"
 		}
 		return "standalone"
-	case inSet:
-		return "neither primary nor secondary"
+	case inSet || is("isreplicaset"):
+		return mongoIdle
 	}
 	return ""
 }

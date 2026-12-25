@@ -38,7 +38,7 @@ func postgresCheck(ctx context.Context, conn net.Conn, host string, o opts, r Re
 	var p []byte
 	p = binary.BigEndian.AppendUint32(p, 196608) // protocol 3.0
 	params := [][2]string{{"user", user}, {"database", db}, {"application_name", "unagikuma"}}
-	if o.has("query") {
+	if o.has("query") || o.has("role") {
 		// Whatever the statement does, this session cannot write.
 		params = append(params, [2]string{"default_transaction_read_only", "on"})
 		// The server stops the statement when the check gives up: a slow
@@ -205,53 +205,122 @@ func (l *pgLogin) sasl(code uint32, data []byte, r Result) (Result, bool) {
 
 // selectOne proves the database answers a query once it is ready for one.
 func (l *pgLogin) selectOne(r Result) Result {
+	defer func() { _ = l.send('X', nil) }()
+	name := "PostgreSQL"
+	if l.version != "" {
+		name += " " + l.version
+	}
+	if want := strings.ToLower(l.o.str("role", "")); want != "" {
+		role, res, ok := l.role(want, r)
+		if !ok {
+			return res
+		}
+		name += " (" + role + ")"
+	}
 	query := "SELECT 1"
 	custom := l.o.has("query")
 	if custom {
 		query = statement(l.o.str("query", ""))
 	}
-	if err := l.send('Q', append([]byte(query), 0)); err != nil {
+	a, err := l.ask(query)
+	switch {
+	case err != nil:
 		return protoFail(r, "query", err)
+	case a.code != "" && custom && pgNoData(a.code):
+		return noData(r, "the query cannot read its value: %s", a.msg)
+	case a.code != "" && custom:
+		return failKeep(r, ReasonAssertFailed, "the query failed: %s", a.msg)
+	case a.code != "":
+		return failKeep(r, ReasonAssertFailed, "SELECT 1 failed: %s", a.msg)
+	case custom:
+		r.Detail = name
+		return queryNumber(r, l.o, a.first, a.null, a.rows)
 	}
-	var first string
-	var null bool
-	rows := 0
+	r.Detail = name + ": login and SELECT 1 ok"
+	if name == "PostgreSQL" {
+		r.Detail = "PostgreSQL login and SELECT 1 ok"
+	}
+	return r
+}
+
+// pgAnswer is what a statement answered: the first column of its first
+// row, or an error.
+type pgAnswer struct {
+	first     string
+	null      bool
+	rows      int
+	code, msg string
+}
+
+// ask runs one statement and reads its answer to the end.
+func (l *pgLogin) ask(query string) (pgAnswer, error) {
+	var a pgAnswer
+	if err := l.send('Q', append([]byte(query), 0)); err != nil {
+		return a, err
+	}
 	for {
 		typ, body, err := pgRead(l.br)
 		if err != nil {
-			return protoFail(r, "query", err)
+			return a, err
 		}
 		switch typ {
 		case 'E':
-			code, msg := pgError(body)
-			if custom && pgNoData(code) {
-				return noData(r, "the query cannot read its value: %s", msg)
+			if a.code, a.msg = pgError(body); a.code == "" {
+				a.code = "XX000"
 			}
-			if custom {
-				return failKeep(r, ReasonAssertFailed, "the query failed: %s", msg)
+			// The server may end the connection after an error; what it said
+			// is the answer then as well.
+			if _, _, err := pgRead(l.br); err != nil {
+				return a, nil
 			}
-			return failKeep(r, ReasonAssertFailed, "SELECT 1 failed: %s", msg)
+			return a, nil
 		case 'D':
-			if rows == 0 {
-				first, null = pgFirstColumn(body)
+			if a.rows == 0 {
+				a.first, a.null = pgFirstColumn(body)
 			}
-			rows++
+			a.rows++
 		case 'Z':
-			_ = l.send('X', nil)
-			r.Detail = "PostgreSQL login and SELECT 1 ok"
-			if l.version != "" {
-				r.Detail = "PostgreSQL " + l.version + ": login and SELECT 1 ok"
-			}
-			if custom {
-				r.Detail = "PostgreSQL"
-				if l.version != "" {
-					r.Detail += " " + l.version
-				}
-				return queryNumber(r, l.o, first, null, rows)
-			}
-			return r
+			return a, nil
 		}
 	}
+}
+
+// sqlRoles are the parts of a replicated database server, as role= names
+// them.
+var sqlRoles = []string{"primary", "replica"}
+
+// pgRole says which part the server has and, for a replica, whether the
+// changes of its primary arrive: by streaming, or "archive" where they
+// never came that way since it started (it restores WAL files, or keeps no
+// count of them).
+const pgRole = "SELECT CASE WHEN NOT pg_is_in_recovery() THEN 'primary' WHEN EXISTS (SELECT 1 FROM pg_stat_wal_receiver) THEN 'replica' " +
+	"WHEN pg_last_wal_receive_lsn() IS NULL THEN 'archive' ELSE 'cut off' END"
+
+// role compares the server's part with the one it must have.
+func (l *pgLogin) role(want string, r Result) (string, Result, bool) {
+	a, err := l.ask(pgRole)
+	if err == nil && a.code != "" {
+		// A service built on PostgreSQL that replicates in its own way does
+		// not know how it is fed, but knows its part.
+		a, err = l.ask("SELECT CASE WHEN pg_is_in_recovery() THEN 'archive' ELSE 'primary' END")
+	}
+	if err != nil {
+		return "", protoFail(r, "role", err), false
+	}
+	if a.code != "" {
+		return "", failKeep(r, ReasonAssertFailed, "the server does not say whether it is a primary: %s", a.msg), false
+	}
+	got := a.first
+	if got != "primary" {
+		got = "replica"
+	}
+	if got != want {
+		return "", failKeep(r, ReasonAssertFailed, "PostgreSQL role is %s, expected %s", got, want), false
+	}
+	if a.first == "cut off" {
+		return "", failKeep(r, ReasonAssertFailed, "the PostgreSQL replica receives nothing from its primary: what it serves is no longer updated"), false
+	}
+	return got, r, true
 }
 
 // pgFirstColumn reads the first column of a DataRow (text format).
