@@ -131,8 +131,8 @@ func specBase(t *testing.T, typ string, s probe.OptSpec) map[string]string {
 	}
 	need(s.Needs)
 	delete(out, s.Key)
-	if typ == "SNMP" && s.Key != "" && s.Key != "user" {
-		out["user"] = "u" // SNMPv3 needs one; the older versions ignore it
+	if typ == "SNMP" && out["version"] == "3" && s.Key != "user" {
+		out["user"] = "u" // SNMPv3 needs one; the older versions refuse it
 	}
 	// SNMPv3 passwords go with their algorithm.
 	if out["auth"] != "" && s.Key != "auth-pass" {
@@ -240,7 +240,11 @@ func TestOptionSpecsMatchTheValidation(t *testing.T) {
 			ok := func(what, v string) {
 				t.Helper()
 				checked++
-				if e := specErrors(t, typ, specWith(base, s.Key, v)); len(e) > 0 {
+				opts := specWith(base, s.Key, v)
+				if typ == "SNMP" && s.Key == "version" && v == "3" {
+					opts["user"] = "u"
+				}
+				if e := specErrors(t, typ, opts); len(e) > 0 {
 					t.Errorf("%s %s: %s %q is refused: %v", typ, s.Key, what, v, e)
 				}
 			}
@@ -292,7 +296,7 @@ func TestOptionSpecsMatchTheValidation(t *testing.T) {
 				}
 				// Large enough to run over: it must not come out small.
 				bad("a time too large to hold", "18446744074")
-				if s.Min != "0s" && s.Key != "degraded" && s.Key != "retry" {
+				if s.Min != "0s" && s.Key != "degraded" {
 					bad("no time at all", "0s")
 				}
 				if s.Max != "" && s.Key != "timeout" {
