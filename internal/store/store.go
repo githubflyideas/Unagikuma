@@ -41,12 +41,15 @@ type Store struct {
 	wmu               sync.Mutex // serialises core writes
 	// createMu serialises account creation from the limit check to the
 	// insert, so requests past the limit are refused before they hash.
-	createMu  sync.Mutex
-	pending   pendingWrites // writes the database refused as busy
-	retryHook func()        // test hook: runs after retryPending read an intent, before it writes it
-	batch     *batcher
-	tool      bool
-	ids       monitorIDs
+	createMu sync.Mutex
+	pending  pendingWrites // writes the database refused as busy
+	// lockedUntil: until then a write of the engine loop does not wait for
+	// the lock another one waited for in vain (unix nanoseconds).
+	lockedUntil atomic.Int64
+	retryHook   func() // test hook: runs after retryPending read an intent, before it writes it
+	batch       *batcher
+	tool        bool
+	ids         monitorIDs
 
 	agg5mSince time.Time
 	ret        atomic.Pointer[Retention]

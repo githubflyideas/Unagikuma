@@ -69,6 +69,9 @@ func render(m *Message) (title, body string) {
 	case "SYSTEM", "DIGEST", "REPORT", "TEST", "DRILL", "CHANGE":
 		return renderNotice(m, kindIcon(m), head)
 	}
+	if m.Group != nil {
+		return renderGroup(m, kindIcon(m), head)
+	}
 	return renderMonitor(m, kindIcon(m), head)
 }
 
@@ -143,11 +146,7 @@ func renderMonitor(m *Message, icon, head string) (title, body string) {
 	}
 	title = strings.TrimSpace(icon + " " + head + i18n.T(lang, tkey, "kind", i18n.T(lang, "msg.kind."+m.Kind), "title", t, "monitor", m.Monitor, "status", status))
 	if m.Kind != "RECOVERY" && m.Count > 0 {
-		if m.Max > 0 {
-			title += " (" + i18n.T(lang, "msg.count", "count", m.Count, "max", m.Max) + ")"
-		} else {
-			title += " (" + i18n.T(lang, "msg.count_unlimited", "count", m.Count) + ")"
-		}
+		title += countNote(m)
 	}
 	var lines []string
 	if m.Type != "" {
@@ -168,6 +167,21 @@ func renderMonitor(m *Message, icon, head string) (title, body string) {
 	} else {
 		lines = append(lines, problemLines(m)...)
 	}
+	return title, strings.Join(append(lines, closingLines(m)...), "\n")
+}
+
+// countNote is "(notification 1 of 3)".
+func countNote(m *Message) string {
+	if m.Max > 0 {
+		return " (" + i18n.T(m.Lang, "msg.count", "count", m.Count, "max", m.Max) + ")"
+	}
+	return " (" + i18n.T(m.Lang, "msg.count_unlimited", "count", m.Count) + ")"
+}
+
+// closingLines are the last lines of a message: what the sites see, where
+// to read more and who sent it.
+func closingLines(m *Message) (lines []string) {
+	lang := m.Lang
 	if m.Observations != nil {
 		lines = append(lines, i18n.T(lang, "msg.observations", "table", ObservationText(lang, m.Observations, m.Site)))
 	}
@@ -180,7 +194,7 @@ func renderMonitor(m *Message, icon, head string) (title, body string) {
 	if m.Site != "" {
 		lines = append(lines, i18n.T(lang, "msg.site", "site", sanitize(m.Site, 60)))
 	}
-	return title, strings.Join(lines, "\n")
+	return lines
 }
 
 // problemLines say why a monitor fails and since when.
@@ -191,12 +205,17 @@ func problemLines(m *Message) []string {
 		reason += " — " + d // not "timeout — timeout"
 	}
 	lines := []string{i18n.T(lang, "msg.reason", "reason", reason)}
-	start := m.Time.Add(-m.Duration)
-	lines = append(lines, i18n.T(lang, "msg.started", "time", start.Format("2006-01-02 15:04:05"), "duration", i18n.Duration(m.Duration, lang)))
+	lines = append(lines, startedLine(m))
 	if m.Body != "" {
 		lines = append(lines, sanitize(m.Body, detailCap))
 	}
 	return lines
+}
+
+// startedLine says since when it fails.
+func startedLine(m *Message) string {
+	start := m.Time.Add(-m.Duration)
+	return i18n.T(m.Lang, "msg.started", "time", start.Format("2006-01-02 15:04:05"), "duration", i18n.Duration(m.Duration, m.Lang))
 }
 
 // ObservationText is each site's view of a monitor, ✓ normal, ✗ failing,
@@ -219,6 +238,9 @@ func ObservationText(lang string, s *observation.Snapshot, self string) string {
 			mark = "⏸"
 		}
 		p := firstOf(r.Title, r.NodeID) + " " + mark
+		if r.Of > 1 && r.Down > 0 && !r.Stale {
+			p += fmt.Sprintf(" %d/%d", r.Down, r.Of) // several monitors in one message
+		}
 		isSelf := r.NodeID == self || (r.Title != "" && r.Title == self)
 		if !r.Stale && r.Status != "paused" && !s.Since.IsZero() && !isSelf {
 			if at := r.CheckedHere(); at.Before(s.Since) {

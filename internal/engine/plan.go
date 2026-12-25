@@ -120,6 +120,9 @@ type IncidentState struct {
 	// silenced); they are reported once in the deferred summary.
 	QuietFlaps int       `json:"quiet_flaps,omitzero"`
 	SummaryDue time.Time `json:"summary_due,omitzero"`
+	// Group is the id of the message this incident was told in together
+	// with others (see alertgroup.go); "" when it was told on its own.
+	Group string `json:"group,omitzero"`
 	// Escalated counts the escalation steps already sent.
 	Escalated int `json:"escalated,omitzero"`
 	// Responders was written by on-call rotations (removed); it is kept so

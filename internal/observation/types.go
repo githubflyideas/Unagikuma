@@ -26,6 +26,10 @@ type Row struct {
 	AgeMS       int64     `json:"age_ms"`
 	DefHash     string    `json:"def_hash"`
 	Stale       bool      `json:"stale"`
+	// Down of Of monitors fail on this site, in the sum of several
+	// monitors' rows (see Sum); zero in the row of one monitor.
+	Down int `json:"down,omitempty"`
+	Of   int `json:"of,omitempty"`
 }
 type Delta struct {
 	NodeID string `json:"node_id"`
@@ -72,4 +76,44 @@ func (r Row) CheckedHere() time.Time {
 		return r.CheckedAt
 	}
 	return r.ReceivedAt.Add(-time.Duration(r.AgeMS) * time.Millisecond)
+}
+
+// Sum is one row a site over the snapshots of several monitors: down when
+// any of them fails there, with how many do. A row that is stale does not
+// count, unless they all are.
+func Sum(snaps []*Snapshot) *Snapshot {
+	if len(snaps) == 0 {
+		return nil
+	}
+	out := *snaps[0]
+	out.Rows = nil
+	at := map[string]int{}
+	for _, s := range snaps {
+		for _, r := range s.Rows {
+			i, ok := at[r.NodeID]
+			if !ok {
+				i, at[r.NodeID] = len(out.Rows), len(out.Rows)
+				out.Rows = append(out.Rows, Row{NodeID: r.NodeID, Title: r.Title, URL: r.URL, Stale: true, Status: r.Status})
+			}
+			o := &out.Rows[i]
+			if r.Stale {
+				continue
+			}
+			if o.Stale {
+				o.Stale, o.CheckedAt, o.ReceivedAt, o.AgeMS, o.Status = false, r.CheckedAt, r.ReceivedAt, r.AgeMS, r.Status
+			}
+			if r.CheckedAt.Before(o.CheckedAt) {
+				o.CheckedAt, o.ReceivedAt, o.AgeMS = r.CheckedAt, r.ReceivedAt, r.AgeMS
+			}
+			o.Of++
+			switch {
+			case r.Status == "down":
+				o.Status = "down"
+				o.Down++
+			case r.Status == "up" && o.Status != "down":
+				o.Status = "up"
+			}
+		}
+	}
+	return &out
 }

@@ -65,7 +65,7 @@ func twoSites(t *testing.T, uplinkDown bool) {
 		Gateways:  func() ([]netscope.Gateway, error) { return nil, nil },
 	})
 	ts, err := tunables.New(map[string]string{"engine.first-round-delay": "0s", "suspend.recheck-spread": "0s", "suspend.tick": "200ms",
-		"engine.round-grace": "0s", "localnet.window": "10s", "notify.retry-backoff": "200ms", "localnet.notify-after": "0s"})
+		"engine.round-grace": "0s", "localnet.window": "10s", "notify.retry-backoff": "200ms", "localnet.notify-after": "0s", "notify.group-wait": "0s"})
 	if err != nil {
 		t.Fatal(err)
 	}

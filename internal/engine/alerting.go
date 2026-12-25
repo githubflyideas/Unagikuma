@@ -97,7 +97,9 @@ func (e *Engine) escalate(now time.Time) {
 			in.obs = e.observationFetch(inc.Monitor)
 			in.obs.prefetch()
 		}
-		e.enqueue(in)
+		if e.enqueue(in) {
+			e.hold(in, inc, now)
+		}
 		e.event(Event{Type: EventIncident, Severity: "warning", Monitor: inc.Monitor,
 			Message: "escalated to " + strings.Join(step.Channels, ", "),
 			Data:    map[string]any{"msg": "escalated", "channels": strings.Join(step.Channels, ", "), "incident_id": inc.ID, "step": inc.State.Escalated}})

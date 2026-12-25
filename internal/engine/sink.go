@@ -141,7 +141,8 @@ type Intent struct {
 	Attempts []notify.Attempt
 	// Chain replaces the policy's chain when set (escalations).
 	Chain []string `json:"-"`
-	// Covers: the incidents a digest stands for; its delivery counts as
+	// Covers: the incidents a digest stands for, or the other incidents a
+	// message about several services tells of; its delivery counts as
 	// telling each of them.
 	Covers []int64 `json:"-"`
 	// Evidence behind the alert's classification, for the ledger.
@@ -151,6 +152,11 @@ type Intent struct {
 	counted map[string]bool
 	// obs reads the sites' observations where the alert is sent.
 	obs *obsFetch
+	// held is since when the notice waits for the rest of its machine
+	// (zero: it may be sent); redo asks for its message to be written
+	// again before it is sent (see alertgroup.go).
+	held time.Time
+	redo bool
 }
 
 // DeliveryRecord is one row of the notification log.

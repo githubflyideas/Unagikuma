@@ -19,6 +19,33 @@ import (
 // another process (a backup tool, a stuck shell) holds the files locked.
 var engineWait = time.Second
 
+// A lock held by a backup lasts, and a machine with twenty services that
+// goes away is dozens of writes: after one that waited in vain, those of the
+// next seconds only look whether the lock is gone.
+const (
+	lockedFor  = 5 * time.Second
+	lockedWait = 10 * time.Millisecond
+)
+
+// loopWait is how long the next write of the engine loop may wait.
+func (s *Store) loopWait() time.Duration {
+	if time.Now().UnixNano() < s.lockedUntil.Load() {
+		return lockedWait
+	}
+	return engineWait
+}
+
+// loopWrote notes how a write of the engine loop ended that could wait for
+// wait.
+func (s *Store) loopWrote(wait time.Duration, err error) {
+	switch {
+	case !IsBusy(err):
+		s.lockedUntil.Store(0)
+	case wait > lockedWait:
+		s.lockedUntil.Store(time.Now().Add(lockedFor).UnixNano())
+	}
+}
+
 // ErrLocked says the database is locked by someone else.
 var ErrLocked = errors.New("database busy (SQLITE_BUSY): another process holds the database locked")
 

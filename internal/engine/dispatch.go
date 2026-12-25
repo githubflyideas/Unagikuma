@@ -49,6 +49,7 @@ func (e *Engine) dispatchIntents(ctx context.Context, wg *sync.WaitGroup) {
 	if len(e.intents) == 0 {
 		return
 	}
+	e.releaseGroups(now)
 	e.coalesce(now)
 	paused := func(ch string) bool {
 		c, ok := e.cfg.Channels[ch]
@@ -61,7 +62,13 @@ func (e *Engine) dispatchIntents(ctx context.Context, wg *sync.WaitGroup) {
 	timeout := e.cfg.Tunables.Duration("notify.channel-timeout")
 	late := e.cfg.Tunables.Duration("notify.intent-late")
 	for _, in := range e.pendingIntents() {
-		if now.Before(in.DueAt) || e.backstop(in, now) {
+		if !in.held.IsZero() || now.Before(in.DueAt) {
+			continue
+		}
+		if in.redo {
+			e.retell(in, now)
+		}
+		if e.backstop(in, now) {
 			continue
 		}
 		steps, st := in.Delivery.Next(now, paused)
@@ -288,7 +295,8 @@ func (e *Engine) finishIntent(in *Intent, now time.Time) {
 		in.State = IntentDone
 	}
 	_ = e.deps.Sink.SaveIntent(in)
-	e.decideIntent(in, map[bool]string{true: LedSent, false: LedFailed}[ok], "")
+	step := map[bool]string{true: LedSent, false: LedFailed}[ok]
+	e.decideIntent(in, step, "")
 	e.deps.Sink.Delivery(DeliveryRecord{
 		IntentID: in.ID, IncidentID: in.IncidentID, Kind: in.Kind, Seq: in.Seq, At: now,
 		Attempts: in.Attempts, OK: ok, Fallback: in.Delivery.Fallback(), Drill: in.Message.DryRun,
@@ -298,8 +306,17 @@ func (e *Engine) finishIntent(in *Intent, now time.Time) {
 	if !ok {
 		sev = "critical"
 	}
-	e.event(Event{Type: EventNotify, Severity: sev, Monitor: in.Message.Monitor, Message: in.Kind + " notification " + map[bool]string{true: "delivered", false: "failed"}[ok],
-		Data: map[string]any{"msg": map[bool]string{true: "notify_delivered", false: "notify_failed"}[ok], "kind": in.Kind, "intent_id": in.ID, "incident_id": in.IncidentID, "fallback": in.Delivery.Fallback()}})
+	// Each service a message told of has it in its own history.
+	e.notified(in, in.IncidentID, in.Message.Monitor, sev, ok)
+	if in.Message.Group != nil {
+		for _, id := range in.Covers {
+			if inc := e.incidents[id]; inc != nil {
+				e.notified(in, id, inc.Monitor, sev, ok)
+				e.decide(Decision{IncidentID: id, IntentID: in.ID, Monitor: inc.Monitor, Kind: in.Kind, Step: step, Class: in.Message.Class,
+					DetectedAt: inc.State.HardAt, Recipients: in.Delivery.Channels(), Receipts: in.Attempts})
+			}
+		}
+	}
 	if ok {
 		e.credit(in)
 		if inc := e.system[SystemAllFailed]; inc != nil && inc.State.Open() && !in.System {
@@ -318,6 +335,12 @@ func (e *Engine) finishIntent(in *Intent, now time.Time) {
 	}
 }
 
+// notified records the outcome of a message in a monitor's events.
+func (e *Engine) notified(in *Intent, incident int64, monitor, sev string, ok bool) {
+	e.event(Event{Type: EventNotify, Severity: sev, Monitor: monitor, Message: in.Kind + " notification " + map[bool]string{true: "delivered", false: "failed"}[ok],
+		Data: map[string]any{"msg": map[bool]string{true: "notify_delivered", false: "notify_failed"}[ok], "kind": in.Kind, "intent_id": in.ID, "incident_id": incident, "fallback": in.Delivery.Fallback()}})
+}
+
 // notDelivered books a problem notification that no channel delivered on
 // its incident, which sends it again after notify.failed-retry. It
 // reports whether this is the first failure in a row: the system channels
@@ -328,17 +351,21 @@ func (e *Engine) notDelivered(in *Intent, now time.Time) bool {
 	default:
 		return true
 	}
-	inc := e.incidents[in.IncidentID]
-	if inc == nil || in.Message.DryRun || !inc.State.Open() {
-		return true
-	}
 	wait := e.cfg.Tunables.Duration("notify.failed-retry")
-	if wait <= 0 {
+	if wait <= 0 || in.Message.DryRun {
 		return true // off: the repeat interval decides, as before
 	}
-	inc.State.NotDelivered(now, wait, e.effectivePolicy(inc, e.policy(inc.Policy)).Repeat)
-	e.saveIncident(inc)
-	return inc.State.Undelivered == 1
+	open, first := false, false
+	for _, id := range in.about() {
+		inc := e.incidents[id]
+		if inc == nil || !inc.State.Open() {
+			continue
+		}
+		inc.State.NotDelivered(now, wait, e.effectivePolicy(inc, e.policy(inc.Policy)).Repeat)
+		e.saveIncident(inc)
+		open, first = true, first || inc.State.Undelivered == 1
+	}
+	return first || !open
 }
 
 // tellOnFail sends a notice that could not be delivered to each of the
@@ -396,10 +423,12 @@ func (e *Engine) digest(pol string, chain []string, title, body string, ids []in
 // incident a digest stood for), so a recovery is owed only to people who
 // actually heard about the problem.
 func (e *Engine) credit(in *Intent) {
-	ids := append([]int64(nil), in.Covers...)
+	ids := in.Covers
 	switch NoticeKind(in.Kind) {
+	case NoticeRecovery:
+		return
 	case NoticeProblem, NoticeRepeat, NoticeReopen, NoticeEscalate:
-		ids = append(ids, in.IncidentID)
+		ids = in.about()
 	}
 	for _, id := range ids {
 		if inc := e.incidents[id]; inc != nil {
@@ -428,7 +457,7 @@ func (e *Engine) coalesce(now time.Time) {
 	maxWait := e.cfg.Tunables.Duration("notify.coalesce-wait")
 	byPolicy := map[string][]*Intent{}
 	for _, in := range e.pendingIntents() {
-		if in.System || in.Kind == "DIGEST" || in.Delivery.Pos() > 0 || in.Delivery.Steps[0].Attempts > 0 {
+		if !in.held.IsZero() || in.System || in.Kind == "DIGEST" || in.Delivery.Pos() > 0 || in.Delivery.Steps[0].Attempts > 0 {
 			continue // only untouched, mergeable notices
 		}
 		byPolicy[in.Policy] = append(byPolicy[in.Policy], in)

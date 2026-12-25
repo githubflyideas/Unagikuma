@@ -33,18 +33,18 @@ func (e *Engine) classify(q []*Intent) (service digestPart, network []digestPart
 	dns := &digestPart{cause: "dns"}
 	for _, in := range q {
 		line := digestLine(in)
-		var id int64
-		if in.IncidentID != 0 && NoticeKind(in.Kind) != NoticeRecovery {
-			id = in.IncidentID
+		var ids []int64
+		if NoticeKind(in.Kind) != NoticeRecovery {
+			ids = in.about()
 		}
 		rt := e.states[in.Message.Monitor]
 		switch {
 		case rt == nil || NoticeKind(in.Kind) == NoticeRecovery:
 		case rt.LastReason == probe.ReasonDNSResolve:
-			dns.lines, dns.ids = append(dns.lines, line), appendID(dns.ids, id)
+			dns.lines, dns.ids = append(dns.lines, line), append(dns.ids, ids...)
 			continue
 		}
-		service.lines, service.ids = append(service.lines, line), appendID(service.ids, id)
+		service.lines, service.ids = append(service.lines, line), append(service.ids, ids...)
 	}
 	if len(dns.lines) >= min {
 		network = append(network, *dns)
@@ -52,13 +52,6 @@ func (e *Engine) classify(q []*Intent) (service digestPart, network []digestPart
 		service.lines, service.ids = append(service.lines, dns.lines...), append(service.ids, dns.ids...)
 	}
 	return service, network
-}
-
-func appendID(ids []int64, id int64) []int64 {
-	if id == 0 {
-		return ids
-	}
-	return append(ids, id)
 }
 
 // networkBody describes the network causes of a digest.

@@ -262,7 +262,7 @@ func monitorSpec(m *config.Monitor, cfg *config.Config, resolve func(string) (st
 		Name: m.Name, Title: m.Title, Description: m.Description, Group: m.Group, Probe: spec, Depth: depth, Policy: m.Policy,
 		Interval: m.Interval, Retry: m.Retry, Attempts: m.Attempts, RecoverAttempts: m.RecoverAttempts,
 		SlowAfter: m.Degraded, Paused: m.Disabled, DefHash: m.DefHash, Parents: m.Parents,
-		Host: m.HostKey(), Address: m.Host(), Area: m.Area, Ping: m.Type == "PING",
+		Host: m.HostKey(), Address: m.Host(), Device: m.Device, Area: m.Area, Ping: m.Type == "PING",
 		Handler: m.Opts["handler"],
 	}
 	if clustered && m.Type != "PUSH" && m.Type != "COMPOSITE" {

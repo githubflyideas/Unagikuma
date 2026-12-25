@@ -189,12 +189,12 @@ func (e *Engine) sendBackstop(pol string, ins []*Intent, now time.Time) {
 	for _, in := range ins {
 		switch NoticeKind(in.Kind) {
 		case NoticeProblem, NoticeRepeat, NoticeReopen:
-			if in.IncidentID != 0 {
-				ids = append(ids, in.IncidentID)
-			}
+			ids = append(ids, in.about()...)
 		}
-		if m := in.Message.Monitor; m != "" && !slices.Contains(mons, m) {
-			mons = append(mons, m)
+		for _, m := range in.monitors() {
+			if !slices.Contains(mons, m) {
+				mons = append(mons, m)
+			}
 		}
 	}
 	// Every alert, ordered by where its target is: neighbours stay

@@ -74,8 +74,10 @@ type MonitorSpec struct {
 	// configuration section. They only shape reports.
 	Host    string
 	Address string
-	Area    string
-	Ping    bool
+	// Device is device=, "" when the monitor names none.
+	Device string
+	Area   string
+	Ping   bool
 
 	// DefHash changes when the check itself changes: the monitor starts
 	// over as PENDING and its incident is closed.
@@ -287,6 +289,15 @@ type Engine struct {
 	// outageSeen are the monitors a running local outage has held.
 	outageSeen map[string]bool
 
+	// hosts knows which monitors check one machine; told is what the last
+	// message about each group of incidents said (see alertgroup.go),
+	// lastFresh when each policy was last told of a new failure, and
+	// holding whether a notice waits to be merged.
+	hosts     hostIndex
+	told      map[string]*toldGroup
+	lastFresh map[groupFor]time.Time
+	holding   bool
+
 	nextReminder time.Time
 	// Channel checks: when the next round is due, whether one is running, the last result of each.
 	nextChannelCheck time.Time
@@ -344,6 +355,9 @@ type monRuntime struct {
 	// FailSince is when the current failure was first seen (its first
 	// failing check, before it was confirmed); zero while not failing.
 	FailSince time.Time
+	// asking is when this monitor was asked because another service of its
+	// machine changed, until it answers; askedAt when it last was.
+	asking, askedAt time.Time
 }
 
 // NodeName is the name this node votes under in single-node mode.
@@ -387,6 +401,9 @@ func New(d Deps) *Engine {
 		chanHold:   map[string]time.Time{},
 		sentAt:     map[string][]time.Time{},
 		folded:     map[string]*backstopBuf{},
+		hosts:      newHostIndex(),
+		told:       map[string]*toldGroup{},
+		lastFresh:  map[groupFor]time.Time{},
 		results:    make(chan roundResult, 256),
 		attempts:   make(chan attemptResult, 64),
 		handling:   map[string]bool{},
@@ -501,6 +518,9 @@ func (e *Engine) Run(ctx context.Context) {
 		wait := time.Hour
 		if next, ok := e.sched.Next(); ok {
 			wait = max(0, next.Sub(e.now()))
+		}
+		if e.holding {
+			wait = min(wait, 100*time.Millisecond)
 		}
 		timer.Reset(wait)
 		select {

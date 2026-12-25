@@ -58,7 +58,7 @@ func (s *Store) States() ([]engine.StateRecord, error) {
 }
 
 // SaveIncident inserts (assigning inc.ID) or updates an incident.
-func (s *Store) SaveIncident(inc *engine.Incident) error {
+func (s *Store) SaveIncident(inc *engine.Incident) (err error) {
 	if inc.SourceEpoch == "" {
 		epoch, err := s.DBEpoch()
 		if err != nil {
@@ -73,16 +73,18 @@ func (s *Store) SaveIncident(inc *engine.Incident) error {
 		}
 	}
 
-	if !s.lockWithin(engineWait) {
+	wait := s.loopWait()
+	defer func() { s.loopWrote(wait, err) }()
+	if !s.lockWithin(wait) {
 		return ErrLocked
 	}
 	defer s.wmu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), engineWait)
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
 	defer cancel()
 	st := inc.State
 	args := []any{inc.Monitor, inc.Kind, inc.System, inc.Policy, inc.Reason, inc.Detail, inc.Title, inc.AckComment, inc.Summary,
 		mustJSON(st), ms(st.OpenedAt), ms(st.ResolvedAt), st.Closed, st.Acked, st.Drill, ms(s.now()), inc.SourceNode, inc.SourceEpoch, inc.OriginalID}
-	return s.withShortBusy(ctx, engineWait, func(conn *sql.Conn) error {
+	return s.withShortBusy(ctx, wait, func(conn *sql.Conn) error {
 		if inc.ID == 0 {
 			res, err := conn.ExecContext(ctx, `INSERT INTO incidents(monitor,kind,system,policy,reason,detail,title,ack_comment,summary,state,opened_at,resolved_at,closed,acked,drill,updated_at,source_node,source_epoch,source_id)
 			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, args...)
@@ -103,7 +105,9 @@ func (s *Store) SaveIncident(inc *engine.Incident) error {
 
 // SaveIntent creates or updates a notification intent.
 func (s *Store) SaveIntent(in *engine.Intent) error {
-	err := s.saveIntent(in, engineWait)
+	wait := s.loopWait()
+	err := s.saveIntent(in, wait)
+	s.loopWrote(wait, err)
 	if IsBusy(err) {
 		s.pending.intent(in) // kept, and written once the database lets us in
 		s.log.Warn("store: database busy, intent kept in memory", "intent", in.ID)
@@ -138,7 +142,7 @@ func (s *Store) saveIntentGuarded(in *engine.Intent, wait time.Duration, current
 	return s.withShortBusy(ctx, wait, func(conn *sql.Conn) error {
 		_, err := conn.ExecContext(ctx, `INSERT INTO intents(id,incident_id,seq,kind,policy,message,delivery,state,created_at,due_at,updated_at,system,force_fail,attempts,covers,chain)
 			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET delivery=excluded.delivery,state=excluded.state,
-			updated_at=excluded.updated_at,message=excluded.message,attempts=excluded.attempts,covers=excluded.covers`,
+			updated_at=excluded.updated_at,message=excluded.message,attempts=excluded.attempts,covers=excluded.covers,incident_id=excluded.incident_id`,
 			in.ID, in.IncidentID, in.Seq, in.Kind, in.Policy, mustJSON(in.Message), mustJSON(in.Delivery), in.State,
 			ms(in.CreatedAt), ms(in.DueAt), ms(in.UpdatedAt), in.System, in.ForceFail, mustJSON(in.Attempts), covers, chain)
 		if err == nil {
@@ -262,7 +266,10 @@ func (s *Store) auditSystem(ev engine.Event) {
 		}
 	}
 	e := AuditEntry{At: ev.At, Actor: "system", Action: "system." + code, Target: target, Detail: d}
-	if err := s.auditWithin(e, engineWait); err != nil {
+	wait := s.loopWait()
+	err := s.auditWithin(e, wait)
+	s.loopWrote(wait, err)
+	if err != nil {
 		if IsBusy(err) {
 			s.pending.audit(e)
 		} else if s.log != nil {

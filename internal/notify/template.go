@@ -47,7 +47,10 @@ func messageData(m *Message, o map[string]string) map[string]any {
 		// The same values in words, in the message language.
 		"StatusText": statusText(m), "KindText": i18n.T(m.Lang, "msg.kind."+m.Kind), "ReasonText": reason,
 		"DurationText": i18n.Duration(m.Duration, m.Lang), "Started": started, "Icon": kindIcon(m),
-		"Observations": m.Observations, "ObservationsText": obsText,
+		"Observations": m.Observations, "ObservationsText": obsText, "GroupText": "",
+	}
+	if m.Group != nil {
+		d["Monitor"], d["GroupText"] = m.Target, GroupList(m)
 	}
 	// Uptime Kuma's names, for templates pasted from Kuma.
 	for k, v := range kumaData(m, d["Text"].(string)) {
@@ -171,6 +174,12 @@ func channelText(o map[string]string, m *Message) (title, body string) {
 				obs := ObservationText(m.Lang, m.Observations, m.Site)
 				if obs != "" && !strings.Contains(out, obs) {
 					body = strings.TrimSpace(body + "\n" + i18n.T(m.Lang, "msg.observations", "table", obs))
+				}
+			}
+			if m.Group != nil {
+				// Nor does a template lose the services it stands for.
+				if list := GroupList(m); !strings.Contains(out, list) {
+					body = strings.TrimSpace(body + "\n" + list)
 				}
 			}
 			return sanitize(title, 300), sanitize(body, 8000)

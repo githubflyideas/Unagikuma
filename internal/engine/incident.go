@@ -78,14 +78,7 @@ func (e *Engine) monitorRecovered(m *MonitorSpec, rt *monRuntime, pol PolicySpec
 // expireNotices drops an incident's problem notices still waiting to be
 // sent: once it recovered they would announce a problem that is over.
 func (e *Engine) expireNotices(inc *Incident, now time.Time) {
-	for id, in := range e.intents {
-		if in.IncidentID != inc.ID || NoticeKind(in.Kind) == NoticeRecovery || in.Delivery.Pos() > 0 || in.Delivery.Steps[0].Attempts > 0 {
-			continue
-		}
-		in.State, in.UpdatedAt = IntentDropped, now
-		_ = e.deps.Sink.SaveIntent(in)
-		delete(e.intents, id)
-	}
+	e.withdraw(inc, IntentDropped, false, now)
 }
 
 // openLow opens the low-priority incident of a DEGRADED monitor.
@@ -131,13 +124,7 @@ func (e *Engine) closeMonitorIncidents(name, why string) {
 // retireIncident forgets an incident and drops its undelivered notices.
 func (e *Engine) retireIncident(inc *Incident) {
 	delete(e.incidents, inc.ID)
-	for id, in := range e.intents {
-		if in.IncidentID == inc.ID && in.Kind != string(NoticeRecovery) {
-			in.State, in.UpdatedAt = IntentMerged, e.now()
-			_ = e.deps.Sink.SaveIntent(in)
-			delete(e.intents, id)
-		}
-	}
+	e.withdraw(inc, IntentMerged, true, e.now())
 }
 
 // advanceIncidents applies time to every incident: delayed first notices,
@@ -261,6 +248,7 @@ func (e *Engine) notices(inc *Incident, ns []PlannedNotice, now time.Time) {
 		}
 		if e.enqueue(in) {
 			e.decideIntent(in, LedQueued, "")
+			e.hold(in, inc, now)
 		}
 		// Whoever an escalation told about the problem hears that it is
 		// over too (anyone the escalation told).
@@ -270,6 +258,7 @@ func (e *Engine) notices(inc *Incident, ns []PlannedNotice, now time.Time) {
 				extra.Chain, extra.Delivery = chans, Delivery{}
 				if e.enqueue(&extra) {
 					e.decideIntent(&extra, LedQueued, "")
+					e.hold(&extra, inc, now)
 				}
 			}
 		}

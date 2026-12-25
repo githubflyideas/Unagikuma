@@ -98,6 +98,7 @@ func (e *Engine) apply(cfg Config) {
 		e.sched.Set(m.Name, due)
 	}
 	e.children = indexChildren(e.monitors)
+	e.hosts.stale = true
 	if e.maintOf == nil {
 		e.maintOf, e.maintOpen = map[string]string{}, map[string]time.Time{}
 	}
@@ -129,6 +130,7 @@ func (e *Engine) apply(cfg Config) {
 	e.scheduleReminder(now)
 	e.scheduleReport(now)
 	if first {
+		e.holdRestored(now)
 		// Restore runs before the first Apply, when no monitor or site is
 		// known yet: give the restored pending alerts their sites'
 		// observations now that the configuration is in.
@@ -165,6 +167,7 @@ func (e *Engine) RenameMonitor(oldName, newName string) {
 			spec.Name = newName
 			e.monitors[newName] = spec
 		}
+		e.hosts.stale = true
 		e.deps.Sink.DeleteState(oldName)
 		e.saveState(newName, rt)
 	}
@@ -224,6 +227,9 @@ func (e *Engine) Restore(states []StateRecord, incidents []*Incident, intents []
 	}
 	now := e.now()
 	byIncident := map[int64][]*Intent{}
+	if e.applied {
+		defer e.holdRestored(now)
+	}
 	for _, in := range intents {
 		if in.State != IntentPending {
 			continue
@@ -234,7 +240,9 @@ func (e *Engine) Restore(states []StateRecord, incidents []*Incident, intents []
 			in.obs.prefetch()
 		}
 		e.intents[in.ID] = in
-		byIncident[in.IncidentID] = append(byIncident[in.IncidentID], in)
+		if in.Message.Group == nil {
+			byIncident[in.IncidentID] = append(byIncident[in.IncidentID], in)
+		}
 	}
 	// Problems that started and ended while unagikuma was down are told as
 	// one message instead of a stale alarm followed by a recovery.

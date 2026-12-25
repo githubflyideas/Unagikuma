@@ -260,7 +260,7 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 		if err != nil {
 			return nil, nil, err
 		}
-		body = []byte(ensureWebhookObservations(out, ct, m))
+		body = []byte(ensureWebhookFacts(out, ct, m))
 	} else {
 		title, text := textOf(o, m)
 		payload := map[string]any{
@@ -270,6 +270,9 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 			"incident_id": m.IncidentID, "incident_global_id": m.GlobalIncidentID, "observations": m.Observations, "duration_s": int(m.Duration.Seconds()), "detail_url": m.DetailURL,
 			"tags": append([]string{}, m.Tags...), "time": m.Time, "delayed_s": int(m.Delayed.Seconds()), "drill": m.DryRun,
 			"instance": m.Instance, "site": m.Site, "delivery_id": m.DeliveryID,
+		}
+		if m.Group != nil {
+			payload["group"] = m.Group
 		}
 		body = jsonBody(payload)
 		ct = "json"
@@ -305,41 +308,50 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 	}, nil
 }
 
-// ensureWebhookObservations keeps the cluster promise on a webhook with
-// a custom body template: a body that never mentions the sites' states
-// (no {{.Body}}, {{.Text}} or {{.ObservationsText}}) still carries them —
-// as fields on a JSON object or form, as a last line on plain text. A
-// body that already names them is left exactly as written.
-func ensureWebhookObservations(out, ct string, m *Message) string {
-	line := observationsLine(m)
-	if line == "" || strings.Contains(out, line) ||
-		strings.Contains(out, ObservationText(m.Lang, m.Observations, m.Site)) {
-		return out
+// ensureWebhookFacts keeps two promises on a webhook with a custom body
+// template: a body that never mentions the sites' states or the services a
+// message stands for (no {{.Body}}, {{.Text}}, {{.ObservationsText}} or
+// {{.GroupText}}) still carries them — as fields on a JSON object or form,
+// as last lines on plain text. A body that already names them is left
+// exactly as written.
+func ensureWebhookFacts(out, ct string, m *Message) string {
+	if line := observationsLine(m); line != "" && !strings.Contains(out, ObservationText(m.Lang, m.Observations, m.Site)) {
+		out = addFact(out, ct, "observations", line, m.Observations)
 	}
+	if m.Group != nil {
+		out = addFact(out, ct, "group", GroupList(m), m.Group)
+	}
+	return out
+}
+
+// addFact adds a fact to a body that does not hold it yet.
+func addFact(out, ct, name, text string, value any) string {
 	switch ct {
 	case "form":
-		if strings.Contains(out, url.QueryEscape(line)) {
+		if strings.Contains(out, url.QueryEscape(text)) {
 			return out
 		}
 		sep := "&"
 		if strings.TrimSpace(out) == "" {
 			sep = ""
 		}
-		return out + sep + "observations_text=" + url.QueryEscape(line)
+		return out + sep + name + "_text=" + url.QueryEscape(text)
 	case "text":
-		return strings.TrimRight(out, "\n") + "\n" + line
-	default: // json
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal([]byte(out), &obj); err != nil || obj == nil {
-			return out // not a JSON object: never break the receiver's shape
-		}
-		if _, ok := obj["observations"]; ok {
+		if strings.Contains(out, text) {
 			return out
 		}
-		obs, _ := json.Marshal(m.Observations)
-		obj["observations"] = obs
-		text, _ := json.Marshal(line)
-		obj["observations_text"] = text
+		return strings.TrimRight(out, "\n") + "\n" + text
+	default: // json
+		quoted, _ := json.Marshal(text)
+		var obj map[string]json.RawMessage
+		if strings.Contains(out, string(quoted[1:len(quoted)-1])) || json.Unmarshal([]byte(out), &obj) != nil || obj == nil {
+			return out // it is there, or not a JSON object: never break the receiver's shape
+		}
+		if _, ok := obj[name]; ok {
+			return out
+		}
+		obj[name], _ = json.Marshal(value)
+		obj[name+"_text"] = quoted
 		b, err := json.Marshal(obj)
 		if err != nil {
 			return out

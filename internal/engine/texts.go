@@ -93,6 +93,7 @@ var plainTexts = map[string]struct {
 	"node_partial_ok":        {"sys.node_partial_ok", []string{"node"}},
 	"node_refused_title":     {"sys.node_refused_title", []string{"node"}},
 	"node_refused_detail":    {"sys.node_refused_detail", []string{"node", "why"}},
+	"this_server":            {"sys.this_server", nil},
 	"standby_fresh":          {"sys.standby_fresh", []string{"node"}},
 	"system_resolved":        {"sys.resolved", []string{"title"}},
 	"outage_unsent":          {"sys.outage_unsent", []string{"items"}},

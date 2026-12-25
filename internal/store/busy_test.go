@@ -163,6 +163,43 @@ func TestEngineWritesGiveUpOnAnotherProcesssLock(t *testing.T) {
 	}
 }
 
+// A machine with twenty services that goes away while a backup holds the
+// database is some sixty writes one after the other: they wait for the lock
+// once, not once each, and all of it is there afterwards.
+func TestManyEngineWritesWaitOnceForALock(t *testing.T) {
+	s, c, dir := open(t)
+	ext, err := sql.Open("sqlite", "file:"+filepath.Join(dir, "core.db")+"?_pragma=busy_timeout(10000)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ext.Close()
+	tx, err := ext.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS lockme(x)`); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	for i := range 20 {
+		_ = s.SaveIncident(&engine.Incident{Monitor: "web", SourceEpoch: "e", SourceNode: "n"})
+		_ = s.SaveIntent(&engine.Intent{ID: fmt.Sprintf("m%d", i), State: "pending", CreatedAt: c.now()})
+		_ = s.SaveIntent(&engine.Intent{ID: fmt.Sprintf("m%d", i), State: "merged", CreatedAt: c.now()})
+	}
+	if d := time.Since(start); d > 4*time.Second {
+		t.Errorf("60 writes held the engine loop for %v", d)
+	}
+	tx.Commit()
+	s.Flush()
+	var n int
+	if err := s.core.QueryRow(`SELECT COUNT(*) FROM intents WHERE state='merged'`).Scan(&n); err != nil || n != 20 {
+		t.Fatalf("%d of 20 kept for later: %v", n, err)
+	}
+	if err := s.SaveIntent(&engine.Intent{ID: "after", State: "pending", CreatedAt: c.now()}); err != nil {
+		t.Fatalf("the lock is gone: %v", err)
+	}
+}
+
 // A state kept in memory while the database was busy must never be written
 // back over a newer one that reached the database later: that is what made a
 // restart send every pending notification again.

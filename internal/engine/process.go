@@ -99,6 +99,8 @@ func (e *Engine) judge(m *MonitorSpec, rt *monRuntime, nv NodeVote, res probe.Re
 	}
 	rt.LastCheck = end
 	rt.LastResult = res
+	e.answered(m.Name, rt, now)
+	e.learnAddress(m, res, now)
 	rt.LastVerdict = v
 	rt.LastReason, rt.LastDetail = reason, notify.ScrubText(res.Detail)
 	if v.Kind == VerdictOK {
@@ -119,6 +121,10 @@ func (e *Engine) judge(m *MonitorSpec, rt *monRuntime, nv NodeVote, res probe.Re
 		if sites := e.cfg.ObservationSites[m.Name]; e.deps.FirstFailure != nil && !m.Push && !push && len(sites) > 1 {
 			e.deps.FirstFailure(m.Name, m.DefHash, sites)
 		}
+		e.askMachine(m, true, now)
+	}
+	if v.Kind == VerdictOK && t.From.Avail == StatusCritical && t.From.Hard && t.From.OKStreak == 0 {
+		e.askMachine(m, false, now)
 	}
 
 	status, excluded := t.To.Display(), v.Kind == VerdictUnknown
@@ -142,9 +148,11 @@ func (e *Engine) judge(m *MonitorSpec, rt *monRuntime, nv NodeVote, res probe.Re
 		e.saveState(m.Name, rt)
 	}
 	if !push && !m.Paused {
-		next, missed := NextDue(due, now, e.intervalFor(m, rt))
+		next, missed := nextRound(due, now, e.intervalFor(m, rt))
 		if t.SoftFailure && m.Retry > 0 && m.Retry < m.Interval {
-			next = now.Add(m.Retry)
+			// Counted from the end of this round: one that took longer
+			// than retry= (a timeout) has missed none.
+			next, missed = now.Add(m.Retry), 0
 		}
 		// Rounds missed because this process was stopped or the machine
 		// paused are not an overloaded host.
