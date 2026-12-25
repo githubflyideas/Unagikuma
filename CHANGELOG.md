@@ -4,6 +4,7 @@
 
 **Changed**
 - One machine is one message. Services of one machine that fail together are told in one alert that lists all of them, and so are their reminders, escalations and recovery; machines that fail in the same moment share a message too. Which monitors belong to one machine is known from `device=` or from the address they reach; `parent=` is not needed for it. When one service fails, the others of its machine are checked at once. A machine with 20 services that stopped was 19 messages in the first 46 seconds and is one. Set by `notify.group-wait` (30s; 0 = one message for each service) and `notify.group-interval` (5m).
+- Problems page and overview: the problems of one machine are one entry that names its services, says how many of all they are and why they fail, and can be acknowledged or silenced as one; it opens to the single problems. What is over is grouped the same way when it began together. `GET /api/v1/incidents` returns the machines as `machines`, and `POST /api/v1/incidents/bulk` takes `unack` as well.
 - A new look for the console. The menu is a dark surface with three groups; pages are white cards on a light canvas; titles, figures and buttons follow one scale. The Matcha accent, the logo, the nineteen colour themes and the three other styles stay. A colour theme keeps the menu colours it defines.
 - Overview: a row of key figures under the path map: the availability of all monitors over 24 hours with the times at which some failed, the median latency and the slowest monitor, the checks per minute, and the notifications sent. The path map is redrawn, and each group of targets shows the share of each state.
 - Monitor list: name, type and address stand in columns. The 24-hour strip shows a healthy slot in green; it was grey, close to the colour of a slot without data. Below 1400px the "changed" column gives its room to the name; the time is the tooltip of the state.
@@ -42,6 +43,7 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- A page chosen while the console was still starting was not shown: the address changed, the first page stayed.
 - Page styles: in Modern Dashboard and Chain Store the chosen filter above a list was text in the colour of its background. In Craftsman Workshop the number of problems in the menu could hardly be read in forty of the forty-one colour themes, and some menu labels fell short of WCAG AA. Ten pages in every style and theme are now measured in a browser on every change.
 - While another program held the database locked (a backup, an open shell), each write of the monitoring loop waited a second of its own, so a larger failure stopped all checks for up to a minute. The loop waits once and writes the rest when the lock is gone.
 - Checks that time out, with a timeout longer than `retry=`, were counted as checks the host could not start in time, and could raise "Host overloaded".

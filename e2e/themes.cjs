@@ -67,6 +67,7 @@ function unreadable() {
   const site = 'http://127.0.0.1:' + web.address().port;
   const conf = '$FILE revision=2026010101 interval=5s retry=1s timeout=2s attempts=1\n$SET engine.first-round-delay=0s\nlogc IN CHANNEL log\ndefault IN POLICY chain=logc\n' +
     `pay IN HTTP ${site}/bad title="Payment gateway" group="Core services" tags=env:prod\n` +
+    `cart IN HTTP ${site}/bad title="Shopping cart" group="Core services"\n` +
     `slow IN HTTP ${site}/slow title="Order service" group="Core services" degraded=40ms tags=env:prod\n` +
     `off IN HTTP ${site}/a title="Paused service" group="Core services" disabled=yes\n` +
     Array.from({ length: 8 }, (_, i) => `svc${i} IN HTTP ${site}/${i} title="Service ${i}" group="Services"\n`).join('');
@@ -76,7 +77,7 @@ function unreadable() {
     // little about their colours.
     await page.waitForFunction(async () => {
       const has = (await (await fetch('api/v1/monitors')).json()).items.map((r) => r.status);
-      return has.length === 11 && !has.includes('pending') && ['critical', 'degraded', 'paused', 'ok'].every((x) => has.includes(x));
+      return has.length === 12 && !has.includes('pending') && ['critical', 'degraded', 'paused', 'ok'].every((x) => has.includes(x));
     }, null, { timeout: 20000 });
     const { styles, themes } = await page.evaluate(async () => {
       const [s, t] = await Promise.all([import(new URL('js/styles.js', document.baseURI).href), import(new URL('js/themes.js', document.baseURI).href)]);
@@ -101,6 +102,7 @@ function unreadable() {
           await new Promise((done) => { const off = window.look.onStyleLoaded(() => { off(); done(); }); window.look.setPreviewStyle(id); });
         }, style);
         await tab.waitForTimeout(250);
+        if (p === '/problems') await tab.locator('.twist').first().click(); // a machine's entry, opened
         for (const t of themes) {
           await tab.evaluate((w) => window.look.setPreviewTheme(w), t);
           const r = await tab.evaluate(unreadable);

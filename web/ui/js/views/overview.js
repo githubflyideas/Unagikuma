@@ -565,7 +565,7 @@ export function Overview() {
       </div>
       <div class="col" style=${{ gap: 'var(--sp-4)' }}>
         <${Card} class="ov-o2" title=${t('ui.ov.todo')} flush actions=${html`<a class="btn sm" href="#/problems">${t('ui.ov.all_problems')}</a>`}>
-          ${inc.data ? html`<${IncidentList} items=${inc.data.items} reload=${() => { inc.reload(); ov.reload(); }} compact empty=${d.confirming > 0 ? html`<b>${t('ui.top.confirming', { n: d.confirming })}</b>${t('ui.inc.confirming_hint')}` : null} />` : html`<${Loading} />`}
+          ${inc.data ? html`<${IncidentList} items=${inc.data.items} machines=${inc.data.machines} reload=${() => { inc.reload(); ov.reload(); }} compact empty=${d.confirming > 0 ? html`<b>${t('ui.top.confirming', { n: d.confirming })}</b>${t('ui.inc.confirming_hint')}` : null} />` : html`<${Loading} />`}
         <//>
         <${Card} class="ov-o4" title=${t('ui.ov.saved_title')}><${Saved} week=${d.value_week || {}} /><//>
         ${cluster && html`<${NodesCard} class="ov-o5" nodes=${d.nodes} serial=${d.serial} />`}

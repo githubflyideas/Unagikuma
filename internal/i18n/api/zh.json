@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "使用这个 Idempotency-Key 的请求仍在处理中",
 "a status page needs a name, a title and which monitors it shows": "状态页需要名称、标题，以及要显示哪些监控",
 "a theme pack is a zip of at most %d KiB": "主题包必须是不超过 %d KiB 的 zip 文件",
-"action must be ack or silence": "action 只能是 ack 或 silence",
+"action must be ack, unack or silence": "action 只能是 ack、unack 或 silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "公告需要标题（最多 200 个字符），正文最多 20000 个字符",
 "bad serial %q": "修订号 %q 无效",
 "cannot read the request body": "无法读取请求体",

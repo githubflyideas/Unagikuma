@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "이 Idempotency-Key 요청은 아직 처리 중입니다",
 "a status page needs a name, a title and which monitors it shows": "상태 페이지에는 이름, 제목, 표시할 모니터가 필요합니다",
 "a theme pack is a zip of at most %d KiB": "테마 팩은 %d KiB 이하의 zip 파일입니다",
-"action must be ack or silence": "action은 ack 또는 silence입니다",
+"action must be ack, unack or silence": "action은 ack, unack 또는 silence입니다",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "공지에는 제목(최대 200자)과 최대 20000자의 본문이 필요합니다",
 "bad serial %q": "잘못된 리비전 %q",
 "cannot read the request body": "요청 본문을 읽을 수 없습니다",

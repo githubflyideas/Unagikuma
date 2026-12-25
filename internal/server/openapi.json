@@ -11550,10 +11550,42 @@
                         "integer",
                         "null"
                       ]
+                    },
+                    "machines": {
+                      "description": "The machines the listed problems are on, where the caller may see two or more monitors of one: how many (total) and which. Problems of one machine can be shown and handled as one.",
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "monitors": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "total": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "monitors",
+                          "name",
+                          "total"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
                     "items",
+                    "machines",
                     "next_cursor"
                   ],
                   "type": "object"
@@ -11668,6 +11700,7 @@
               "schema": {
                 "properties": {
                   "action": {
+                    "description": "ack, unack or silence.",
                     "type": "string"
                   },
                   "comment": {

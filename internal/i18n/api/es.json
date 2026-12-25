@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "Una solicitud con esta Idempotency-Key aún se está procesando",
 "a status page needs a name, a title and which monitors it shows": "Una página de estado necesita un nombre, un título y qué monitores muestra",
 "a theme pack is a zip of at most %d KiB": "Un paquete de tema es un zip de como máximo %d KiB",
-"action must be ack or silence": "action debe ser ack o silence",
+"action must be ack, unack or silence": "action debe ser ack, unack o silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "Un anuncio necesita un título (como máximo 200 caracteres) y un texto de como máximo 20000",
 "bad serial %q": "Revisión %q no válida",
 "cannot read the request body": "No se puede leer el cuerpo de la solicitud",

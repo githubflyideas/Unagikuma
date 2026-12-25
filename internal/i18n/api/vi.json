@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "Yêu cầu với Idempotency-Key này vẫn đang được xử lý",
 "a status page needs a name, a title and which monitors it shows": "Trang trạng thái cần có tên, tiêu đề và các giám sát sẽ hiển thị",
 "a theme pack is a zip of at most %d KiB": "Gói giao diện là tệp zip tối đa %d KiB",
-"action must be ack or silence": "action phải là ack hoặc silence",
+"action must be ack, unack or silence": "action phải là ack, unack hoặc silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "Thông báo cần có tiêu đề (tối đa 200 ký tự) và nội dung tối đa 20000 ký tự",
 "bad serial %q": "Số sửa đổi %q không hợp lệ",
 "cannot read the request body": "Không đọc được nội dung yêu cầu",

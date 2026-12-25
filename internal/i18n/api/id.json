@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "Permintaan dengan Idempotency-Key ini masih diproses",
 "a status page needs a name, a title and which monitors it shows": "Halaman status memerlukan nama, judul, dan monitor yang ditampilkannya",
 "a theme pack is a zip of at most %d KiB": "Paket tema adalah berkas zip paling besar %d KiB",
-"action must be ack or silence": "action harus ack atau silence",
+"action must be ack, unack or silence": "action harus ack, unack, atau silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "Pengumuman memerlukan judul (paling banyak 200 karakter) dan isi paling banyak 20000 karakter",
 "bad serial %q": "Revisi %q tidak valid",
 "cannot read the request body": "Isi permintaan tidak dapat dibaca",

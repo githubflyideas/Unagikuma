@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "اس Idempotency-Key والی درخواست ابھی جاری ہے",
 "a status page needs a name, a title and which monitors it shows": "اسٹیٹس پیج کے لیے نام، عنوان اور دکھائے جانے والے مانیٹر چاہییں",
 "a theme pack is a zip of at most %d KiB": "تھیم پیک زیادہ سے زیادہ %d KiB کی zip فائل ہے",
-"action must be ack or silence": "action کو ack یا silence ہونا چاہیے",
+"action must be ack, unack or silence": "action کو ack، unack یا silence ہونا چاہیے",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "اعلان کے لیے عنوان (زیادہ سے زیادہ 200 حروف) اور زیادہ سے زیادہ 20000 حروف کا متن چاہیے",
 "bad serial %q": "غلط نظرثانی %q",
 "cannot read the request body": "درخواست کا متن پڑھا نہیں جا سکا",

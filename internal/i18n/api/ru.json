@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "Запрос с этим Idempotency-Key ещё обрабатывается",
 "a status page needs a name, a title and which monitors it shows": "У страницы статуса должны быть имя, заголовок и список показываемых мониторов",
 "a theme pack is a zip of at most %d KiB": "Пакет темы — это zip-архив не больше %d КиБ",
-"action must be ack or silence": "action должно быть ack или silence",
+"action must be ack, unack or silence": "action должно быть ack, unack или silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "У объявления должен быть заголовок (не больше 200 символов) и текст не больше 20000 символов",
 "bad serial %q": "Недопустимая ревизия %q",
 "cannot read the request body": "Не удаётся прочитать тело запроса",

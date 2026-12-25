@@ -5,6 +5,7 @@ import { get, post, del } from '../api.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Ago, Dot, Modal, Field, toast, toastError, reasonText, enc, href, useDocTitle, shortId } from '../ui.js';
 
 import { Verdict } from '../verdict.js';
+import { byMachine, machineReasons } from '../by-machine.js';
 import { HistorySite } from './history-site.js';
 
 // AckTrail lists every acknowledgement of an incident, oldest first: a
@@ -19,19 +20,30 @@ function AckTrail({ inc, tag, cls }) {
 
 const SILENCE = [[3600, '1h'], [4 * 3600, '4h'], [24 * 3600, '24h'], [7 * 24 * 3600, '7d']];
 
-function AckDialog({ inc, onClose, onDone }) {
+// act does one thing to some problems: one of them, or all of a machine's.
+async function act(incs, action, body = {}) {
+  if (incs.length === 1) {
+    const at = `/incidents/${incs[0].id}`;
+    return action === 'unack' ? del(at + '/ack') : post(`${at}/${action}`, body);
+  }
+  const r = await post('/incidents/bulk', { ids: incs.map(x => x.id), action, comment: '', duration_s: 0, ...body });
+  const failed = Object.values(r.failed || {});
+  if (failed.length) toastError({ message: detailText(failed[0]) });
+}
+
+function AckDialog({ title, incs, onClose, onDone }) {
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
     try {
-      await post(`/incidents/${inc.id}/ack`, { comment });
+      await act(incs, 'ack', { comment });
       toast(t('ui.inc.acked'));
       onDone();
     } catch (e) { toastError(e); }
     setBusy(false);
   };
-  return html`<${Modal} title=${t('ui.inc.ack_title', { title: inc.title })} onClose=${onClose} footer=${html`
+  return html`<${Modal} title=${t('ui.inc.ack_title', { title })} onClose=${onClose} footer=${html`
       <button class="btn" onClick=${onClose}>${t('ui.cancel')}</button>
       <button class="btn primary" disabled=${busy} onClick=${submit}>${t('ui.inc.ack')}</button>`}>
     <div class="form">
@@ -41,19 +53,20 @@ function AckDialog({ inc, onClose, onDone }) {
   <//>`;
 }
 
-function SilenceMenu({ inc, onDone }) {
+const silencedNow = (inc) => inc.state.silenced_until && new Date(inc.state.silenced_until) > new Date();
+
+function SilenceMenu({ incs, onDone }) {
   const silence = async (s) => {
     try {
-      await post(`/incidents/${inc.id}/silence`, { duration_s: s });
+      await act(incs, 'silence', { duration_s: s });
       toast(s ? t('ui.inc.silenced') : t('ui.inc.unsilenced'));
       onDone();
     } catch (e) { toastError(e); }
   };
-  const until = inc.state.silenced_until && new Date(inc.state.silenced_until) > new Date();
   return html`<select class="btn sm" value="" onChange=${(e) => { const v = +e.target.value; e.target.value = ''; silence(v); }} aria-label=${t('ui.inc.silence')}>
     <option value="">${t('ui.inc.silence')}…</option>
     ${SILENCE.map(([s, label]) => html`<option value=${s}>${label}</option>`)}
-    ${until && html`<option value="0">${t('ui.inc.unsilence')}</option>`}
+    ${incs.some(silencedNow) && html`<option value="0">${t('ui.inc.unsilence')}</option>`}
   </select>`;
 }
 
@@ -65,89 +78,175 @@ function statusOf(inc) {
 // Notifications that reached someone; an incident from before this was kept counts the planned ones.
 const toldCount = (st) => (st.tracked ? st.told || 0 : st.notify_count || 0);
 
-export function IncidentList({ items, reload, compact, selectable, selected, setSelected, empty }) {
-  const [acking, setAcking] = useState(null);
+const since = (inc) => (Date.now() - new Date(inc.state.opened_at)) / 1000;
+const lasted = (inc) => (new Date(inc.state.resolved_at) - new Date(inc.state.opened_at)) / 1000;
+
+// Buttons are what can be done about some open problems.
+function Buttons({ title, incs, ask, reload }) {
+  const acked = incs.every(x => x.state.acked);
+  const unack = async () => {
+    try { await act(incs, 'unack'); reload(); } catch (e) { toastError(e); }
+  };
+  return html`${acked ? html`<button class="btn sm" onClick=${unack}>${t('ui.inc.unack')}</button>`
+    : html`<button class="btn sm" onClick=${() => ask({ title, incs: incs.filter(x => !x.state.acked) })}>${t('ui.inc.ack')}</button>`}
+    ${' '}<${SilenceMenu} incs=${incs} onDone=${reload} />`;
+}
+
+// Machine holds what an entry about a whole machine says: how many of its
+// services, which, why, for how long, and who took it on.
+function machineOf({ machine, items }) {
+  const open = !items[0].state.resolved_at;
+  const n = items.length;
+  const by = items[0].state.acked_by;
+  const all = items.every(x => x.state.acked && x.state.acked_by === by);
+  const notes = new Set(items.map(x => x.ack_comment || ''));
+  return {
+    open, status: items.some(x => statusOf(x) === 'critical') ? 'critical' : statusOf(items[0]),
+    count: open ? t('ui.inc.host_open', { n, total: Math.max(n, machine.total) }) : t('ui.inc.host_past', { n }),
+    why: machineReasons(items, x => reasonText(x.reason, x.detail)),
+    time: open ? t('ui.inc.open_for') + ' ' + dur(Math.max(...items.map(since))) : t('ui.inc.lasted') + ' ' + dur(Math.max(...items.map(lasted))),
+    told: tn('ui.inc.notified', Math.max(...items.map(x => toldCount(x.state)))),
+    ackedBy: all ? by : '', note: all && notes.size === 1 ? [...notes][0] : '',
+    quiet: items.every(x => x.state.acked || silencedNow(x)),
+  };
+}
+
+// Services names the services of a machine; what does not fit is counted.
+const NAMED = 40;
+function Services({ items }) {
+  return html`<div class="grp-names">${items.slice(0, NAMED).map(x => html`<a key=${x.id} class=${statusOf(x)} href=${href('/monitors/' + enc(x.monitor))} title=${reasonText(x.reason, x.detail)}>${x.title}</a>`)}
+    ${items.length > NAMED && html`<span class="muted">+${items.length - NAMED}</span>`}</div>`;
+}
+
+function Tags({ inc }) {
+  return html`${inc.history_only && html`<span class="tag warn">${t('ui.inc.archive')}</span>`}
+    ${inc.system && html`<span class="tag">${t('ui.inc.system')}</span>`}
+    ${inc.site && html`<span class="tag" title=${t('ui.inc.site_hint')}>${t('ui.inc.site', { site: inc.site })}</span>`}`;
+}
+
+const Name = ({ inc }) => (inc.monitor && !inc.system ? html`<a class="name" href=${href('/monitors/' + enc(inc.monitor))}>${inc.title}</a>` : html`<span class="name">${inc.title}</span>`);
+
+// Twist opens and closes an entry about a machine.
+const Twist = ({ on, name, toggle }) => html`<button class=${'twist' + (on ? ' on' : '')} aria-expanded=${on ? 'true' : 'false'} aria-label=${t('ui.inc.host_each') + ': ' + name} title=${t('ui.inc.host_each')} onClick=${toggle}>
+  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4 2.5 8 6l-4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></button>`;
+
+// The compact list fits a side column: a severity bar, what is wrong,
+// and the action, without table columns.
+function Entry({ inc, ask, reload }) {
+  const st = inc.state;
+  const open = !st.resolved_at;
+  const meta = [open ? t('ui.inc.open_for') + ' ' + dur(since(inc)) : '', tn('ui.inc.notified', toldCount(st)),
+    st.acked ? t('ui.inc.acked_by', { who: st.acked_by }) : ''].filter(Boolean).join(' · ');
+  return html`<div class="inc">
+    <i class=${'sev ' + (inc.system ? 'sys' : statusOf(inc))}></i>
+    <div class="body">
+      <${Name} inc=${inc} /> <${Tags} inc=${inc} />
+      <p>${reasonText(inc.reason, inc.detail)}</p>
+      <${AckTrail} inc=${inc} tag="p" />
+      <p class="faint">${inc.global_id && html`<span class="ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span> · `}${meta}${!open && html` · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>`}</p>
+      ${open && html`<div class="acts">
+        <${Buttons} title=${inc.title} incs=${[inc]} ask=${ask} reload=${reload} />
+        <a class="btn sm ghost" href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
+      </div>`}
+    </div>
+  </div>`;
+}
+
+function MachineEntry({ e, ask, reload }) {
+  const m = machineOf(e);
+  return html`<div class="inc grp">
+    <i class=${'sev ' + m.status}></i>
+    <div class="body">
+      <span class="name">${e.machine.name}</span> <span class="tag">${m.count}</span>
+      <p>${m.why}</p>
+      <${Services} items=${e.items} />
+      <p class="faint">${[m.time, m.told, m.ackedBy ? t('ui.inc.acked_by', { who: m.ackedBy }) : ''].filter(Boolean).join(' · ')}</p>
+      ${m.open && html`<div class="acts"><${Buttons} title=${e.machine.name} incs=${e.items} ask=${ask} reload=${reload} /></div>`}
+    </div>
+  </div>`;
+}
+
+function Row({ inc, inside, pick, ask, reload }) {
+  const st = inc.state;
+  const open = !st.resolved_at;
+  const silenced = silencedNow(inc);
+  return html`<tr class=${(open ? statusOf(inc) : '') + (inside ? ' grp-in' : '')}>
+    ${pick && html`<td style=${{ width: '28px' }}><input type="checkbox" checked=${pick.has(inc)} onChange=${() => pick.toggle([inc])} aria-label=${inc.title} /></td>`}
+    <td style=${{ width: '18px' }}><${Dot} status=${statusOf(inc)} pulse=${open && !st.acked && !silenced} /></td>
+    <td>
+      <div class="row"><${Name} inc=${inc} />
+        ${inc.global_id && html`<span class="tag ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span>`}
+        <${Tags} inc=${inc} />
+        ${st.acked && html`<span class="tag">${t('ui.inc.acked_by', { who: st.acked_by })}</span>`}
+        ${silenced && html`<span class="tag">${t('ui.inc.silenced_until')} <${Ago} at=${st.silenced_until} /></span>`}
+        ${st.capped && html`<span class="tag warn">${t('ui.inc.capped')}</span>`}
+      </div>
+      <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' && reasonText(inc.reason, inc.detail) !== detailText(inc.detail) ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
+      <${AckTrail} inc=${inc} tag="div" cls="sub" />
+    </td>
+    <td class="nowrap small muted hide-sm inc-meta">
+      ${open ? html`${t('ui.inc.open_for')} ${dur(since(inc))}` : html`${t('ui.inc.lasted')} ${dur(lasted(inc))}`}
+      ${' · '}${tn('ui.inc.notified', toldCount(st))}
+      ${' · '}<a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
+    </td>
+    <td class="right nowrap">${open && html`<${Buttons} title=${inc.title} incs=${[inc]} ask=${ask} reload=${reload} />`}</td>
+  </tr>`;
+}
+
+function MachineRow({ e, on, toggle, pick, ask, reload }) {
+  const m = machineOf(e), name = e.machine.name;
+  const chosen = pick ? e.items.filter(pick.has).length : 0;
+  return html`<tr class=${'grp ' + (m.open ? m.status : '')}>
+    ${pick && html`<td style=${{ width: '28px' }}><input type="checkbox" checked=${chosen === e.items.length} indeterminate=${chosen > 0 && chosen < e.items.length} onChange=${() => pick.toggle(e.items)} aria-label=${name} /></td>`}
+    <td style=${{ width: '18px' }}><${Dot} status=${m.status} pulse=${m.open && !m.quiet} /></td>
+    <td>
+      <div class="row"><${Twist} on=${on} name=${name} toggle=${toggle} /><span class="name">${name}</span>
+        <span class="tag">${m.count}</span>
+        ${e.items[0].site && html`<${Tags} inc=${{ site: e.items[0].site }} />`}
+        ${m.ackedBy && html`<span class="tag">${t('ui.inc.acked_by', { who: m.ackedBy })}</span>`}
+      </div>
+      <div class="sub">${m.why}${m.note && html` · 💬 ${m.note}`}</div>
+      <${Services} items=${e.items} />
+    </td>
+    <td class="nowrap small muted hide-sm inc-meta">${m.time}${' · '}${m.told}</td>
+    <td class="right nowrap">${m.open && html`<${Buttons} title=${name} incs=${e.items} ask=${ask} reload=${reload} />`}</td>
+  </tr>`;
+}
+
+// IncidentList lists problems. With machines (see by-machine.js) the
+// services of one machine are one entry, which opens to the single ones.
+export function IncidentList({ items, machines, reload, compact, selectable, selected, setSelected, empty }) {
+  const [asking, ask] = useState(null);
+  const [opened, setOpened] = useState(new Set());
   if (!items.length) {
     if (empty) return html`<${Empty}>${empty}<//>`;
     return html`<${Empty} title=${t('ui.inc.none')}>${t('ui.inc.none_hint')}<//>`;
   }
-  const unack = async (inc) => {
-    try { await del(`/incidents/${inc.id}/ack`); reload(); } catch (e) { toastError(e); }
-  };
-  const toggle = (id) => {
-    const s = new Set(selected);
-    s.has(id) ? s.delete(id) : s.add(id);
-    setSelected(s);
-  };
-  // The compact list fits a side column: a severity bar, what is wrong,
-  // and the action, without table columns.
+  const entries = byMachine(items, machines);
+  const dialog = asking && html`<${AckDialog} ...${asking} onClose=${() => ask(null)} onDone=${() => { ask(null); reload(); }} />`;
   if (compact) {
-    return html`<div>${items.map(inc => {
-      const st = inc.state;
-      const open = !st.resolved_at;
-      const link = inc.monitor && !inc.system ? href('/monitors/' + enc(inc.monitor)) : null;
-      const meta = [open ? t('ui.inc.open_for') + ' ' + dur((Date.now() - new Date(st.opened_at)) / 1000) : '', tn('ui.inc.notified', toldCount(st)),
-        st.acked ? t('ui.inc.acked_by', { who: st.acked_by }) : ''].filter(Boolean).join(' · ');
-      return html`<div class="inc">
-        <i class=${'sev ' + (inc.system ? 'sys' : statusOf(inc))}></i>
-        <div class="body">
-          ${link ? html`<a class="name" href=${link}>${inc.title}</a>` : html`<span class="name">${inc.title}</span>`}
- ${inc.history_only && html`<span class="tag warn">${t('ui.inc.archive')}</span>`}
- ${inc.system && html` <span class="tag">${t('ui.inc.system')}</span>`}
-          ${inc.site && html` <span class="tag" title=${t('ui.inc.site_hint')}>${t('ui.inc.site', { site: inc.site })}</span>`}
-          <p>${reasonText(inc.reason, inc.detail)}</p>
-          <${AckTrail} inc=${inc} tag="p" />
-          <p class="faint">${inc.global_id && html`<span class="ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span> · `}${meta}${!open && html` · <a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>`}</p>
-        ${open && html`<div class="acts">
-          ${!st.acked ? html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`
-            : html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
-          <${SilenceMenu} inc=${inc} onDone=${reload} />
-          <a class="btn sm ghost" href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
-        </div>`}
-        </div>
-      </div>`;
-    })}
-    ${acking && html`<${AckDialog} inc=${acking} onClose=${() => setAcking(null)} onDone=${() => { setAcking(null); reload(); }} />`}
-    </div>`;
+    return html`<div>${entries.map(e => (e.inc ? html`<${Entry} key=${e.inc.id} inc=${e.inc} ask=${ask} reload=${reload} />`
+      : html`<${MachineEntry} key=${e.machine.id + e.items[0].id} e=${e} ask=${ask} reload=${reload} />`))}${dialog}</div>`;
   }
+  const pick = selectable && {
+    has: (inc) => selected.has(inc.id),
+    toggle: (incs) => { // all of them, or none when all are chosen
+      const s = new Set(selected), off = incs.every(x => s.has(x.id));
+      for (const x of incs) { if (off) s.delete(x.id); else s.add(x.id); }
+      setSelected(s);
+    },
+  };
+  const row = (inc, inside) => html`<${Row} key=${inc.id} inc=${inc} inside=${inside} pick=${pick} ask=${ask} reload=${reload} />`;
   return html`<div class="tbl-wrap"><table class="tbl">
-    <tbody>${items.map(inc => {
-      const st = inc.state;
-      const open = !st.resolved_at;
-      const silenced = st.silenced_until && new Date(st.silenced_until) > new Date();
-      const link = inc.monitor && !inc.system ? href('/monitors/' + enc(inc.monitor)) : null;
-      return html`<tr class=${open ? statusOf(inc) : ''}>
-        ${selectable && html`<td style=${{ width: '28px' }}><input type="checkbox" checked=${selected.has(inc.id)} onChange=${() => toggle(inc.id)} aria-label=${inc.title} /></td>`}
-        <td style=${{ width: '18px' }}><${Dot} status=${statusOf(inc)} pulse=${open && !st.acked && !silenced} /></td>
-        <td>
-          <div class="row">${link ? html`<a class="name" href=${link}>${inc.title}</a>` : html`<span class="name">${inc.title}</span>`}
-            ${inc.global_id && html`<span class="tag ltr" title=${inc.global_id}>${shortId(inc.global_id)}</span>`}
- ${inc.history_only && html`<span class="tag warn">${t('ui.inc.archive')}</span>`}
- ${inc.system && html`<span class="tag">${t('ui.inc.system')}</span>`}
-            ${inc.site && html`<span class="tag" title=${t('ui.inc.site_hint')}>${t('ui.inc.site', { site: inc.site })}</span>`}
-            ${st.acked && html`<span class="tag">${t('ui.inc.acked_by', { who: st.acked_by })}</span>`}
-            ${silenced && html`<span class="tag">${t('ui.inc.silenced_until')} <${Ago} at=${st.silenced_until} /></span>`}
-            ${st.capped && html`<span class="tag warn">${t('ui.inc.capped')}</span>`}
-          </div>
-          <div class="sub">${reasonText(inc.reason, inc.detail)}${inc.detail && inc.reason && inc.reason !== 'ok' && reasonText(inc.reason, inc.detail) !== detailText(inc.detail) ? html` · <span>${detailText(inc.detail)}</span>` : ''}</div>
-          <${AckTrail} inc=${inc} tag="div" cls="sub" />
-        </td>
-        <td class="nowrap small muted hide-sm inc-meta">
-          ${open ? html`${t('ui.inc.open_for')} ${dur((Date.now() - new Date(st.opened_at)) / 1000)}` : html`${t('ui.inc.lasted')} ${dur((new Date(st.resolved_at) - new Date(st.opened_at)) / 1000)}`}
-          ${' · '}${tn('ui.inc.notified', toldCount(st))}
-          ${' · '}<a href=${href('/incidents/' + inc.id)}>${t('ui.inc.report')}</a>
-        </td>
-        ${!compact || open ? html`<td class="right nowrap">
-          ${open && !st.acked && html`<button class="btn sm" onClick=${() => setAcking(inc)}>${t('ui.inc.ack')}</button>`}
-          ${open && st.acked && html`<button class="btn sm" onClick=${() => unack(inc)}>${t('ui.inc.unack')}</button>`}
-          ${open && ' '}
-          ${open && html`<${SilenceMenu} inc=${inc} onDone=${reload} />`}
-        </td>` : html`<td></td>`}
-      </tr>`;
+    <tbody>${entries.map(e => {
+      if (e.inc) return row(e.inc);
+      // The past is told apart by when it was: one machine can be there twice.
+      const id = e.machine.id + (e.items[0].state.resolved_at ? '|' + e.items[e.items.length - 1].id : '');
+      const on = opened.has(id);
+      const toggle = () => { const s = new Set(opened); if (on) s.delete(id); else s.add(id); setOpened(s); };
+      return [html`<${MachineRow} key=${id} e=${e} on=${on} toggle=${toggle} pick=${pick} ask=${ask} reload=${reload} />`, ...(on ? e.items.map(x => row(x, true)) : [])];
     })}</tbody>
-  </table>
-  ${acking && html`<${AckDialog} inc=${acking} onClose=${() => setAcking(null)} onDone=${() => { setAcking(null); reload(); }} />`}
-  </div>`;
+  </table>${dialog}</div>`;
 }
 
 // setupIssues lists what keeps alerts from reaching anyone: no channel,
@@ -215,7 +314,7 @@ export function Problems({ tab }) {
     </div>`}
     <div class="card scroll"><div class="bd flush">
       <${ErrorBox} error=${list.error} retry=${list.reload} />
-      ${list.data ? html`<${IncidentList} items=${list.data.items} reload=${list.reload} selectable=${selectable} selected=${selected} setSelected=${setSelected} empty=${empty} />` : html`<${Loading} />`}
+      ${list.data ? html`<${IncidentList} items=${list.data.items} machines=${list.data.machines} reload=${list.reload} selectable=${selectable} selected=${selected} setSelected=${setSelected} empty=${empty} />` : html`<${Loading} />`}
     </div></div>
   </div>`;
 }

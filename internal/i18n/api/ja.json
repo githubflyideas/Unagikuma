@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "この Idempotency-Key のリクエストはまだ処理中です",
 "a status page needs a name, a title and which monitors it shows": "ステータスページには名前、タイトル、表示する監視の指定が必要です",
 "a theme pack is a zip of at most %d KiB": "テーマパックは %d KiB 以下の zip ファイルです",
-"action must be ack or silence": "action は ack か silence です",
+"action must be ack, unack or silence": "action は ack、unack、silence のいずれかです",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "お知らせにはタイトル（200 文字以内）と 20000 文字以内の本文が必要です",
 "bad serial %q": "リビジョン %q が不正です",
 "cannot read the request body": "リクエスト本文を読み取れません",

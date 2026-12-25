@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "لا يزال طلب بهذا الـ Idempotency-Key قيد المعالجة",
 "a status page needs a name, a title and which monitors it shows": "تحتاج صفحة الحالة إلى اسم وعنوان وتحديد المراقبات التي تعرضها",
 "a theme pack is a zip of at most %d KiB": "حزمة السمة ملف zip لا يتجاوز %d KiB",
-"action must be ack or silence": "يجب أن تكون action إما ack أو silence",
+"action must be ack, unack or silence": "يجب أن تكون action إما ack أو unack أو silence",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "يحتاج الإعلان إلى عنوان (200 حرف على الأكثر) ونص لا يتجاوز 20000 حرف",
 "bad serial %q": "رقم المراجعة %q غير صالح",
 "cannot read the request body": "تعذّرت قراءة جسم الطلب",

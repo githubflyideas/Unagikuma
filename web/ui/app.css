@@ -1418,6 +1418,17 @@ input[type=file]::file-selector-button {
    beside it; an event is one line. The lists fill the window and scroll
    inside (see .page.list). */
 .page.list .tbl td.inc-meta { vertical-align: middle; }
+/* the problems of one machine: one entry, which names its services and opens to them */
+.twist { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; margin-inline-start: calc(-1 * var(--sp-1)); border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.twist:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.twist svg { transition: transform .15s ease; } .twist.on svg { transform: rotate(90deg); }
+[dir="rtl"] .twist svg { transform: scaleX(-1); } [dir="rtl"] .twist.on svg { transform: rotate(90deg); }
+.grp-names { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-meta); }
+.grp-names a { color: var(--text); padding: 0 var(--sp-2); line-height: 1.6; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inc .grp-names { margin-bottom: var(--sp-1); }
+.grp-names a:hover { border-color: var(--border-strong); }
+.grp-names a.critical { border-color: color-mix(in srgb, var(--critical-mark) 45%, var(--border)); } .grp-names a.degraded { border-color: color-mix(in srgb, var(--degraded-mark) 55%, var(--border)); }
+.tbl tr.grp-in > td:nth-last-child(3) { padding-inline-start: calc(var(--sp-6) + var(--sp-2)); }
 .page.list .tbl td.inc-meta a { color: color-mix(in srgb, var(--link) 82%, var(--text)); } /* the row is tinted */
 
 .page.list .tbl .sub { font-size: var(--fs-meta); }

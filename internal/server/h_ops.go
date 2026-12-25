@@ -1,6 +1,8 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"github.com/githubflyideas/unagikuma/internal/app"
 	"net/http"
@@ -259,12 +261,62 @@ func (s *Server) incidents(w http.ResponseWriter, r *http.Request) (any, error) 
 		if out == nil {
 			out = []store.IncidentRow{}
 		}
-		return map[string]any{"items": out, "next_cursor": nil}, nil
+		return map[string]any{"items": out, "next_cursor": nil, "machines": s.machinesOf(r, out)}, nil
 	case "resolved", "all", "open":
 	default:
 		state = "all"
 	}
-	return s.app.Store().IncidentsOf(state, r.URL.Query().Get("monitor"), groupOf(r).list(), qInt64(r, "before"), qInt(r, "limit", 100), s.historySite(r))
+	page, err := s.app.Store().IncidentsOf(state, r.URL.Query().Get("monitor"), groupOf(r).list(), qInt64(r, "before"), qInt(r, "limit", 100), s.historySite(r))
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"items": page.Items, "next_cursor": page.NextCursor, "machines": s.machinesOf(r, page.Items)}, nil
+}
+
+// machineView is a machine some of the listed problems are on: which of
+// its monitors the caller may see, and what to call it. Total counts them.
+type machineView struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Total    int      `json:"total"`
+	Monitors []string `json:"monitors"`
+}
+
+// machinesOf lists the machines of incidents, so that a machine that went
+// away is one row and not twenty. An account limited to groups sees a
+// machine as its own monitors name it: neither what another group calls it
+// nor how much of it is theirs.
+func (s *Server) machinesOf(r *http.Request, rows []store.IncidentRow) []machineView {
+	names := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row.Monitor != "" && row.System == "" {
+			names = append(names, row.Monitor)
+		}
+	}
+	out := []machineView{}
+	cfg := s.app.Config().Config
+	for _, m := range s.app.Engine().MachinesOf(names) {
+		// Not the key itself: it holds the name.
+		sum := sha256.Sum256([]byte(m.Key))
+		v := machineView{ID: hex.EncodeToString(sum[:8]), Name: m.Name}
+		own := ""
+		for _, n := range m.Monitors {
+			if !seesMonitor(r, n) {
+				continue
+			}
+			v.Monitors = append(v.Monitors, n)
+			if c := cfg.FindMonitor(n); c != nil && own == "" {
+				own = c.HostKey()
+			}
+		}
+		if len(v.Monitors) < len(m.Monitors) {
+			v.Name = own
+		}
+		if v.Total = len(v.Monitors); v.Total > 1 {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func pathID(r *http.Request) (int64, error) {
@@ -364,8 +416,8 @@ func (s *Server) incidentBulk(w http.ResponseWriter, r *http.Request) (any, erro
 		if s.incidentGate(r, id) != nil {
 			continue
 		}
-		if req.Action != "ack" && req.Action != "silence" {
-			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "action must be ack or silence")
+		if req.Action != "ack" && req.Action != "unack" && req.Action != "silence" {
+			return nil, Errorf(http.StatusBadRequest, CodeInvalid, "action must be ack, unack or silence")
 		}
 		err := s.app.ActOnIncident(r.Context(), id, app.IncidentAction{Action: req.Action, Actor: authOf(r).user, Comment: req.Comment, DurationS: req.DurationS}, incidentVia(r))
 		if err == nil {

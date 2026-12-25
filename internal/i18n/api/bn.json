@@ -13,7 +13,7 @@
 "a request with this Idempotency-Key is still being processed": "এই Idempotency-Key-এর অনুরোধ এখনও প্রক্রিয়াধীন",
 "a status page needs a name, a title and which monitors it shows": "স্ট্যাটাস পেজের একটি নাম, শিরোনাম এবং কোন মনিটর দেখাবে তা লাগবে",
 "a theme pack is a zip of at most %d KiB": "থিম প্যাক সর্বোচ্চ %d KiB-এর একটি zip ফাইল",
-"action must be ack or silence": "action অবশ্যই ack বা silence হতে হবে",
+"action must be ack, unack or silence": "action অবশ্যই ack, unack বা silence হতে হবে",
 "an announcement needs a title (at most 200 characters) and a body of at most 20000": "ঘোষণার একটি শিরোনাম (সর্বোচ্চ ২০০ অক্ষর) এবং সর্বোচ্চ ২০০০০ অক্ষরের লেখা লাগবে",
 "bad serial %q": "অবৈধ সংশোধন %q",
 "cannot read the request body": "অনুরোধের মূল অংশ পড়া যাচ্ছে না",

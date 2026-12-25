@@ -147,6 +147,37 @@ func (e *Engine) hostName(key string) string {
 	return cmp.Or(e.machines().name[key], key)
 }
 
+// Machine is a machine more than one monitor checks.
+type Machine struct {
+	Key      string
+	Name     string
+	Monitors []string // those that are not paused, by name
+}
+
+// MachinesOf returns the machines that some of these monitors check, in
+// the order of the names.
+func (e *Engine) MachinesOf(names []string) []Machine {
+	var out []Machine
+	e.do(func() {
+		h, seen := e.machines(), map[string]bool{}
+		for _, n := range names {
+			key := h.of[n]
+			if key == "" || seen[key] || len(h.on[key]) < 2 {
+				continue
+			}
+			seen[key] = true
+			m := Machine{Key: key, Name: e.hostName(key)}
+			for _, on := range h.on[key] {
+				if spec := e.monitors[on]; spec != nil && !spec.Paused {
+					m.Monitors = append(m.Monitors, on)
+				}
+			}
+			out = append(out, m)
+		}
+	})
+	return out
+}
+
 // learnAddress keeps the address a host name led to. A name that answers
 // from several addresses in turn keeps the first until it has not been
 // seen for a while. What a proxy or a redirect reached is another machine.

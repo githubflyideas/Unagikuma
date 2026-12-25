@@ -14,7 +14,7 @@ frozen evals and comparisons with other tools are kept outside (see
 | Storage | what a crash, a lock held by another program, a full disk and an upgrade leave behind | `internal/store`, `internal/backup` | `go test ./internal/store` |
 | Cluster | joining, copying, takeover, mixed releases | `internal/cluster`, `internal/app` | `go test ./internal/app` |
 | Fuzz | every parser of outside input | `Fuzz*`, listed in the `Makefile` | `make fuzz` |
-| Browser | the console as people use it: the monitor form of every type, the channel form, the daily pages on a desktop, and every page style in every colour theme | `e2e/editor.cjs`, `channels.cjs`, `desktop.cjs`, `themes.cjs` | `node e2e/themes.cjs bin/unagikuma` |
+| Browser | the console as people use it: the monitor form of every type, the channel form, the daily pages on a desktop, the problems of a machine that went away, and every page style in every colour theme | `e2e/editor.cjs`, `channels.cjs`, `desktop.cjs`, `problems.cjs`, `themes.cjs` | `node e2e/themes.cjs bin/unagikuma` |
 | Live | the same checks against real servers | build tag `live`, servers started by `scripts/live/` | `go test -tags live ./internal/probe` |
 
 All of them but the live ones run on every push. The unit tests run there

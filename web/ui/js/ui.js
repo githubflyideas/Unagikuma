@@ -19,9 +19,13 @@ export function parseHash() {
 
 export function useRoute() {
   const [r, setR] = useState(parseHash());
+  const drawn = location.hash;
   useEffect(() => {
     const f = () => setR(parseHash());
     addEventListener('hashchange', f);
+    // Effects run after the first page is drawn: a page chosen in between
+    // told nobody, and the address said one page while another was shown.
+    if (location.hash !== drawn) f();
     return () => removeEventListener('hashchange', f);
   }, []);
   return r;

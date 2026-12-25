@@ -90,6 +90,7 @@ jobs:
           node e2e/editor.cjs bin/unagikuma
           node e2e/channels.cjs bin/unagikuma
           node e2e/desktop.cjs bin/unagikuma
+          node e2e/problems.cjs bin/unagikuma
           node e2e/themes.cjs bin/unagikuma
   os:
     strategy:
