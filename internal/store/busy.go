@@ -67,7 +67,7 @@ func IsBusy(err error) bool {
 // without looking at ctx, so a deadline alone does not stop a write that
 // meets another process's lock: the busy wait itself must be short.
 func (s *Store) withShortBusy(ctx context.Context, wait time.Duration, fn func(*sql.Conn) error) error {
-	conn, err := s.core.Conn(ctx)
+	conn, err := s.loop.Conn(ctx)
 	if err != nil {
 		return err
 	}

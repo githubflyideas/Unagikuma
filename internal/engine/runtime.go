@@ -562,9 +562,10 @@ func (e *Engine) Run(ctx context.Context) {
 // moreResults judges the results that are waiting as well, before the loop
 // looks through all that is due again. When thousands of checks fail in the
 // same moment, a look after each of them would take most of the time there
-// is, and the checks would fall behind.
+// is, and the checks would fall behind. It does so for a twentieth of a
+// second at most: each may have to be written, and the console waits.
 func (e *Engine) moreResults() {
-	for range e.maxInFlight {
+	for end := time.Now().Add(50 * time.Millisecond); time.Now().Before(end); {
 		select {
 		case r := <-e.results:
 			e.onResult(r)

@@ -48,6 +48,8 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Cluster: when hundreds of monitors failed at once, every alert read the results of the other sites at the same time and took all connections to the database; the checks waited for one, and the console for the checks. What the checks write has a connection of its own. The longest wait for the overview, with 2000 monitors on each of three sites failing together, went from 12 to 3 seconds.
+- Cluster: the monitor list read what the sites saw of each monitor one by one. With 2000 monitors on three sites it took 2.4 seconds, and 19 seconds while all of them were failing; it takes 0.3 seconds.
 - With thousands of monitors the console did not answer for some time after the start and after every change of the configuration: 12 seconds with 5000 monitors, a hundredth of that with 500. The overview answers in 0.1 seconds.
 - While another program held the database locked, every result of a check still waited for it, up to ten seconds each: the checks stood still, and so did the console. The last result of each monitor is now noted in memory and written with the next batch. With the database locked for 25 seconds the checks go on, the overview answers in under 15 ms, and all results are written afterwards.
 - When thousands of monitors failed in the same moment, going through the alerts that were held back took most of the time, and checks were skipped. 5000 monitors on 250 machines that all fail are now all judged, with their problems opened, within 15 seconds; it was one in ten.

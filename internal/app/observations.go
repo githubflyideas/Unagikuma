@@ -5,8 +5,6 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
-	"github.com/githubflyideas/unagikuma/internal/cluster"
-	"github.com/githubflyideas/unagikuma/internal/observation"
 	"io"
 	"net/http"
 	"net/url"
@@ -14,6 +12,11 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/cluster"
+	"github.com/githubflyideas/unagikuma/internal/config"
+	"github.com/githubflyideas/unagikuma/internal/observation"
+	"github.com/githubflyideas/unagikuma/internal/store"
 )
 
 const SiteObservationPath = "/api/v1/agent/observations"
@@ -145,6 +148,9 @@ func (a *App) syncSiteObservations(ctx context.Context) {
 func (a *App) runSiteObservations(ctx context.Context) {
 	a.every(ctx, 2*time.Second, func() { a.syncSiteObservations(ctx) })
 }
+
+// ObservationSnapshot is what each site saw last of a monitor; nil without
+// a cluster.
 func (a *App) ObservationSnapshot(name string) *observation.Snapshot {
 	cfg := a.EffectiveConfig()
 	if cfg == nil || len(cfg.Nodes) == 0 {
@@ -154,43 +160,64 @@ func (a *App) ObservationSnapshot(name string) *observation.Snapshot {
 	if m == nil {
 		return nil
 	}
+	rows, err := a.store.SiteRows(name)
+	if err != nil {
+		return nil
+	}
+	return a.siteView(cfg, rows)(m)
+}
+
+// ObservationSnapshots returns the function that gives the snapshot of each
+// monitor in turn. The rows, the state of the network and the sites are read
+// once for all of them: a list of 2000 monitors asked for each on its own,
+// and took two seconds.
+func (a *App) ObservationSnapshots() func(m *config.Monitor) *observation.Snapshot {
+	cfg := a.EffectiveConfig()
+	if cfg == nil || len(cfg.Nodes) == 0 {
+		return func(*config.Monitor) *observation.Snapshot { return nil }
+	}
+	rows, err := a.store.SiteRows("")
+	if err != nil {
+		return func(*config.Monitor) *observation.Snapshot { return nil }
+	}
+	return a.siteView(cfg, rows)
+}
+
+// siteView makes snapshots of rows, by monitor.
+func (a *App) siteView(cfg *config.Config, rows map[string][]observation.Row) func(m *config.Monitor) *observation.Snapshot {
 	var probers []string
 	selfProbes := true
+	titles, urls := map[string]string{}, map[string]string{}
 	for _, n := range cfg.Nodes {
 		if n.Name == cfg.MName {
 			selfProbes = n.Probe
 		} else if n.Probe {
 			probers = append(probers, n.Name)
 		}
-	}
-	sites := participants(m.Nodes, cfg.MName, selfProbes, probers)
-	snap, err := a.store.SiteObservationSnapshot(name, m.DefHash, sites, a.now())
-	if err != nil {
-		return nil
-	}
-	if snap != nil {
-		h := a.engine.Health()
-		snap.Gateway = h.GatewayState
-		snap.Uplink = h.Uplink
-		titles := map[string]string{}
-		urls := map[string]string{}
-		for _, n := range cfg.Nodes {
-			titles[n.Name] = n.Description
-			if n.Standby != "" {
-				urls[n.Name] = n.Standby
-			}
+		titles[n.Name] = n.Description
+		if n.Standby != "" {
+			urls[n.Name] = n.Standby
 		}
-		for _, st := range a.engine.Nodes() {
-			if st.Listen != "" && urls[st.Node] == "" {
-				urls[st.Node] = "https://" + st.Listen
-			}
+	}
+	for _, st := range a.engine.Nodes() {
+		if st.Listen != "" && urls[st.Node] == "" {
+			urls[st.Node] = "https://" + st.Listen
 		}
+	}
+	h, now := a.engine.Health(), a.now()
+	return func(m *config.Monitor) *observation.Snapshot {
+		sites := participants(m.Nodes, cfg.MName, selfProbes, probers)
+		if len(sites) == 0 {
+			return nil
+		}
+		snap := store.SiteSnapshot(rows[m.Name], m.Name, m.DefHash, sites, now)
+		snap.Gateway, snap.Uplink = h.GatewayState, h.Uplink
 		for i := range snap.Rows {
-			snap.Rows[i].Title = titles[snap.Rows[i].NodeID]
-			if snap.Rows[i].NodeID != cfg.MName {
-				snap.Rows[i].URL = urls[snap.Rows[i].NodeID]
+			r := &snap.Rows[i]
+			if r.Title = titles[r.NodeID]; r.NodeID != cfg.MName {
+				r.URL = urls[r.NodeID]
 			}
 		}
+		return snap
 	}
-	return snap
 }

@@ -104,7 +104,13 @@ func (s *Server) row(name string) (rowJSON, bool) {
 	if !ok {
 		return rowJSON{}, false
 	}
-	return s.rowFrom(r, s.app.EffectiveConfig(), s.incidentIndex()), true
+	incs := map[int64]engine.Incident{} // the monitor's own: every change of a state is sent as a row
+	if r.IncidentID != 0 {
+		if inc, ok := s.app.Engine().OpenIncident(r.IncidentID); ok {
+			incs[inc.ID] = inc
+		}
+	}
+	return s.rowFrom(r, s.app.EffectiveConfig(), incs), true
 }
 
 func (s *Server) incidentIndex() map[int64]engine.Incident {
@@ -126,10 +132,13 @@ func (s *Server) rowFrom(r engine.MonitorRow, cfg *config.Config, incs map[int64
 }
 
 // listRow is a row of the monitor list: the same, with the uptime from
-// the shared cache.
-func (s *Server) listRow(r engine.MonitorRow, cfg *config.Config, incs map[int64]engine.Incident) rowJSON {
+// the shared cache and the sites' results from one read for the whole list
+// (seen, app.ObservationSnapshots).
+func (s *Server) listRow(r engine.MonitorRow, cfg *config.Config, incs map[int64]engine.Incident, seen func(*config.Monitor) *observation.Snapshot) rowJSON {
 	out := s.rowBase(r, cfg, incs)
-	out.Observations = s.app.ObservationSnapshot(r.Name)
+	if m := cfg.FindMonitor(r.Name); m != nil {
+		out.Observations = seen(m)
+	}
 	if u, ok := s.uptime24h(r.Name); ok {
 		out.Uptime24h, out.Coverage24h = s.shownRatio(u), u.Coverage
 	}
@@ -252,13 +261,13 @@ func (s *Server) isSiteLocal(name string) bool {
 func (s *Server) monitors(w http.ResponseWriter, r *http.Request) (any, error) {
 	cfg := s.app.EffectiveConfig()
 	incs := s.incidentIndex()
-	q := parseQuery(r.URL.Query().Get("q"))
+	q, seen := parseQuery(r.URL.Query().Get("q")), s.app.ObservationSnapshots()
 	var out []rowJSON
 	for _, row := range s.app.Engine().Rows() {
 		if !seesMonitor(r, row.Name) {
 			continue
 		}
-		rj := s.listRow(row, cfg, incs)
+		rj := s.listRow(row, cfg, incs, seen)
 		if q.match(rj) {
 			out = append(out, rj)
 		}

@@ -17,7 +17,19 @@ import (
 )
 
 // DBEpoch survives restarts and promotion, but not a newly initialized DB.
+// It is read once: the engine loop asks for it with every new incident.
 func (s *Store) DBEpoch() (string, error) {
+	if e := s.epoch.Load(); e != nil {
+		return *e, nil
+	}
+	epoch, err := s.readEpoch()
+	if err == nil && epoch != "" {
+		s.epoch.Store(&epoch)
+	}
+	return epoch, err
+}
+
+func (s *Store) readEpoch() (string, error) {
 	var epoch string
 	if err := s.core.QueryRow("SELECT value FROM settings WHERE key='db_epoch'").Scan(&epoch); err == nil {
 		return epoch, nil
@@ -117,13 +129,13 @@ func (p *sitePending) drop(node string) {
 	}
 }
 
-// of returns the waiting rows of a monitor.
+// of returns the waiting rows of a monitor, or of all ("").
 func (p *sitePending) of(monitor string) []observation.Row {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	var out []observation.Row
 	for k, r := range p.rows {
-		if k[1] == monitor {
+		if monitor == "" || k[1] == monitor {
 			out = append(out, r.Row)
 		}
 	}
@@ -299,33 +311,56 @@ func (s *Store) SiteObservationSnapshot(monitor, defhash string, sites []string,
 	if len(sites) == 0 {
 		return nil, nil
 	}
-	rows, err := s.core.Query("SELECT data FROM site_observations WHERE monitor=?", monitor)
+	// Each alert asks for its monitor: with hundreds at once the pages would
+	// find no connection left.
+	s.alertReads <- struct{}{}
+	defer func() { <-s.alertReads }()
+	rows, err := s.SiteRows(monitor)
 	if err != nil {
 		return nil, err
 	}
-	have := map[string]observation.Row{}
-	waiting := s.seen.of(monitor) // before the read: a row written in between is in one of the two
+	return SiteSnapshot(rows[monitor], monitor, defhash, sites, now), nil
+}
+
+// SiteRows returns what every site saw last of a monitor, by monitor; of all
+// of them with "", for a list, which would otherwise ask for one after the
+// other.
+func (s *Store) SiteRows(monitor string) (map[string][]observation.Row, error) {
+	// What waits to be written is taken before the read: a row written in
+	// between is in one of the two.
+	waiting := s.seen.of(monitor)
+	q, args := "SELECT data FROM site_observations", []any(nil)
+	if monitor != "" {
+		q, args = q+" WHERE monitor=?", []any{monitor}
+	}
+	rows, err := s.core.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]observation.Row{}
 	for rows.Next() {
-		var raw string
+		var raw []byte
 		if err := rows.Scan(&raw); err != nil {
-			rows.Close()
 			return nil, err
 		}
 		var o observation.Row
-		if err := json.Unmarshal([]byte(raw), &o); err != nil {
-			rows.Close()
+		if err := json.Unmarshal(raw, &o); err != nil {
 			return nil, err
 		}
-		if o.DefHash == defhash {
-			have[o.NodeID] = o
-		}
-	}
-	err = rows.Err()
-	rows.Close()
-	if err != nil {
-		return nil, err
+		out[o.MonitorID] = append(out[o.MonitorID], o)
 	}
 	for _, o := range waiting {
+		out[o.MonitorID] = append(out[o.MonitorID], o)
+	}
+	return out, rows.Err()
+}
+
+// SiteSnapshot is what the sites saw last of one monitor, from its rows; of
+// two rows of a site the later one counts.
+func SiteSnapshot(rows []observation.Row, monitor, defhash string, sites []string, now time.Time) *observation.Snapshot {
+	have := map[string]observation.Row{}
+	for _, o := range rows {
 		if o.DefHash == defhash && !o.CheckedAt.Before(have[o.NodeID].CheckedAt) {
 			have[o.NodeID] = o
 		}
@@ -351,7 +386,7 @@ func (s *Store) SiteObservationSnapshot(monitor, defhash string, sites []string,
 		}
 		out.Rows = append(out.Rows, o)
 	}
-	return out, nil
+	return out
 }
 
 // ObservationStaleFloor is the least time without word from a site before

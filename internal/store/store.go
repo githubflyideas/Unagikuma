@@ -35,6 +35,7 @@ type Store struct {
 	UserLimitLicensed func() bool
 	dir               string
 	core              *sql.DB
+	loop              *sql.DB // core.db again, for what the engine loop writes
 	hist              *sql.DB
 	log               *slog.Logger
 	now               func() time.Time
@@ -59,6 +60,8 @@ type Store struct {
 	flushes, flushMicros, flushedItems atomic.Int64
 	writes                             writeHealth
 	seen                               sitePending
+	epoch                              atomic.Pointer[string]
+	alertReads                         chan struct{} // alerts that read the sites' results at once
 
 	// PrevClean reports whether the previous run shut down cleanly;
 	// PrevBeat is its last liveness timestamp.
@@ -100,15 +103,24 @@ func Open(dir string, o Options) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, fmt.Errorf("data directory: %w", err)
 	}
-	s := &Store{dir: dir, log: o.Log, now: o.Now, tool: o.Tool}
+	s := &Store{dir: dir, log: o.Log, now: o.Now, tool: o.Tool, alertReads: make(chan struct{}, 2)}
 	_, statErr := os.Stat(filepath.Join(dir, "core.db"))
 	s.FirstRun = errors.Is(statErr, os.ErrNotExist)
 	var err error
 	if s.core, err = openDB(filepath.Join(dir, "core.db")); err != nil {
 		return nil, openError(dir, err)
 	}
+	// The engine loop writes over a connection of its own: when a large
+	// failure sends hundreds of readers for the others, it does not queue
+	// behind them.
+	if s.loop, err = openDB(filepath.Join(dir, "core.db")); err != nil {
+		s.core.Close()
+		return nil, err
+	}
+	s.loop.SetMaxOpenConns(1)
 	if s.hist, err = openDB(filepath.Join(dir, "history.db")); err != nil {
 		s.core.Close()
+		s.loop.Close()
 		return nil, openError(dir, err)
 	}
 	if err := s.migrate(); err != nil {
@@ -166,6 +178,9 @@ func (s *Store) Close() error {
 		_ = s.Beat()
 	}
 	var errs []error
+	if s.loop != nil {
+		errs = append(errs, s.loop.Close())
+	}
 	for _, db := range []*sql.DB{s.core, s.hist} {
 		if db != nil {
 			_, _ = db.Exec("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -192,6 +207,9 @@ func (s *Store) Setting(key string) (string, error) {
 
 // SetSetting writes a settings key.
 func (s *Store) SetSetting(key, value string) error {
+	if key == "db_epoch" {
+		defer s.epoch.Store(nil) // read again
+	}
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	_, err := s.core.Exec(`INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
@@ -200,6 +218,9 @@ func (s *Store) SetSetting(key, value string) error {
 
 // DeleteSetting removes a settings key.
 func (s *Store) DeleteSetting(key string) error {
+	if key == "db_epoch" {
+		defer s.epoch.Store(nil) // read again
+	}
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	_, err := s.core.Exec(`DELETE FROM settings WHERE key=?`, key)

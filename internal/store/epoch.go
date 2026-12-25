@@ -46,5 +46,6 @@ func (s *Store) RotateDBEpoch(source string) error {
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("restore epoch: %w", err)
 	}
+	s.epoch.Store(&epoch)
 	return nil
 }

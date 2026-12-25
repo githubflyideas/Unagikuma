@@ -284,3 +284,32 @@ func TestRetryDoesNotWriteWhatWasReplacedMeanwhile(t *testing.T) {
 		t.Fatalf("state: %q %v, want delivered", st, err)
 	}
 }
+
+// Hundreds of pages and alerts may read at once. What the engine loop has
+// to write does not wait behind them for a connection.
+func TestEngineWritesHaveAConnectionOfTheirOwn(t *testing.T) {
+	s, c, _ := open(t)
+	for range 8 { // more than there are; those that find none wait
+		go func() {
+			conn, err := s.core.Conn(t.Context())
+			if err == nil {
+				<-t.Context().Done()
+				conn.Close()
+			}
+		}()
+	}
+	for s.core.Stats().InUse < s.core.Stats().MaxOpenConnections {
+		time.Sleep(time.Millisecond)
+	}
+	start := time.Now()
+	inc := &engine.Incident{Monitor: "web", SourceNode: "n"}
+	if err := s.SaveIncident(inc); err != nil || inc.ID == 0 || inc.SourceEpoch == "" {
+		t.Fatalf("%+v %v", inc, err)
+	}
+	if err := s.SaveIntent(&engine.Intent{ID: "i1", State: "pending", CreatedAt: c.now()}); err != nil {
+		t.Fatal(err)
+	}
+	if d := time.Since(start); d > 500*time.Millisecond {
+		t.Fatalf("the engine's writes took %v while others read", d)
+	}
+}

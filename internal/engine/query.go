@@ -236,6 +236,18 @@ func (e *Engine) OpenIncidents() []Incident {
 	return out
 }
 
+// OpenIncident is one of OpenIncidents by its id.
+func (e *Engine) OpenIncident(id int64) (Incident, bool) {
+	var out Incident
+	var ok bool
+	e.do(func() {
+		if inc := e.incidents[id]; inc != nil {
+			out, ok = *inc, true
+		}
+	})
+	return out, ok
+}
+
 func (e *Engine) withIncident(id int64, f func(*Incident, PolicySpec, time.Time)) error {
 	err := ErrNotFound
 	if !e.do(func() {
