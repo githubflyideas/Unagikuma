@@ -46,7 +46,10 @@ type MonitorRow struct {
 	Silenced      bool
 	Paused        bool
 	Scope         string
-	Metrics       map[string]float64
+	// OnLink: the address last reached is on this machine's own network, so
+	// the gateway is not on the way there.
+	OnLink  bool
+	Metrics map[string]float64
 	// TLS is what the last check's handshake negotiated, when it made one.
 	TLS *probe.TLSInfo
 	// Regional: a lasting partial failure opened a low-priority incident.
@@ -84,7 +87,7 @@ func (e *Engine) row(name string, now time.Time) (MonitorRow, bool) {
 		Status: e.statusOf(m, rt), Hard: rt.State.Hard, Attempt: rt.State.Attempt, Attempts: m.Attempts,
 		Partial: rt.State.Partial, Held: rt.State.Held, Degraded: rt.State.Degraded, UnknownReason: rt.State.UnknownReason,
 		Reason: rt.LastReason, Detail: rt.LastDetail, LatencyMS: ms(rt.LastResult.Latency),
-		LastCheck: rt.LastCheck, LastChange: rt.LastChange, Paused: m.Paused, Scope: string(rt.Scope), Metrics: rt.LastResult.Metrics, TLS: rt.LastResult.TLS,
+		LastCheck: rt.LastCheck, LastChange: rt.LastChange, Paused: m.Paused, Scope: string(rt.Scope), OnLink: rt.OnLink, Metrics: rt.LastResult.Metrics, TLS: rt.LastResult.TLS,
 		Parents: m.Parents, Unreachable: rt.Unreachable,
 	}
 	if m.Push {

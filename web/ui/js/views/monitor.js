@@ -25,9 +25,10 @@ function routeText(policy) {
 const metricName = (k) => (has('metric.' + k) ? t('metric.' + k) : k);
 
 export function Path({ row, path, bare }) {
-  const gw = path.gateway || {};
+  const gw = path.gateway;
   const hops = [{ label: t('ui.path.host'), status: 'ok' }];
-  hops.push({
+  // Not on the way to this machine itself or to a neighbour.
+  if (gw) hops.push({
     label: t('ui.health.gateway'),
     addr: gw.addr,
     status: gw.addr ? (gw.ok ? 'ok' : gwBad(gw) ? 'critical' : 'pending') : 'pending',
@@ -152,6 +153,9 @@ export function LatencyChart({ name, range }) {
       plot.current && plot.current.destroy();
       try {
         plot.current = new uPlot(opts, long ? [xs, avg, mx] : [xs, avg], box.current);
+        // The whole window asked for, not only the part with data: the
+        // status bar above covers the same. Dragging still zooms in.
+        if (data.data.from && data.data.to) plot.current.setScale('x', { min: Date.parse(data.data.from) / 1000, max: Date.parse(data.data.to) / 1000 });
       } catch {
         setFallback(true);
         return;

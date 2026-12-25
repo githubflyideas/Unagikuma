@@ -615,9 +615,13 @@ func (s *Server) monitorDetail(w http.ResponseWriter, r *http.Request) (any, err
 	}
 	out := map[string]any{"row": row}
 	// The path from this host to the target, for the diagram: the gateway
-	// for every check, the internet exit only for internet targets.
+	// unless the target is this machine or a neighbour, the internet exit
+	// only for internet targets.
 	h := s.app.Engine().Health()
-	path := map[string]any{"gateway": map[string]any{"addr": h.Gateway, "ok": h.GatewayOK, "state": h.GatewayState, "rtt_ms": float64(h.GatewayRTT) / 1e6, "note": h.GatewayNote}}
+	path := map[string]any{}
+	if er, _ := s.app.Engine().Row(name); !er.OnLink {
+		path["gateway"] = map[string]any{"addr": h.Gateway, "ok": h.GatewayOK, "state": h.GatewayState, "rtt_ms": float64(h.GatewayRTT) / 1e6, "note": h.GatewayNote}
+	}
 	if row.Scope == "wan" {
 		path["exit"] = exitJSON(h)
 	}
@@ -736,15 +740,17 @@ func (s *Server) monitorLatency(w http.ResponseWriter, r *http.Request) (any, er
 		return nil, notFound("monitor")
 	}
 	_, d := rangeOf(r)
-	pts, err := s.app.Store().Latency(s.monitorParam(r), s.now().Add(-d), s.now(), s.historySite(r))
+	to := s.now()
+	from := to.Add(-d)
+	pts, err := s.app.Store().Latency(s.monitorParam(r), from, to, s.historySite(r))
 	if err != nil {
 		return nil, err
 	}
-	fails, err := s.app.Store().Failures(s.monitorParam(r), s.now().Add(-d), s.now(), s.historySite(r))
+	fails, err := s.app.Store().Failures(s.monitorParam(r), from, to, s.historySite(r))
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"points": pts, "fails": fails, "metric": "latency_ms"}, nil
+	return map[string]any{"points": pts, "fails": fails, "metric": "latency_ms", "from": from, "to": to}, nil
 }
 
 func (s *Server) monitorTimeline(w http.ResponseWriter, r *http.Request) (any, error) {

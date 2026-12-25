@@ -16384,12 +16384,10 @@
                           "$ref": "#/components/schemas/NetExit"
                         },
                         "gateway": {
-                          "$ref": "#/components/schemas/NetGateway"
+                          "$ref": "#/components/schemas/NetGateway",
+                          "description": "Left out when the target is this machine or on its own network."
                         }
                       },
-                      "required": [
-                        "gateway"
-                      ],
                       "type": "object"
                     },
                     "push": {
@@ -17031,12 +17029,24 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "from": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Start of the window asked for."
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Its end."
                     }
                   },
                   "required": [
                     "fails",
+                    "from",
                     "metric",
-                    "points"
+                    "points",
+                    "to"
                   ],
                   "type": "object"
                 }
