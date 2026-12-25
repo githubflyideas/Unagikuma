@@ -1,4 +1,8 @@
 [
+  {"key": "limit_monitors", "re": "^this change would raise the number of monitors to (?<n>\\d+), past this (installation's|licence's) limit of (?<limit>\\d+); .+$"},
+  {"key": "limit_shared", "re": "^this change would raise the number of shared monitors to (?<n>\\d+), past this (installation's|licence's) limit of (?<limit>\\d+); .+$"},
+  {"key": "limit_site", "re": "^this site's own configuration would raise the number of (monitors|this site's own monitors) to (?<n>\\d+), past this (installation's|licence's) limit of (?<limit>\\d+); .+$"},
+  {"key": "limit_nodes", "re": "^this configuration has (?<n>\\d+) nodes, past this (installation's|licence's) limit of (?<limit>\\d+)( without a licence)? \\(the master counts\\); .+$"},
   {"key": "redis_cluster_down", "re": "^the Redis Cluster serves nothing: (?<text>.+)$"},
   {"key": "redis_replica_lost", "re": "^the Redis replica is not connected to its master (?<addr>\\S+) \\((?<state>[a-z]+)\\): what it serves is no longer updated$"},
   {"key": "redis_sentinel_down", "re": "^Sentinel: the master (?<name>.+) is down, and no replica has taken its place$"},

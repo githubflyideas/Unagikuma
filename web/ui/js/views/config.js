@@ -138,7 +138,7 @@ function EditTab() {
     </div>
     <div class="banner info small">${t('ui.config.readonly')}</div>
     ${diags.length > 0 && html`<div class=${'banner ' + (errors.length ? 'error' : 'warning')}><ul class="small" style=${{ margin: 0, paddingInlineStart: 'var(--sp-4)' }}>
-      ${diags.slice(0, 20).map(d => html`<li class="ltr">${t('ui.config.line', { line: d.pos.line })}: ${detailText(d.message)}</li>`)}
+      ${diags.slice(0, 20).map(d => html`<li>${/_limit$/.test(d.code || '') ? '' : t('ui.config.line', { line: d.pos.line }) + ': '}${detailText(d.message)}</li>`)}
     </ul></div>`}
     <${FileView} value=${cur.data.text} diags=${diags} />
     <p class="small muted">${t('ui.config.help_readonly')}</p>

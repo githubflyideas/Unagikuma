@@ -573,7 +573,7 @@ export function ConfigBanner({ banner }) {
   const msg = t(k, { serial: banner.serial });
   return html`<div class=${'banner ' + banner.kind}>
     <div class="spacer">${msg === k ? banner.message : msg}
-      ${banner.diagnostics && banner.diagnostics.length > 0 && html`<ul class="small">${banner.diagnostics.slice(0, 5).map(d => html`<li class="ltr">${d.pos.line}:${d.pos.col} ${detailText(d.message)}</li>`)}</ul>`}
+      ${banner.diagnostics && banner.diagnostics.length > 0 && html`<ul class="small">${banner.diagnostics.slice(0, 5).map(d => html`<li>${/_limit$/.test(d.code || '') ? '' : html`<span class="ltr">${d.pos.line}:${d.pos.col} </span>`}${detailText(d.message)}</li>`)}</ul>`}
     </div>
     <a class="btn sm" href="#/config/edit">${t('ui.banner.open')}</a>
   </div>`;
