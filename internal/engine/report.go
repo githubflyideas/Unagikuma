@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"sort"
 	"strings"
 	"time"
@@ -90,6 +91,48 @@ func (e *Engine) SendDailyReport() Report {
 // services they count, the local-outage logic watches them.
 var SystemMonitors = map[string]bool{"lan-gateway": true, "internet-gateway": true}
 
+// badServices are the report's lines about what is not OK, max of them: a
+// machine whose services are in the same state is one line that names them.
+func (e *Engine) badServices(bad []MonitorRow, rows map[string]MonitorRow, now time.Time, max int) []string {
+	var lots [][]string
+	for i := 0; i < len(bad); { // sorted by state: one state after the other
+		j := i
+		var names []string
+		for ; j < len(bad) && bad[j].Status == bad[i].Status; j++ {
+			names = append(names, bad[j].Name)
+		}
+		lots, i = append(lots, e.byMachine(names)...), j
+	}
+	var out []string
+	left := len(bad)
+	for i, lot := range lots {
+		if i == max {
+			return append(out, e.text("report_more", left))
+		}
+		left -= len(lot)
+		r := rows[lot[0]] // the one that has been failing longest
+		title, detail, who := cmp.Or(r.Title, r.Name), r.Detail, e.ackedBy(r)
+		if len(lot) > 1 {
+			title, detail = e.machineLine(lot)
+			for _, n := range lot[1:] {
+				if e.ackedBy(rows[n]) != who {
+					who = ""
+				}
+			}
+		}
+		out = append(out, e.text("report_service_line", title, r.Status, r.LastChange, now.Sub(r.LastChange), who, detail))
+	}
+	return out
+}
+
+// ackedBy is who acknowledged a monitor's problem, "" when nobody did.
+func (e *Engine) ackedBy(r MonitorRow) string {
+	if inc, ok := e.incidents[r.IncidentID]; ok && inc.State.Acked {
+		return inc.State.AckedBy
+	}
+	return ""
+}
+
 func (e *Engine) report(now time.Time, policy string) Report {
 	max := e.cfg.Tunables.Int("notify.daily-report-max-items")
 	rows := map[string]MonitorRow{}
@@ -152,21 +195,7 @@ func (e *Engine) report(now time.Time, policy string) Report {
 	section("report_hosts_unreachable", byState["unreachable"])
 	if len(bad) > 0 {
 		b = append(b, "", e.text("report_services", len(bad)))
-		for i, r := range bad {
-			if i == max {
-				b = append(b, e.text("report_more", len(bad)-max))
-				break
-			}
-			title := r.Title
-			if title == "" {
-				title = r.Name
-			}
-			who := ""
-			if inc, ok := e.incidents[r.IncidentID]; ok && inc.State.Acked {
-				who = inc.State.AckedBy
-			}
-			b = append(b, e.text("report_service_line", title, r.Status, r.LastChange, now.Sub(r.LastChange), who, r.Detail))
-		}
+		b = append(b, e.badServices(bad, rows, now, max)...)
 		b = append(b, "")
 	}
 	section("report_hosts_maintenance", byState["maintenance"])

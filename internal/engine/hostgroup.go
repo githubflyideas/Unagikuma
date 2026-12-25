@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"fmt"
 	"net/netip"
 	"slices"
 	"strings"
@@ -176,6 +177,51 @@ func (e *Engine) MachinesOf(names []string) []Machine {
 		}
 	})
 	return out
+}
+
+// byMachine puts the monitors of one machine together, each lot where its
+// first one stands.
+func (e *Engine) byMachine(names []string) [][]string {
+	h, at := e.machines(), map[string]int{}
+	var out [][]string
+	for _, n := range names {
+		key := h.of[n]
+		if i, ok := at[key]; ok && key != "" {
+			out[i] = append(out[i], n)
+			continue
+		}
+		at[key] = len(out)
+		out = append(out, []string{n})
+	}
+	return out
+}
+
+// lineNames is how many services a line about a machine names.
+const lineNames = 40
+
+// machineLine names a machine and those of its services a line is about:
+// "app-01 (20/20)" and "web, api, …".
+func (e *Engine) machineLine(names []string) (title, services string) {
+	key, total := e.machines().of[names[0]], 0
+	for _, n := range e.hosts.on[key] {
+		if m := e.monitors[n]; m != nil && !m.Paused {
+			total++
+		}
+	}
+	var list []string
+	for _, n := range names {
+		title := n
+		if m := e.monitors[n]; m != nil {
+			title = cmp.Or(m.Title, n)
+		}
+		list = append(list, title)
+	}
+	slices.SortFunc(list, byNumber)
+	services = strings.Join(list[:min(len(list), lineNames)], ", ")
+	if len(list) > lineNames {
+		services += " " + e.text("report_more", len(list)-lineNames)
+	}
+	return fmt.Sprintf("%s (%d/%d)", e.hostName(key), len(names), max(total, len(names))), services
 }
 
 // learnAddress keeps the address a host name led to. A name that answers

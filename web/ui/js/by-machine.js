@@ -41,3 +41,10 @@ export function machineReasons(items, label) {
   for (const inc of items) n.set(label(inc), (n.get(label(inc)) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1]).map(([what, k]) => (n.size > 1 ? `${what} (${k})` : what)).join(' · ');
 }
+
+// machineNames turns failing monitors into what a sentence names: a
+// machine once for two or more of its services, every other one by itself.
+export function machineNames(rows, machines) {
+  const items = rows.map((r) => ({ monitor: r.name, title: r.title, state: { opened_at: 0 }, row: r }));
+  return byMachine(items, machines).map((e) => (e.items ? { machine: e.machine, n: e.items.length } : { row: e.inc.row, n: 1 }));
+}

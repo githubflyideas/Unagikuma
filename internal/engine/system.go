@@ -570,8 +570,29 @@ func (e *Engine) dailyReminder(now time.Time) {
 		return
 	}
 	sort.Slice(open, func(i, j int) bool { return open[i].State.OpenedAt.Before(open[j].State.OpenedAt) })
+	// A machine is one line, with the services that are down.
+	of, names := map[string][]*Incident{}, []string(nil)
 	for _, inc := range open {
-		lines = append(lines, e.text("reminder_line", inc.Title, now.Sub(inc.State.OpenedAt), inc.State.AckedBy, inc.State.NotifyCount))
+		name := inc.Monitor
+		if inc.Kind == IncidentSystem || name == "" || of[name] != nil {
+			name = fmt.Sprintf("incident %d", inc.ID) // on a line of its own
+		}
+		of[name], names = append(of[name], inc), append(names, name)
+	}
+	for _, lot := range e.byMachine(names) {
+		first := of[lot[0]][0]
+		title, by, told := first.Title, first.State.AckedBy, first.State.NotifyCount
+		if len(lot) > 1 {
+			for _, n := range lot[1:] {
+				if of[n][0].State.AckedBy != by {
+					by = ""
+				}
+				told = max(told, of[n][0].State.NotifyCount)
+			}
+			machine, services := e.machineLine(lot)
+			title = machine + " — " + services
+		}
+		lines = append(lines, e.text("reminder_line", title, now.Sub(first.State.OpenedAt), by, told))
 	}
 	e.enqueue(&Intent{Kind: "DIGEST", Policy: e.policy("system").Name, CreatedAt: now, DueAt: now, System: true,
 		Message: notify.Message{Kind: "DIGEST", Priority: "high", Title: e.text("reminder_title", len(open)), Body: strings.Join(lines, "\n"), Time: now, Instance: e.cfg.Instance, Lang: e.cfg.Lang}})

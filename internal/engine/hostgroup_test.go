@@ -688,3 +688,67 @@ func TestAskingIsBounded(t *testing.T) {
 		t.Fatalf("%d messages about one moment", n)
 	}
 }
+
+// The daily reminder and the status report name a machine once, with its
+// services, and what else fails is not pushed out of a list that has a
+// limit.
+func TestDailyMessagesNameAMachineOnce(t *testing.T) {
+	mons, names := twenty("10.0.0.5")
+	var others []string
+	for i := range 8 {
+		m := svcOn(fmt.Sprintf("other-%d", i+1), fmt.Sprintf("10.0.9.%d:80", i+1))
+		mons, others = append(mons, m), append(others, m.Name)
+	}
+	e, now := byHand(t, mons, newMemSink())
+	e.cfg.Tunables, _ = tunables.New(map[string]string{"localnet.enabled": "off", "notify.daily-report-max-items": "10"})
+	for _, m := range mons {
+		e.states[m.Name].LastChange = *now
+	}
+	failNow(e, names...)
+	*now = now.Add(time.Minute)
+	failNow(e, others...)
+	for _, n := range others {
+		e.states[n].LastChange = *now
+	}
+	e.releaseGroups(*now)
+	e.byMonitor[names[3]].State.Acked, e.byMonitor[names[3]].State.AckedBy = true, "li"
+	*now = now.Add(3 * time.Hour)
+
+	check := func(what, body string) {
+		t.Helper()
+		var lines []string
+		for _, l := range strings.Split(body, "\n") {
+			if strings.HasPrefix(l, "• ") {
+				lines = append(lines, l)
+			}
+		}
+		if len(lines) != 9 || !strings.HasPrefix(lines[0], "• 10.0.0.5 (20/20)") {
+			t.Fatalf("%s: %d lines, want the machine and 8 others\n%s", what, len(lines), body)
+		}
+		for _, n := range names {
+			if !strings.Contains(lines[0], n) {
+				t.Fatalf("%s: %s is missing\n%s", what, n, lines[0])
+			}
+		}
+		if strings.Contains(lines[0], "acknowledged") {
+			t.Fatalf("%s: one of twenty is acknowledged, not the machine\n%s", what, lines[0])
+		}
+		for _, n := range others {
+			if !strings.Contains(body, "• "+n+":") {
+				t.Fatalf("%s: %s is missing\n%s", what, n, body)
+			}
+		}
+	}
+	check("report", e.report(*now, "default").Body)
+	if b := e.report(*now, "default").Body; !strings.Contains(b, "Services not OK (28)") {
+		t.Fatalf("the services are still counted one by one:\n%s", b)
+	}
+	clear(e.intents)
+	e.nextReminder = *now
+	e.dailyReminder(*now)
+	in := onlyIntent(t, e)
+	check("reminder", in.Message.Body)
+	if !strings.Contains(in.Message.Title, "28") {
+		t.Fatalf("%q", in.Message.Title)
+	}
+}

@@ -78,6 +78,8 @@ const N = 6, IP = '127.0.0.5'; // the machine; the other one is 127.0.0.6
       await card.waitFor();
       assert.equal((await rows('.ov-o2 .inc')).length, 2);
       for (const n of names) assert.ok((await card.innerText()).includes(n), n);
+      const said = await page.locator('.situation').innerText();
+      assert.ok(said.includes(`${IP} (${N})`) && said.includes('Another machine') && !said.includes('Service 1'), said);
     });
     await step('one acknowledgement covers the machine, with its note, and can be undone', async () => {
       await page.goto(base + '/#/problems');
@@ -99,7 +101,18 @@ const N = 6, IP = '127.0.0.5'; // the machine; the other one is 127.0.0.6
       await page.goto(base + '/#/problems');
       await group.waitFor();
     });
+    await step('when only the machine is left, it is the headline', async () => {
+      await page.evaluate(async () => {
+        const csrf = (await (await fetch('api/v1/session')).json()).csrf;
+        const items = (await (await fetch('api/v1/incidents?state=unhandled')).json()).items;
+        await fetch('api/v1/incidents/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Unagikuma-CSRF': csrf }, body: JSON.stringify({ ids: items.filter((i) => !i.monitor.startsWith('svc')).map((i) => i.id), action: 'ack', comment: '', duration_s: 0 }) });
+      });
+      await page.goto(base + '/#/');
+      await page.reload();
+      await page.locator('.situation h2', { hasText: `${IP} — ${N} of ${N + 1}` }).waitFor();
+    });
     await step('silence covers the machine', async () => {
+      await page.goto(base + '/#/problems');
       await group.locator('select').selectOption('3600');
       await group.waitFor({ state: 'detached' });
       const items = await page.evaluate(async () => (await (await fetch('api/v1/incidents?state=handled')).json()).items);

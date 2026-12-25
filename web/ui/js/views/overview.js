@@ -9,6 +9,7 @@ import { storageGet, storageSet } from '../storage.js';
 import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, useDocTitle, gwBad, Modal, href } from '../ui.js';
 import { ObservationCell, observationSummary } from '../observations.js';
 import { IncidentList } from './problems.js';
+import { machineNames } from '../by-machine.js';
 import { timeMachinePath } from './events.js';
 
 
@@ -293,7 +294,7 @@ const MARK = { critical: 'critical', held: 'paused', warn: 'degraded', ok: 'ok' 
 
 // Situation is the page's one conclusion: what is wrong, where, and how many
 // monitors are in each state. Each name and number opens what it is about.
-function Situation({ d, rows, loaded }) {
+function Situation({ d, rows, loaded, machines }) {
   const s = storyOf(d, rows), net = networkOf(d.paths || []);
   const crit = rows.filter(r => r.status === 'critical' && !(r.incident && r.incident.acked));
   const n = {};
@@ -301,12 +302,17 @@ function Situation({ d, rows, loaded }) {
   const total = d.counts.total || 0;
   const first = !loaded || !total || n.pending === rows.length;
   const tl = tallyOf(d.counts, { unhandled: d.unhandled, confirming: d.confirming });
-  const title = first ? headlineText(tl) : s.cls === 'ok' ? tn('ui.head.ok', n.ok || 0) : s.title;
+  // The machines are known once the problems are: until then each is named.
+  const named = machineNames(crit, machines), only = s.cls === 'critical' && named.length === 1 && named[0].machine;
+  const title = first ? headlineText(tl) : s.cls === 'ok' ? tn('ui.head.ok', n.ok || 0)
+    : only ? only.name + ' — ' + t('ui.inc.host_open', { n: crit.length, total: Math.max(crit.length, only.total) }) : s.title;
   const names = s.cls === 'critical' && crit.length > 1;
+  const said = only ? crit.map(r => ({ row: r, n: 1 })) : named, shown = said.slice(0, 4), more = crit.length - shown.reduce((a, x) => a + x.n, 0);
   return html`<div class=${'situation ' + (first ? 'idle' : s.cls)} role="status">
     <${StatusMark} status=${first ? statusOf(tl) : MARK[s.cls]} size=${52} />
     <div class="sit-text"><h2>${title}</h2>
-      <p>${names ? html`<span>${crit.slice(0, 4).map((r, i) => html`${i ? ' · ' : ''}<a href=${'#/monitors/' + enc(r.name)} title=${reasonText(r.reason, r.detail)}>${r.title}</a>`)}${crit.length > 4 && html` · <a href="#/problems">+${fmtNum(crit.length - 4)}</a>`}</span>` : first ? '' : s.text}
+      <p>${names ? html`<span>${shown.map(({ row: r, machine: m, n: k }, i) => html`${i ? ' · ' : ''}${m ? html`<a href="#/problems" title=${t('ui.inc.host_open', { n: k, total: Math.max(k, m.total) })}>${m.name} (${fmtNum(k)})</a>`
+          : html`<a href=${'#/monitors/' + enc(r.name)} title=${reasonText(r.reason, r.detail)}>${r.title}</a>`}`)}${more > 0 && html` · <a href="#/problems">+${fmtNum(more)}</a>`}</span>` : first ? '' : s.text}
         ${net && s.cls !== 'held' && html` <span class=${'sit-net ' + net.st}><${Dot} status=${net.st} />${net.text}</span>`}</p></div>
     <div class="sit-counts">${COUNTS.filter(k => n[k]).map(k => html`<a class=${'sit-n ' + k} href=${'#/monitors?q=' + encodeURIComponent('status:' + k)}><b>${fmtNum(n[k])}</b><span>${t('status.' + k)}</span></a>`)}</div>
   </div>`;
@@ -547,7 +553,7 @@ export function Overview() {
   return html`<div class="page">
     ${early && steps}
     <${Card} class="ov-path" flush>
-      <${Situation} d=${d} rows=${rows} loaded=${!!mons.data} />
+      <${Situation} d=${d} rows=${rows} loaded=${!!mons.data} machines=${inc.data ? inc.data.machines : []} />
       <${FaultPath} paths=${d.paths || []} rows=${rows} />
     <//>
     ${rows.length > 0 && html`<${Figures} d=${d} rows=${rows} beats=${beats.data} />`}
