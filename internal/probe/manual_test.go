@@ -10,8 +10,8 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/config"
 )
 
-// The manual names every option of every monitor type, as `option=` or in
-// an example.
+// The manual names every option of every monitor type, and those every
+// monitor takes, as `option=` or in an example.
 func TestManualNamesEveryOption(t *testing.T) {
 	b, err := os.ReadFile("../../docs/manual.md")
 	if err != nil {
@@ -25,6 +25,12 @@ func TestManualNamesEveryOption(t *testing.T) {
 			if !regexp.MustCompile(`(^|[^A-Za-z0-9.-])` + regexp.QuoteMeta(o) + `(=|\x60)`).Match(b) {
 				missing[o] = append(missing[o], typ)
 			}
+		}
+	}
+	for _, o := range config.CommonOptions() {
+		n++
+		if !regexp.MustCompile(`(^|[^A-Za-z0-9.-])` + regexp.QuoteMeta(o) + `(=|\x60)`).Match(b) {
+			missing[o] = append(missing[o], "every type")
 		}
 	}
 	if n < 200 {

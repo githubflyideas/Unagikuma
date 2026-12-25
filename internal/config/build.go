@@ -59,6 +59,19 @@ var paramOpts = map[string]bool{
 	"parent": true, "nodes": true, "share": true, "region": true, "mute": true, "system-channel": true,
 }
 
+// CommonOptions are the options every monitor takes, whatever its type.
+func CommonOptions() []string {
+	out := make([]string, 0, len(metaOpts)+len(paramOpts))
+	for k := range metaOpts {
+		out = append(out, k)
+	}
+	for k := range paramOpts {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
 var refRe = regexp.MustCompile(`\$\{(secret|env):([A-Za-z0-9_.-]+)\}`)
 
 // secretKeys are option keys whose values are credentials.
