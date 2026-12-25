@@ -21,10 +21,11 @@ var engineWait = time.Second
 
 // A lock held by a backup lasts, and a machine with twenty services that
 // goes away is dozens of writes: after one that waited in vain, those of the
-// next seconds only look whether the lock is gone.
+// next seconds only look whether the lock is gone. That limits the wait for
+// the lock alone: a slow disk still gets its time for the write itself.
 const (
 	lockedFor  = 5 * time.Second
-	lockedWait = 10 * time.Millisecond
+	lockedWait = 25 * time.Millisecond
 )
 
 // loopWait is how long the next write of the engine loop may wait.

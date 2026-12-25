@@ -548,24 +548,6 @@ func (s *Store) VerifySiteAudit(site string) (int, error) {
 	return n, rows.Err()
 }
 
-// MergedSites lists the sites records were merged from.
-func (s *Store) MergedSites() ([]string, error) {
-	rows, err := s.core.Query(`SELECT DISTINCT site FROM merge_marks ORDER BY site`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []string{}
-	for rows.Next() {
-		var x string
-		if err := rows.Scan(&x); err != nil {
-			return nil, err
-		}
-		out = append(out, x)
-	}
-	return out, rows.Err()
-}
-
 // DivergedConfig is a configuration a replaced master kept after the copy
 // the new master took over with: shown, never applied by itself.
 type DivergedConfig struct {

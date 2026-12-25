@@ -42,6 +42,7 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Page styles: in Modern Dashboard and Chain Store the chosen filter above a list was text in the colour of its background. In Craftsman Workshop the number of problems in the menu could hardly be read in forty of the forty-one colour themes, and some menu labels fell short of WCAG AA. Ten pages in every style and theme are now measured in a browser on every change.
 - While another program held the database locked (a backup, an open shell), each write of the monitoring loop waited a second of its own, so a larger failure stopped all checks for up to a minute. The loop waits once and writes the rest when the lock is gone.
 - Checks that time out, with a timeout longer than `retry=`, were counted as checks the host could not start in time, and could raise "Host overloaded".
 - Cluster: when another machine became the master, the address of every PUSH monitor changed. The jobs got a 404, and after one period all these monitors were down. The address is now the same on every machine and stays through a takeover, and a push that arrives at any machine is handed on to the one that judges the monitor.

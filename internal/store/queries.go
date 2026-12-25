@@ -979,8 +979,18 @@ func selectedSite(sites []string) string {
 	return ""
 }
 
+// HistorySites lists the sites the history has records of.
 func (s *Store) HistorySites() ([]string, error) {
-	rows, err := s.core.Query("SELECT site FROM incidents WHERE site!='' UNION SELECT site FROM events WHERE site!='' UNION SELECT site FROM deliveries WHERE site!='' ORDER BY site")
+	return s.sites("SELECT site FROM incidents WHERE site!='' UNION SELECT site FROM events WHERE site!='' UNION SELECT site FROM deliveries WHERE site!='' ORDER BY site")
+}
+
+// MergedSites lists the sites records were merged from.
+func (s *Store) MergedSites() ([]string, error) {
+	return s.sites(`SELECT DISTINCT site FROM merge_marks ORDER BY site`)
+}
+
+func (s *Store) sites(query string) ([]string, error) {
+	rows, err := s.core.Query(query)
 	if err != nil {
 		return nil, err
 	}

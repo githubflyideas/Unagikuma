@@ -79,7 +79,7 @@ func (s *Store) SaveIncident(inc *engine.Incident) (err error) {
 		return ErrLocked
 	}
 	defer s.wmu.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	ctx, cancel := context.WithTimeout(context.Background(), max(wait, engineWait))
 	defer cancel()
 	st := inc.State
 	args := []any{inc.Monitor, inc.Kind, inc.System, inc.Policy, inc.Reason, inc.Detail, inc.Title, inc.AckComment, inc.Summary,
@@ -130,7 +130,7 @@ func (s *Store) saveIntentGuarded(in *engine.Intent, wait time.Duration, current
 	if current != nil && !current() {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	ctx, cancel := context.WithTimeout(context.Background(), max(wait, engineWait))
 	defer cancel()
 	covers, chain := "", ""
 	if len(in.Covers) > 0 {

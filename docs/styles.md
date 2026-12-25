@@ -51,7 +51,8 @@ web/ui/styles/<id>/
    a phone width, right-to-left (Arabic, Urdu),
    and colour contrast (WCAG AA) on the console and the public status
    page. `go test ./web` checks the pack's files, the names and that every
-   rule is scoped.
+   rule is scoped; `node e2e/themes.cjs bin/unagikuma` opens ten pages in
+   every style and colour theme and measures the contrast of every text.
 
 "classic" is the base stylesheet itself and has no file of its own.
 Its section "Look" sets surfaces, marks and shapes on top of the layout

@@ -20,6 +20,7 @@
 :root[data-style="atelier"] .brand img { width: 52px; height: 52px; border-radius: 50%; padding: var(--sp-1); background: var(--panel); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--panel), 0 0 0 5.5px var(--accent); }
 :root[data-style="atelier"] .brand .edition { font-style: normal; font-size: var(--fs-micro); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 :root[data-style="atelier"] .brand .edition-ver { letter-spacing: 0.04em; }
+:root[data-style="atelier"] .brand .brand-name > a { color: color-mix(in srgb, var(--accent) 72%, var(--text)); }
 :root[data-style="atelier"] .shell.mini .brand > div { display: revert; }
 /* index tabs on the right edge */
 :root[data-style="atelier"] .nav { position: fixed; z-index: 24; inset-inline-end: 0; inset-block-start: 96px; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-2); }
@@ -30,7 +31,7 @@
 :root[data-style="atelier"] .shell.mini .nav .lbl { display: revert; }
 :root[data-style="atelier"] .side .nav a:hover, :root[data-style="atelier"] .side .nav a:focus-visible { width: 230px; clip-path: none; }
 :root[data-style="atelier"] .side .nav a.on { background: var(--panel); color: var(--accent); font-weight: 700; box-shadow: -4px 4px 10px rgba(70, 40, 10, .3), inset 4px 0 0 var(--tab, var(--accent)); }
-:root[data-style="atelier"] .nav .count { margin-inline-start: auto; margin-inline-end: var(--sp-3); background: var(--side-on); color: var(--critical); }
+:root[data-style="atelier"] .nav .count { margin-inline-start: auto; margin-inline-end: var(--sp-3); }
 :root[data-style="atelier"] .nav .rdot { margin: 0 var(--sp-3) 0 auto !important; }
 /* the style chips: a small row at the top right, next to the tabs */
 /* the account stamp at the bottom left */
@@ -69,7 +70,7 @@
 @media (max-width: 1360px) { :root[data-style="atelier"] .main { padding-inline: var(--sp-12) 80px; } :root[data-style="atelier"] .brand { inset-inline-start: 56px; } }
 
 /* ---- legibility and room (v3.2.4): dark tab stock with white lettering; the title shares the masthead's row ---- */
-:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { background: color-mix(in srgb, var(--tab, var(--accent)) 58%, #000); color: #fff; }
+:root[data-style="atelier"] .side .nav a, :root[data-style="atelier"] .shell.mini .nav a { background: color-mix(in srgb, var(--tab, var(--accent)) 53%, #000); color: #fff; }
 :root[data-style="atelier"] .side .nav a.on { background: var(--panel); color: var(--text); }
 :root[data-style="atelier"] .side .nav a.on .ico { color: var(--accent); }
 :root[data-style="atelier"] .top { flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: var(--sp-3); padding: var(--sp-6) var(--sp-3) var(--sp-1); min-height: 84px; }

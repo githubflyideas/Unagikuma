@@ -22,7 +22,7 @@
 :root[data-style="retail"] .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 :root[data-style="retail"] .btn.ghost { background: transparent; border-color: transparent; }
 :root[data-style="retail"] input[type=text], :root[data-style="retail"] input[type=password], :root[data-style="retail"] input[type=number], :root[data-style="retail"] input[type=url], :root[data-style="retail"] input[type=email], :root[data-style="retail"] select, :root[data-style="retail"] textarea { background: var(--panel); }
-:root[data-style="retail"] .chip, :root[data-style="retail"] .seg { background: var(--panel); }
+:root[data-style="retail"] .chip:not(.on), :root[data-style="retail"] .seg { background: var(--panel); }
 :root[data-style="retail"] .banner { border-radius: 14px; }
 :root[data-style="retail"] .pill { text-transform: none; letter-spacing: 0; font-weight: 650; }
 :root[data-style="retail"] .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
@@ -90,7 +90,7 @@
 [data-style="retail"] .mon-bulk { border: 2px dashed var(--line); background: var(--panel); }
 
 /* legibility: deep tile colours, white lettering, in every palette */
-:root[data-style="retail"] .side .nav a, :root[data-style="retail"] .shell.mini .nav a { background: color-mix(in srgb, var(--tile, var(--accent)) 58%, #000); color: #fff; }
+:root[data-style="retail"] .side .nav a, :root[data-style="retail"] .shell.mini .nav a { background: color-mix(in srgb, var(--tile, var(--accent)) 53%, #000); color: #fff; }
 :root[data-style="retail"] .side .nav a.on { background: var(--panel); color: var(--text); }
 :root[data-style="retail"] .nav .count { background: var(--critical); color: #fff; }
 :root[data-style="retail"] .side .foot, :root[data-style="retail"] .side .foot .live { color: var(--side-text); }

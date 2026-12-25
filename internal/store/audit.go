@@ -105,7 +105,7 @@ func (s *Store) auditWithin(e AuditEntry, wait time.Duration) error {
 			return ErrLocked
 		}
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, wait)
+		ctx, cancel = context.WithTimeout(ctx, max(wait, engineWait))
 		defer cancel()
 	} else {
 		s.wmu.Lock()

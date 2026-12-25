@@ -169,20 +169,8 @@ func parseAssertion(kind assertKind, key, val string) (assertion, error) {
 		switch jop {
 		case "eq", "ne", "contains", "not-contains":
 			return a, nil
-		case "regex":
-			re, err := regexp.Compile(jarg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.re = re
-			return a, nil
-		case "num":
-			ne, err := parseNumExpect(jarg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.num = ne
-			return a, nil
+		case "regex", "num":
+			return a.compiled(key, jop, jarg)
 		default:
 			return assertion{}, fmt.Errorf("%s: unknown JSON operator %q (use exists, eq, ne, contains, not-contains, regex or num)", key, jop)
 		}
@@ -196,12 +184,7 @@ func parseAssertion(kind assertKind, key, val string) (assertion, error) {
 		case "contains", "not-contains":
 			return a, nil
 		case "regex":
-			re, err := regexp.Compile(arg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.re = re
-			return a, nil
+			return a.compiled(key, op, arg)
 		default:
 			return assertion{}, fmt.Errorf("%s: unknown operator %q (use contains, not-contains, regex or json)", key, op)
 		}
@@ -218,12 +201,7 @@ func parseAssertion(kind assertKind, key, val string) (assertion, error) {
 			a.raw = b
 			return a, nil
 		case "regex":
-			re, err := regexp.Compile(arg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.re = re
-			return a, nil
+			return a.compiled(key, op, arg)
 		default:
 			return assertion{}, fmt.Errorf("%s: unknown operator %q (use contains, not-contains, hex or regex)", key, op)
 		}
@@ -231,25 +209,28 @@ func parseAssertion(kind assertKind, key, val string) (assertion, error) {
 		switch op {
 		case "eq", "ne", "contains", "not-contains":
 			return a, nil
-		case "regex":
-			re, err := regexp.Compile(arg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.re = re
-			return a, nil
-		case "num":
-			ne, err := parseNumExpect(arg)
-			if err != nil {
-				return assertion{}, fmt.Errorf("%s: %v", key, err)
-			}
-			a.num = ne
-			return a, nil
+		case "regex", "num":
+			return a.compiled(key, op, arg)
 		default:
 			return assertion{}, fmt.Errorf("%s: unknown operator %q (use eq, ne, contains, not-contains, regex or num)", key, op)
 		}
 	}
 	return assertion{}, fmt.Errorf("%s: assertions are not supported on this check", key)
+}
+
+// compiled reads the argument of an operator that is not plain text: a
+// regular expression or a numeric expectation.
+func (a assertion) compiled(key, op, arg string) (assertion, error) {
+	var err error
+	if op == "num" {
+		a.num, err = parseNumExpect(arg)
+	} else {
+		a.re, err = regexp.Compile(arg)
+	}
+	if err != nil {
+		return assertion{}, fmt.Errorf("%s: %v", key, err)
+	}
+	return a, nil
 }
 
 func parseAssertions(kind assertKind, o opts) ([]assertion, bool, error) {

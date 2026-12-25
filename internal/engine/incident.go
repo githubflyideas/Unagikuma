@@ -216,19 +216,19 @@ func (e *Engine) notices(inc *Incident, ns []PlannedNotice, now time.Time) {
 		return
 	}
 	class, evidence := e.classOf(inc)
-	if e.policy(inc.Policy).Mute && inc.Kind != IncidentSystem {
+	why := ""
+	switch {
+	case e.policy(inc.Policy).Mute && inc.Kind != IncidentSystem:
+		why = "muted"
 		e.event(Event{Type: EventNotify, Severity: "info", Monitor: inc.Monitor, Message: "not notified: muted", Data: map[string]any{"msg": "not_notified_muted"}})
-		for _, n := range ns {
-			e.decide(Decision{IncidentID: inc.ID, Monitor: inc.Monitor, Kind: string(n.Kind), Step: LedSuppressed, Class: class,
-				Evidence: evidence, DetectedAt: inc.State.HardAt, Note: "muted"})
-		}
-		return
-	}
-	if e.maintenanceIncident(inc) {
+	case e.maintenanceIncident(inc):
+		why = "maintenance window"
 		e.event(Event{Type: EventNotify, Severity: "info", Monitor: inc.Monitor, Message: "not notified: maintenance window", Data: map[string]any{"msg": "not_notified_maint"}})
+	}
+	if why != "" {
 		for _, n := range ns {
 			e.decide(Decision{IncidentID: inc.ID, Monitor: inc.Monitor, Kind: string(n.Kind), Step: LedSuppressed, Class: class,
-				Evidence: evidence, DetectedAt: inc.State.HardAt, Note: "maintenance window"})
+				Evidence: evidence, DetectedAt: inc.State.HardAt, Note: why})
 		}
 		return
 	}

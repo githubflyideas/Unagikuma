@@ -1418,6 +1418,7 @@ input[type=file]::file-selector-button {
    beside it; an event is one line. The lists fill the window and scroll
    inside (see .page.list). */
 .page.list .tbl td.inc-meta { vertical-align: middle; }
+.page.list .tbl td.inc-meta a { color: color-mix(in srgb, var(--link) 82%, var(--text)); } /* the row is tinted */
 
 .page.list .tbl .sub { font-size: var(--fs-meta); }
 
@@ -1856,7 +1857,7 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .chip { border-color: var(--border); }
 .chip b { color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip.on { background: var(--text); border-color: var(--text); color: var(--panel); }
-.chip.on b { color: inherit; opacity: .72; }
+.chip.on b { color: inherit; opacity: .8; }
 .chip .dot { width: 8px; height: 8px; }
 .tabs { gap: var(--sp-4); border-bottom-color: var(--hair); }
 .tabs a, .tabs button { font-size: var(--fs-body); padding-inline: 0; margin-inline-end: 0; }
@@ -1988,7 +1989,7 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
   .page.list .mon-line .mon-nm { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   .page.list .mon-line .tag.type { justify-self: start; }
 }
-.page.list .mon-table .tag.type { background: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; font-weight: 600; }
+.page.list .mon-table .tag.type { color: color-mix(in srgb, var(--muted) 85%, var(--text)); background: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; font-weight: 600; }
 .page.list .mon-table .tag.group { border: 0; background: none; padding: 0; font-weight: 500; color: var(--muted); }
 .page.list .mon-table .tag.group::after { content: "·"; margin-inline-start: var(--sp-1); }
 .page.list .mon-table .mon-reason { font-weight: 560; }

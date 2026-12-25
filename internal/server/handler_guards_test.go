@@ -7,7 +7,7 @@ import (
 	"github.com/githubflyideas/unagikuma/internal/probe"
 )
 
-func TestP0SecretAndExecHelpers(t *testing.T) {
+func TestSecretAndExecHelpers(t *testing.T) {
 	for _, k := range []string{"header.Authorization", "auth-pass", "priv-pass", "key", "apikey"} {
 		if !isSecretKey(k) {
 			t.Errorf("isSecretKey(%q) = false, want true", k)
@@ -63,9 +63,9 @@ func TestP0SecretAndExecHelpers(t *testing.T) {
 	}
 }
 
-// TestP0HandlerGuards verifies the P0 security boundaries end-to-end through
+// TestHandlerGuards verifies the P0 security boundaries end-to-end through
 // the HTTP handlers for a group-restricted non-admin operator.
-func TestP0HandlerGuards(t *testing.T) {
+func TestHandlerGuards(t *testing.T) {
 	admin := newEnv(t, testBind, nil)
 	admin.setup()
 	admin.register()

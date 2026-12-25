@@ -13,7 +13,31 @@ on:
 permissions:
   contents: read
 jobs:
+  # The unit tests, in parts that run at the same time (docs/testing.md).
+  # "rest" is every package the others do not name, so a new one is never
+  # left out.
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [server, store, engine app, rest]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: test
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$PART" = rest ]; then
+            pkgs=$(go list ./... | grep -vE '/internal/(server|store|engine|app)$')
+          else
+            pkgs=$(for p in $PART; do echo "./internal/$p"; done)
+          fi
+          go test -race $pkgs
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,8 +48,6 @@ jobs:
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - name: vet
         run: go vet ./...
-      - name: test
-        run: go test -race ./...
       - name: smoke test of the binary
         run: make build && scripts/smoke.sh bin/unagikuma
       - name: fuzz smoke (every parser of outside input, a few seconds each)
@@ -68,6 +90,7 @@ jobs:
           node e2e/editor.cjs bin/unagikuma
           node e2e/channels.cjs bin/unagikuma
           node e2e/desktop.cjs bin/unagikuma
+          node e2e/themes.cjs bin/unagikuma
   os:
     strategy:
       fail-fast: false
@@ -87,7 +110,7 @@ jobs:
         run: go test ./...
   cross:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [test, check]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
