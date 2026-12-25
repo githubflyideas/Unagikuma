@@ -41,8 +41,11 @@ func redisCheck(ctx context.Context, conn net.Conn, o opts, r Result) Result {
 		if err != nil {
 			return protoFail(r, "AUTH", err)
 		}
+		if !strings.HasPrefix(s, "+") && !strings.HasPrefix(s, "-") {
+			return failKeep(r, ReasonProtoError, "not a Redis reply to AUTH: %q", oneLine(s))
+		}
 		if !strings.HasPrefix(s, "+") {
-			return failKeep(r, ReasonAuthError, "Redis refused the login: %s", strings.TrimPrefix(s, "-"))
+			return failKeep(r, ReasonAuthError, "Redis refused the login: %s", strings.ToValidUTF8(oneLine(strings.TrimPrefix(s, "-")), "?"))
 		}
 	}
 	if _, err := conn.Write(respCommand("PING")); err != nil {
