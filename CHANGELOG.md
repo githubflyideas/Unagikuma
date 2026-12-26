@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+**Security**
+- A login in the address of a web monitor (`https://user:password@host`, or a token alone, `https://token@host`) stayed in a check's result when the service sent it back, and so did any `basic=` login that came back as the `Authorization` header writes it, in base64. All of it is replaced by `***`, also where the kept part of an answer ends in the middle of a password. A proxy's token without a password is hidden as well.
+- A token alone in an address that was pasted into quick add or the monitor form stayed in the address and was stored in clear text; only a user with a password was moved into the encrypted option. Both are moved now, and so is an address typed into the form. A file with such an address gets a warning, which names the option to use instead.
+
+**Fixed**
+- Texts that are cut (a check's detail, the statement of a query, an error of a channel) could end in half a character, shown as `�`, with Chinese, Japanese, Korean and other languages.
+
 ## v3.10.0 — 2026-12-26
 
 The largest release so far: a new console, one alert for one machine, and checks that look inside a service instead of only at its port.

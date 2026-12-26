@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/githubflyideas/unagikuma/internal/clip"
 )
 
 // Sending through the local mail system (via=sendmail) hands the message
@@ -134,7 +136,7 @@ func sendSendmail(ctx context.Context, o map[string]string, m *Message) error {
 	if err := cmd.Run(); err != nil {
 		detail := strings.Join(strings.Fields(out.String()), " ")
 		if len(detail) > 300 {
-			detail = detail[:300] + "…"
+			detail = clip.Bytes(detail, 300) + "…"
 		}
 		if ctx.Err() != nil {
 			return fmt.Errorf("%s did not finish in time", prog)

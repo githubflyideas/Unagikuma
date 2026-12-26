@@ -20,6 +20,29 @@ import (
 
 var nameUnsafe = regexp.MustCompile(`[^a-z0-9_.-]+`)
 
+// loginToOption takes the login out of a web address
+// (https://user:password@host, or https://token@host with a token alone)
+// and makes it the option for one: an address is written in the file as it
+// is, an option is stored encrypted. An address with a reference in it, and
+// a monitor that has the option already, stay as they are.
+func loginToOption(typ, target string, opts []config.Opt) (string, []config.Opt) {
+	if typ != "HTTP" && typ != "APP" || !strings.Contains(target, "@") || strings.Contains(target, "${") || strings.Contains(target, "://***@") ||
+		slices.ContainsFunc(opts, func(o config.Opt) bool { return strings.EqualFold(o.Key, "basic") }) {
+		return target, opts
+	}
+	u, err := url.Parse(target)
+	if err != nil || u.User == nil {
+		return target, opts
+	}
+	user := u.User.Username()
+	pw, _ := u.User.Password()
+	if user == "" && pw == "" {
+		return target, opts
+	}
+	u.User = nil
+	return u.String(), append(slices.Clone(opts), config.Opt{Key: "basic", Value: user + ":" + pw})
+}
+
 // quickRecord parses one quick-add line:
 //
 //	https://example.com, www.example.com, example.com/health → HTTP
@@ -136,14 +159,7 @@ func quickRecord(line string, used map[string]bool) (config.RecordSpec, error) {
 		}
 		target = scheme + "://" + target
 	}
-	if u, err := url.Parse(target); typ == "HTTP" && err == nil && u.User != nil && !strings.Contains(target, "${") &&
-		!slices.ContainsFunc(opts, func(o config.Opt) bool { return o.Key == "basic" }) {
-		if pw, ok := u.User.Password(); ok { // the address is shown everywhere; an option is kept encrypted
-			opts = append(opts, config.Opt{Key: "basic", Value: u.User.Username() + ":" + pw})
-			u.User = nil
-			target = u.String()
-		}
-	}
+	target, opts = loginToOption(typ, target, opts)
 	// An address form that cannot work, or that other systems read
 	// differently, is refused here with the plain form suggested;
 	// legitimate special forms (a zone, a trailing dot, a single

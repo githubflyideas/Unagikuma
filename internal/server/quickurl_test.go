@@ -22,7 +22,7 @@ func TestQuickTakesAddressesAsPasted(t *testing.T) {
 		"www.example.com/a?b=c": "HTTP https://www.example.com/a?b=c", "10.0.0.5:8080/metrics": "HTTP http://10.0.0.5:8080/metrics", "https 10.0.0.5:8080": "HTTP https://10.0.0.5:8080", "http example.com": "HTTP https://example.com", "http 10.0.0.5:8080": "HTTP http://10.0.0.5:8080",
 		"HTTPS://Example.com": "HTTP https://Example.com",
 		// The account of a web address goes where it is kept encrypted.
-		"https://user:p%40ss@example.com/a": "HTTP https://example.com/a basic=user:p@ss", "https://token@example.com/": "HTTP https://token@example.com/",
+		"https://user:p%40ss@example.com/a": "HTTP https://example.com/a basic=user:p@ss", "https://token@example.com/": "HTTP https://example.com/ basic=token:",
 		"https://${secret:who}@example.com/": "HTTP https://${secret:who}@example.com/",
 		// Marks of a list, a sentence, a chat or a Chinese keyboard.
 		"- https://example.com": "HTTP https://example.com", "* 10.0.0.5": "PING 10.0.0.5", "1. tcp db:22": "TCP db:22", "2) example.com": "PING example.com",
@@ -223,5 +223,37 @@ func TestQuickAddNamesTheLimit(t *testing.T) {
 	}
 	if r, n, msg := ask(9); r != 9 || n != 1 || !strings.Contains(msg, "500") || !strings.Contains(msg, "504") || strings.Contains(msg, "limit") {
 		t.Fatalf("past the limit: %d %d %s", r, n, msg)
+	}
+}
+
+// A token that stands alone in an address (https://token@host) is the
+// login as much as a user with a password is.
+func TestLoginInAnAddressBecomesAnOption(t *testing.T) {
+	for line, want := range map[string][2]string{
+		"https://ghp_secretToken@api.example.com/health": {"https://api.example.com/health", "ghp_secretToken:"},
+		"https://me:s3cret%2F1@api.example.com/health":   {"https://api.example.com/health", "me:s3cret/1"},
+		"https://api.example.com/@me?mail=a@b.example":   {"https://api.example.com/@me?mail=a@b.example", ""},
+		"https://api.example.com/health basic=me:other":  {"https://api.example.com/health", "me:other"},
+	} {
+		spec, err := quickRecord(line, map[string]bool{})
+		if err != nil {
+			t.Errorf("%s: %v", line, err)
+			continue
+		}
+		basic := ""
+		for _, o := range spec.Opts {
+			if o.Key == "basic" {
+				basic = o.Value
+			}
+		}
+		if spec.Target != want[0] || basic != want[1] {
+			t.Errorf("%s: target %q and basic %q, want %q and %q", line, spec.Target, basic, want[0], want[1])
+		}
+	}
+	// What the form shows of a stored login, and a reference, are no login.
+	for _, target := range []string{"https://***@api.example.com/", "https://${secret:tok}@api.example.com/", "https://@api.example.com/"} {
+		if got, opts := loginToOption("HTTP", target, nil); got != target || len(opts) != 0 {
+			t.Errorf("%s becomes %s %v", target, got, opts)
+		}
 	}
 }

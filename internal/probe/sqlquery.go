@@ -94,8 +94,8 @@ func statement(q string) string {
 func queryNumber(r Result, o opts, text string, null bool, rows int) Result {
 	q := statement(o.str("query", ""))
 	short := q
-	if len(short) > 60 {
-		short = short[:60] + "…"
+	if r := []rune(q); len(r) > 60 {
+		short = string(r[:60]) + "…"
 	}
 	switch {
 	case rows == 0:

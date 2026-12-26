@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/clip"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/store"
 )
@@ -640,7 +641,7 @@ func recordText(st ConfigState, name string) string {
 	}
 	t := strings.TrimSpace(strings.Join(lines[from:to], "\n"))
 	if len(t) > 2000 {
-		t = t[:2000] + "…"
+		t = clip.Bytes(t, 2000) + "…"
 	}
 	return t
 }

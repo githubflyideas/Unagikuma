@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+
+	"github.com/githubflyideas/unagikuma/internal/clip"
 )
 
 // SERVICE asks this machine's service manager whether a service runs
@@ -117,7 +119,7 @@ func systemdState(ctx context.Context, name string) Result {
 		state = state[:i]
 	}
 	if len(state) > 32 {
-		state = state[:32]
+		state = clip.Bytes(state, 32)
 	}
 	switch {
 	case code == 0 && state == "active":
@@ -258,7 +260,7 @@ func pm2State(ctx context.Context, name string) Result {
 		return fail(ReasonAssertFailed, "pm2 has no process %s", name)
 	case up < n:
 		if len(bad) > 32 {
-			bad = bad[:32]
+			bad = clip.Bytes(bad, 32)
 		}
 		return fail(ReasonAssertFailed, "pm2 process %s: %d of %d instances online (%s)", name, up, n, oneLine(bad))
 	}

@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/clip"
 )
 
 // Oracle, over TNS and, once the listener has let the connection through,
@@ -261,7 +263,7 @@ func tnsValue(s, key string) string {
 	}
 	v, _, _ := strings.Cut(rest, ")")
 	if len(v) > 255 {
-		v = v[:255]
+		v = clip.Bytes(v, 255)
 	}
 	return strings.TrimSpace(v)
 }

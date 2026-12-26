@@ -695,7 +695,7 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-var userinfoRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*://[^/@\s]+:[^/@\s]+@`)
+var userinfoRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*://[^/?#@\s]+@`)
 
 // plaintext warns about credentials written in clear text.
 func (b *builder) plaintext(p Pos, kind string, values map[string]string) {
@@ -966,7 +966,7 @@ func (b *builder) monitorChecks(m *Monitor, r Record) {
 	}
 	b.plaintext(r.NamePos, "", m.Opts)
 	if userinfoRe.MatchString(r.Target) {
-		b.warnf(r.NamePos, "plaintext_secret", "the address carries a user and password in clear text; use ${secret:NAME}")
+		b.warnf(r.NamePos, "plaintext_secret", "the address carries a login in clear text; write it as basic=${secret:NAME} instead")
 	}
 	if m.Type == "PUSH" {
 		// A push carries no value yet: warn=, crit= and the other check

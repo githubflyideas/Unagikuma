@@ -2,13 +2,16 @@ package probe
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"net"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/clip"
 	"github.com/githubflyideas/unagikuma/internal/keywords"
 	"github.com/githubflyideas/unagikuma/internal/tunables"
 )
@@ -27,7 +30,7 @@ func Run(ctx context.Context, s Spec) (r Result) {
 		if r.Depth == "" {
 			r.Depth = DepthOf(s)
 		}
-		scrub(&r, append(credentials(s.Opts), s.Secrets...))
+		scrub(&r, slices.Concat(credentials(s.Opts), addressLogin(s.Target), s.Secrets))
 		for k, v := range r.Metrics {
 			if !finite(v) {
 				delete(r.Metrics, k) // whatever path produced it: never stored or shown
@@ -168,9 +171,9 @@ func abstain(reason, format string, args ...any) Result {
 func oneLine(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	if len(s) > 300 {
-		s = s[:297] + "..."
+		return clip.Bytes(s, 297) + "..."
 	}
-	return s
+	return strings.ToValidUTF8(s, "\uFFFD")
 }
 
 // opts reads probe options.
@@ -335,16 +338,10 @@ func credentials(o map[string]string) []string {
 		case k == "community" && v != "public" && v != "private":
 			out = append(out, v)
 		case k == "basic":
-			out = append(out, v)
-			if _, pass, ok := strings.Cut(v, ":"); ok {
-				out = append(out, pass)
-			}
+			user, pass, _ := strings.Cut(v, ":")
+			out = append(out, loginSecrets(user, pass)...)
 		case k == "proxy":
-			if u, err := url.Parse(v); err == nil && u.User != nil {
-				if pass, ok := u.User.Password(); ok {
-					out = append(out, pass)
-				}
-			}
+			out = append(out, addressLogin(v)...)
 		case strings.HasPrefix(k, "header.") && isSecretHeader(strings.TrimPrefix(k, "header.")):
 			out = append(out, v)
 			if _, tok, ok := strings.Cut(v, " "); ok { // Bearer …, Basic …
@@ -353,6 +350,48 @@ func credentials(o map[string]string) []string {
 		}
 	}
 	return out
+}
+
+// loginSecrets are what of a login must not be shown: its password, or the
+// user where a token stands alone, and both as an Authorization header
+// carries them, which is base64 and no protection.
+func loginSecrets(user, pass string) []string {
+	out := []string{user + ":" + pass, base64.StdEncoding.EncodeToString([]byte(user + ":" + pass)), pass}
+	if pass == "" {
+		out = append(out, user)
+	}
+	return out
+}
+
+// addressLogin is that of the login in an address (https://user:password@host,
+// https://token@host).
+func addressLogin(address string) []string {
+	if !strings.Contains(address, "@") {
+		return nil
+	}
+	u, err := url.Parse(address)
+	if err != nil || u.User == nil {
+		return nil
+	}
+	pass, _ := u.User.Password()
+	return loginSecrets(u.User.Username(), pass)
+}
+
+// withoutHalf is what was kept of a message, less the beginning of a secret
+// at its end: the message was cut there, and the rest of the secret with it.
+func withoutHalf(b []byte, olds []string) string {
+	s := string(b)
+	if len(s) < evidenceCap {
+		return s
+	}
+	for i := 0; i < len(olds); i += 2 {
+		for n := min(len(olds[i])-1, len(s)); n >= 3; n-- {
+			if strings.HasSuffix(s, olds[i][:n]) {
+				return s[:len(s)-n] + "***"
+			}
+		}
+	}
+	return s
 }
 
 // scrub replaces every secret value in what a result records.
@@ -376,8 +415,8 @@ func scrub(r *Result, secrets []string) {
 	r.Detail = rep.Replace(r.Detail)
 	if e := r.Evidence; e != nil {
 		e.Peer = rep.Replace(e.Peer)
-		e.Request = []byte(rep.Replace(string(e.Request)))
-		e.Response = []byte(rep.Replace(string(e.Response)))
+		e.Request = []byte(rep.Replace(withoutHalf(e.Request, olds)))
+		e.Response = []byte(rep.Replace(withoutHalf(e.Response, olds)))
 		for i := range e.Decoded {
 			e.Decoded[i].Value = rep.Replace(e.Decoded[i].Value)
 		}

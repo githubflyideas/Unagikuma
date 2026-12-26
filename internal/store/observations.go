@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/githubflyideas/unagikuma/internal/clip"
 	"github.com/githubflyideas/unagikuma/internal/observation"
 )
 
@@ -66,9 +67,7 @@ func (s *Store) RecordSiteObservation(o observation.Row) error {
 	o.ReceivedAt = s.now()
 	o.AgeMS = 0
 	o.Stale = false
-	if len(o.Error) > 2048 {
-		o.Error = o.Error[:2048]
-	}
+	o.Error = clip.Bytes(o.Error, 2048)
 	o.StatusSince = o.CheckedAt
 	n := &siteRow{Row: o}
 	p, k := &s.seen, [2]string{o.NodeID, o.MonitorID}

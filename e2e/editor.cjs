@@ -157,6 +157,28 @@ const CONF = '$FILE revision=2026010101 interval=1m\n$SET engine.first-round-del
       assert.match(o.password, /^\$\{secret:mon_/);
       assert.doesNotMatch(fs.readFileSync(path.join(dir, 'monitors.conf'), 'utf8'), /pasted-s3cret/);
     });
+    await step('a token in an address, pasted or typed, is stored encrypted and not in the address', async () => {
+      await add('HTTP');
+      await opt('target').locator('input').evaluate((el) => {
+        const data = new DataTransfer();
+        data.setData('text', 'https://ghp_pastedToken@127.0.0.1:9/health');
+        el.focus();
+        el.select();
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      });
+      await page.waitForFunction(() => document.querySelector('[data-opt~=target] input').value === 'https://127.0.0.1:9/health');
+      await fill('name', 'pasted');
+      await save();
+      assert.match((await saved('pasted')).basic, /^\$\{secret:mon_/);
+      await add('HTTP');
+      await fill('target', 'https://ghp_typedToken@127.0.0.1:9/ready');
+      await fill('name', 'typed');
+      await save();
+      assert.match((await saved('typed')).basic, /^\$\{secret:mon_/);
+      const conf = fs.readFileSync(path.join(dir, 'monitors.conf'), 'utf8');
+      assert.doesNotMatch(conf, /ghp_/);
+      assert.match(conf, /https:\/\/127\.0\.0\.1:9\/ready/);
+    });
     await step('members are picked; one name does not get in the way of a longer one', async () => {
       await add('COMPOSITE');
       await fill('name', 'databases');

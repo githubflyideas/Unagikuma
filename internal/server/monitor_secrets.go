@@ -88,6 +88,7 @@ func (s *Server) saveWithSecrets(r *http.Request, req recordReq, spec config.Rec
 	if !req.EncryptCredentials || readOnly(r) {
 		return save(spec) // as written; the secret store is the administrators'
 	}
+	spec.Target, spec.Opts = loginToOption(spec.Type, spec.Target, spec.Opts)
 	typed := s.typedSecrets(spec, old)
 	if len(typed) == 0 {
 		return save(spec)

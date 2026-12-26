@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/app"
+	"github.com/githubflyideas/unagikuma/internal/clip"
 	"github.com/githubflyideas/unagikuma/internal/config"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/probe"
@@ -391,15 +391,7 @@ func (s *Server) pushHandler(w http.ResponseWriter, r *http.Request) {
 // pushMsg is the sender's message as kept: at most 200 bytes, cut at a
 // character boundary, and valid UTF-8.
 func pushMsg(msg string) string {
-	msg = strings.ToValidUTF8(msg, "\uFFFD")
-	if len(msg) > 200 {
-		i := 200
-		for i > 0 && !utf8.RuneStart(msg[i]) {
-			i--
-		}
-		msg = msg[:i]
-	}
-	return msg
+	return clip.Bytes(msg, 200)
 }
 
 // maxPushPing is the largest round trip a sender may report, in

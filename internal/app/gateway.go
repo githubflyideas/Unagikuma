@@ -4,6 +4,7 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/githubflyideas/unagikuma/internal/clip"
 	"github.com/githubflyideas/unagikuma/internal/cluster"
 	"github.com/githubflyideas/unagikuma/internal/engine"
 	"github.com/githubflyideas/unagikuma/internal/notify"
@@ -25,10 +26,7 @@ func (a *App) noteGateway(ch notify.Channel, at notify.Attempt) {
 	}
 	g := engine.GatewayState{Channel: ch.Name, Kind: ch.Kind, OK: at.OK, At: a.now()}
 	if !at.OK {
-		g.Error = at.Error
-		if len(g.Error) > 200 {
-			g.Error = g.Error[:200]
-		}
+		g.Error = clip.Bytes(at.Error, 200)
 	}
 	a.gateways[ch.Name] = g
 }

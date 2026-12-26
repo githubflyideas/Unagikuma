@@ -49,7 +49,7 @@ func textWidth(s string) int {
 // RenderBadge renders a flat two-part badge ("label | value") as SVG.
 // Label and value are escaped; length is capped to keep badges sane.
 func RenderBadge(label, value, color string) []byte {
-	label, value = clip(label, 40), clip(value, 40)
+	label, value = clipped(label, 40), clipped(value, 40)
 	lw, vw := textWidth(label)+10, textWidth(value)+10
 	total := lw + vw
 	l, v := html.EscapeString(label), html.EscapeString(value)
@@ -63,7 +63,7 @@ func RenderBadge(label, value, color string) []byte {
 	return []byte(b.String())
 }
 
-func clip(s string, n int) string {
+func clipped(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
 		return s
 	}

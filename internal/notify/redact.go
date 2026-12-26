@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/githubflyideas/unagikuma/internal/clip"
 )
 
 // Redact replaces every occurrence of the given secrets with "***".
@@ -40,7 +42,7 @@ func scrub(s string, secrets []string) string {
 	s = botToken.ReplaceAllString(s, "bot***")
 	s = Redact(s, secrets)
 	if len(s) > 300 {
-		s = s[:300] + "…"
+		s = clip.Bytes(s, 300) + "…"
 	}
 	return s
 }

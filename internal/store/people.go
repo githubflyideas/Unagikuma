@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/githubflyideas/unagikuma/internal/clip"
 )
 
 // The contact directory lists the people who may receive alerts and their
@@ -405,9 +407,7 @@ func (s *Store) RecordBounce(kind, address, reason string) error {
 	if v == "" {
 		return nil
 	}
-	if len(reason) > 300 {
-		reason = reason[:300]
-	}
+	reason = clip.Bytes(reason, 300)
 	now := ms(s.now())
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
