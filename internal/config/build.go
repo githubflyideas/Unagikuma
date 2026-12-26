@@ -283,6 +283,10 @@ func (b *builder) setDirective(st *buildState, d Directive) {
 			b.errf(t.Pos, "duplicate_tunable", "%s already set at line %d", k, p.Line)
 			continue
 		}
+		if why, ok := tunables.Retired[k]; ok {
+			b.warnf(t.Pos, "retired_setting", "%s is no longer a setting and does nothing: %s", k, why)
+			continue
+		}
 		if _, err := tunables.New(map[string]string{k: v}); err != nil {
 			b.errf(t.Pos, "invalid_tunable", "%v", err)
 			continue

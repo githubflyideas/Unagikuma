@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased
+## v3.10.0 — 2026-12-26
+
+The largest release so far: a new console, one alert for one machine, and checks that look inside a service instead of only at its port.
+
+**Highlights**
+- A new look for the console, with a control for every option of all 35 monitor types and for every setting.
+- Services of one machine that fail together are one message and one problem.
+- SQL Server, Oracle, RabbitMQ, Kafka and MongoDB monitors sign in and judge a number; RabbitMQ, Kafka and MQTT can send a message and wait for it.
+- Notifications keep to the limit of each service, and a long one is shortened so that it still arrives.
+- Certificate warnings follow the life of the certificate: a healthy automatic renewal no longer looks like a problem.
+- Hundreds of monitors failing at once no longer hold up the checks or the console.
+
+**Upgrading**
+- The data and the configuration of v3.9 are used as they are. The database format has not changed, so v3.9.47 can be started on them again, once options that are new in this version are taken out of the file. A backup first (`unagikuma backup`) is still a good idea.
+- Replace channels of Opsgenie, LunaSea, MessageBird, Pushbullet, Keep and PushDeer: they send nothing any more (see Removed).
+- An SNMP monitor with `version=2c` that also names `user=`, `auth=` or `priv=` is refused; these had no effect and belong to `version=3`. `unagikuma check` names such a line before you upgrade.
+
 
 **Changed**
 - One machine is one message. Services of one machine that fail together are told in one alert that lists all of them, and so are their reminders, escalations and recovery; machines that fail in the same moment share a message too. Which monitors belong to one machine is known from `device=` or from the address they reach; `parent=` is not needed for it. When one service fails, the others of its machine are checked at once. A machine with 20 services that stopped was 19 messages in the first 46 seconds and is one. Set by `notify.group-wait` (30s; 0 = one message for each service) and `notify.group-interval` (5m).
@@ -45,8 +61,7 @@
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**
-- 167 texts of pages that no longer exist, in each of the sixteen languages.
-- The setting `values.retain`: how long values are kept follows from the rules.
+- The setting `values.retain`: how long values are kept follows from the rules. A file that still sets it loads with a warning.
 - The Opsgenie, LunaSea, MessageBird, Pushbullet, Keep and PushDeer channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. PushDeer, which its author no longer maintains and whose Android app has stopped working, is gone as well (use ServerChan, `preset=serverchan`). A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 
 **Added**

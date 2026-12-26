@@ -235,6 +235,13 @@ func Defs() []Def {
 // Set holds overrides on top of the defaults. The zero value is all defaults.
 type Set struct{ v map[string]string }
 
+// Retired are the settings earlier versions had, with what became of them.
+// A file that still sets one loads with a warning: an upgrade must not keep
+// an installation from starting.
+var Retired = map[string]string{
+	"values.retain": "how long values are kept follows from the rules that use them",
+}
+
 // New validates overrides (from $SET) and returns a Set.
 func New(overrides map[string]string) (Set, error) {
 	s := Set{v: map[string]string{}}
