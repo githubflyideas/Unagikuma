@@ -200,7 +200,7 @@ function MachineRow({ e, on, toggle, pick, ask, reload }) {
     ${pick && html`<td style=${{ width: '28px' }}><input type="checkbox" checked=${chosen === e.items.length} indeterminate=${chosen > 0 && chosen < e.items.length} onChange=${() => pick.toggle(e.items)} aria-label=${name} /></td>`}
     <td style=${{ width: '18px' }}><${Dot} status=${m.status} pulse=${m.open && !m.quiet} /></td>
     <td>
-      <div class="row"><${Twist} on=${on} name=${name} toggle=${toggle} /><span class="name">${name}</span>
+      <div class="row"><span class="name">${name}</span><${Twist} on=${on} name=${name} toggle=${toggle} />
         <span class="tag">${m.count}</span>
         ${e.items[0].site && html`<${Tags} inc=${{ site: e.items[0].site }} />`}
         ${m.ackedBy && html`<span class="tag">${t('ui.inc.acked_by', { who: m.ackedBy })}</span>`}

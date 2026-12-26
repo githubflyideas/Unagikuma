@@ -35,6 +35,7 @@
 - The delivery rules and the advanced settings have a control for each kind of value instead of a text: a time with its unit, a rate per second, minute or hour, a number with its limits, a switch, a time of day. Defaults and limits are written in the language of the console (`30 分钟`, not `30m`).
 - Channel form: it says how long a message of the channel can be; a longer one is shortened.
 - The menus of the other three styles have the size of the page's words (14px instead of 13px).
+- In a window 650px high, such as a laptop's, the whole menu is visible without scrolling. On the problems page the names of machines and of single monitors start at the same place.
 - Editing the interval of several monitors at once uses the same number and unit as the form.
 - Overview: while most monitors have not been checked yet, it says that they are being checked and not that all is well.
 - Settings: the groups of the advanced settings have titles in the language of the console.

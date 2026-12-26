@@ -1824,7 +1824,7 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .palette-btn:hover { color: var(--side-text, var(--text)); background: var(--side-hover, var(--panel-2)); }
 .palette-btn svg { width: 18px; height: 18px; display: block; }
 [data-style="classic"] .nav { display: flex; flex-direction: column; gap: calc(var(--sp-1) / 2); }
-[data-style="classic"] .side .nav a { position: relative; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 10px; min-height: 40px; box-sizing: border-box; align-items: center; font-size: var(--fs-menu); color: color-mix(in srgb, var(--side-text) 88%, transparent); }
+[data-style="classic"] .side .nav a { position: relative; gap: var(--sp-3); padding: var(--sp-1) var(--sp-3); border-radius: 10px; min-height: var(--nav-row, 40px); box-sizing: border-box; align-items: center; font-size: var(--fs-menu); color: color-mix(in srgb, var(--side-text) 88%, transparent); }
 [data-style="classic"] .side .nav a .ico { font-size: var(--fs-title); opacity: .82; }
 [data-style="classic"] .side .nav a.on { background: var(--side-on); color: var(--side-on-text); box-shadow: none; }
 [data-style="classic"] .side .nav a.on::before { content: ""; position: absolute; inset-inline-start: -12px; inset-block: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--side-mark); }
@@ -2126,8 +2126,13 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 .side .nav { --fs-menu: var(--fs-body); }
 :root[data-style="classic"] { --fs-menu: 15px; }
 [data-style="classic"] .side .nav { --fs-menu: 15px; }
-:root:not([data-style="classic"]) .shell:not(.mini) .side .nav a { gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); min-height: 38px; box-sizing: border-box; }
+:root:not([data-style="classic"]) .shell:not(.mini) .side .nav a { gap: var(--sp-3); padding: var(--sp-1) var(--sp-3); min-height: var(--nav-row, 38px); box-sizing: border-box; }
 :root:not([data-style="classic"]) .side .nav a .ico { font-size: var(--fs-title); }
+/* A laptop's window is some 650px high: the whole menu still fits. */
+@media (max-height: 790px) { .side .nav { --nav-row: 32px; } .shell:not(.mini) > .side:is(.side, #x) { padding-block: var(--sp-3) var(--sp-2); } .side .nav a { padding-block: var(--sp-1); }
+  .shell:not(.mini) > .side .brand:is(.brand, #x) { padding-block: 0 var(--sp-2); margin-bottom: var(--sp-2); gap: var(--sp-1); }
+  .shell:not(.mini) > .side .brand:is(.brand, #x) img { width: auto; height: 48px; }
+  :root[data-style="classic"] .side .nav a:is([href="#/alerts"], [href="#/config"]) { margin-top: var(--sp-3); } }
 @media (min-width: 1680px) { [data-style="classic"] .shell:not(.mini, .chrome-top) { grid-template-columns: 256px 1fr; } }
 
 /* Forms elsewhere: two columns are filled, and a dialog's fields reach its
