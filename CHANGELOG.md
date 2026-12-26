@@ -57,6 +57,7 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- `SMTP`, `WEBSOCKET`, `MQTT` and `AMQP` monitors with `tls=yes` and no port asked the plain port, which cannot answer a TLS handshake, so the check always failed. They ask the port of the service over TLS: 465, 443, 8883 and 5671. The form shows the port that applies.
 - Cluster: when hundreds of monitors failed at once, every alert read the results of the other sites at the same time and took all connections to the database; the checks waited for one, and the console for the checks. What the checks write has a connection of its own. The longest wait for the overview, with 2000 monitors on each of three sites failing together, went from 12 to 3 seconds.
 - Cluster: the monitor list read what the sites saw of each monitor one by one. With 2000 monitors on three sites it took 2.4 seconds, and 19 seconds while all of them were failing; it takes 0.3 seconds.
 - With thousands of monitors the console did not answer for some time after the start and after every change of the configuration: 12 seconds with 5000 monitors, a hundredth of that with 500. The overview answers in 0.1 seconds.

@@ -18,6 +18,9 @@ const TYPE_GROUPS = [
 // 10.0.0.53:53). TCP has no default port.
 const DEFAULT_PORT = { TCP: '', DNS: '53', NTP: '123', SNMP: '161', SYSLOG: '514', REDIS: '6379', POSTGRES: '5432', MYSQL: '3306', GRPC: '50051',
   SIP: '5060', RADIUS: '1812', STEAM: '27015', SMTP: '25', WEBSOCKET: '80', MQTT: '1883', AMQP: '5672', MONGODB: '27017', SSH: '22', KAFKA: '9092', MSSQL: '1433', ORACLE: '1521', MINECRAFT: '25565', SFTP: '22' };
+// Those whose TLS has a port of its own.
+const TLS_PORT = { SMTP: '465', WEBSOCKET: '443', MQTT: '8883', AMQP: '5671' };
+const defaultPort = (type, tls) => (tls && TLS_PORT[type]) || DEFAULT_PORT[type];
 const hasPort = (type) => type in DEFAULT_PORT;
 // Types with nothing to reach: PUSH waits for a call, MANUAL holds a status, COMPOSITE follows other monitors.
 const NO_TARGET = ['PUSH', 'MANUAL', 'COMPOSITE'];
@@ -645,7 +648,7 @@ export function MonitorEditor({ name }) {
       let target = d.row.target, port = '';
       if (hasPort(type)) {
         [target, port] = splitHostPort(target);
-        if (port === DEFAULT_PORT[type]) port = '';
+        if (port === defaultPort(type, yes(o.tls))) port = '';
       }
       setF({ etag: d.row.etag, type, name, title: o.title || '', target, port, interval: secondsToInterval(d.row.interval_s), group: o.group || '', tags: o.tags || '',
         policy: o.policy || '', region: o.region || '', description: o.description || '',
@@ -812,9 +815,9 @@ export function MonitorEditor({ name }) {
         ${hasPort(f.type) && html`<div class="two host-port">
           <${Field} opt="target" error=${errorOf('target')} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
             <input type="text" class="ltr" value=${f.target} onInput=${set('target')} onPaste=${pasteAddress} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
-          <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
+          <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: defaultPort(f.type, isOn('tls')) }) : t('ui.mon.port_pick')}>
             ${DEFAULT_PORT[f.type]
-              ? html`<input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${DEFAULT_PORT[f.type]} />`
+              ? html`<input type="number" class="ltr" min="1" max="65535" value=${f.port} onInput=${set('port')} placeholder=${defaultPort(f.type, isOn('tls'))} />`
               : html`<input type="text" inputmode="numeric" pattern="[0-9]{1,5}" maxlength="5" class="ltr" list="common-ports" value=${f.port} onInput=${(e) => setF({ ...f, port: e.target.value.replace(/\D/g, '') })} placeholder=${TCP_START_PORT} required />
               <datalist id="common-ports">${COMMON_PORTS.map(([n, label]) => html`<option value=${String(n)}>${label}</option>`)}</datalist>`}<//>
         </div>`}

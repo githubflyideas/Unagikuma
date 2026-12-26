@@ -1754,7 +1754,8 @@ func checkKey(typ, target string, opts map[string]string) string {
 	}
 	// One device or server is asked for many things: what is asked is part
 	// of what tells two checks apart.
-	key := typ + "|" + strings.ToLower(withoutDefaultPort(typ, target))
+	tls := opts["tls"] == "yes"
+	key := typ + "|" + strings.ToLower(withoutDefaultPort(typ, target, tls))
 	for _, k := range map[string][]string{"SNMP": {"oid", "port", "sensor", "value"}, "KAFKA": {"topic", "field", "roundtrip"}, "AMQP": {"vhost", "queue", "roundtrip"}, "MQTT": {"topic", "keyword", "json-path", "roundtrip"},
 		"MONGODB": {"database", "collection", "filter", "field", "command", "json-path"}, "MSSQL": {"database", "query"}, "WEBSOCKET": {"path"}, "GRPC": {"service"}}[typ] {
 		if opts[k] != "" {
@@ -1768,9 +1769,9 @@ var udpPorts = map[string]string{"NTP": "123", "SNMP": "161", "SYSLOG": "514", "
 
 // withoutDefaultPort writes a target the short way, so that "db" and
 // "db:1433" are the same server.
-func withoutDefaultPort(typ, target string) string {
+func withoutDefaultPort(typ, target string, tls bool) string {
 	host, port, err := net.SplitHostPort(target)
-	if err != nil || port == "" || (port != config.DefaultPort(typ) && port != udpPorts[typ]) {
+	if err != nil || port == "" || (port != config.DefaultPort(typ, tls) && port != udpPorts[typ]) {
 		return target
 	}
 	return host

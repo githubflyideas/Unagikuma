@@ -651,7 +651,7 @@ auth  IN RADIUS    10.0.0.5 secret=${secret:radius}
 		}
 	}
 	want := map[string][3]string{
-		"mail": {"TCP", "mx.lan:25", "smtp"}, "ws": {"TCP", "app.lan:8080", "websocket"}, "bus": {"TCP", "[2001:db8::7]:1883", "mqtt"},
+		"mail": {"TCP", "mx.lan:25", "smtp"}, "ws": {"TCP", "app.lan:8080", "websocket"}, "bus": {"TCP", "[2001:db8::7]:8883", "mqtt"},
 		"mq": {"TCP", "mq.lan:5672", "amqp"}, "mongo": {"TCP", "m.lan:27017", "mongodb"}, "sh": {"TCP", "h.lan:22", "ssh"},
 		"kf": {"TCP", "k.lan:9093", "kafka"}, "sql": {"TCP", "s.lan:1433", "mssql"}, "ora": {"TCP", "o.lan:1521", "oracle"},
 	}
