@@ -2,6 +2,7 @@
 // keyword catalogue lives in the command palette, not a settings tab.)
 import { html, useState, useEffect, useMemo } from '../lib.js';
 import { t, tn, tip, dur, fmtTime, currentLang, langList, has } from '../i18n.js';
+import { SettingInput, settingText } from './options.js';
 import { authFetch, get, post, put, del, setCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
@@ -218,10 +219,10 @@ function Tunables() {
         return html`<tr>
           <td style=${{ width: '34%' }}><div class="mono ltr">${x.key}</div><div class="sub">${zh && x.desc_zh ? x.desc_zh : x.desc}</div></td>
           <td style=${{ width: '22%' }}>
-            ${x.override ? html`<span class="small muted">${t('ui.tun.server_only')}</span>` : html`<input type="text" class="ltr" value=${val}
-              onInput=${(e) => { const v = e.target.value; const n = { ...edits }; if (v === x.value && !cleared) delete n[x.key]; else n[x.key] = v; setEdits(n); }} />`}
+            ${x.override ? html`<span class="small muted">${t('ui.tun.server_only')}</span>` : html`<${SettingInput} kind=${x.kind} value=${val} min=${x.min} max=${x.max} placeholder=${x.default} label=${x.key}
+              onValue=${(v) => { const n = { ...edits }; if (v === x.value && !cleared) delete n[x.key]; else n[x.key] = v; setEdits(n); }} />`}
           </td>
-          <td class="small muted nowrap">${t('ui.tun.default')}: <span class="ltr">${x.default}</span>${x.min || x.max ? html`<div class="ltr">${x.min || '…'} – ${x.max || '…'}</div>` : ''}</td>
+          <td class="small muted nowrap">${t('ui.tun.default')}: <bdi>${settingText(x.kind, x.default) || '–'}</bdi>${x.min || x.max ? html`<div><bdi>${settingText(x.kind, x.min) || '…'}</bdi> – <bdi>${settingText(x.kind, x.max) || '…'}</bdi></div>` : ''}</td>
           <td class="right nowrap">${(x.overridden && !cleared) && html`<button class="btn sm" onClick=${() => { const s = new Set(unset); s.add(x.key); setUnset(s); const n = { ...edits }; delete n[x.key]; setEdits(n); }}>${t('ui.tun.reset')}</button>`}
             ${(editing || cleared) && html`<span class="tag warn">${t('ui.tun.changed')}</span>`}</td>
         </tr>`;

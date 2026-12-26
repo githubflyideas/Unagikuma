@@ -17,8 +17,8 @@ import (
 // name in every language, +1 each; the settings groups "Cluster" (de, fr, pt)
 // and "Contacts" and "Notifications" (fr) are spelled as in English.)
 var englishBudget = map[string]int{
-	"ar": 25, "bn": 33, "de": 113, "es": 55, "fr": 114, "hi": 33, "id": 105, "ja": 32,
-	"ko": 30, "pt": 74, "ru": 36, "ur": 30, "vi": 57, "zh-TW": 23, "zh": 23,
+	"ar": 25, "bn": 31, "de": 109, "es": 50, "fr": 101, "hi": 31, "id": 102, "ja": 30,
+	"ko": 28, "pt": 68, "ru": 34, "ur": 29, "vi": 54, "zh-TW": 22, "zh": 22,
 }
 
 func TestFewTextsLeftInEnglish(t *testing.T) {

@@ -1815,7 +1815,11 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 [data-style="classic"] .shell.chrome-side > .side { background: var(--side-bg, var(--side)); border-inline-end: 1px solid var(--side-line, var(--border)); box-shadow: none; padding: var(--sp-4) var(--sp-3); gap: 0; }
 [data-style="classic"] .side .brand { position: relative; padding: var(--sp-3) var(--sp-2) var(--sp-4); }
 [data-style="classic"] .shell.chrome-side > .side .brand { border-bottom: 1px solid var(--side-line, var(--border)); margin-bottom: var(--sp-3); }
-[data-style="classic"] .shell:not(.mini) .side .brand .palette-btn { width: 32px; height: 32px; position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+.side .brand { position: relative; }
+.shell:not(.mini) .side .brand .palette-btn { width: 32px; height: 32px; position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+.side .brand-name { justify-content: center; }
+.side .brand-name > a { display: block; }
+.side .brand .edition { display: flex; justify-content: center; }
 .palette-btn { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--side-muted, var(--muted)); }
 .palette-btn:hover { color: var(--side-text, var(--text)); background: var(--side-hover, var(--panel-2)); }
 .palette-btn svg { width: 18px; height: 18px; display: block; }
@@ -2118,7 +2122,12 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 
 /* The menu's words are a step larger than the page's, and the menu grows
    with the window: beside 1600px of cards 13 or 14 look lost. */
+/* The other styles keep their narrower menu; its words are the size of the page's. */
+.side .nav { --fs-menu: var(--fs-body); }
 :root[data-style="classic"] { --fs-menu: 15px; }
+[data-style="classic"] .side .nav { --fs-menu: 15px; }
+:root:not([data-style="classic"]) .shell:not(.mini) .side .nav a { gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); min-height: 38px; box-sizing: border-box; }
+:root:not([data-style="classic"]) .side .nav a .ico { font-size: var(--fs-title); }
 @media (min-width: 1680px) { [data-style="classic"] .shell:not(.mini, .chrome-top) { grid-template-columns: 256px 1fr; } }
 
 /* Forms elsewhere: two columns are filled, and a dialog's fields reach its

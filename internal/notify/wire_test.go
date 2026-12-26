@@ -89,6 +89,21 @@ func TestACutMessageIsStillAValidRequest(t *testing.T) {
 	}
 }
 
+// The form says how long a message of a channel can be: what the service
+// takes, or the cautious length where it names none, never "nothing".
+func TestEveryKindNamesTheLengthOfAMessage(t *testing.T) {
+	want := map[string][2]int{"wecom": {0, 2048}, "telegram": {4096, 0}, "discord": {2000, 0}, "webhook:clicksend": {600, 0},
+		"webhook:webex": {0, presets["webex"].Limits.TextBytes}, "webhook": {0, 0}}
+	for _, ki := range Kinds() {
+		if w, ok := want[ki.Kind]; ok && w != [2]int{ki.MaxChars, ki.MaxBytes} {
+			t.Errorf("%s: %d characters, %d bytes, want %v", ki.Kind, ki.MaxChars, ki.MaxBytes, w)
+		}
+		if ki.Preset && ki.Group != "email" && ki.MaxChars+ki.MaxBytes == 0 {
+			t.Errorf("%s: no length", ki.Kind)
+		}
+	}
+}
+
 // A service that is sent the title only gets the sites in it, and both
 // together keep to its limit; the name of the monitor is not what goes.
 func TestTitleWithSitesKeepsToTheLimit(t *testing.T) {

@@ -32,6 +32,9 @@
 - The form of the types that sign in puts the limits right under what is asked, says in the description of the type what an account adds, and names the rules for a query it refuses.
 - Proportions of the console. The words of the menu are 15px instead of 14px in rows 40px high, so that they match the 15px of the tables beside them, and the menu grows from 240px to 256px on wide screens. The path map of the overview is drawn at the width it has instead of being scaled, so its labels keep the size of the page's. In the monitor list the columns of numbers take what they need and the name gets the rest: at 1440px it had less room than at 1280px.
 - Monitor form: its fields fill two or four even columns instead of stopping short of them, the type and the interval come first, then what is checked, then how it is named. A choice or an example that needs more room takes two columns; none of the 748 fields of the 35 types is cut in nine languages measured. The two switches for the alert channels, the system channels and no notification are one choice. The hints no longer explain the syntax of the file. The normal status codes show the default, 200-399.
+- The delivery rules and the advanced settings have a control for each kind of value instead of a text: a time with its unit, a rate per second, minute or hour, a number with its limits, a switch, a time of day. Defaults and limits are written in the language of the console (`30 分钟`, not `30m`).
+- Channel form: it says how long a message of the channel can be; a longer one is shortened.
+- The menus of the other three styles have the size of the page's words (14px instead of 13px).
 - Editing the interval of several monitors at once uses the same number and unit as the form.
 - Overview: while most monitors have not been checked yet, it says that they are being checked and not that all is well.
 - Settings: the groups of the advanced settings have titles in the language of the console.
@@ -41,6 +44,7 @@
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**
+- 167 texts of pages that no longer exist, in each of the sixteen languages.
 - The setting `values.retain`: how long values are kept follows from the rules.
 - The Opsgenie, LunaSea, MessageBird, Pushbullet, Keep and PushDeer channels, whose services have ended or are being wound down. Atlassian shuts Opsgenie down on 5 April 2027 (use Jira Service Management, `preset=jsm`); LunaSea closed its notification service on 30 April 2025. PushDeer, which its author no longer maintains and whose Android app has stopped working, is gone as well (use ServerChan, `preset=serverchan`). A configuration that still names one loads with a warning and its other channels and monitors keep working, but that channel sends nothing: replace it before upgrading. An import from Uptime Kuma lists such notifications as not imported.
 

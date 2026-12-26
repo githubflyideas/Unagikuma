@@ -22,7 +22,7 @@ const [base, user, pass, out] = process.argv.slice(2);
     if (seen.has(hash)) return; seen.add(hash);
     await p.goto(base + '/' + hash); await p.waitForTimeout(1800);
   };
-  for (const r of ['#/', '#/monitors', '#/problems', '#/events', '#/alerts', '#/notices', '#/config', '#/settings', '#/advanced', '#/nodes']) {
+  for (const r of ['#/', '#/monitors', '#/monitors/new', '#/problems', '#/events', '#/alerts', '#/notices', '#/config', '#/settings', '#/advanced', '#/nodes']) {
     await visit(r);
     const tabs = await p.$$eval('.tabs a', as => as.map(a => a.getAttribute('href')).filter(h => h && h.startsWith('#/')));
     for (const t of tabs) await visit(t);

@@ -3,7 +3,7 @@
 // from the server (GET /monitor_schema), which holds that table against
 // its own validation: nothing here is typed as key=value.
 import { html, useState, useRef, useEffect } from '../lib.js';
-import { t, has, currentLang } from '../i18n.js';
+import { t, has, currentLang, fmtNum } from '../i18n.js';
 import { Field, Combo } from '../ui.js';
 
 const isOff = (v) => v === '' || v === 'no' || v === 'off' || v === 'false' || v === '0';
@@ -93,6 +93,45 @@ function NumberInput({ value, onValue, min, max, placeholder, unit, suffix = '',
       onInput=${(e) => onValue(e.target.value === '' ? '' : e.target.value + suffix)} />
     ${unit && html`<span class="unit">${unit}</span>`}
   </div>`;
+}
+
+// RateInput: how many in a second, a minute or an hour (20/m).
+function RateInput({ value, onValue, placeholder, label }) {
+  const m = /^(\d+)\s*\/\s*([smh])$/.exec(value || '');
+  const [unit, setUnit] = useState((/\/([smh])$/.exec(value || placeholder || '') || [])[1] || 'm');
+  if (value && !m) return html`<input type="text" class="ltr" value=${value} aria-label=${label} onInput=${(e) => onValue(e.target.value.trim())} />`;
+  const shown = m ? m[2] : unit;
+  return html`<div class="unit-box">
+    <input type="number" class="ltr" min="0" step="1" value=${m ? m[1] : ''} aria-label=${label} placeholder=${(/^\d+/.exec(placeholder || '') || [''])[0]}
+      onInput=${(e) => onValue(e.target.value === '' ? '' : e.target.value + '/' + shown)} />
+    <select value=${shown} aria-label=${t('ui.unit')} onChange=${(e) => { setUnit(e.target.value); if (m) onValue(m[1] + '/' + e.target.value); }}>
+      ${['s', 'm', 'h'].map((u) => html`<option value=${u}>/ ${t('ui.unit.' + u)}</option>`)}</select>
+  </div>`;
+}
+
+// SettingInput is the control for a value of one of the kinds the settings
+// have; settingText is that value in words.
+export function SettingInput({ kind, value, onValue, min, max, placeholder = '', label }) {
+  if (kind === 'duration') return html`<${DurationInput} value=${value} onValue=${onValue} min=${min} max=${max} fallback=${placeholder} label=${label} />`;
+  if (kind === 'rate') return html`<${RateInput} value=${value} onValue=${onValue} placeholder=${placeholder} label=${label} />`;
+  if (kind === 'bool') {
+    const v = value || placeholder;
+    return html`<label class="switch"><input type="checkbox" checked=${isOn(v)} aria-label=${label} onChange=${(e) => onValue(e.target.checked ? 'on' : 'off')} /> ${t(isOn(v) ? 'ui.val.on' : 'ui.val.off')}</label>`;
+  }
+  if (kind === 'int' || kind === 'float') {
+    return html`<div class="unit-box"><input type="number" class="ltr" min=${min || undefined} max=${max || undefined} step=${kind === 'int' ? '1' : 'any'} value=${value} placeholder=${placeholder} aria-label=${label} onInput=${(e) => onValue(e.target.value)} /></div>`;
+  }
+  if (kind === 'time-of-day') return html`<div class="unit-box"><input type="time" class="ltr" value=${value} aria-label=${label} onInput=${(e) => onValue(e.target.value)} /></div>`;
+  return html`<input type="text" class="ltr" value=${value} placeholder=${placeholder} aria-label=${label} onInput=${(e) => onValue(e.target.value)} />`;
+}
+
+export function settingText(kind, v) {
+  const m = /^(\d+(?:\.\d+)?)(ms|s|m|h|d)$/.exec(v || '');
+  if (kind === 'duration' && m) return m[1] + ' ' + t('ui.unit.' + m[2]);
+  const r = /^(\d+)\/([smh])$/.exec(v || '');
+  if (kind === 'rate' && r) return r[1] + ' / ' + t('ui.unit.' + r[2]);
+  if (kind === 'bool') return t(isOn(v) ? 'ui.val.on' : 'ui.val.off');
+  return kind === 'int' && /^\d+$/.test(v || '') ? fmtNum(Number(v)) : v;
 }
 
 // SecretInput: a credential. A stored one is never shown; it can be
@@ -213,9 +252,20 @@ function OptControl({ s, value, set, dflt, env }) {
 // A list of headers, a long text or the members of a group take the whole
 // row, after the others.
 const isWide = (s) => s.kind === 'headers' || s.kind === 'long' || (s.kind === 'monitors' && s.required);
-// A field whose example or whose longest choice needs it takes two columns.
-const isLong = (s, dflt) => (s.example || '').length > 30
-  || (s.kind === 'choice' && [...s.values.map((v) => valueLabel(s, v)), dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : ''].some((x) => x.length > 32));
+// textWidth is how wide a text is in a control.
+let pen = null;
+function textWidth(s) {
+  if (!pen) {
+    pen = document.createElement('canvas').getContext('2d');
+    const cs = getComputedStyle(document.querySelector('input, select') || document.body);
+    pen.font = ['font-weight', 'font-size', 'font-family'].map((k) => cs.getPropertyValue(k)).join(' ');
+  }
+  return pen.measureText(s).width;
+}
+// A field whose longest choice or whose example does not fit into one
+// column of the narrowest grid (236px, less the arrow) takes two.
+const isLong = (s, dflt) => (s.kind === 'choice' && [...s.values.map((v) => valueLabel(s, v)), dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : ''].some((x) => textWidth(x) > 190))
+  || (s.kind === 'text' && textWidth(s.example ? t('ui.mon.opt_example', { v: s.example }) : '') > 210);
 
 function OptField({ s, env }) {
   const value = env.val(s.key);
@@ -244,7 +294,9 @@ function OneOf({ group, list, env }) {
   const cur = chosen || list.find((s) => s.key === pick) || (must ? list[0] : null);
   const choose = (k) => { setPick(k); if (chosen && chosen.key !== k) env.set([[chosen.key, '']]); };
   const err = list.map((s) => env.errorOf(s.key)).find(Boolean);
-  return html`<div class="opt-cell" data-opt=${list.map((s) => s.key).join(' ')}>
+  // What is chosen stands beside the choice, and both need the room.
+  const long = cur || list.some((s) => textWidth(optLabel(s)) > 190);
+  return html`<div class=${'opt-cell' + (long ? ' long' : '')} data-opt=${list.map((s) => s.key).join(' ')}>
     <${Field} label=${t('ui.optgroup.' + group)} hint=${cur ? optHint(cur) : ''} error=${err}>
       <div class="one-of">
         <select value=${cur ? cur.key : ''} aria-label=${t('ui.optgroup.' + group)} onChange=${(e) => choose(e.target.value)}>

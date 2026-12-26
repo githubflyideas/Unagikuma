@@ -6689,6 +6689,12 @@
                           "label": {
                             "type": "string"
                           },
+                          "max_bytes": {
+                            "type": "integer"
+                          },
+                          "max_chars": {
+                            "type": "integer"
+                          },
                           "preset": {
                             "type": "boolean"
                           }

@@ -221,10 +221,10 @@ func TestDocumentedLimits(t *testing.T) {
 func TestEveryTextHasALimit(t *testing.T) {
 	for _, ki := range presetKinds() {
 		name := strings.TrimPrefix(ki.Kind, "webhook:")
-		p, all := presets[name], strings.Join(append(values(presets[name].Headers), presets[name].URL, presets[name].Body), " ")
+		p := presets[name]
 		l := p.Limits
-		for text, limited := range map[string]bool{".Title": l.Title > 0, ".Body": l.Body+l.BodyBytes > 0, ".Text": l.Text+l.TextBytes > 0} {
-			if strings.Contains(all, text+"}") && !limited && p.Group != "email" {
+		for text, limited := range map[string]bool{"Title": l.Title > 0, "Body": l.Body+l.BodyBytes > 0, "Text": l.Text+l.TextBytes > 0} {
+			if p.sends(text) && !limited && p.Group != "email" {
 				t.Errorf("%s: %s has no limit", name, text)
 			}
 		}

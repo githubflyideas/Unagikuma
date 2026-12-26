@@ -145,8 +145,12 @@ type KindInfo struct {
 	Docs   string `json:"docs,omitempty"` // the service's API documentation
 	// AcceptsAny: the service takes a message for a key that does not
 	// exist, so only its arrival proves the channel.
-	AcceptsAny bool    `json:"accepts_any,omitempty"`
-	Fields     []Field `json:"fields"`
+	AcceptsAny bool `json:"accepts_any,omitempty"`
+	// MaxChars and MaxBytes are how long a message is sent at most; a
+	// longer one is shortened (0: as long as it is).
+	MaxChars int     `json:"max_chars,omitempty"`
+	MaxBytes int     `json:"max_bytes,omitempty"`
+	Fields   []Field `json:"fields"`
 }
 
 // Field is one form field of a channel kind. Labels are translated by the
@@ -216,13 +220,17 @@ func Kinds() []KindInfo {
 	sort.Strings(names)
 	for _, n := range names {
 		p := presets[n]
-		out = append(out, KindInfo{Kind: "webhook:" + n, Label: p.Label, Preset: true, Group: p.Group, Docs: p.Docs, AcceptsAny: p.AcceptsAny, Fields: append(append([]Field(nil), p.Fields...), tplField)})
+		chars, bytes := p.longest()
+		out = append(out, KindInfo{MaxChars: chars, MaxBytes: bytes, Kind: "webhook:" + n, Label: p.Label, Preset: true, Group: p.Group, Docs: p.Docs, AcceptsAny: p.AcceptsAny, Fields: append(append([]Field(nil), p.Fields...), tplField)})
 	}
 	// A contact group is resolved by the engine, not sent here.
 	out = append(out, KindInfo{Kind: "group", Label: "Contact group", Fields: []Field{{Key: "members", Type: "text", Required: true, Placeholder: "ops-feishu,ops-sms"}}})
 	for i := range out {
 		if k := strings.TrimPrefix(out[i].Kind, "webhook:"); hasNetworkOptions(k) {
 			out[i].Fields = append(append([]Field(nil), out[i].Fields...), networkFields...)
+		}
+		if l, ok := textLimits[out[i].Kind]; ok {
+			out[i].MaxChars, out[i].MaxBytes = l.chars, l.bytes
 		}
 		if d, ok := nativeDocs[out[i].Kind]; ok {
 			out[i].Docs = d

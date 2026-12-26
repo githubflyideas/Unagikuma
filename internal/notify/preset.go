@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode"
 )
 
 // Preset is a webhook template for a popular service: a form, a request
@@ -70,6 +71,37 @@ func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[st
 	return d
 }
 
+// sends reports whether a value of the message (Title, Body, Text) is in
+// the request.
+func (p *Preset) sends(value string) bool {
+	for _, src := range append(values(p.Headers), p.URL, p.Body) {
+		for rest := src; ; {
+			_, after, ok := strings.Cut(rest, "."+value)
+			if !ok {
+				break
+			}
+			if after == "" || !unicode.IsLetter(rune(after[0])) {
+				return true
+			}
+			rest = after
+		}
+	}
+	return false
+}
+
+// longest is how long the text of a message is at most: the body, or the
+// title for a service that is sent nothing else.
+func (p *Preset) longest() (chars, bytes int) {
+	l := p.Limits
+	switch {
+	case p.sends("Text"):
+		return l.Text, l.TextBytes
+	case p.sends("Body"):
+		return l.Body, l.BodyBytes
+	}
+	return l.Title, 0
+}
+
 // withLimits gives the texts that p sends and that its service names no
 // limit for a cautious one: a long alert that is cut arrives, one that is
 // refused does not. Mail has none that an alert could reach.
@@ -77,15 +109,14 @@ func (p *Preset) withLimits() {
 	if p.Group == "email" {
 		return
 	}
-	all := p.URL + p.Body + strings.Join(values(p.Headers), "")
 	l := &p.Limits
-	if strings.Contains(all, ".Title}") && l.Title == 0 {
+	if p.sends("Title") && l.Title == 0 {
 		l.Title = undocumentedTitle
 	}
-	if strings.Contains(all, ".Body}") && l.Body+l.BodyBytes == 0 {
+	if p.sends("Body") && l.Body+l.BodyBytes == 0 {
 		l.Body = undocumentedText
 	}
-	if strings.Contains(all, ".Text}") && l.Text+l.TextBytes == 0 {
+	if p.sends("Text") && l.Text+l.TextBytes == 0 {
 		l.Text = undocumentedText
 	}
 }
@@ -159,9 +190,7 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 	// cluster alert still says who sees what. Presets carrying the body
 	// or text already include the line.
 	titleWithSites := ""
-	if line := observationsLine(m); line != "" &&
-		!strings.Contains(p.Body, ".Body") && !strings.Contains(p.Body, ".Text") &&
-		!strings.Contains(p.Body, "Observations") {
+	if line := observationsLine(m); line != "" && !p.sends("Body") && !p.sends("Text") && !strings.Contains(p.Body, "Observations") {
 		suffix := " (" + ObservationText(m.Lang, m.Observations, m.Site) + ")"
 		// Too long together, the list of the sites is what gives way.
 		title, _ := textOf(o, m)

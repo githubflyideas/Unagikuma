@@ -1,7 +1,8 @@
 // Alerting: notification channels and the contact directory. The alert
 // channels are where every alert goes, unless a monitor names its own.
 import { html, useState, useEffect, useRef } from '../lib.js';
-import { t, tip, has, currentLang } from '../i18n.js';
+import { t, tip, has, currentLang, fmtNum } from '../i18n.js';
+import { SettingInput, settingText } from './options.js';
 import { get, post, del, put, ifMatch, me, listOf } from '../api.js';
 import { ContactsTab, IssueDot, NewAddresses, addressKey } from './contacts.js';
 import { PeriodsTab } from './periods.js';
@@ -333,7 +334,9 @@ function ChannelForm({ kinds, initial, onClose, onSaved }) {
           </select><//>
         <${Field} label=${t('ui.name')} hint=${editing ? (name !== initial.name ? t('ui.ch.rename_hint') : '') : t('ui.ch.name_hint')}><input type="text" class="ltr" value=${name} onInput=${(e) => setName(e.target.value)} required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" placeholder=${t('ui.ch.name_ph')} /><//>
       </div>
-      ${found && found.docs && html`<p class="small ch-docs" style=${{ margin: 0 }}>${t('ui.ch.docs_where')} <a href=${found.docs} target="_blank" rel="noopener noreferrer">${t('ui.ch.docs_link', { name: labelOf(found) })}</a></p>`}
+      ${found && (found.docs || found.max_chars || found.max_bytes) && html`<p class="small ch-docs" style=${{ margin: 0 }}>
+        ${found.docs && html`${t('ui.ch.docs_where')} <a href=${found.docs} target="_blank" rel="noopener noreferrer">${t('ui.ch.docs_link', { name: labelOf(found) })}</a> `}
+        <span class="muted">${found.max_chars ? t('ui.ch.limit_chars', { n: fmtNum(found.max_chars) }) : found.max_bytes ? t('ui.ch.limit_bytes', { n: fmtNum(found.max_bytes) }) : ''}</span></p>`}
       ${found && found.accepts_any && html`<div class="banner info small">${t('ui.ch.accepts_any', { name: labelOf(found) })}</div>`}
       ${main.map(renderField)}
       ${kind === 'webhook' && html`<${HeadersField} opts=${opts} setOpts=${setOpts} />`}
@@ -480,7 +483,7 @@ function DeliveryRules() {
   if (!tun.data) return null;
   const defs = DELIVERY_KEYS.map(k => tun.data.find(x => x.key === k)).filter(Boolean);
   const zh = currentLang().startsWith('zh');
-  const summary = defs.map(d => t('ui.dr.short.' + d.key.replace('notify.', '')) + ' ' + d.value).join(' · ');
+  const summary = defs.map(d => t('ui.dr.short.' + d.key.replace('notify.', '')) + ' ' + settingText(d.kind, d.value)).join(' · ');
   const start = () => { setVals(Object.fromEntries(defs.map(d => [d.key, d.overridden ? d.value : '']))); setOpen(true); };
   const save = async (e) => {
     e.preventDefault();
@@ -505,9 +508,9 @@ function DeliveryRules() {
       <form class="form" onSubmit=${save}>
         <p class="small muted" style=${{ margin: 0 }}>${t('ui.dr.intro')}</p>
         <div class="two">${defs.map(d => html`<${Field} label=${t('ui.dr.short.' + d.key.replace('notify.', ''))}
-            hint=${(zh ? d.desc_zh : d.desc) + (d.min ? ' (' + d.min + ' – ' + d.max + ')' : '')}>
-          <input type="text" class="ltr" value=${vals[d.key]} placeholder=${t('ui.dr.default', { v: d.default })}
-            onInput=${(e) => setVals({ ...vals, [d.key]: e.target.value })} /><//>`)}</div>
+            hint=${(zh ? d.desc_zh : d.desc) + (d.min ? ' (' + settingText(d.kind, d.min) + ' – ' + settingText(d.kind, d.max) + ')' : '')}>
+          <${SettingInput} kind=${d.kind} value=${vals[d.key]} min=${d.min} max=${d.max} placeholder=${d.default}
+            onValue=${(v) => setVals({ ...vals, [d.key]: v })} /><//>`)}</div>
         <div class="row"><div class="spacer"></div>
           <button type="button" class="btn" onClick=${() => setOpen(false)}>${t('ui.cancel')}</button>
           <button class="btn primary" disabled=${busy}>${t('ui.save')}</button></div>
