@@ -30,6 +30,11 @@
 - WhatsApp uses version 26.0 of the Graph API; 21.0 is available only until January 2027.
 - Heii On-Call is now HeyOnCall, at its new address. The old address only redirects, which is not followed, so these channels did not deliver.
 - The form of the types that sign in puts the limits right under what is asked, says in the description of the type what an account adds, and names the rules for a query it refuses.
+- Proportions of the console. The words of the menu are 15px instead of 14px in rows 40px high, so that they match the 15px of the tables beside them, and the menu grows from 240px to 256px on wide screens. The path map of the overview is drawn at the width it has instead of being scaled, so its labels keep the size of the page's. In the monitor list the columns of numbers take what they need and the name gets the rest: at 1440px it had less room than at 1280px.
+- Monitor form: its fields fill two or four even columns instead of stopping short of them, the type and the interval come first, then what is checked, then how it is named. A choice or an example that needs more room takes two columns; none of the 748 fields of the 35 types is cut in nine languages measured. The two switches for the alert channels, the system channels and no notification are one choice. The hints no longer explain the syntax of the file. The normal status codes show the default, 200-399.
+- Editing the interval of several monitors at once uses the same number and unit as the form.
+- Overview: while most monitors have not been checked yet, it says that they are being checked and not that all is well.
+- Settings: the groups of the advanced settings have titles in the language of the console.
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**

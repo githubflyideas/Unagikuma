@@ -182,7 +182,7 @@ export function NoticesTab() {
       ${me.role !== 'viewer' && html`<button class="btn primary" onClick=${() => setEdit({})}>${t('ui.notice.add')}</button>`}</div>
     <${PublicPages} />
     ${!list.data ? (list.error ? html`<${ErrorBox} error=${list.error} />` : html`<${Loading} />`)
-      : !items.length ? html`<${Empty} title=${t('ui.notice.none')}>${t('ui.notice.none_hint')}<//>`
+      : !items.length ? html`<div class="card"><div class="bd"><${Empty} title=${t('ui.notice.none').replace(/[.。]$/, '')}>${t('ui.notice.none_hint')}<//></div></div>`
       : html`<div class="card"><div class="bd flush tbl-wrap"><table class="tbl">
         <thead><tr>
           <th>${t('ui.notice.title')}</th><th>${t('ui.notice.severity')}</th>

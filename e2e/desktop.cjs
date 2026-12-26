@@ -41,9 +41,15 @@ const LONG = ['Payment gateway (production, Shanghai zone one)', '订单中心�
     });
     await step('a number opens the monitors it counts', async () => {
       const n = page.locator('.sit-n.ok');
-      const want = Number(await n.locator('b').innerText());
+      assert.ok(Number(await n.locator('b').innerText()) > 0, 'no monitor is counted as normal');
       await n.click();
-      await page.waitForFunction((w) => document.querySelectorAll('.mon-table tbody tr').length === w, want);
+      // The gateway the program found itself may answer for the first time in
+      // between, so the count to compare with is the one there is now.
+      await page.waitForFunction(async () => {
+        const items = (await (await fetch('api/v1/monitors')).json()).items;
+        const rows = document.querySelectorAll('.mon-table tbody tr').length;
+        return rows > 0 && rows === items.filter((r) => r.status === 'ok').length;
+      });
     });
     await step('the key figures are there, and lead to what they are about', async () => {
       await page.goto(base + '/#/');

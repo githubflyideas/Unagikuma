@@ -1,7 +1,7 @@
 // Settings: general, tunables, API tokens, secrets, system. (The UDP
 // keyword catalogue lives in the command palette, not a settings tab.)
 import { html, useState, useEffect, useMemo } from '../lib.js';
-import { t, tn, tip, dur, fmtTime, currentLang, langList } from '../i18n.js';
+import { t, tn, tip, dur, fmtTime, currentLang, langList, has } from '../i18n.js';
 import { authFetch, get, post, put, del, setCSRF, me, listOf } from '../api.js';
 import { Nodes } from './nodes.js';
 import qrcode from '../../vendor/qrcode/qrcode.mjs';
@@ -86,8 +86,12 @@ function General({ part = 'general' }) {
       <${Field} label=${t('ui.set.instance')} hint=${t('ui.set.instance_hint')}><input type="text" value=${f.instance_name} onInput=${set('instance_name')} /><//>
       <${Field} label=${t('ui.set.base_url')} hint=${t('ui.set.base_url_hint')}><input type="url" class="ltr" value=${f.base_url} onInput=${set('base_url')} placeholder="https://monitor.example.com" /><//>
     </div>
-    <${Field} label=${t('ui.set.message_lang')} hint=${t('ui.set.message_lang_hint')}>
-      <select value=${f.message_lang || 'en'} onChange=${set('message_lang')}>${langList().map(l => html`<option value=${l.code}>${l.name}</option>`)}</select><//>`}
+    <div class="two">
+      <${Field} label=${t('ui.set.message_lang')} hint=${t('ui.set.message_lang_hint')}>
+        <select value=${f.message_lang || 'en'} onChange=${set('message_lang')}>${langList().map(l => html`<option value=${l.code}>${l.name}</option>`)}</select><//>
+      ${dnsTun && html`<${Field} label=${t('ui.set.dns')} hint=${t('ui.set.dns_hint', { list: systemDNS.join(', ') || t('ui.set.dns_unknown') })}>
+        <input type="text" class="ltr" value=${dns ?? ''} onInput=${(e) => setDns(e.target.value)} placeholder=${t('ui.set.dns_system')} /><//>`}
+    </div>`}
     ${part === 'gateway' && exitTun && html`<${Field} label=${t('ui.set.exit')} hint=${t('ui.set.exit_hint', { addr: exitTun.default })}>
       <div class="row nowrap"><input type="text" class="ltr" value=${exit ?? ''} onInput=${(e) => setExit(e.target.value)} placeholder=${t('ui.set.exit_off')} style=${{ maxWidth: '320px' }} />
       </div><//>`}
@@ -110,8 +114,6 @@ function General({ part = 'general' }) {
       </tr>`)}</tbody></table>
     </div></div>`}
     </div>`}
-    ${part === 'general' && dnsTun && html`<${Field} label=${t('ui.set.dns')} hint=${t('ui.set.dns_hint', { list: systemDNS.join(', ') || t('ui.set.dns_unknown') })}>
-      <input type="text" class="ltr" value=${dns ?? ''} onInput=${(e) => setDns(e.target.value)} placeholder=${t('ui.set.dns_system')} style=${{ maxWidth: '420px' }} /><//>`}
     ${part === 'heartbeat' && html`<${Field} label=${t('ui.set.heartbeat')} hint=${t('ui.set.heartbeat_hint')}>
       <div class="row nowrap"><input type="text" class="ltr" value=${f.heartbeat_url} onInput=${set('heartbeat_url')} placeholder="https://hc-ping.com/…" />
         <button type="button" class="btn" onClick=${testHb} disabled=${!s.data.heartbeat_url}>${t('ui.set.heartbeat_test')}</button></div><//>
@@ -208,7 +210,7 @@ function Tunables() {
       ${pending > 0 && html`<button class="btn" onClick=${() => { setEdits({}); setUnset(new Set()); }}>${t('ui.discard')}</button>`}
       <button class="btn primary" disabled=${!pending || busy} onClick=${save}>${t('ui.tun.save', { n: pending })}</button>
     </div>
-    ${Object.entries(groups).map(([g, items]) => html`<${Card} title=${g} flush>
+    ${Object.entries(groups).map(([g, items]) => html`<${Card} title=${has('ui.tun.group.' + g) ? t('ui.tun.group.' + g) : g} flush>
       <div class="tbl-wrap"><table class="tbl"><tbody>${items.map(x => {
         const editing = x.key in edits;
         const cleared = unset.has(x.key);
@@ -301,7 +303,7 @@ function Tokens() {
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.tok.intro')}</p><button class="btn primary" onClick=${() => setForm({ name: '', scope: 'read', groups: [], days: 90 })}>${t('ui.tok.add')}</button></div>
     ${created && html`<div class="banner ok"><div class="col spacer"><b>${t('ui.tok.created')}</b><div class="row nowrap"><code class="code ltr" style=${{ flex: 1 }}>${created}</code><${Copy} text=${created} /></div></div></div>`}
     <div class="card"><div class="bd flush tbl-wrap">
-      ${!list.data.length ? html`<${Empty}>${t('ui.tok.none')}<//>` : html`<table class="tbl">
+      ${!list.data.length ? html`<${Empty} title=${t('ui.tok.none').replace(/[.。]$/, '')} />` : html`<table class="tbl">
         <thead><tr><th>${t('ui.name')}</th><th>${t('ui.tok.scopes')}</th><th>${t('ui.tok.created_at')}</th><th>${t('ui.tok.last_used')}</th><th>${t('ui.tok.expires')}</th><th></th></tr></thead>
         <tbody>${list.data.map(tk => html`<tr>
           <td><div class="name">${tk.name}</div><div class="sub mono ltr">${tk.prefix}…${tk.username ? ' · ' + tk.username : ''}</div></td>
@@ -346,7 +348,7 @@ function Secrets() {
     <div class="row"><p class="muted small spacer" style=${{ margin: 0 }}>${t('ui.sec.intro')} <code class="ltr">${'${secret:name}'}</code></p>
       <button class="btn primary" onClick=${() => setForm({ name: '', value: '' })}>${t('ui.sec.add')}</button></div>
     <div class="card"><div class="bd flush tbl-wrap">
-      ${!list.data.length ? html`<${Empty}>${t('ui.sec.none')}<//>` : html`<table class="tbl"><tbody>${list.data.map(s => html`<tr>
+      ${!list.data.length ? html`<${Empty} title=${t('ui.sec.none').replace(/[.。]$/, '')} />` : html`<table class="tbl"><tbody>${list.data.map(s => html`<tr>
         <td class="mono ltr">${'${secret:' + s.name + '}'}</td><td class="small muted">${fmtTime(s.updated_at)}</td>
         <td class="right nowrap"><button class="btn sm" onClick=${() => setForm({ name: s.name, value: '', existing: true })}>${t('ui.sec.replace')}</button>
           <button class="btn sm danger" onClick=${() => remove(s)}>${t('ui.delete')}</button></td></tr>`)}</tbody></table>`}

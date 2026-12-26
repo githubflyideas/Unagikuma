@@ -2,7 +2,7 @@
 // a glance, what needs attention and what was held back.
 import { StatusMark, statusOf, headlineText } from '../headline.js';
 import { tallyOf } from '../tally.js';
-import { html, useState } from '../lib.js';
+import { html, useState, useRef, useLayoutEffect } from '../lib.js';
 import { t, tn, tip, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
@@ -150,10 +150,28 @@ function Hop({ x, y, kind, st }) {
     <path class="g" transform=${`translate(${x - 11},${y - 11}) scale(1.1)`} d=${HOP_ICON[kind]} /></g>`;
 }
 
+// useWidth is the width an element has now.
+function useWidth(ref, first) {
+  const [w, set] = useState(first);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const see = () => { const cs = getComputedStyle(el); const x = Math.floor(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)); if (x > 0) set(x); };
+    see();
+    const ro = new ResizeObserver(see);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return w;
+}
+
 function FaultPath({ paths, rows }) {
   const lane = 68, top = 44;
   const need = top * 2 + lane * (paths.length - 1) + 64, H = Math.max(need, 226);
-  const xN = 60, xG = 350, xU = 620, xB = 870, bw = 270, bh = 68;
+  // Drawn at the width there is, not scaled to it: the words keep the size
+  // of the page's.
+  const ref = useRef(null), W = Math.max(760, useWidth(ref, 1160)), k = W / 1160;
+  const bw = Math.min(320, 270 * k), xN = 60 * Math.min(k, 1.2), xB = W - 20 - bw, xU = xN + (xB - xN) * .69, xG = xN + (xB - xN) * .36, bh = 68;
   const mid = H / 2 - 4, spread = Math.max(lane * 0.85, 44);
   const yLan = mid - spread, yWan = mid + spread;
   const laneY = i => mid + (i - (paths.length - 1) / 2) * lane;
@@ -183,8 +201,8 @@ function FaultPath({ paths, rows }) {
   const exNode = paths.find(p => p.self && p.exit) || paths.find(p => p.exit && p.online);
   const exSt = exNode ? hopStates(exNode).ex : '';
   const yEx = yWan + bh / 2 + 18, xEx = xB + 24;
-  const h = Math.max(H, yEx + 14);
-  return html`<div class="fp-scroll"><svg viewBox=${`0 0 1160 ${h}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label=${t('ui.ov.path_title')}>
+  const h = Math.max(H, yEx + 24);
+  return html`<div class="fp-scroll" ref=${ref}><svg width=${W} height=${h} viewBox=${`0 0 ${W} ${h}`} role="group" aria-label=${t('ui.ov.path_title')}>
     <text class="fp-col" x=${xN} y="16" text-anchor="middle">${t('ui.ov.col_node')}</text>
     <text class="fp-col" x=${xG} y="16" text-anchor="middle">${t('ui.health.gateway')}</text>
     <text class="fp-col" x=${xU} y="16" text-anchor="middle">${t('ui.ov.col_uplink')}</text>
@@ -304,7 +322,8 @@ function Situation({ d, rows, loaded, machines }) {
   const n = {};
   for (const r of rows) n[r.status] = (n[r.status] || 0) + 1;
   const total = d.counts.total || 0;
-  const first = !loaded || !total || n.pending === rows.length;
+  // While most of them have not been checked yet, "all is well" would say too much.
+  const first = !loaded || !total || n.pending === rows.length || (s.cls === 'ok' && (n.pending || 0) > (n.ok || 0));
   const tl = tallyOf(d.counts, { unhandled: d.unhandled, confirming: d.confirming });
   // The machines are known once the problems are: until then each is named.
   const named = machineNames(crit, machines), only = s.cls === 'critical' && named.length === 1 && named[0].machine;

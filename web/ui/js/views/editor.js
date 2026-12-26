@@ -792,22 +792,24 @@ export function MonitorEditor({ name }) {
   // node's) stay as they are and can be edited as text.
   const isOther = (o) => !o.k.startsWith('header.') && !ownSet.has(o.k) && o.k !== 'share' && (o.custom || !specs.some(s => s.key === o.k));
   const setRaw = (i, patch) => setF({ ...f, opts: f.opts.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
+  // The description stands beside the notice, or on its own when the region does.
+  const manyRegions = !!regions.data && regions.data.items.length > 1;
+  const about = html`<${Field} label=${t('ui.description')}><textarea rows="2" value=${f.description} onInput=${set('description')}></textarea><//>`;
   return html`<div class="page">
     <div class="row"><a href=${editing ? '#/monitors/' + enc(name) : '#/monitors'} class="muted">← ${t('ui.back')}</a></div>
-    <form class="card" onSubmit=${save} noValidate>
+    <form class="card mon-form" onSubmit=${save} noValidate>
       <div class="hd"><h2>${editing ? html`${t('ui.edit')} <span class="hd-name ltr">${name}</span>` : t('ui.mon.add')}</h2></div>
       <div class="bd form">
-        <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
-          <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value, schema.data.types[e.target.value] || []) })} disabled=${editing && f.type === 'PUSH'}>
-            ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x === 'HTTP' ? 'HTTP(S)' : x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
-          </select><//>
         <div class="two">
-          <${Field} opt="name" error=${errorOf('name')} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
-          <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
+          <${Field} label=${t('ui.type')} hint=${editing && f.type === 'PUSH' ? t('ui.mon.push_type_locked') : t('ui.mon.type_hint.' + f.type)}>
+            <select value=${f.type} onChange=${(e) => setF({ ...f, type: e.target.value, port: e.target.value === 'TCP' ? TCP_START_PORT : '', opts: optsForType(f, e.target.value, schema.data.types[e.target.value] || []) })} disabled=${editing && f.type === 'PUSH'}>
+              ${TYPE_GROUPS.map(([, list], i) => html`${i > 0 && html`<hr />`}${list.map(x => html`<option value=${x}>${x === 'HTTP' ? 'HTTP(S)' : x} — ${t('ui.mon.tname.' + x)}</option>`)}`)}
+            </select><//>
+          <${Field} opt="interval" error=${errorOf('interval')} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><${DurationInput} value=${f.interval} onValue=${(v) => setF({ ...f, interval: v })} min="1s" max="720h" fallback=${f.type === 'DOMAIN' ? '6h' : schema.data.defaults.interval} /><//>
         </div>
         ${!NO_TARGET.includes(f.type) && !hasPort(f.type) && html`<${Field} opt="target" error=${errorOf('target')} label=${t('ui.target')} hint=${t('ui.mon.target_hint.' + f.type)}>
           <input type="text" class="ltr" value=${f.target} onInput=${set('target')} onPaste=${pasteAddress} placeholder=${PLACEHOLDER[f.type]} required /><//>`}
-        ${hasPort(f.type) && html`<div class="two">
+        ${hasPort(f.type) && html`<div class="two host-port">
           <${Field} opt="target" error=${errorOf('target')} label=${t('ui.mon.host')} hint=${t('ui.mon.host_hint')}>
             <input type="text" class="ltr" value=${f.target} onInput=${set('target')} onPaste=${pasteAddress} placeholder=${splitHostPort(PLACEHOLDER[f.type])[0]} required /><//>
           <${Field} label=${t('ui.mon.port')} hint=${DEFAULT_PORT[f.type] ? t('ui.mon.port_default', { port: DEFAULT_PORT[f.type] }) : t('ui.mon.port_pick')}>
@@ -855,12 +857,8 @@ export function MonitorEditor({ name }) {
             <input type="text" class="ltr" value=${optVal('expect')} onInput=${setOwn('expect')} disabled=${!optVal('query')} placeholder="203.0.113.10" /><//>
         </div>`}
         <div class="two">
-          <${Field} opt="interval" error=${errorOf('interval')} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><${DurationInput} value=${f.interval} onValue=${(v) => setF({ ...f, interval: v })} min="1s" max="720h" fallback=${f.type === 'DOMAIN' ? '6h' : schema.data.defaults.interval} /><//>
-          <${Field} label=${t('ui.mon.notify')} hint=${f.mute ? t('ui.mon.mute_hint') : f.sys ? t('ui.mon.system_channel_hint') : t('ui.mon.notify_hint')}>
-            <div class="col" style=${{ gap: 'var(--sp-2)' }}>
-              <label class="switch"><input type="checkbox" checked=${f.mute} onChange=${(e) => setF({ ...f, mute: e.target.checked, sys: e.target.checked ? false : f.sys })} /> ${t('ui.mon.mute')}</label>
-              <label class="switch"><input type="checkbox" checked=${f.sys} onChange=${(e) => setF({ ...f, sys: e.target.checked, mute: e.target.checked ? false : f.mute })} /> ${t('ui.mon.system_channel')}</label>
-            </div><//>
+          <${Field} opt="name" error=${errorOf('name')} label=${t('ui.name')} hint=${!editing && !f.name && suggestName(f) ? t('ui.mon.name_auto', { name: suggestName(f) }) : t('ui.mon.name_hint')}><input type="text" class="ltr" value=${f.name} onInput=${set('name')} placeholder=${editing ? '' : suggestName(f)} required=${editing} pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{0,62}" /><//>
+          <${Field} label=${t('ui.title')}><input type="text" value=${f.title} onInput=${set('title')} placeholder=${f.name || suggestName(f)} /><//>
         </div>
         <div class="two">
           <${Field} label=${t('ui.group')} hint=${groups.length ? t('ui.mon.group_hint', { groups: groups.slice(0, 6).join(', ') + (groups.length > 6 ? ' …' : '') }) : t('ui.mon.group_hint_none')}>
@@ -872,12 +870,16 @@ export function MonitorEditor({ name }) {
           <${Field} label=${t('ui.tags')} hint=${t('ui.mon.tags_hint')}><input type="text" class="ltr" value=${f.tags} onInput=${set('tags')} placeholder="env:prod,db" /><//>
         </div>
         <div class="two">
-          ${regions.data && regions.data.items.length > 1 && html`<${Field} label=${t('ui.region.field')} hint=${t('ui.region.field_hint')}>
+          <${Field} label=${t('ui.mon.notify')} hint=${f.mute ? t('ui.mon.mute_hint') : f.sys ? t('ui.mon.system_channel_hint') : t('ui.mon.notify_hint')}>
+            <select value=${f.mute ? 'mute' : f.sys ? 'sys' : ''} onChange=${(e) => setF({ ...f, mute: e.target.value === 'mute', sys: e.target.value === 'sys' })}>
+              <option value="">${t('ui.mon.route_alert')}</option><option value="sys">${t('ui.mon.route_system')}</option><option value="mute">${t('ui.mon.mute')}</option></select><//>
+          ${!manyRegions && about}
+          ${manyRegions && html`<${Field} label=${t('ui.region.field')} hint=${t('ui.region.field_hint')}>
             <select value=${f.region || 'global'} onChange=${(e) => setF({ ...f, region: e.target.value === 'global' ? '' : e.target.value })}>
               ${regions.data.items.map(rg => html`<option value=${rg.name}>${regionTitle(rg.name)}</option>`)}
             </select><//>`}
         </div>
-        <${Field} label=${t('ui.description')}><textarea rows="2" value=${f.description} onInput=${set('description')}></textarea><//>
+        ${manyRegions && about}
         <${OptSection} id="judge" list=${inSection('judge')} env=${env} set=${rules}>
           ${assertMode && html`<${AssertionBuilder} errorOf=${errorOf} key=${assertMode + ':' + (name || 'new')} mode=${assertMode} isUDP=${f.type === 'UDP'} opts=${f.opts} onReplace=${replaceOpts} />`}
           ${(hasHTTPJson || (f.type === 'HTTP' && (!!optVal('warn') || !!optVal('crit')))) && html`<${ValueLimits} errorOf=${errorOf} optVal=${optVal} setOwn=${setOwn} />`}

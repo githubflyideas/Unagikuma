@@ -110,7 +110,7 @@ html { scrollbar-gutter: stable; background: var(--bg); }
    role                        size  weight  line   used for
    page title                   18    600    1.3    top bar title, sign-in, drawer and status headings
    section / card title         13    600    1.3    caps; card headers, h2, h3
-   sidebar menu item            13    500    1.35   600 when selected
+   sidebar menu item            15    500    1.35   600 when selected (13 in the other styles)
    sidebar group label          12    600    1.3    caps; the sidebar's folded block
    sub-menu / tab               13    500    1.35   600 when selected
    column / table header        12    600    1.3    caps
@@ -478,7 +478,7 @@ p a:not(.btn), .pub footer a { text-decoration: underline; text-underline-offset
 
 /* ---- overview: where it breaks ---- */
 .fp-scroll { overflow-x: auto; padding: var(--sp-1) var(--sp-2) 0; }
-.fp-scroll svg { width: 100%; min-width: 760px; margin-inline: auto; height: auto; display: block; }
+.fp-scroll svg { display: block; }
 .fp-line { fill: none; }
 .fp-line.ok { animation: fp-flow 1.6s linear infinite; }
 .fp-line.bad { stroke-width: 2.6; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--critical) 70%, transparent)); }
@@ -903,11 +903,12 @@ body.summarypage { background: var(--bg); }
 .opt-sec[open] > summary { border-bottom: 1px solid var(--border); padding-block-end: var(--sp-2); }
 .opt-sec > summary > .small { font-weight: var(--fw-meta); margin-inline-start: var(--sp-2); }
 .opt-sec > summary > .opt-set { color: var(--accent); }
-.opt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4) var(--sp-6); align-items: start; }
-.opt-grid.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: var(--sp-4) var(--sp-6); align-items: start; }
+.opt-grid.cols2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .opt-cell { min-width: 0; }
 .opt-cell .combo > input { flex: 1 1 auto; }
 .opt-cell.wide { grid-column: 1 / -1; }
+@media (min-width: 1000px) { .opt-grid:not(.cols2) > .opt-cell.long { grid-column: span 2; } }
 .field.bad :is(input, select, textarea) { border-color: var(--critical); }
 .unit-box, .secret-box, .one-of, .hdr-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .unit-box { max-width: 26ch; }
@@ -1216,7 +1217,7 @@ input[type="file"]::file-selector-button:hover { background: var(--accent-soft);
   /* With the menu at the side there is nothing between the title and the
      search: they share one row, and every page starts 40px higher. */
   .shell.chrome-side .top { flex-wrap: nowrap; }
-  .shell.chrome-side .top .crumbs { flex: 1 0 auto; max-width: 55%; } /* the search gives way, not the title */
+  .shell.chrome-side .top .crumbs { flex: 0 0 auto; max-width: 55%; margin-inline-end: auto; } /* the search gives way, not the title */
   .shell.chrome-side .top .search { width: min(560px, 50%); flex: 0 1 560px; }
 }
 @media (max-width: 860px) {
@@ -1685,9 +1686,12 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .page.list .mon-sites { margin-top: calc(var(--sp-1) / 2); line-height: 1.3; }
 .page.list .inc { padding-block: var(--sp-1); }
 .page.list .inc p { margin-block: 0; line-height: 1.35; }
-.page.list .mon-table td.mon-name { width: 44%; }
+.page.list .mon-table td.mon-name { width: 100%; }
 @media (min-width: 1121px) { .page.list .mon-beats { width: 150px; min-width: 144px; } .page.list .mon-beats .beats { gap: calc(var(--sp-1) / 2); min-width: 0; } }
-@media (min-width: 1680px) { .page.list .mon-beats { width: 260px; } }
+@media (min-width: 1401px) { .page.list .mon-table td.mon-st { min-width: 76px; } .page.list .mon-table td.mon-beats { min-width: 158px; }
+  .page.list .mon-table td.mon-beats + td { min-width: 64px; } .page.list .mon-table td.mon-up { min-width: 104px; } .page.list .mon-table td.mon-up + td { min-width: 76px; } }
+@media (min-width: 1680px) { .page.list .mon-table td.mon-st { min-width: 104px; } .page.list .mon-table td.mon-beats { min-width: 260px; }
+  .page.list .mon-table td.mon-beats + td { min-width: 92px; } .page.list .mon-table td.mon-up { min-width: 132px; } .page.list .mon-table td.mon-up + td { min-width: 112px; } }
 /* Problems: title and reason on one line too. */
 .page.list .tbl td:has(> .sub) > .row { display: inline-flex; align-items: baseline; vertical-align: baseline; }
 .page.list .tbl td:has(> .sub) > .sub { display: inline; margin-inline-start: var(--sp-2); }
@@ -1805,7 +1809,7 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 }
 :root[data-style="classic"][data-theme="industrial"]:not([data-skin]) { --side-hover: rgba(255, 255, 255, .06); --side-on: rgba(196, 214, 139, .15); --side-on-text: #dcebad; }
 @media (min-width: 861px) {
-  [data-style="classic"] .shell { grid-template-columns: 232px 1fr; }
+  [data-style="classic"] .shell { grid-template-columns: 240px 1fr; }
   [data-style="classic"] .shell.mini { grid-template-columns: 68px 1fr; }
 }
 [data-style="classic"] .shell.chrome-side > .side { background: var(--side-bg, var(--side)); border-inline-end: 1px solid var(--side-line, var(--border)); box-shadow: none; padding: var(--sp-4) var(--sp-3); gap: 0; }
@@ -1816,7 +1820,7 @@ pre, code, .mono, .editor .file, .editor .gutter, .editor textarea, .diff, pre.r
 .palette-btn:hover { color: var(--side-text, var(--text)); background: var(--side-hover, var(--panel-2)); }
 .palette-btn svg { width: 18px; height: 18px; display: block; }
 [data-style="classic"] .nav { display: flex; flex-direction: column; gap: calc(var(--sp-1) / 2); }
-[data-style="classic"] .side .nav a { position: relative; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 10px; font-size: var(--fs-body); color: color-mix(in srgb, var(--side-text) 88%, transparent); }
+[data-style="classic"] .side .nav a { position: relative; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: 10px; min-height: 40px; box-sizing: border-box; align-items: center; font-size: var(--fs-menu); color: color-mix(in srgb, var(--side-text) 88%, transparent); }
 [data-style="classic"] .side .nav a .ico { font-size: var(--fs-title); opacity: .82; }
 [data-style="classic"] .side .nav a.on { background: var(--side-on); color: var(--side-on-text); box-shadow: none; }
 [data-style="classic"] .side .nav a.on::before { content: ""; position: absolute; inset-inline-start: -12px; inset-block: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--side-mark); }
@@ -1962,7 +1966,8 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 .kpi-c.wide .kpi-t b.none { font-size: var(--fs-kpi); color: var(--muted); }
 .kpi-c > b { font-size: var(--fs-kpi); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .kpi-c > small { font-size: var(--fs-caption); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kpi-c.wide { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-6); align-items: end; }
+.kpi-c.wide { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-6); align-items: start; }
+.kpi-c.wide .fleet { align-self: end; }
 .kpi-c.wide .kpi-t { display: flex; flex-direction: column; gap: var(--sp-1); }
 .kpi-c.wide .kpi-t b { font-size: var(--fs-display); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .kpi-c.wide .kpi-t span { font-size: var(--fs-meta); color: var(--muted); }
@@ -2003,7 +2008,7 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 .page.list .mon-table td.mon-name .name { font-size: var(--fs-body); font-weight: 620; }
 .page.list .mon-table tbody td { padding-block: var(--sp-1); height: 37px; box-sizing: border-box; }
 @media (min-width: 641px) {
-  .page.list .mon-line { display: grid; grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+  .page.list .mon-line { display: grid; grid-template-columns: minmax(0, 1.2fr) 78px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
   .page.list .mon-line .mon-nm { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
   .page.list .mon-line .tag.type { justify-self: start; }
 }
@@ -2086,7 +2091,6 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 .inc .acts .btn.ghost { color: var(--muted); padding-inline: var(--sp-2); }
 /* The map reads left to right in every language; so do its labels. */
 .fp-scroll svg { direction: ltr; }
-.fp-scroll svg { max-width: 1400px; }
 @media (max-width: 640px) {
   .page.list .mon-table tbody td { height: auto; }
   .page.list .mon-table td.mon-name { width: auto; max-width: none; overflow: visible; }
@@ -2107,7 +2111,29 @@ a.kpi-c:hover { text-decoration: none; border-color: var(--border-strong); }
 }
 /* Below 1400px the menu and the list share a narrow page: when the state
    changed is the tooltip of the state, and the name gets the room. */
-@media (max-width: 1400px) { .tbl.mon-table .hide-md { display: none; } .page.list .mon-table td.mon-name { width: 100%; } }
+@media (max-width: 1400px) { .tbl.mon-table .hide-md { display: none; } }
 @media (min-width: 641px) and (max-width: 1400px) { .page.list .mon-line { grid-template-columns: minmax(0, 1.2fr) 72px minmax(0, 1fr); } }
 .hive.one { grid-template-columns: minmax(0, 1fr); }
 .situation :is(.sit-text p, .sit-n span), .mon-hero .muted { color: color-mix(in srgb, var(--muted) 82%, var(--text)); }
+
+/* The menu's words are a step larger than the page's, and the menu grows
+   with the window: beside 1600px of cards 13 or 14 look lost. */
+:root[data-style="classic"] { --fs-menu: 15px; }
+@media (min-width: 1680px) { [data-style="classic"] .shell:not(.mini, .chrome-top) { grid-template-columns: 256px 1fr; } }
+
+/* Forms elsewhere: two columns are filled, and a dialog's fields reach its
+   edge; a window of 1920px does not make a name's box half a metre long. */
+.form .two { gap: var(--sp-4) var(--sp-6); }
+.form .two > .field > :is(input[type=text], input[type=url], input[type=email], input[type=password], select) { max-width: 560px; }
+.modal .form :is(input[type=text], input[type=url], input[type=email], input[type=password], input[type=search], input[type=datetime-local], select) { max-width: none; }
+
+/* The monitor form: two columns that both reach the card's edge, as the
+   sections under them do; what takes a number is as long as a number. */
+.mon-form { max-width: 1176px; }
+.mon-form :is(input[type=text], input[type=url], input[type=password], input[type=search], select) { max-width: none; }
+.mon-form .host-port { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.mon-form .host-port > .field:last-child > :is(input) { max-width: 26ch; }
+.mon-form .unit-box > select { width: auto; }
+.mon-form .field > label, .mon-form .switch b { font-size: var(--fs-body); }
+.mon-form .switch { align-items: flex-start; } .mon-form .switch input { margin-block-start: .2em; }
+.one-of > select:only-child { flex: 1 1 auto; }

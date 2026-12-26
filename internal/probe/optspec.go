@@ -109,6 +109,7 @@ func (s OptSpec) in(sec string) OptSpec     { s.Section = sec; return s }
 func (s OptSpec) atLeast(n string) OptSpec  { s.Min = n; return s } // characters of a credential
 func (s OptSpec) help(h string) OptSpec     { s.Help = h; return s }
 func (s OptSpec) usual(v ...string) OptSpec { s.Suggest = v; return s }
+func (s OptSpec) fallback(v string) OptSpec { s.Default = v; return s } // what the check takes when it is not set
 func each(n string, ss ...OptSpec) []OptSpec { // the same condition on all
 	for i := range ss {
 		if ss[i].Needs == "" {
@@ -178,12 +179,12 @@ var (
 	rawReply = []OptSpec{
 		text("send", SectionCheck, `PING\r\n`).oneOf("send"),
 		text("send-hex", SectionCheck, "0a0b0c").oneOf("send"),
-		text("expect", SectionJudge, "PONG"),
+		text("expect", SectionJudge, "PONG").help("expect.tcp"),
 		text("expect-hex", SectionJudge, "0d0e"),
 		text("expect-regex", SectionJudge, `^\+OK`),
 		choice("assert-match", SectionJudge, "all", "all", "any").needs(NeedAssert),
 	}
-	httpStatus    = text("expect", SectionJudge, "200-299").help("expect.http").usual("200", "200-299", "200-399", "401")
+	httpStatus    = text("expect", SectionJudge, "200-299").fallback("200-399").help("expect.http").usual("200", "200-299", "200-399", "401")
 	hostCheckSpec = OptSpec{Key: "host-check", Kind: OptSwitch, Section: SectionJudge, Values: []string{"on", "off"}, Default: "on"}
 )
 
@@ -341,7 +342,7 @@ func typeSpecs(typ string) []OptSpec {
 			choice("value", SectionCheck, "", "util", "in", "out").needs("port").help("value.snmp"),
 			whole("if-index", SectionCheck, "1", "2147483647", "", "", "5").needs("port"),
 			choice("profile", SectionCheck, "entity", "entity", "huawei", "h3c", "cisco").needs("sensor"),
-			text("expect", SectionJudge, "Linux").needs("oid"),
+			text("expect", SectionJudge, "Linux").needs("oid").help("expect.snmp"),
 			text("expect-num", SectionJudge, "> 0").needs("oid"),
 			choice("assert-match", SectionJudge, "all", "all", "any").needs(NeedAssert),
 		}
@@ -438,7 +439,7 @@ func OptionSpecs(typ string) []OptSpec {
 	}
 	return append(out,
 		OptSpec{Key: "parent", Kind: OptMonitors, Section: SectionAlert, Example: "core-gw"},
-		text("handler", SectionAlert, "restart-web $SERVICESTATE$"))
+		text("handler", SectionAlert, "restart.sh $SERVICESTATE$"))
 }
 
 // Applies reports whether needs holds for a monitor's options. The

@@ -66,7 +66,7 @@ const inSeconds = (v) => { const m = /^(\d+(?:\.\d+)?)(ms|s|m|h|d)$/.exec(v || '
 
 // DurationInput: a number and its unit. A time written another way (1h30m)
 // stays a text.
-export function DurationInput({ value, onValue, min, max, fallback, example, required, label }) {
+export function DurationInput({ value, onValue, min, max, fallback, example, required, label, none }) {
   const m = /^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)?$/.exec(value || '');
   const like = /(ms|s|m|h|d)$/.exec(fallback || example || '');
   const [unit, setUnit] = useState((m && m[2]) || (like && like[1]) || 's');
@@ -77,7 +77,7 @@ export function DurationInput({ value, onValue, min, max, fallback, example, req
   const def = /^(\d+(?:\.\d+)?)(ms|s|m|h|d)$/.exec(fallback || '');
   return html`<div class="unit-box">
     <input type="number" class="ltr" min="0" step="any" value=${m ? m[1] : ''} required=${required} aria-label=${label}
-      placeholder=${def && def[2] === shown ? def[1] : ''} onInput=${(e) => onValue(e.target.value === '' ? '' : e.target.value + shown)} />
+      placeholder=${def && def[2] === shown ? def[1] : def ? '' : none || ''} onInput=${(e) => onValue(e.target.value === '' ? '' : e.target.value + shown)} />
     <select value=${shown} aria-label=${t('ui.unit')} onChange=${(e) => { setUnit(e.target.value); if (m) onValue(m[1] + e.target.value); }}>
       ${units.map((u) => html`<option value=${u}>${t('ui.unit.' + u)}</option>`)}</select>
   </div>`;
@@ -187,7 +187,7 @@ function OptControl({ s, value, set, dflt, env }) {
       const known = s.values.filter((v) => v === value || !(env.specs || []).some((x) => x.key === v && x.kind === 'switch') || (!!env.val(v) && !isOff(env.val(v))));
       const list = known.includes(value) || !value ? known : [...known, value];
       return html`<select value=${value} required=${s.required} onChange=${(e) => set(e.target.value)}>
-        ${!(s.required && value) && html`<option value="">${dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : t('ui.optv.unset')}</option>`}
+        ${!(s.required && value) && html`<option value="">${dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : t(has('ui.optv.' + s.key + '.unset') ? 'ui.optv.' + s.key + '.unset' : 'ui.optv.unset')}</option>`}
         ${list.map((v) => html`<option value=${v}>${valueLabel(s, v)}</option>`)}</select>`;
     }
     case 'int':
@@ -195,7 +195,7 @@ function OptControl({ s, value, set, dflt, env }) {
     case 'percent':
       return html`<${NumberInput} value=${value} onValue=${set} min="0" max="100" suffix="%" unit="%" placeholder=${dflt.replace('%', '')} />`;
     case 'duration':
-      return html`<${DurationInput} value=${value} onValue=${set} min=${s.min} max=${s.max} fallback=${dflt} example=${s.example} />`;
+      return html`<${DurationInput} value=${value} onValue=${set} min=${s.min} max=${s.max} fallback=${dflt} example=${s.example} none=${!dflt && !s.required ? '—' : ''} />`;
     case 'secret':
       return html`<${SecretInput} value=${value} onValue=${set} required=${s.required} long=${s.key === 'key'} login=${s.key === 'basic'} name=${'opt-' + s.key} />`;
     case 'monitors':
@@ -210,6 +210,13 @@ function OptControl({ s, value, set, dflt, env }) {
   return html`<input type="text" class="ltr" value=${value} placeholder=${ph} required=${s.required} onInput=${(e) => set(e.target.value)} />`;
 }
 
+// A list of headers, a long text or the members of a group take the whole
+// row, after the others.
+const isWide = (s) => s.kind === 'headers' || s.kind === 'long' || (s.kind === 'monitors' && s.required);
+// A field whose example or whose longest choice needs it takes two columns.
+const isLong = (s, dflt) => (s.example || '').length > 30
+  || (s.kind === 'choice' && [...s.values.map((v) => valueLabel(s, v)), dflt ? t('ui.optv.default', { v: valueLabel(s, dflt) }) : ''].some((x) => x.length > 32));
+
 function OptField({ s, env }) {
   const value = env.val(s.key);
   const set = (v) => env.set([[s.key, v]]);
@@ -223,7 +230,7 @@ function OptField({ s, env }) {
       ${err ? html`<div class="hint err-text">${err}</div>` : html`<div class="hint">${optHint(s)}</div>`}
     </div>`;
   }
-  return html`<div class=${'opt-cell' + (s.kind === 'headers' || s.kind === 'long' ? ' wide' : '')} data-opt=${s.key}>
+  return html`<div class=${'opt-cell' + (isWide(s) ? ' wide' : isLong(s, dflt) ? ' long' : '')} data-opt=${s.key}>
     <${Field} label=${optLabel(s)} hint=${optHint(s)} error=${err}><${OptControl} s=${s} value=${value} set=${set} dflt=${dflt} env=${env} /><//>
   </div>`;
 }
@@ -252,7 +259,7 @@ function OneOf({ group, list, env }) {
 export function OptGrid({ list, env, two }) {
   const done = new Set();
   const cells = [];
-  for (const s of list) {
+  for (const s of [...list.filter((x) => !isWide(x)), ...list.filter(isWide)]) {
     if (s.one_of) {
       if (done.has(s.one_of)) continue;
       done.add(s.one_of);

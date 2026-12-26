@@ -9,6 +9,7 @@ import { onLive } from '../live.js';
 import { ObservationMarks, sitesDisagree } from '../observations.js';
 import { useFetch, useLive, Loading, ErrorBox, Empty, Pill, Beats, Ago, Seg, Toggle, pct, msText, reasonText, enc, go, toast, toastError, confirmDialog, useDocTitle, replaceRoute, monitorsPath, Modal, Field, regionTitle, Dot, Glyph } from '../ui.js';
 import { QuickAdd } from './editor.js';
+import { DurationInput } from './options.js';
 import { Hive, Legend } from './overview.js';
 
 function savedView() {
@@ -282,7 +283,7 @@ export function Monitors({ query }) {
       <form class="form" onSubmit=${change}>
         <p class="muted small">${t('ui.mon.edit_hint')}</p>
         <${Field} label=${t('ui.opt.attempts')}><input type="number" min="1" max="100" value=${editing.attempts} placeholder=${t('ui.mon.move_keep')} onInput=${(e) => setEditing({ ...editing, attempts: e.target.value })} /><//>
-        <${Field} label=${t('ui.interval')} hint=${t('ui.mon.interval_hint')}><input type="text" value=${editing.interval} placeholder=${t('ui.mon.move_keep')} onInput=${(e) => setEditing({ ...editing, interval: e.target.value })} /><//>
+        <${Field} label=${t('ui.interval')}><${DurationInput} value=${editing.interval} onValue=${(v) => setEditing({ ...editing, interval: v })} min="1s" max="720h" example="1m" none=${t('ui.mon.move_keep')} /><//>
         <div class="row"><div class="spacer"></div><button class="btn primary" disabled=${editing.attempts === '' && !editing.interval.trim()}>${t('ui.save')}</button></div>
       </form>
     <//>`}
