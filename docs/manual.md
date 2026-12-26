@@ -385,7 +385,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 | ntfy, Gotify, Bark, Pushover, ServerChan, PushPlus | `webhook preset=ntfy`, `gotify`, `bark`, `pushover`, `serverchan`, `pushplus` | the server and topic, or the token or key of the app |
 | Apprise | `webhook preset=apprise` | `server=` of an Apprise API and the `key=` of a configuration saved there (`tag=` picks some of its services) |
 | Team chat | `webhook preset=rocketchat`, `zohocliq`, `pumble`, `stackfield`, `webex`, `zulip`, `nextcloudtalk`, `clickup`, `signal`, `threema` | the incoming webhook `url=`, or the bot token and the room, stream or channel |
-| China, Japan, Korea | `webhook preset=kook`, `onebot`, `milky` (QQ), `wxpusher`, `pushdeer`, `wpush`, `spug`, `yzj`, `flashduty`, `chatwork`, `kakaowork`, `dooray`, `jandi`, `onechat` | the bot token or webhook `url=`, and the room or group |
+| China, Japan, Korea | `webhook preset=kook`, `onebot`, `milky` (QQ), `wxpusher`, `wpush`, `spug`, `yzj`, `flashduty`, `chatwork`, `kakaowork`, `dooray`, `jandi`, `onechat` | the bot token or webhook `url=`, and the room or group |
 | Russia, Iran | `webhook preset=vkteams`, `vk`, `max`, `bitrix24`, `bale` | the bot token and `chat=` |
 | Incident and on-call | `webhook preset=alerta`, `alertnow`, `goalert`, `grafanaoncall`, `pagertree`, `signl4`, `splunk`, `squadcast`, `heii` (HeyOnCall), `ilert`, `incidentio`, `newrelic`, `halopsa`, `flowtriq`, `gitlab` | the integration `url=` or key. Recoveries resolve the alert they opened, keyed by the incident |
 | Issues | `webhook preset=github`, `gitea` | `token=`, `repo=owner/name`; each alert opens an issue |
@@ -413,7 +413,7 @@ default   IN POLICY chain=ops-all,night-sms mode=all
 
 Five services report success for a key or address that does not exist, so a test cannot detect a wrong one; confirm that the message arrived: ntfy, PagerDuty, Datadog, AlertNow and Zapier.
 
-**Services that have ended.** Opsgenie (Atlassian shuts it down on 5 April 2027; use `jsm`) and LunaSea (its notification service closed on 30 April 2025) are no longer supported, nor are MessageBird, Pushbullet and Keep, whose services are being wound down or no longer answer. A file that still names one loads with the warning `retired_channel`; that channel sends nothing, every other channel and monitor keeps working.
+**Services that have ended.** Opsgenie (Atlassian shuts it down on 5 April 2027; use `jsm`) and LunaSea (its notification service closed on 30 April 2025) are no longer supported, nor are MessageBird, Pushbullet and Keep, whose services are being wound down or no longer answer, and PushDeer, which its author no longer maintains (use `serverchan`). A file that still names one loads with the warning `retired_channel`; that channel sends nothing, every other channel and monitor keeps working.
 
 ### What is sent, and changing it
 
@@ -449,7 +449,7 @@ Functions: `upper`, `lower`, `trunc 20 .Name`, `join ", " .Tags`, `json .Tags`, 
 
 ### Limits, retries and falling back
 
-- **Length.** Each service takes messages up to a size (WeCom 2048 bytes, Telegram 4096 characters, Discord 2000, Pushover 1024, …). A longer message, usually the daily report, is cut at a line and its last line says how many lines are left out.
+- **Length.** Each service takes messages up to a size (WeCom 2048 bytes, Telegram 4096 characters, Discord 2000, Pushover 1024, …). A longer message, usually the daily report, is cut at a line and says how many lines are left out; an alert about many services lists fewer of them and keeps what follows the list: since when, what the other sites see, and the link. A service that names no size in its documentation gets at most 4000 characters, with a title of 250.
 - **Rate.** A channel sends at most `notify.channel-rate` (20 a minute; `rate=6/m` on a channel changes it), and never more than its service takes from one robot in a minute (`notify.service-limits`: DingTalk, WeCom and Telegram 20, Discord 30, Slack 60, Feishu 100). What cannot go yet waits, and a long queue becomes one summary.
 - **Retries.** A failed delivery is tried again twice (`notify.channel-retries`, `retries=` on a channel, `retries=0` for none), after 2 and 5 seconds. A failure that will repeat (a wrong token, a refused message) is not tried again. A service that asks to wait (HTTP 429 with `Retry-After`, or its own "too fast" answer) is asked again after that long; if it asks for more than `notify.retry-after-max` (30s) the next channel of the policy takes the alert.
 - **When every channel fails.** The alert does not count towards `notify.max` and is sent again after `notify.failed-retry` (2 minutes, then 4, 8, … up to the repeat interval) until someone gets it or the problem is over. The system channels and the administrators are told once that the alert channels failed.

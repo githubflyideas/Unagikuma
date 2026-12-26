@@ -83,7 +83,6 @@ var serviceCodes = map[string]map[string]codeRule{
 	// Presets, by name.
 	"apprise":    {"204": {permanent: true, cause: CauseGone}}, // no configuration under this key
 	"pushplus":   {"903": badKey, "905": permanentCode, "888": {permanent: true, cause: CauseQuota}, "900": {permanent: true, cause: CauseRate}},
-	"pushdeer":   {"80501": badKey},
 	"spug":       {"404": {permanent: true, cause: CauseGone}},
 	"wpush":      {"401": badKey},
 	"wxpusher":   {"1001": badKey},

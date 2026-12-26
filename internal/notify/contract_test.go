@@ -127,21 +127,21 @@ var contracts = []struct {
 	{"feishu", "feishu", map[string]string{"url": "https://open.feishu.cn/open-apis/bot/v2/hook/t"}, jsonField("content", "text"), limit{bytes: 20 * 1024}},
 	{"dingtalk", "dingtalk", map[string]string{"url": "https://oapi.dingtalk.com/robot/send?access_token=t"}, jsonField("text", "content"), limit{bytes: 20000}},
 	{"wecom", "wecom", map[string]string{"url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=k"}, jsonField("text", "content"), limit{bytes: 2048}},
-	{"telegram", "telegram", map[string]string{"token": "1:a", "chat": "1"}, jsonField("text"), limit{utf16: 4096}},
-	{"slack", "slack", map[string]string{"url": "https://hooks.slack.com/services/a/b/c"}, jsonField("text"), limit{runes: 40000}},
-	{"discord", "discord", map[string]string{"url": "https://discord.com/api/webhooks/1/t"}, jsonField("content"), limit{runes: 2000}},
+	{"telegram", "telegram", map[string]string{"token": "1:a", "chat": "1"}, jsonField("text"), limit{chars: 4096}},
+	{"slack", "slack", map[string]string{"url": "https://hooks.slack.com/services/a/b/c"}, jsonField("text"), limit{chars: 40000}},
+	{"discord", "discord", map[string]string{"url": "https://discord.com/api/webhooks/1/t"}, jsonField("content"), limit{chars: 2000}},
 	{"ntfy", "webhook", map[string]string{"preset": "ntfy", "topic": "a"}, func(s seen) string { return string(s.body) }, limit{bytes: 4096}},
 	{"gotify", "webhook", map[string]string{"preset": "gotify", "server": "https://g.example.com", "token": "t"}, jsonField("message"), limit{}},
 	{"bark", "webhook", map[string]string{"preset": "bark", "device-key": "k"}, func(s seen) string { return string(s.body) }, limit{bytes: 4096}},
-	{"pushover", "webhook", map[string]string{"preset": "pushover", "token": "t", "user-key": "u"}, jsonField("message"), limit{runes: 1024}},
+	{"pushover", "webhook", map[string]string{"preset": "pushover", "token": "t", "user-key": "u"}, jsonField("message"), limit{chars: 1024}},
 	{"serverchan", "webhook", map[string]string{"preset": "serverchan", "sendkey": "k"}, jsonField("desp"), limit{}},
-	{"pushplus", "webhook", map[string]string{"preset": "pushplus", "token": "t"}, jsonField("content"), limit{runes: 20000}},
+	{"pushplus", "webhook", map[string]string{"preset": "pushplus", "token": "t"}, jsonField("content"), limit{chars: 20000}},
 	{"teams", "webhook", map[string]string{"preset": "teams", "url": "https://x.example.com/workflows/a"}, func(s seen) string { return string(s.body) }, limit{bytes: 28 * 1024}},
 	{"matrix", "webhook", map[string]string{"preset": "matrix", "homeserver": "https://m.example.com", "token": "t", "room": "!r:example.com"}, jsonField("body"), limit{}},
-	{"mattermost", "webhook", map[string]string{"preset": "mattermost", "url": "https://mm.example.com/hooks/x"}, jsonField("text"), limit{runes: 16383}},
-	{"googlechat", "webhook", map[string]string{"preset": "googlechat", "url": "https://chat.googleapis.com/v1/spaces/x/messages?key=k"}, jsonField("text"), limit{runes: 4096}},
-	{"pagerduty", "webhook", map[string]string{"preset": "pagerduty", "routing-key": "k"}, jsonField("payload", "summary"), limit{runes: 1024}},
-	{"jsm", "webhook", map[string]string{"preset": "jsm", "api-key": "k"}, func(s seen) string { return jsonField("description")(s) + jsonField("note")(s) }, limit{runes: 15000}},
+	{"mattermost", "webhook", map[string]string{"preset": "mattermost", "url": "https://mm.example.com/hooks/x"}, jsonField("text"), limit{chars: 16383}},
+	{"googlechat", "webhook", map[string]string{"preset": "googlechat", "url": "https://chat.googleapis.com/v1/spaces/x/messages?key=k"}, jsonField("text"), limit{chars: 4096}},
+	{"pagerduty", "webhook", map[string]string{"preset": "pagerduty", "routing-key": "k"}, jsonField("payload", "summary"), limit{chars: 1024}},
+	{"jsm", "webhook", map[string]string{"preset": "jsm", "api-key": "k"}, func(s seen) string { return jsonField("description")(s) + jsonField("note")(s) }, limit{chars: 15000}},
 	{"line", "webhook", map[string]string{"preset": "line", "token": "t", "to": "U1"}, func(s seen) string {
 		var d struct{ Messages []struct{ Text string } }
 		_ = json.Unmarshal(s.body, &d)
@@ -149,8 +149,8 @@ var contracts = []struct {
 			return ""
 		}
 		return d.Messages[0].Text
-	}, limit{runes: 5000}},
-	{"datadog", "webhook", map[string]string{"preset": "datadog", "api-key": "k"}, jsonField("text"), limit{runes: 4000}},
+	}, limit{chars: 5000}},
+	{"datadog", "webhook", map[string]string{"preset": "datadog", "api-key": "k"}, jsonField("text"), limit{chars: 4000}},
 	{"apprise", "webhook", map[string]string{"preset": "apprise", "server": "http://apprise.example.com", "key": "cfg"}, jsonField("body"), limit{}},
 	{"webhook", "webhook", map[string]string{"url": "https://hook.example.com/in"}, jsonField("text"), limit{}},
 }

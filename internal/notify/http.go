@@ -111,8 +111,13 @@ const ctJSON = "application/json; charset=utf-8"
 
 func (s *Sender) build(ctx context.Context, ch Channel, m *Message) (*http.Request, checkFunc, error) {
 	o := ch.Opts
-	title, body := textOf(o, m)
-	full := fit(strings.TrimRight(title+"\n"+body, "\n"), textLimits[ch.Kind], m.Lang)
+	whole := func(m *Message) string {
+		title, body := textOf(o, m)
+		return strings.TrimRight(title+"\n"+body, "\n")
+	}
+	most := textLimits[ch.Kind]
+	m = shorter(m, func(m *Message) bool { return most.fits(whole(m)) })
+	full := fit(whole(m), most, m.Lang)
 	at := mentions(o["at"], m)
 	switch ch.Kind {
 	case "feishu":

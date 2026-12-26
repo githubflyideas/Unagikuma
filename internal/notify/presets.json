@@ -58,6 +58,10 @@
     "url": "{{.server}}/message?token={{urlquery .token}}",
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"priority\":{{if or (eq .Priority \"low\") (eq .Kind \"RECOVERY\")}}4{{else}}8{{end}}}",
+    "limits": {
+      "title": 1000,
+      "body": 16000
+    },
     "group": "push",
     "docs": "https://gotify.net/docs/pushmsg"
   },
@@ -226,6 +230,9 @@
       "Authorization": "Bearer {{.token}}"
     },
     "body": "{\"msgtype\":\"m.text\",\"body\":\"{{.Text}}\"}",
+    "limits": {
+      "text_bytes": 30000
+    },
     "group": "chat",
     "docs": "https://spec.matrix.org/latest/client-server-api/"
   },
@@ -275,7 +282,8 @@
     "content_type": "json",
     "body": "{\"routing_key\":\"{{index . \"routing-key\"}}\",\"event_action\":\"{{if eq .Kind \"RECOVERY\"}}resolve{{else}}trigger{{end}}\",\"dedup_key\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"payload\":{\"summary\":\"{{.Title}}\",\"source\":\"{{if .Instance}}{{.Instance}}{{else}}unagikuma{{end}}\",\"severity\":\"{{if eq .Priority \"low\"}}warning{{else}}critical{{end}}\",\"custom_details\":{\"body\":\"{{.Body}}\"}}}",
     "limits": {
-      "title": 1024
+      "title": 1024,
+      "body": 100000
     },
     "group": "incident",
     "docs": "https://developer.pagerduty.com/docs/events-api-v2/trigger-events/",
@@ -327,7 +335,7 @@
     "content_type": "json",
     "body": "{\"to\":\"{{.to}}\",\"messages\":[{\"type\":\"text\",\"text\":\"{{.Text}}\"}]}",
     "limits": {
-      "text_utf16": 5000
+      "text": 5000
     },
     "group": "chat",
     "docs": "https://developers.line.biz/en/reference/messaging-api/",
@@ -943,37 +951,11 @@
       "equals": "1000"
     },
     "limits": {
-      "text": 40000
+      "text": 40000,
+      "text_bytes": 60000
     },
     "group": "push",
     "docs": "https://wxpusher.zjiecode.com/docs/"
-  },
-  {
-    "name": "pushdeer",
-    "label": "PushDeer",
-    "fields": [
-      {
-        "key": "server",
-        "type": "url",
-        "default": "https://api2.pushdeer.com"
-      },
-      {
-        "key": "key",
-        "type": "secret",
-        "required": true,
-        "placeholder": "PDU1234T…"
-      }
-    ],
-    "method": "POST",
-    "url": "{{.server}}/message/push",
-    "content_type": "json",
-    "body": "{\"pushkey\":\"{{.key}}\",\"text\":\"{{.Title}}\",\"desp\":\"{{.Body}}\",\"type\":\"markdown\"}",
-    "success": {
-      "field": "code",
-      "equals": "0"
-    },
-    "group": "push",
-    "docs": "https://github.com/easychen/pushdeer"
   },
   {
     "name": "wpush",
@@ -1123,6 +1105,10 @@
     },
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"message\":\"{{.Body}}\",\"code\":{{if eq .Kind \"RECOVERY\"}}0{{else}}1{{end}}}",
+    "limits": {
+      "title": 255,
+      "body": 2048
+    },
     "group": "push",
     "docs": "https://docs.notifery.com/"
   },
@@ -1196,7 +1182,8 @@
     "content_type": "form",
     "body": "summary={{urlquery .Title}}&details={{urlquery .Body}}&dedup=unagikuma-{{if .GlobalIncidentID}}{{urlquery .GlobalIncidentID}}{{else}}{{urlquery .DeliveryID}}{{end}}{{if eq .Kind \"RECOVERY\"}}&action=close{{end}}",
     "limits": {
-      "title": 200
+      "title": 1000,
+      "body_bytes": 6000
     },
     "group": "incident",
     "docs": "https://goalert.me/"
@@ -1299,6 +1286,10 @@
     "url": "{{.url}}",
     "content_type": "json",
     "body": "{\"message\":\"{{.Title}}\",\"description\":\"{{.Body}}\",\"event_id\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"status\":\"{{if eq .Kind \"RECOVERY\"}}resolve{{else}}trigger{{end}}\",\"source\":\"unagikuma\"}",
+    "limits": {
+      "title": 1000,
+      "body_bytes": 20000
+    },
     "group": "incident",
     "docs": "https://support.squadcast.com/integrations/incident-webhook-incident-webhook-api"
   },
@@ -1346,6 +1337,9 @@
     },
     "content_type": "json",
     "body": "{\"msg\":\"{{.Text}}\"}",
+    "limits": {
+      "text_bytes": 9500
+    },
     "group": "incident",
     "docs": "https://heyoncall.com/docs"
   },
@@ -1474,6 +1468,10 @@
     "url": "{{.url}}",
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\",\"kind\":\"{{.Kind}}\",\"priority\":\"{{.Priority}}\",\"incident\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"instance\":\"{{.Instance}}\"}",
+    "limits": {
+      "title": 1000,
+      "body": 100000
+    },
     "group": "automation",
     "docs": "https://help.zapier.com/hc/en-us/articles/8496288690317-Trigger-Zaps-from-webhooks",
     "accepts_any": true
@@ -1493,6 +1491,10 @@
     "url": "{{.url}}",
     "content_type": "json",
     "body": "{\"title\":\"{{.Title}}\",\"body\":\"{{.Body}}\",\"kind\":\"{{.Kind}}\",\"priority\":\"{{.Priority}}\",\"incident\":\"unagikuma-{{if .GlobalIncidentID}}{{.GlobalIncidentID}}{{else}}{{.DeliveryID}}{{end}}\",\"instance\":\"{{.Instance}}\"}",
+    "limits": {
+      "title": 1000,
+      "body": 100000
+    },
     "group": "automation",
     "docs": "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/"
   },

@@ -16,6 +16,8 @@ var retired = map[string]RetiredError{
 	"messagebird": {"MessageBird", "its API is being replaced by Bird; use another SMS channel instead"},
 	"pushbullet":  {"Pushbullet", "its iPhone and Mac apps have ended; use another push channel such as ntfy, Bark or Pushover instead"},
 	"keep":        {"Keep", "its hosted service no longer answers; use another incident channel instead"},
+	// github.com/easychen/pushdeer, at the top of the README
+	"pushdeer": {"PushDeer", "its author no longer maintains it, and the Android app has stopped working; use the successor ServerChan (preset=serverchan) instead"},
 	// www.lunasea.app
 	"lunasea": {"LunaSea", "its notification service was shut down on 30 April 2025; use another push channel such as ntfy, Bark or Pushover instead"},
 }

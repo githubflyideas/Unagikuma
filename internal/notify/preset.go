@@ -33,15 +33,15 @@ type Preset struct {
 	// cannot work and is refused.
 	One bool `json:"one"`
 	// Limits are the longest title, body and whole text the service
-	// takes, in characters, in bytes or in UTF-16 units, as the service
-	// counts them; 0 = not limited.
+	// takes, in characters or in bytes, as the service counts them. Left
+	// out where its documentation names none; it then gets a cautious one
+	// (see withLimits). A body of several megabytes is written out.
 	Limits struct {
 		Title     int `json:"title"`
 		Body      int `json:"body"`
 		BodyBytes int `json:"body_bytes"`
 		Text      int `json:"text"`
 		TextBytes int `json:"text_bytes"`
-		TextUTF16 int `json:"text_utf16"`
 	} `json:"limits"`
 }
 
@@ -49,17 +49,39 @@ type Preset struct {
 // limits.
 func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[string]any {
 	l := p.Limits
-	if l == (Preset{}).Limits {
-		return templateData(m, o, escapeJSON)
-	}
+	inBody, inText := limit{chars: l.Body, bytes: l.BodyBytes}, limit{chars: l.Text, bytes: l.TextBytes}
+	m = shorter(m, func(m *Message) bool {
+		d := templateData(m, o, false)
+		return inBody.fits(d["Body"].(string)) && inText.fits(d["Text"].(string))
+	})
 	d := templateData(m, o, false)
-	title, body := cut(d["Title"].(string), limit{runes: l.Title}), fit(d["Body"].(string), limit{runes: l.Body, bytes: l.BodyBytes}, m.Lang)
+	title, body := cut(d["Title"].(string), limit{chars: l.Title}), fit(d["Body"].(string), inBody, m.Lang)
 	d["Title"], d["Body"] = title, body
-	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), limit{runes: l.Text, bytes: l.TextBytes, utf16: l.TextUTF16}, m.Lang)
+	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), inText, m.Lang)
 	if escapeJSON {
 		escapeForJSON(d)
 	}
 	return d
+}
+
+// withLimits gives the texts that p sends and that its service names no
+// limit for a cautious one: a long alert that is cut arrives, one that is
+// refused does not. Mail has none that an alert could reach.
+func (p *Preset) withLimits() {
+	if p.Group == "email" {
+		return
+	}
+	all := p.URL + p.Body + strings.Join(values(p.Headers), "")
+	l := &p.Limits
+	if strings.Contains(all, ".Title}") && l.Title == 0 {
+		l.Title = undocumentedTitle
+	}
+	if strings.Contains(all, ".Body}") && l.Body+l.BodyBytes == 0 {
+		l.Body = undocumentedText
+	}
+	if strings.Contains(all, ".Text}") && l.Text+l.TextBytes == 0 {
+		l.Text = undocumentedText
+	}
 }
 
 //go:embed presets.json
@@ -94,6 +116,7 @@ presetLoop:
 		if p.Group == "sms" || p.Group == "whatsapp" {
 			p.Fields = append(p.Fields, prefixField)
 		}
+		p.withLimits()
 		presets[p.Name] = p
 	}
 }

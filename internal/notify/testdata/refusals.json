@@ -210,11 +210,6 @@
   "reply": "{\"message\":\"Not found\",\"localizedMessage\":\"Not found\",\"code\":404100}"
  },
  {
-  "kind": "pushdeer",
-  "status": 200,
-  "reply": "{\"code\":80501,\"error\":\"错误的Key\"}"
- },
- {
   "kind": "pushover",
   "status": 400,
   "reply": "{\"token\":\"invalid\",\"errors\":[\"application token is invalid, see https://pushover.net/…\"],\"status\":0,\"request\":\"d2bf5df1-62b4-40e2-b444-14264e14a89e\"}"

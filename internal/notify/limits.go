@@ -3,38 +3,63 @@ package notify
 import (
 	"strings"
 	"unicode/utf16"
-	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/i18n"
 )
 
-// limit is the longest text a service accepts, in the unit it counts
-// (0 = not limited in that unit).
-type limit struct{ runes, bytes, utf16 int }
+// limit is the longest text a service accepts, in characters or in bytes
+// (0 = not limited in that unit). Characters are counted as UTF-16 does, a
+// sign such as 🚀 as two: many services count so, and for one that does not
+// the text is a few signs shorter than it could be.
+type limit struct{ chars, bytes int }
+
+// What a service gets that names no limit in its documentation: the
+// strictest that others of its kind name for a message.
+const (
+	undocumentedTitle = 250
+	undocumentedText  = 4000
+)
 
 // textLimits are the documented message limits of the chat services, with
 // some room left where the limit is on the whole request.
 var textLimits = map[string]limit{
 	"wecom":      {bytes: 2048},  // text message content
-	"telegram":   {utf16: 4096},  // sendMessage text
-	"discord":    {runes: 2000},  // webhook content
+	"telegram":   {chars: 4096},  // sendMessage text
+	"discord":    {chars: 2000},  // webhook content
 	"dingtalk":   {bytes: 18000}, // 20000 bytes for the whole message
 	"feishu":     {bytes: 18000}, // 20 KB for the whole request
-	"slack":      {runes: 39000}, // 40000 characters of text
-	"twilio-sms": {runes: 1600},  // concatenated message body
+	"slack":      {chars: 39000}, // 40000 characters of text
+	"twilio-sms": {chars: 1600},  // concatenated message body
 }
 
 func (l limit) fits(s string) bool {
 	if l.bytes > 0 && len(s) > l.bytes {
 		return false
 	}
-	if l.runes > 0 && utf8.RuneCountInString(s) > l.runes {
-		return false
+	return l.chars == 0 || len(s) <= l.chars || len(utf16.Encode([]rune(s))) <= l.chars
+}
+
+// shorter is m with fewer of its services listed when its text is too long,
+// so that what stands after the list still arrives: since when, what the
+// other sites see, and the link. m itself, when it fits or has no list, or
+// when even a short list does not fit (fit then cuts from the end).
+func shorter(m *Message, fits func(*Message) bool) *Message {
+	if m.Group == nil || fits(m) {
+		return m
 	}
-	if l.utf16 > 0 && len(utf16.Encode([]rune(s))) > l.utf16 {
-		return false
+	c := *m
+	lo, hi := 0, groupListCap
+	for hi-lo > 40 {
+		if c.listCap = (lo + hi) / 2; fits(&c) {
+			lo = c.listCap
+		} else {
+			hi = c.listCap
+		}
 	}
-	return true
+	if c.listCap = lo; lo == 0 {
+		return m
+	}
+	return &c
 }
 
 // fit shortens s to the limit. Whole lines are dropped from the end and a

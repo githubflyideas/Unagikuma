@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -163,7 +164,7 @@ func GroupList(m *Message) string {
 		lines = more(section(lines, i18n.T(m.Lang, "msg.group.pending"), h.Pending), h.PendingMore, m.Lang)
 		lines = more(section(lines, i18n.T(m.Lang, "msg.group.back_list"), h.Back), h.BackMore, m.Lang)
 	}
-	return cutLines(strings.TrimPrefix(strings.Join(lines, "\n"), "\n"), groupListCap, m.Lang)
+	return cutLines(strings.TrimPrefix(strings.Join(lines, "\n"), "\n"), cmp.Or(m.listCap, groupListCap), m.Lang)
 }
 
 func section(lines []string, what string, items []GroupItem) []string {

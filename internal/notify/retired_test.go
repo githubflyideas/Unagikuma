@@ -12,7 +12,7 @@ import (
 // more. A file that still names it is told so, with what to use instead,
 // and nothing is sent.
 func TestRetiredChannelsAreNotOffered(t *testing.T) {
-	for name, want := range map[string]string{"opsgenie": "Jira Service Management", "lunasea": "30 April 2025"} {
+	for name, want := range map[string]string{"opsgenie": "Jira Service Management", "lunasea": "30 April 2025", "pushdeer": "serverchan"} {
 		for _, k := range Kinds() {
 			if k.Kind == "webhook:"+name {
 				t.Errorf("%s is still offered", name)

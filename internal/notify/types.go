@@ -12,6 +12,7 @@ import (
 
 // Message is one notification.
 type Message struct {
+	listCap int // characters of the list of services, for a channel with little room; 0 = groupListCap
 	// Brand replaces the product name in rendered messages (white label).
 	Brand            string                `json:"brand,omitempty"`
 	GlobalIncidentID string                `json:"incident_global_id,omitempty"`
