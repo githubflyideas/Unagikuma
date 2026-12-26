@@ -290,3 +290,25 @@ func TestEveryPresetKeepsToItsDeclaredLimits(t *testing.T) {
 		t.Fatalf("only %d presets declare limits", declared)
 	}
 }
+
+// A short title keeps all the room it has: the mark in front of it counts
+// as one, so that the end of the monitor's name is not cut for it.
+func TestShortTitleKeepsTheName(t *testing.T) {
+	p, m := presets["serverchan"], aProblem("zh")
+	m.Kind, m.Monitor = "RECOVERY", ""
+	for n := 1; n < 40; n++ {
+		m.Title = strings.Repeat("x", n)
+		full, _ := textOf(nil, m)
+		if utf8.RuneCountInString(full) != p.Limits.Title {
+			continue
+		}
+		if len(utf16.Encode([]rune(full))) <= p.Limits.Title {
+			t.Fatalf("no sign that counts twice: %q", full)
+		}
+		if got := p.fitted(m, map[string]string{}, false)["Title"]; got != full {
+			t.Fatalf("got %q, want %q", got, full)
+		}
+		return
+	}
+	t.Fatal("no title of the full length")
+}

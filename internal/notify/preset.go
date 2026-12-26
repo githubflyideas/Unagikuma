@@ -55,7 +55,7 @@ func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[st
 		return inBody.fits(d["Body"].(string)) && inText.fits(d["Text"].(string))
 	})
 	d := templateData(m, o, false)
-	title, body := cut(d["Title"].(string), limit{chars: l.Title}), fit(d["Body"].(string), inBody, m.Lang)
+	title, body := cut(d["Title"].(string), limit{signs: l.Title}), fit(d["Body"].(string), inBody, m.Lang)
 	d["Title"], d["Body"] = title, body
 	d["Text"] = fit(strings.TrimRight(title+"\n"+body, "\n"), inText, m.Lang)
 	if escapeJSON {

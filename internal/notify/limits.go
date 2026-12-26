@@ -3,6 +3,7 @@ package notify
 import (
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/i18n"
 )
@@ -10,8 +11,9 @@ import (
 // limit is the longest text a service accepts, in characters or in bytes
 // (0 = not limited in that unit). Characters are counted as UTF-16 does, a
 // sign such as 🚀 as two: many services count so, and for one that does not
-// the text is a few signs shorter than it could be.
-type limit struct{ chars, bytes int }
+// the text is a few signs shorter than it could be. A title has no room to
+// give away, 32 characters with some, and its signs are counted as one each.
+type limit struct{ chars, bytes, signs int }
 
 // What a service gets that names no limit in its documentation: the
 // strictest that others of its kind name for a message.
@@ -34,6 +36,9 @@ var textLimits = map[string]limit{
 
 func (l limit) fits(s string) bool {
 	if l.bytes > 0 && len(s) > l.bytes {
+		return false
+	}
+	if l.signs > 0 && utf8.RuneCountInString(s) > l.signs {
 		return false
 	}
 	return l.chars == 0 || len(s) <= l.chars || len(utf16.Encode([]rune(s))) <= l.chars
