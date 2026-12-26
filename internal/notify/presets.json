@@ -793,10 +793,10 @@
         "placeholder": "user id"
       }
     ],
-    "method": "GET",
-    "url": "{{.url}}/im.notify.system.add.json?USER_ID={{urlquery .to}}&MESSAGE={{urlquery .Text}}",
-    "content_type": "text",
-    "body": "",
+    "method": "POST",
+    "url": "{{.url}}/im.notify.system.add.json",
+    "content_type": "json",
+    "body": "{\"USER_ID\":{{digits .to}},\"MESSAGE\":\"{{.Text}}\"}",
     "limits": {
       "text": 4000
     },
@@ -2156,7 +2156,8 @@
     "content_type": "text",
     "body": "",
     "limits": {
-      "text": 1500
+      "text": 1500,
+      "text_bytes": 6000
     },
     "group": "whatsapp",
     "success": {
@@ -3179,7 +3180,7 @@
     "method": "POST",
     "url": "https://api.smspartner.fr/v1/send",
     "content_type": "json",
-    "body": "{\"apiKey\":\"{{index . \"api-key\"}}\",\"sender\":\"{{trunc 11 .from}}\",\"phoneNumbers\":\"{{.to}}\",\"message\":\"{{.Title}}\"}",
+    "body": "{\"apiKey\":\"{{index . \"api-key\"}}\",\"sender\":\"{{first 11 .from}}\",\"phoneNumbers\":\"{{.to}}\",\"message\":\"{{.Title}}\"}",
     "success": {
       "field": "success",
       "equals": "true"

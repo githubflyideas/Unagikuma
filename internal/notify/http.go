@@ -100,9 +100,14 @@ func (s *Sender) newRequest(ctx context.Context, method, rawURL, contentType str
 	return req, nil
 }
 
+// jsonBody is v in JSON. "&", "<" and ">" stay as they are: spelled \u0026
+// they take six bytes each of a request whose size the service limits.
 func jsonBody(v any) []byte {
-	b, _ := json.Marshal(v)
-	return b
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	_ = e.Encode(v)
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n"))
 }
 
 var slackEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
@@ -113,22 +118,33 @@ func (s *Sender) build(ctx context.Context, ch Channel, m *Message) (*http.Reque
 	o := ch.Opts
 	whole := func(m *Message) string {
 		title, body := textOf(o, m)
-		return strings.TrimRight(title+"\n"+body, "\n")
+		text := strings.TrimRight(title+"\n"+body, "\n")
+		if ch.Kind == "feishu" {
+			// Feishu reads <at user_id="all"></at> in text; the text carries
+			// what monitored services answer, so a "<" in it becomes a
+			// full-width one and only the channel's own at= writes the tag.
+			text = feishuText.Replace(text)
+		}
+		return text
 	}
-	most := textLimits[ch.Kind]
-	m = shorter(m, func(m *Message) bool { return most.fits(whole(m)) })
-	full := fit(whole(m), most, m.Lang)
 	at := mentions(o["at"], m)
-	switch ch.Kind {
-	case "feishu":
-		// Feishu reads <at user_id="all"></at> in text; the text carries what
-		// monitored services answer, so a "<" in it becomes a full-width one
-		// and only the channel's own at= writes the tag.
-		full = strings.ReplaceAll(full, "<", "＜")
+	tags := ""
+	if ch.Kind == "feishu" {
 		for _, id := range at {
 			// The words inside the tag are shown when the id is unknown.
-			full += map[bool]string{true: `<at user_id="all"></at>`, false: `<at user_id="` + id + `"></at>`}[id == "all"]
+			tags += map[bool]string{true: `<at user_id="all"></at>`, false: `<at user_id="` + id + `"></at>`}[id == "all"]
 		}
+	}
+	most := textLimits[ch.Kind]
+	if most.bytes > 0 {
+		// They are what the message is for, so the text makes room for them.
+		most.bytes = max(most.bytes-most.size(tags), most.bytes/2)
+	}
+	m = shorter(m, func(m *Message) bool { return most.fits(whole(m)) })
+	full := fit(whole(m), most, m.Lang)
+	switch ch.Kind {
+	case "feishu":
+		full += tags
 		payload := map[string]any{"msg_type": "text", "content": map[string]string{"text": full}}
 		if sec := o["secret"]; sec != "" {
 			ts := strconv.FormatInt(time.Now().Unix(), 10)
@@ -260,7 +276,11 @@ func (s *Sender) buildWebhook(ctx context.Context, o map[string]string, m *Messa
 			// &, = or % arrives as one field's value.
 			out, err = renderTemplateForm(tpl, templateDataForm(m, o))
 		} else {
-			out, err = renderTemplate(tpl, templateData(m, o, ct == "json"))
+			if ct == "json" {
+				out, err = renderTemplateJSON(tpl, templateData(m, o, true))
+			} else {
+				out, err = renderTemplate(tpl, templateData(m, o, false))
+			}
 		}
 		if err != nil {
 			return nil, nil, err

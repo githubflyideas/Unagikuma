@@ -57,6 +57,12 @@
 - `GET /api/v1/monitor_schema` describes every option of every monitor type: kind, limits, choices, default, dependencies.
 
 **Fixed**
+- Notifications: a message that was shortened could become one the service refuses.
+  - The limit of a whole request is counted as the text travels. With quotes, `&` or `<` in the names of a long list, Bark, Pushy, Gorush and HeyOnCall got more than they take (up to 12.9 KB of 10 KB).
+  - `{{trunc 130 .Title}}` cut the escaping of a quote or a line break in half, so that the request was no JSON: Jira Service Management and WxPusher were concerned, and templates of one's own. It also returned one character more than asked, 131 of the 130 that Jira Service Management takes. All text functions of a template now work on the value.
+  - Bitrix24 gets the message in the body of the request; in Chinese it made an address of 14 KB. For CallMeBot, which takes an address only, it is kept to 6 KB.
+  - Text message services that are sent the title and what each site sees kept to their limit only up to about 20 sites. The list of the sites is shortened now, not the name of the monitor.
+- Alibaba Cloud and Tencent Cloud text messages: a name longer than 20 characters was sent with 21, and one that is an address (`www.example.com`, `10.0.0.5`) or holds an emoji as it is. Alibaba Cloud refuses such variables, and with them the message. A variable now has 1 to 35 characters without emoji, and an address in it reads `www-example-com`.
 - `SMTP`, `WEBSOCKET`, `MQTT` and `AMQP` monitors with `tls=yes` and no port asked the plain port, which cannot answer a TLS handshake, so the check always failed. They ask the port of the service over TLS: 465, 443, 8883 and 5671. The form shows the port that applies.
 - Cluster: when hundreds of monitors failed at once, every alert read the results of the other sites at the same time and took all connections to the database; the checks waited for one, and the console for the checks. What the checks write has a connection of its own. The longest wait for the overview, with 2000 monitors on each of three sites failing together, went from 12 to 3 seconds.
 - Cluster: the monitor list read what the sites saw of each monitor one by one. With 2000 monitors on three sites it took 2.4 seconds, and 19 seconds while all of them were failing; it takes 0.3 seconds.

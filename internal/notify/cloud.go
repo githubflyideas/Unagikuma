@@ -15,6 +15,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -63,8 +64,12 @@ var cloudKinds = []KindInfo{
 		{Key: "api", Type: "url", Default: "https://api.twilio.com"}, tplField}},
 }
 
-// Template variables are short on Chinese SMS (often 20-35 characters).
-const defaultSMSParams = "{{trunc 20 .Name}}|{{.StatusText}}"
+// A variable of a text message template in mainland China has 1 to 35
+// characters, 20 when it was registered as a name.
+const (
+	defaultSMSParams = "{{first 20 .Name}}|{{.StatusText}}"
+	smsVariableMax   = 35
+)
 
 func isCloudKind(kind string) bool {
 	return strings.HasPrefix(kind, "aliyun-") || strings.HasPrefix(kind, "tencent-") || strings.HasPrefix(kind, "twilio-")
@@ -97,7 +102,41 @@ func smsParams(o map[string]string, m *Message) ([]string, error) {
 	if err := t.Execute(&b, messageData(m, nil)); err != nil {
 		return nil, fmt.Errorf("params: %v", err)
 	}
-	return strings.Split(strings.ReplaceAll(b.String(), "<no value>", ""), "|"), nil
+	vals := strings.Split(strings.ReplaceAll(b.String(), "<no value>", ""), "|")
+	for i, v := range vals {
+		vals[i] = smsVariable(v)
+	}
+	return vals, nil
+}
+
+var (
+	schemeRe = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://`)
+	// An address: numbers with dots, or a host name that ends in letters.
+	addressRe = regexp.MustCompile(`\b(?:\d{1,3}(?:\.\d{1,3}){3}|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b`)
+	smsWords  = strings.NewReplacer("✓", "OK", "✗", "x", "⊘", "-", "【", "", "】", " ")
+)
+
+// smsVariable is v as Alibaba Cloud and Tencent Cloud take it: they refuse
+// the whole message for a variable that is empty or too long, holds a link
+// or an address, or an emoji. A monitor is often named after its address,
+// which then reads www-example-com.
+// https://help.aliyun.com/zh/sms/user-guide/notification-template-specifications
+func smsVariable(v string) string {
+	v = addressRe.ReplaceAllStringFunc(schemeRe.ReplaceAllString(v, ""), func(s string) string { return strings.ReplaceAll(s, ".", "-") })
+	v = strings.Map(func(r rune) rune {
+		switch {
+		case unicode.IsControl(r):
+			return ' '
+		case unicode.In(r, unicode.So, unicode.Sk, unicode.C, unicode.Variation_Selector):
+			return -1
+		}
+		return r
+	}, smsWords.Replace(v))
+	r := []rune(strings.Join(strings.Fields(v), " "))
+	if r = r[:min(len(r), smsVariableMax)]; len(r) == 0 {
+		return "-"
+	}
+	return strings.TrimSpace(string(r))
 }
 
 // statusText is the state word in the message language (problem,

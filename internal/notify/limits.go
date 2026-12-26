@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"net/url"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -13,7 +14,24 @@ import (
 // sign such as 🚀 as two: many services count so, and for one that does not
 // the text is a few signs shorter than it could be. A title has no room to
 // give away, 32 characters with some, and its signs are counted as one each.
-type limit struct{ chars, bytes, signs int }
+// Bytes that limit a whole request are counted as the text travels: escaped
+// in JSON (in "json"), or in an address (in "query"), where a Chinese
+// character takes nine.
+type limit struct {
+	chars, bytes, signs int
+	in                  string
+}
+
+// size is how many bytes s takes.
+func (l limit) size(s string) int {
+	switch l.in {
+	case "json":
+		return len(jsonEscape(s))
+	case "query":
+		return len(url.QueryEscape(s))
+	}
+	return len(s)
+}
 
 // What a service gets that names no limit in its documentation: the
 // strictest that others of its kind name for a message.
@@ -25,17 +43,19 @@ const (
 // textLimits are the documented message limits of the chat services, with
 // some room left where the limit is on the whole request.
 var textLimits = map[string]limit{
-	"wecom":      {bytes: 2048},  // text message content
-	"telegram":   {chars: 4096},  // sendMessage text
-	"discord":    {chars: 2000},  // webhook content
-	"dingtalk":   {bytes: 18000}, // 20000 bytes for the whole message
-	"feishu":     {bytes: 18000}, // 20 KB for the whole request
-	"slack":      {chars: 39000}, // 40000 characters of text
-	"twilio-sms": {chars: 1600},  // concatenated message body
+	"wecom":      {bytes: 2048},              // text message content
+	"telegram":   {chars: 4096},              // sendMessage text
+	"discord":    {chars: 2000},              // webhook content
+	"dingtalk":   {bytes: 18000, in: "json"}, // 20000 bytes for the whole message
+	"feishu":     {bytes: 18000, in: "json"}, // 20 KB for the whole request
+	"slack":      {chars: 39000},             // 40000 characters of text
+	"twilio-sms": {chars: 1600},              // concatenated message body
 }
 
+func (l limit) none() bool { return l.chars+l.bytes+l.signs == 0 }
+
 func (l limit) fits(s string) bool {
-	if l.bytes > 0 && len(s) > l.bytes {
+	if l.bytes > 0 && l.size(s) > l.bytes {
 		return false
 	}
 	if l.signs > 0 && utf8.RuneCountInString(s) > l.signs {
@@ -71,7 +91,7 @@ func shorter(m *Message, fits func(*Message) bool) *Message {
 // last line says how many, so a long report still arrives and says that
 // it is not complete; a single line that is too long is cut.
 func fit(s string, l limit, lang string) string {
-	if l == (limit{}) || l.fits(s) {
+	if l.none() || l.fits(s) {
 		return s
 	}
 	lines := strings.Split(s, "\n")
@@ -86,7 +106,7 @@ func fit(s string, l limit, lang string) string {
 
 // cut keeps the longest beginning of s that fits, ending in "…".
 func cut(s string, l limit) string {
-	if l == (limit{}) || l.fits(s) {
+	if l.none() || l.fits(s) {
 		return s
 	}
 	r := []rune(s)

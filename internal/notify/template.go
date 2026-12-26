@@ -7,10 +7,10 @@ import (
 	"hash/fnv"
 	"io"
 	"net/url"
-	"strconv"
 	"strings"
 	"text/template"
 	"time"
+	"unicode/utf8"
 
 	"github.com/githubflyideas/unagikuma/internal/i18n"
 	"github.com/githubflyideas/unagikuma/internal/observation"
@@ -89,14 +89,12 @@ func escapeForJSON(d map[string]any) {
 	for k, v := range d {
 		switch x := v.(type) {
 		case string:
-			b, _ := json.Marshal(x)
-			d[k] = string(b[1 : len(b)-1])
+			d[k] = jsonEscape(x)
 		case []string:
 			// {{.Tags}} prints the list; each value is escaped all the same.
 			esc := make([]string, len(x))
 			for i, v := range x {
-				b, _ := json.Marshal(v)
-				esc[i] = string(b[1 : len(b)-1])
+				esc[i] = jsonEscape(v)
 			}
 			d[k] = esc
 		case map[string]any:
@@ -250,139 +248,204 @@ func sampleMessage(m *Message) *Message {
 }
 
 // slackText escapes the characters Slack reads as control sequences
-// (<!channel>, <@user>, <url|label>). Values reach a template already
-// escaped for the body (JSON writes < as \u003c, a form as %3C), so
-// those spellings are escaped as well.
-var slackText = strings.NewReplacer(
-	"&", "&amp;", "<", "&lt;", ">", "&gt;",
-	`\u0026`, "&amp;", `\u003c`, "&lt;", `\u003e`, "&gt;",
-	"%26", "%26amp%3B", "%3C", "%26lt%3B", "%3E", "%26gt%3B",
-)
+// (<!channel>, <@user>, <url|label>).
+var slackText = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;")
 
-// feishuText keeps a value from writing Feishu's <at> tag (same spellings
-// as slackText): the tag opens with "<", which becomes a full-width one.
-var feishuText = strings.NewReplacer("<", "＜", `\u003c`, "＜", `\u003C`, "＜", "%3C", "＜", "%3c", "＜")
+// feishuText keeps a value from writing Feishu's <at> tag: the tag opens
+// with "<", which becomes a full-width one.
+var feishuText = strings.NewReplacer("<", "＜")
 
-var funcs = template.FuncMap{
-	// feishu keeps a value from pinging people in a Feishu message body.
-	"feishu": func(s any) string { return feishuText.Replace(fmt.Sprint(s)) },
-	// slack keeps a value plain text in a Slack message body.
-	"slack": func(s any) string { return slackText.Replace(fmt.Sprint(s)) },
-	"raw": func(s any) string {
-		str := fmt.Sprint(s)
-		if u, err := strconv.Unquote(`"` + str + `"`); err == nil {
-			return u
-		}
-		return str
-	},
-	"json": func(v any) string {
-		b, _ := json.Marshal(v)
-		return string(b)
-	},
-	// idnumber turns a delivery's id into a number of 31 bits: the same
-	// for a second try, another for another message (0 without one).
-	"idnumber": func(id string) uint32 {
-		if id == "" {
-			return 0
-		}
-		h := fnv.New32a()
-		_, _ = io.WriteString(h, id)
-		return max(h.Sum32()&0x7fffffff, 1)
-	},
-	"urlquery":   url.QueryEscape,
-	"pathescape": url.PathEscape,
-	// serverchanURL routes a ServerChan sendkey to its generation's
-	// endpoint: Turbo keys (SCT…) go to sctapi.ftqq.com, ServerChan³
-	// keys (sctp<uid>t…) to <uid>.push.ft07.com, Max keys
-	// (scx-<uid>-…) to <uid>.max.ft07.com. A key that claims a newer
-	// generation but does not parse is an error, never a silent
-	// fallback to the Turbo endpoint.
-	"serverchanURL": func(key string) (string, error) {
-		key = strings.TrimSpace(key)
-		esc := url.PathEscape(key)
-		switch {
-		case strings.HasPrefix(key, "sctp"):
-			rest := key[len("sctp"):]
-			uid, _, ok := strings.Cut(rest, "t")
-			if !ok || uid == "" || strings.Trim(uid, "0123456789") != "" {
-				return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan³ key (sctp<uid>t…)", key)
-			}
-			return "https://" + uid + ".push.ft07.com/send/" + esc + ".send", nil
-		case strings.HasPrefix(key, "scx-"):
-			uid, _, ok := strings.Cut(key[len("scx-"):], "-")
-			if !ok || uid == "" {
-				return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan Max key (scx-<uid>-…)", key)
-			}
-			return "https://" + uid + ".max.ft07.com/" + esc + ".send", nil
-		default:
-			return "https://sctapi.ftqq.com/" + esc + ".send", nil
-		}
-	},
-	"trunc": func(n int, s string) string {
-		if r := []rune(s); len(r) > n {
-			return string(r[:n]) + "…"
-		}
-		return s
-	},
-	"seconds": func(d time.Duration) int { return int(d.Seconds()) },
-	"rfc3339": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
-	"upper":   strings.ToUpper,
-	"lower":   strings.ToLower,
-	"join":    func(sep string, list []string) string { return strings.Join(list, sep) },
-	// split cuts a list such as "a, b" into its items, without the blanks.
-	"split": func(sep, s string) []string {
-		var out []string
-		for _, x := range strings.Split(s, sep) {
-			if x = strings.TrimSpace(x); x != "" {
-				out = append(out, x)
-			}
-		}
-		return out
-	},
-	"b64": func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) },
-	// digits keeps the digits of an id such as a QQ group number, so it
-	// can stand unquoted as a JSON number; an id without digits becomes 0.
-	"digits": func(s string) string {
-		var b strings.Builder
-		for _, r := range s {
-			if r >= '0' && r <= '9' {
-				b.WriteRune(r)
-			} else if b.Len() > 0 && (r == ',' || r == ' ') {
-				break
-			}
-		}
-		if b.Len() == 0 {
-			return "0"
-		}
-		return b.String()
-	},
+// spelling is how a body writes a value: as it is in plain text, escaped
+// in a JSON string or in a field of a form. A template is given its values
+// already escaped, so that {{.Title}} alone is right.
+type spelling struct {
+	escape   func(string) string
+	unescape func(string) (string, error)
 }
 
+var (
+	plainText = spelling{func(s string) string { return s }, func(s string) (string, error) { return s, nil }}
+	jsonText  = spelling{jsonEscape, func(s string) (u string, err error) {
+		err = json.Unmarshal([]byte(`"`+s+`"`), &u)
+		return u, err
+	}}
+	formText = spelling{url.QueryEscape, url.QueryUnescape}
+)
+
+// value undoes the escaping of s; ok is false for a text that is not
+// escaped: one written in the template, or what {{raw}} returned.
+func (sp spelling) value(s string) (v string, ok bool) {
+	v, err := sp.unescape(s)
+	return v, err == nil && sp.escape(v) == s
+}
+
+// on makes a function of a text work on the value and not on its
+// escaping, so that it never cuts a "\n" or a "%E6" in half.
+func (sp spelling) on(f func(string) string) func(string) string {
+	return func(s string) string {
+		if v, ok := sp.value(s); ok {
+			return sp.escape(f(v))
+		}
+		return f(s)
+	}
+}
+
+var (
+	funcs     = plainText.funcs()
+	jsonFuncs = jsonText.funcs()
+	formFuncs = withNoOp(formText.funcs(), "urlquery")
+)
+
+func (sp spelling) funcs() template.FuncMap {
+	f := template.FuncMap{
+		// feishu keeps a value from pinging people in a Feishu message body.
+		"feishu": func(s any) string { return sp.on(feishuText.Replace)(fmt.Sprint(s)) },
+		// slack keeps a value plain text in a Slack message body.
+		"slack": func(s any) string { return sp.on(slackText.Replace)(fmt.Sprint(s)) },
+		// raw is the value as it is, for a place that is not escaped.
+		"raw": func(s any) string {
+			str := fmt.Sprint(s)
+			if v, ok := sp.value(str); ok {
+				return v
+			}
+			return str
+		},
+		"json": func(v any) string { return string(jsonBody(v)) },
+		// idnumber turns a delivery's id into a number of 31 bits: the same
+		// for a second try, another for another message (0 without one).
+		"idnumber": func(id string) uint32 {
+			if id == "" {
+				return 0
+			}
+			h := fnv.New32a()
+			_, _ = io.WriteString(h, id)
+			return max(h.Sum32()&0x7fffffff, 1)
+		},
+		"urlquery":   sp.on(url.QueryEscape),
+		"pathescape": sp.on(url.PathEscape),
+		// serverchanURL routes a ServerChan sendkey to its generation's
+		// endpoint: Turbo keys (SCT…) go to sctapi.ftqq.com, ServerChan³
+		// keys (sctp<uid>t…) to <uid>.push.ft07.com, Max keys
+		// (scx-<uid>-…) to <uid>.max.ft07.com. A key that claims a newer
+		// generation but does not parse is an error, never a silent
+		// fallback to the Turbo endpoint.
+		"serverchanURL": func(key string) (string, error) {
+			key = strings.TrimSpace(key)
+			esc := url.PathEscape(key)
+			switch {
+			case strings.HasPrefix(key, "sctp"):
+				rest := key[len("sctp"):]
+				uid, _, ok := strings.Cut(rest, "t")
+				if !ok || uid == "" || strings.Trim(uid, "0123456789") != "" {
+					return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan³ key (sctp<uid>t…)", key)
+				}
+				return "https://" + uid + ".push.ft07.com/send/" + esc + ".send", nil
+			case strings.HasPrefix(key, "scx-"):
+				uid, _, ok := strings.Cut(key[len("scx-"):], "-")
+				if !ok || uid == "" {
+					return "", fmt.Errorf("serverchan sendkey %q is not a valid ServerChan Max key (scx-<uid>-…)", key)
+				}
+				return "https://" + uid + ".max.ft07.com/" + esc + ".send", nil
+			default:
+				return "https://sctapi.ftqq.com/" + esc + ".send", nil
+			}
+		},
+		// trunc is at most n signs of a text, the last one "…" when more
+		// were cut; first is its first n and nothing else, for a value whose
+		// signs are checked.
+		"trunc": func(n int, s string) string { return sp.on(func(s string) string { return truncated(s, n) })(s) },
+		"first": func(n int, s string) string {
+			return sp.on(func(s string) string { return string([]rune(s)[:min(max(n, 0), utf8.RuneCountInString(s))]) })(s)
+		},
+		"seconds": func(d time.Duration) int { return int(d.Seconds()) },
+		"rfc3339": func(t time.Time) string { return t.UTC().Format(time.RFC3339) },
+		"upper":   sp.on(strings.ToUpper),
+		"lower":   sp.on(strings.ToLower),
+		"join": func(sep string, list []string) string {
+			if _, ok := sp.value(sep); !ok {
+				sep = sp.escape(sep)
+			}
+			return strings.Join(list, sep)
+		},
+		// split cuts a list such as "a, b" into its items, without the blanks.
+		"split": func(sep, s string) []string {
+			v, escaped := sp.value(s)
+			if !escaped {
+				v = s
+			}
+			var out []string
+			for _, x := range strings.Split(v, sep) {
+				if x = strings.TrimSpace(x); x == "" {
+					continue
+				}
+				if escaped {
+					x = sp.escape(x)
+				}
+				out = append(out, x)
+			}
+			return out
+		},
+		"b64": sp.on(func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }),
+		// digits keeps the digits of an id such as a QQ group number, so it
+		// can stand unquoted as a JSON number; an id without digits becomes 0.
+		"digits": func(s string) string {
+			var b strings.Builder
+			for _, r := range s {
+				if r >= '0' && r <= '9' {
+					b.WriteRune(r)
+				} else if b.Len() > 0 && (r == ',' || r == ' ') {
+					break
+				}
+			}
+			if b.Len() == 0 {
+				return "0"
+			}
+			return b.String()
+		},
+	}
+	return f
+}
+
+// withNoOp is f with a function that returns its text unchanged.
+func withNoOp(f template.FuncMap, name string) template.FuncMap {
+	f[name] = func(s string) string { return s }
+	return f
+}
+
+// truncated is at most n signs of s, the last one "…" when more were cut.
+func truncated(s string, n int) string {
+	r := []rune(s)
+	switch {
+	case len(r) <= n:
+		return s
+	case n <= 0:
+		return ""
+	}
+	return string(r[:n-1]) + "…"
+}
+
+// jsonEscape is s as it stands inside a JSON string literal.
+func jsonEscape(s string) string {
+	b := jsonBody(s)
+	return string(b[1 : len(b)-1])
+}
+
+// renderTemplate renders a template into plain text, renderTemplateJSON and
+// renderTemplateForm one whose data is escaped for the body (escapeForJSON,
+// templateDataForm).
 func renderTemplate(src string, data map[string]any) (string, error) {
 	return renderTemplateFuncs(src, data, funcs)
 }
 
-// renderTemplateForm renders a form body template: the data is expected
-// to come from templateDataForm (values already URL-query escaped), and
-// the escaping idioms adjust to match: {{raw .X}} undoes the form
-// escaping instead of the JSON unquoting the plain raw performs, and
-// {{urlquery .X}} is a no-op — the value it would escape is already
-// escaped, so templates written with explicit urlquery (the preset
-// idiom) do not escape twice.
+func renderTemplateJSON(src string, data map[string]any) (string, error) {
+	return renderTemplateFuncs(src, data, jsonFuncs)
+}
+
+// In a form {{urlquery .X}} does nothing: the value it would escape is
+// escaped already, so templates written with an explicit urlquery (the
+// preset idiom) do not escape twice.
 func renderTemplateForm(src string, data map[string]any) (string, error) {
-	f := make(template.FuncMap, len(funcs))
-	for k, v := range funcs {
-		f[k] = v
-	}
-	f["raw"] = func(s any) string {
-		str := fmt.Sprint(s)
-		if u, err := url.QueryUnescape(str); err == nil {
-			return u
-		}
-		return str
-	}
-	f["urlquery"] = func(s string) string { return s }
-	return renderTemplateFuncs(src, data, f)
+	return renderTemplateFuncs(src, data, formFuncs)
 }
 
 func renderTemplateFuncs(src string, data map[string]any, f template.FuncMap) (string, error) {

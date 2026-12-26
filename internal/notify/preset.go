@@ -49,7 +49,13 @@ type Preset struct {
 // limits.
 func (p *Preset) fitted(m *Message, o map[string]string, escapeJSON bool) map[string]any {
 	l := p.Limits
-	inBody, inText := limit{chars: l.Body, bytes: l.BodyBytes}, limit{chars: l.Text, bytes: l.TextBytes}
+	in := ""
+	if p.ContentType == "json" {
+		in = "json"
+	} else if p.Body == "" {
+		in = "query"
+	}
+	inBody, inText := limit{chars: l.Body, bytes: l.BodyBytes, in: in}, limit{chars: l.Text, bytes: l.TextBytes, in: in}
 	m = shorter(m, func(m *Message) bool {
 		d := templateData(m, o, false)
 		return inBody.fits(d["Body"].(string)) && inText.fits(d["Text"].(string))
@@ -157,24 +163,17 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 		!strings.Contains(p.Body, ".Body") && !strings.Contains(p.Body, ".Text") &&
 		!strings.Contains(p.Body, "Observations") {
 		suffix := " (" + ObservationText(m.Lang, m.Observations, m.Site) + ")"
+		// Too long together, the list of the sites is what gives way.
 		title, _ := textOf(o, m)
-		if p.Limits.Title > 0 {
-			if room := p.Limits.Title - len([]rune(suffix)); room >= 0 && len([]rune(title)) > room {
-				title = string([]rune(title)[:room])
-			}
-		}
-		titleWithSites = title + suffix
+		titleWithSites = cut(title+suffix, limit{signs: p.Limits.Title})
 	}
 	fitted := func(escapeJSON bool) map[string]any {
 		d := p.fitted(m, o, escapeJSON)
 		if titleWithSites != "" {
-			t := titleWithSites
+			d["Title"] = titleWithSites
 			if escapeJSON {
-				esc := map[string]any{"Title": t}
-				escapeForJSON(esc)
-				t = esc["Title"].(string)
+				d["Title"] = jsonEscape(titleWithSites)
 			}
-			d["Title"] = t
 		}
 		return d
 	}
@@ -183,7 +182,11 @@ func (s *Sender) buildPreset(ctx context.Context, p *Preset, opts map[string]str
 	if err != nil {
 		return nil, nil, err
 	}
-	body, err := renderTemplate(p.Body, fitted(p.ContentType == "json"))
+	render := renderTemplate
+	if p.ContentType == "json" {
+		render = renderTemplateJSON
+	}
+	body, err := render(p.Body, fitted(p.ContentType == "json"))
 	if err != nil {
 		return nil, nil, err
 	}

@@ -439,7 +439,7 @@ ops-im IN CHANNEL feishu url=${secret:feishu_ops} at=all template="{{.Icon}} {{.
 | `{{.Title}}`, `{{.Body}}`, `{{.Text}}` | the built-in text, to add a line to it instead of replacing it |
 | `{{.owner}}`, `{{index . "my-key"}}` | the channel's own options |
 
-Functions: `upper`, `lower`, `trunc 20 .Name`, `join ", " .Tags`, `json .Tags`, `urlquery`, `pathescape`, `seconds`, `rfc3339`.
+Functions: `upper`, `lower`, `trunc 20 .Name` (at most 20 characters, the last one `…` when more were cut), `first 20 .Name` (the first 20 and nothing else), `join ", " .Tags`, `split "," .X`, `json .Tags`, `b64`, `urlquery`, `pathescape`, `seconds`, `rfc3339`. They work on the value and keep its escaping, so a shortened text is valid in a JSON body and in a form.
 
 - Summaries, reports and system notices keep their own text. **Test** shows the template filled with an example.
 - A template that does not parse, or uses a name that does not exist, is refused when the channel is saved in the console. In a file it is a warning (`template_problem`): the built-in text is sent, and a name that does not exist is empty.

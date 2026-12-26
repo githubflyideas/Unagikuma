@@ -36,7 +36,7 @@ func systemKumaBody(tpl string, m *Message, o map[string]string) (string, bool) 
 		for _, k := range []string{"msg", "name", "status", "hostnameOrURL", "NAME", "STATUS", "HOSTNAME_OR_URL"} {
 			d[k] = kumaMark
 		}
-		out, err := renderTemplate(tpl, d)
+		out, err := renderTemplateJSON(tpl, d)
 		if err != nil {
 			return nil, false
 		}
