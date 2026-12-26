@@ -58,6 +58,9 @@ func shareKey(s probe.Spec) string {
 		w(k)
 		w(s.Opts[k])
 	}
+	for _, k := range s.Defaulted {
+		w(k)
+	}
 	return hex.EncodeToString(h.Sum(nil))
 }
 

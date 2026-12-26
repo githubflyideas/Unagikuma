@@ -6,7 +6,7 @@ import { html, useState, useRef, useLayoutEffect } from '../lib.js';
 import { t, tn, tip, dur, fmtNum, fmtTime } from '../i18n.js';
 import { get, post, me } from '../api.js';
 import { storageGet, storageSet } from '../storage.js';
-import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, errText, addQuick, useDocTitle, gwBad, Modal, href } from '../ui.js';
+import { useFetch, useLive, Card, Loading, ErrorBox, Dot, Ago, Empty, Pill, Seg, msText, reasonText, quorumText, pct, openMonitor, enc, toast, toastError, errText, addQuick, useDocTitle, expiryClass, gwBad, Modal, href } from '../ui.js';
 import { ObservationCell, observationSummary } from '../observations.js';
 import { IncidentList } from './problems.js';
 import { machineNames } from '../by-machine.js';
@@ -592,7 +592,7 @@ export function Overview() {
         <//>
         ${d.expiring.length > 0 && html`<${Card} class="ov-o3" title=${t('ui.ov.expiring')} flush actions=${html`<a class="btn sm" href="#/expiry">${t('ui.exp.all')}</a>`}>
           <table class="tbl"><tbody>${d.expiring.map(x => html`<tr class="click" onClick=${() => { location.hash = '#/monitors/' + enc(x.monitor); }}>
-            <td class="name">${x.title} <span class="tag">${t('ui.exp.kind.' + x.what)}</span></td><td class="right"><span class=${x.days < 7 ? 'err-text' : 'warn-text'}>${tn('ui.ov.days_left', Math.floor(x.days))}</span></td></tr>`)}</tbody></table>
+            <td class="name">${x.title} <span class="tag">${t('ui.exp.kind.' + x.what)}</span></td><td class="right"><span class=${expiryClass(x)}>${tn('ui.ov.days_left', Math.floor(x.days))}</span></td></tr>`)}</tbody></table>
         <//>`}
         <${HealthCard} class="ov-o6" health=${d.health} dns=${d.dns} />
       </div>

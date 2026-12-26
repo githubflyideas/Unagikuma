@@ -151,10 +151,10 @@ func runTCPAt(ctx context.Context, s Spec, target string) Result {
 		r = annotateTLS(r, &cs)
 		r.Detail = "TLS ok (" + tls.VersionName(cs.Version) + ")"
 		if len(cs.PeerCertificates) > 0 {
-			if res, done := certDays(r, o, cs.PeerCertificates[0], start); done {
+			if res, done := certDays(r, s, cs.PeerCertificates[0], start); done {
 				return res
 			}
-			r = certAnnotate(r, o, cs.PeerCertificates[0], start)
+			r = certAnnotate(r, s, cs.PeerCertificates[0], start)
 		}
 		conn = tc
 		r.Latency = time.Since(start)

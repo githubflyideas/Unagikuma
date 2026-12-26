@@ -71,7 +71,7 @@ private-api-returns-401                1m IN HTTP      https://api.example.com/p
 rabbitmq                               1m IN HTTP      https://rabbit.example.com:15672/api/health/checks/alarms/ title=RabbitMQ basic=${secret:kuma_rabbitmq_basic} retry=1m attempts=1 timeout=48s disabled=yes
 radius                                 1m IN RADIUS    radius.example.com title=RADIUS secret=${secret:kuma_radius_secret} retry=1m attempts=1 timeout=48s disabled=yes
 redis-container                        1m IN DOCKER    redis title="Redis container" retry=1m attempts=1 timeout=48s disabled=yes
-shop-tls                               1m IN HTTP      https://shop.example.com/ title="Shop TLS" cert-days=62 retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
+shop-tls                               1m IN HTTP      https://shop.example.com/ title="Shop TLS" retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
 ssh-bastion                            2m IN TCP       10.0.0.5:22 title="SSH bastion" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-wecom-bot
 steam-game-server                      1m IN STEAM     steam.example.com:27015 title="Steam game server" retry=1m attempts=1 timeout=48s disabled=yes
 switch-uptime-snmp                     1m IN SNMP      10.0.0.2 title="Switch uptime SNMP" community=${secret:kuma_switch_uptime_snmp_community} oid=1.3.6.1.2.1.1.3.0 expect-num="> 0" retry=1m attempts=1 timeout=48s disabled=yes

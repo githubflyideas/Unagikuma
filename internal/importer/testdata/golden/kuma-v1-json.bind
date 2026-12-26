@@ -68,7 +68,7 @@ orders-db                              1m IN MYSQL     db.example.com:3306 title
 private-api-returns-401                1m IN HTTP      https://api.example.com/private title="Private API returns 401" expect=401 retry=1m attempts=1 timeout=48s disabled=yes
 radius                                 1m IN RADIUS    radius.example.com title=RADIUS secret=${secret:kuma_radius_secret} retry=1m attempts=1 timeout=48s disabled=yes
 redis-container                        1m IN DOCKER    redis title="Redis container" retry=1m attempts=1 timeout=48s disabled=yes
-shop-tls                               1m IN HTTP      https://shop.example.com/ title="Shop TLS" cert-days=62 retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
+shop-tls                               1m IN HTTP      https://shop.example.com/ title="Shop TLS" retry=1m attempts=1 timeout=48s tags=env:prod disabled=yes policy=notify-dingtalk-bot-feishu-bot
 ssh-bastion                            2m IN TCP       10.0.0.5:22 title="SSH bastion" retry=1m attempts=1 timeout=48s disabled=yes policy=notify-wecom-bot
 steam-game-server                      1m IN STEAM     steam.example.com:27015 title="Steam game server" retry=1m attempts=1 timeout=48s disabled=yes
 tailscale-node                         1m IN TAILSCALE node1 title="Tailscale node" retry=1m attempts=1 timeout=48s disabled=yes

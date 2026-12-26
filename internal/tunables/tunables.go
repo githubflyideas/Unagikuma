@@ -55,8 +55,8 @@ type Def struct {
 var defs = []Def{
 	// ---- notifications ----
 	{Key: "probe.dns-servers", Kind: Addresses, Default: "", Desc: "DNS servers the checks ask, comma-separated (empty = this host's own settings)", DescZH: "检查使用的 DNS 服务器，多个用逗号分隔（留空 = 使用本机设置）"},
-	{Key: "probe.cert-warn-days", Kind: Int, Default: "62", Min: "0", Max: "3650", Desc: "TLS certificates expiring within this many days mark HTTPS and TLS checks DEGRADED unless the monitor sets cert-days (0 = off)", DescZH: "证书在多少天内到期时，HTTPS/TLS 检查显示为性能下降（监控项可用 cert-days 覆盖；0 关闭）"},
-	{Key: "probe.cert-critical-days", Kind: Int, Default: "7", Min: "0", Max: "3650", Desc: "TLS certificates expiring within this many days fail HTTPS and TLS checks unless the monitor sets cert-critical-days (0 = off); expired ones always fail", DescZH: "证书在多少天内到期时，HTTPS/TLS 检查判为故障（监控项可用 cert-critical-days 覆盖；0 关闭）；已过期的证书一律判为故障"},
+	{Key: "probe.cert-warn-days", Kind: Int, Default: "62", Min: "0", Max: "3650", Desc: "TLS certificates expiring within this many days mark HTTPS and TLS checks DEGRADED unless the monitor sets cert-days (0 = off); at most a quarter of the certificate's life", DescZH: "证书在多少天内到期时，HTTPS/TLS 检查判定为警告；有效期较短的证书按总有效期的四分之一计算（监控项可用 cert-days 覆盖；0 关闭）"},
+	{Key: "probe.cert-critical-days", Kind: Int, Default: "7", Min: "0", Max: "3650", Desc: "TLS certificates expiring within this many days fail HTTPS and TLS checks unless the monitor sets cert-critical-days (0 = off); at most an eighth of the certificate's life; expired ones always fail", DescZH: "证书在多少天内到期时，HTTPS/TLS 检查判定为故障；有效期较短的证书按总有效期的八分之一计算（监控项可用 cert-critical-days 覆盖；0 关闭）；已过期的证书一律判为故障"},
 	{Key: "notify.max", Kind: Int, Default: "3", Min: "0", Max: "1000", Desc: "problem notifications per incident before going quiet (0 = unlimited)", DescZH: "每个故障最多发送几条问题通知后封顶（0 = 不限）", Override: "POLICY max="},
 	{Key: "notify.repeat", Kind: Duration, Default: "30m", Min: "1m", Max: "7d", Desc: "repeat interval for open, unacknowledged incidents", DescZH: "未确认故障的重复通知间隔", Override: "POLICY repeat="},
 	{Key: "notify.delay", Kind: Duration, Default: "0s", Min: "0s", Max: "1h", Desc: "delay before the first notification", DescZH: "首次通知前的延迟", Override: "POLICY delay="},
@@ -85,7 +85,7 @@ var defs = []Def{
 	{Key: "notify.weekly-report-at", Kind: WeekTime, Default: "mon 09:00", Desc: "day and local time of the weekly report (mon 09:00)", DescZH: "每周报告的发送日和时间（mon 09:00）"},
 	{Key: "notify.daily-report-policy", Kind: String, Default: "", Desc: "policy the daily report is sent through (empty = system policy)", DescZH: "日报使用的通知策略（留空 = 系统策略）"},
 	{Key: "notify.daily-report-max-items", Kind: Int, Default: "30", Min: "5", Max: "500", Desc: "entries listed per report section before the rest is counted", DescZH: "日报每节最多列出的条目数，其余只计数"},
-	{Key: "notify.degraded-max", Kind: Int, Default: "1", Min: "0", Max: "100", Desc: "notifications per low-priority (DEGRADED/regional) incident", DescZH: "低优先级故障（变慢、区域性故障）的通知上限"},
+	{Key: "notify.degraded-max", Kind: Int, Default: "1", Min: "0", Max: "100", Desc: "notifications per low-priority (DEGRADED/regional) incident", DescZH: "低优先级事件（警告、区域性故障）的通知上限"},
 
 	// ---- decision engine ----
 	{Key: "engine.recover-attempts", Kind: Int, Default: "1", Min: "1", Max: "20", Desc: "consecutive OK rounds needed to recover from HARD", DescZH: "HARD 状态下连续正常几轮才算恢复", Override: "monitor recover-attempts="},
@@ -93,7 +93,7 @@ var defs = []Def{
 	{Key: "engine.round-grace", Kind: Duration, Default: "2s", Min: "0s", Max: "1m", Desc: "extra time after timeout before a round is closed", DescZH: "一轮在超时之外额外等待上报的时间"},
 	{Key: "engine.dependency-wait", Kind: Duration, Default: "30s", Min: "0s", Max: "10m", Desc: "how long a failed monitor waits for its parents to be re-checked before it notifies", DescZH: "监控项失败后，等待其父监控项复查的最长时间，超时后照常通知"},
 	{Key: "engine.pending-warn", Kind: Int, Default: "50", Min: "1", Max: "100000", Desc: "warn when one change sends more monitors back to PENDING", DescZH: "一次变更导致多少个监控项进入 PENDING 时提示"},
-	{Key: "engine.degraded-attempts", Kind: Int, Default: "0", Min: "0", Max: "20", Desc: "consecutive slow rounds before DEGRADED (0 = use attempts)", DescZH: "连续几轮变慢判为 DEGRADED（0 = 与 attempts 相同）"},
+	{Key: "engine.degraded-attempts", Kind: Int, Default: "0", Min: "0", Max: "20", Desc: "consecutive slow rounds before DEGRADED (0 = use attempts)", DescZH: "响应连续几轮超过缓慢阈值后判定为警告（0 = 与 attempts 相同）"},
 
 	// ---- single machine: local network anomaly ----
 	{Key: "localnet.enabled", Kind: Bool, Default: "on", Desc: "local network anomaly detection", DescZH: "本机网络异常检测（断网时暂停判定）", Override: "NODE local-detect="},
@@ -149,7 +149,7 @@ var defs = []Def{
 	{Key: "cluster.clock-skew", Kind: Duration, Default: "1s", Min: "100ms", Max: "1m", Desc: "clock skew beyond which time-sensitive votes abstain", DescZH: "节点时钟偏差超过多少，时间相关检查的票改为弃权"},
 
 	// ---- probe safety ----
-	{Key: "probe.ping-loss", Kind: Int, Default: "50", Min: "0", Max: "100", Desc: "PING checks fail when more than this percentage of their echo requests go unanswered, unless the monitor sets loss= (0 = off: only a total loss fails; any loss still marks the check DEGRADED)", DescZH: "PING 检查中未收到回复的请求占比超过此百分比时判为故障（监控项可用 loss= 覆盖；0 关闭：只有全部丢失才判故障，有丢包仍显示为性能下降）"},
+	{Key: "probe.ping-loss", Kind: Int, Default: "50", Min: "0", Max: "100", Desc: "PING checks fail when more than this percentage of their echo requests go unanswered, unless the monitor sets loss= (0 = off: only a total loss fails; any loss still marks the check DEGRADED)", DescZH: "PING 检查中未收到回复的请求占比超过此百分比时判为故障（监控项可用 loss= 覆盖；0 关闭：只有全部丢失才判故障，有丢包时判定为警告）"},
 	{Key: "probe.same-target-gap", Kind: Duration, Default: "1s", Min: "0s", Max: "1m", Desc: "minimum time between the start of two pings or weak UDP checks of the same address on a node, so that the target's limit on ICMP replies does not fake loss or open ports (0 = off)", DescZH: "同一节点上对同一地址的两次 ping 或 UDP 弱检查之间的最短间隔，避免目标对 ICMP 回复的限速造成假丢包或把关闭的端口误判为开放（0 关闭）"},
 	{Key: "probe.share-window", Kind: Duration, Default: "10s", Min: "0s", Max: "10m", Desc: "a monitor with share=yes uses the result of an identical check that started on the same node within this time instead of checking again (0 = never share)", DescZH: "设置了 share=yes 的监控项，若同一节点在此时间内已开始过完全相同的检查，则直接使用其结果，不再重复探测（0 = 不共用）"},
 	{Key: "probe.push-grace", Kind: Duration, Default: "5m", Min: "0s", Max: "7d", Desc: "default grace after a PUSH monitor's period before it is late", DescZH: "PUSH 监控超过周期后的默认宽限时间", Override: "PUSH grace="},

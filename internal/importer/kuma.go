@@ -799,9 +799,6 @@ func (b *kumaSpec) http() bool {
 		// Uptime Kuma's default is 10, as here; above 10 stays at ours.
 		b.add("max-redirects", strconv.Itoa(*m.MaxRedirects))
 	}
-	if bool(m.ExpiryNotify) && strings.HasPrefix(m.URL, "https://") {
-		b.add("cert-days", "62")
-	}
 	b.httpAuth()
 	b.httpHeaders()
 	b.httpProxy()

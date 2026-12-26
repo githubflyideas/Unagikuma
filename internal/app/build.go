@@ -140,7 +140,8 @@ func ApplyProbeDefaults(spec *probe.Spec, ts tunables.Set) {
 
 // certDefaults gives TLS checks the default certificate expiry thresholds
 // (probe.cert-warn-days, probe.cert-critical-days) unless the monitor sets
-// its own; 0 written on the monitor turns a threshold off.
+// its own; 0 written on the monitor turns a threshold off. The check
+// shortens them for a certificate that does not live long.
 func certDefaults(spec *probe.Spec, ts tunables.Set) {
 	on := func(v string) bool { v = strings.ToLower(v); return v == "yes" || v == "true" || v == "on" || v == "1" }
 	tls := spec.Type == "HTTP" && strings.HasPrefix(strings.ToLower(spec.Target), "https://") || spec.Type == "TCP" && on(spec.Opts["tls"])
@@ -154,9 +155,11 @@ func certDefaults(spec *probe.Spec, ts tunables.Set) {
 		if _, set := spec.Opts[key]; !set {
 			if n := ts.Int(tun); n > 0 {
 				spec.Opts[key] = strconv.Itoa(n)
+				spec.Defaulted = append(spec.Defaulted, key)
 			}
 		}
 	}
+	slices.Sort(spec.Defaulted)
 }
 
 // pingDefaults gives PING checks the default loss threshold

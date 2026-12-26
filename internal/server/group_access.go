@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 	"sort"
 	"sync"
 
@@ -284,35 +285,10 @@ func (s *Server) groupOverview(r *http.Request) map[string]any {
 	if in := ov.LastInterruption; in != nil {
 		health["interrupted"] = map[string]any{"at": in.Start, "kind": in.Kind, "duration_s": int(in.Duration.Seconds())}
 	}
-	type exp struct {
-		Monitor string  `json:"monitor"`
-		Title   string  `json:"title"`
-		Days    float64 `json:"days"`
-		What    string  `json:"what"`
-	}
-	expiring := []exp{}
-	certWin := float64(s.app.EffectiveConfig().Tunables.Int("probe.cert-warn-days"))
-	if certWin <= 0 {
-		certWin = 62
-	}
-	for _, row := range s.app.Engine().Rows() {
-		if !seesMonitor(r, row.Name) {
-			continue
-		}
-		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
-			win := 30.0
-			if what == "cert" {
-				win = certWin
-			}
-			if d, ok := row.Metrics[key]; ok && d < win {
-				expiring = append(expiring, exp{row.Name, row.Title, d, what})
-			}
-		}
-	}
-	sort.Slice(expiring, func(i, j int) bool { return expiring[i].Days < expiring[j].Days })
+	rows := slices.DeleteFunc(slices.Clone(s.app.Engine().Rows()), func(m engine.MonitorRow) bool { return !seesMonitor(r, m.Name) })
 	return map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": "single", "counts": counts, "unhandled": unhandled,
-		"degraded": degraded, "confirming": confirming, "health": health, "channels": []any{}, "expiring": expiring, "open_system": 0,
+		"degraded": degraded, "confirming": confirming, "health": health, "channels": []any{}, "expiring": expiringSoon(rows), "open_system": 0,
 		"alerting_configured": true, "nodes": []any{}, "paths": []any{}, "tactical": s.tactical(r), "script_problems": 0,
 		"contact_issues": 0, "people": 0, "status_pages": 0, "announcements": 0, "limited": true,
 	}

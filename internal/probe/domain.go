@@ -92,7 +92,7 @@ func runDomain(ctx context.Context, s Spec) Result {
 		r.Degraded = true
 		r.Detail = oneLine(fmt.Sprintf("registration expires %s, in %.0f days (warning below %d)", exp.UTC().Format("2006-01-02"), days, warn))
 	}
-	r.Metrics = map[string]float64{"domain.days": days}
+	r.Metrics = map[string]float64{"domain.days": days, "domain.warn": float64(warn), "domain.critical": float64(crit)}
 	r.Evidence = &Evidence{Peer: source}
 	return r
 }

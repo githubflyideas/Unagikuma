@@ -105,6 +105,9 @@ type Spec struct {
 	// Share lets the node answer with the result of an identical check
 	// that started a moment ago instead of running its own (share=yes).
 	Share bool `json:",omitempty"`
+	// Defaulted names the options the monitor does not set, whose value in
+	// Opts is the installation's.
+	Defaulted []string `json:",omitempty"`
 }
 
 // Field is one decoded protocol field for the packet viewer.

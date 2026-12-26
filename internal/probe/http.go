@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -280,10 +281,10 @@ func runHTTP(ctx context.Context, s Spec) Result {
 		r = annotateTLS(r, resp.TLS)
 	}
 	if resp.TLS != nil && len(resp.TLS.PeerCertificates) > 0 {
-		if res, done := certDays(r, o, resp.TLS.PeerCertificates[0], start); done {
+		if res, done := certDays(r, s, resp.TLS.PeerCertificates[0], start); done {
 			return res
 		}
-		r = certAnnotate(r, o, resp.TLS.PeerCertificates[0], start)
+		r = certAnnotate(r, s, resp.TLS.PeerCertificates[0], start)
 	}
 	// A partial body can already contain the expected keyword.
 	if readErr != nil {
@@ -544,26 +545,43 @@ func certNames(c *x509.Certificate) string {
 	return strings.Join(names, ", ")
 }
 
+// certWindow is how many days before its end a certificate makes the check
+// degraded, and how many before it fails; 0 is never. Thresholds the
+// monitor does not set itself are at most a quarter and an eighth of the
+// certificate's life: one of 90 days is renewed when 30 are left, so that
+// a warning at 62 would stand most of the time and mean nothing.
+func certWindow(s Spec, leaf *x509.Certificate) (warn, crit float64) {
+	life := leaf.NotAfter.Sub(leaf.NotBefore).Hours() / 24
+	days := func(key string, share float64) float64 {
+		n, _ := opts(s.Opts).intOpt(key, 0, 0, 3650)
+		if life > 0 && slices.Contains(s.Defaulted, key) {
+			return min(float64(n), life*share)
+		}
+		return float64(n)
+	}
+	return days("cert-days", 1.0/4), days("cert-critical-days", 1.0/8)
+}
+
 // certDays fails the check when the certificate is inside the critical
 // window; certAnnotate marks it degraded inside the warning window.
-func certDays(r Result, o opts, leaf *x509.Certificate, now time.Time) (Result, bool) {
+func certDays(r Result, s Spec, leaf *x509.Certificate, now time.Time) (Result, bool) {
 	days := leaf.NotAfter.Sub(now).Hours() / 24
-	r.Metrics["cert.days"] = days
+	warn, crit := certWindow(s, leaf)
+	r.Metrics["cert.days"], r.Metrics["cert.warn"], r.Metrics["cert.critical"] = days, warn, crit
 	if days < 0 {
 		// Only reachable with insecure=yes (verification would refuse it):
 		// skipping verification must not hide an expired certificate.
 		return failKeep(r, ReasonTLS, "certificate expired %.0f days ago", -days), true
 	}
-	if crit, _ := o.intOpt("cert-critical-days", 0, 0, 3650); crit > 0 && days < float64(crit) {
-		return failKeep(r, ReasonTLS, "certificate expires in %.0f days (critical below %d)", days, crit), true
+	if crit > 0 && days < crit {
+		return failKeep(r, ReasonTLS, "certificate expires in %.0f days (critical below %.0f)", days, crit), true
 	}
 	return r, false
 }
 
-func certAnnotate(r Result, o opts, leaf *x509.Certificate, now time.Time) Result {
+func certAnnotate(r Result, s Spec, leaf *x509.Certificate, now time.Time) Result {
 	days := leaf.NotAfter.Sub(now).Hours() / 24
-	r.Metrics["cert.days"] = days
-	if warn, _ := o.intOpt("cert-days", 0, 0, 3650); warn > 0 && days < float64(warn) {
+	if warn, _ := certWindow(s, leaf); warn > 0 && days < warn {
 		r.Degraded = true
 		r.Detail = oneLine(fmt.Sprintf("%s; certificate expires in %.0f days", r.Detail, days))
 	}

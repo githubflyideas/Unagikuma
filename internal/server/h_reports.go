@@ -128,22 +128,17 @@ func (s *Server) sendDailyReport(w http.ResponseWriter, r *http.Request) (any, e
 // watch, soonest first.
 func (s *Server) expiry(w http.ResponseWriter, r *http.Request) (any, error) {
 	type row struct {
-		Monitor string  `json:"monitor"`
-		Title   string  `json:"title"`
-		What    string  `json:"what"` // cert | domain
-		Target  string  `json:"target"`
-		Days    float64 `json:"days"`
-		Status  string  `json:"status"`
+		expiry
+		Target string `json:"target"`
+		Status string `json:"status"`
 	}
 	out := []row{}
 	for _, m := range s.app.Engine().Rows() {
 		if !seesMonitor(r, m.Name) {
 			continue
 		}
-		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
-			if d, ok := m.Metrics[key]; ok {
-				out = append(out, row{m.Name, m.Title, what, notify.ScrubText(m.Target), d, m.Status})
-			}
+		for _, x := range expiries(m) {
+			out = append(out, row{x, notify.ScrubText(m.Target), m.Status})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Days < out[j].Days })

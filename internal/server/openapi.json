@@ -10691,6 +10691,9 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "critical_days": {
+                            "type": "number"
+                          },
                           "days": {
                             "type": "number"
                           },
@@ -10706,6 +10709,9 @@
                           "title": {
                             "type": "string"
                           },
+                          "warn_days": {
+                            "type": "number"
+                          },
                           "what": {
                             "type": "string"
                           }
@@ -10716,7 +10722,9 @@
                           "what",
                           "target",
                           "days",
-                          "status"
+                          "status",
+                          "warn_days",
+                          "critical_days"
                         ],
                         "type": "object"
                       },
@@ -19491,6 +19499,9 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "critical_days": {
+                            "type": "number"
+                          },
                           "days": {
                             "type": "number"
                           },
@@ -19499,6 +19510,9 @@
                           },
                           "title": {
                             "type": "string"
+                          },
+                          "warn_days": {
+                            "type": "number"
                           },
                           "what": {
                             "enum": [
@@ -19512,7 +19526,9 @@
                           "monitor",
                           "title",
                           "days",
-                          "what"
+                          "what",
+                          "warn_days",
+                          "critical_days"
                         ],
                         "type": "object"
                       },

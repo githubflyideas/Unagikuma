@@ -26,6 +26,15 @@ func TestCertDefaults(t *testing.T) {
 		if c.spec.Opts["cert-days"] != c.warn || c.spec.Opts["cert-critical-days"] != c.crit {
 			t.Errorf("%s %s: %v", c.spec.Type, c.spec.Target, c.spec.Opts)
 		}
+		// Which of them are the installation's, so that the check may
+		// shorten those for a certificate that does not live long.
+		want := 0
+		if c.warn == "62" {
+			want = 2
+		}
+		if len(c.spec.Defaulted) != want {
+			t.Errorf("%s %s: defaults %v, want %d", c.spec.Type, c.spec.Target, c.spec.Defaulted, want)
+		}
 	}
 	off, _ := tunables.New(map[string]string{"probe.cert-warn-days": "0", "probe.cert-critical-days": "0"})
 	s := probe.Spec{Type: "HTTP", Target: "https://example.com/"}

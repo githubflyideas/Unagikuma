@@ -71,7 +71,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) (any, error) {
 	layout, nodes, paths := s.overviewNodes(&h)
 	out := map[string]any{
 		"instance": s.app.Instance(), "serial": ov.Serial, "layout": layout, "counts": counts, "unhandled": ov.Unhandled,
-		"degraded": ov.Degraded, "confirming": ov.Confirming, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": s.expiringSoon(cfg),
+		"degraded": ov.Degraded, "confirming": ov.Confirming, "value_week": week, "health": s.overviewHealth(ov), "channels": s.channelHealth24h(cfg, now), "expiring": expiringSoon(s.app.Engine().Rows()),
 		"open_system": ov.OpenSystem, "pending_notifications": ov.PendingIntents, "banner": s.bannerFor(r),
 		"alerting_configured": alertingConfigured(cfg), "dns": dnsInUse(), "nodes": nodes, "paths": paths, "tactical": s.tactical(r), "script_problems": s.scriptCount(),
 		"superseded": s.app.SupersededBy(), "term": s.app.Term(), "contact_issues": len(s.app.ChannelIssues()),
@@ -163,27 +163,37 @@ func (x *channelHealth) count(ok bool, errText string) {
 	}
 }
 
-// expiry is a certificate or a domain registration expiring soon.
+// expiry is a certificate or a domain registration a check watches, and
+// how many days before its end the check warns and fails (0: never).
 type expiry struct {
-	Monitor string  `json:"monitor"`
-	Title   string  `json:"title"`
-	Days    float64 `json:"days"`
-	What    string  `json:"what"`
+	Monitor  string  `json:"monitor"`
+	Title    string  `json:"title"`
+	Days     float64 `json:"days"`
+	Warn     float64 `json:"warn_days"`
+	Critical float64 `json:"critical_days"`
+	What     string  `json:"what"` // cert | domain
 }
 
-// expiringSoon lists certificates inside the certificate warning window
-// (62 days by default) and domain registrations inside 30, soonest first.
-func (s *Server) expiringSoon(cfg *config.Config) []expiry {
-	expiring := []expiry{}
-	certWin := float64(cfg.Tunables.Int("probe.cert-warn-days"))
-	if certWin <= 0 {
-		certWin = 62
+// expiries is what the last result of a monitor says about them.
+func expiries(m engine.MonitorRow) []expiry {
+	var out []expiry
+	for _, what := range []string{"cert", "domain"} {
+		if d, ok := m.Metrics[what+".days"]; ok {
+			out = append(out, expiry{m.Name, m.Title, d, m.Metrics[what+".warn"], m.Metrics[what+".critical"], what})
+		}
 	}
-	windows := map[string]float64{"cert": certWin, "domain": 30}
-	for _, row := range s.app.Engine().Rows() {
-		for what, key := range map[string]string{"cert": "cert.days", "domain": "domain.days"} {
-			if d, ok := row.Metrics[key]; ok && d < windows[what] {
-				expiring = append(expiring, expiry{row.Name, row.Title, d, what})
+	return out
+}
+
+// expiringSoon lists the certificates and domain registrations of the
+// monitors in rows that are inside the window in which their own check
+// warns, or have expired, soonest first.
+func expiringSoon(rows []engine.MonitorRow) []expiry {
+	expiring := []expiry{}
+	for _, row := range rows {
+		for _, x := range expiries(row) {
+			if x.Days < max(x.Warn, x.Critical, 0) {
+				expiring = append(expiring, x)
 			}
 		}
 	}

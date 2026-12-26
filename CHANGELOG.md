@@ -35,6 +35,9 @@
 - Editing the interval of several monitors at once uses the same number and unit as the form.
 - Overview: while most monitors have not been checked yet, it says that they are being checked and not that all is well.
 - Settings: the groups of the advanced settings have titles in the language of the console.
+- The default certificate thresholds follow the life of the certificate: `probe.cert-warn-days` (62) is at most a quarter of it and `probe.cert-critical-days` (7) at most an eighth. A certificate of 90 days, which is renewed when 30 are left, was reported as degraded for a third of the time, and one of 47 days always; they now warn at 22 and 11 days, when the renewal is overdue. Thresholds written on a monitor are taken as they are. An import from Uptime Kuma no longer writes `cert-days=62` on the monitors that asked for the notice, since the default covers them.
+- The overview and the list of expiry dates use the window of each monitor (`cert-days=`, `days=`) instead of 62 and 30 days for all; `GET /api/v1/expiry` and the overview return it as `warn_days` and `critical_days`.
+- The state between normal and failed is called 警告 in Chinese, and a warning in Hindi, Bengali and Urdu; it was called "slow", which did not fit an expiring certificate or a full disk.
 - Console texts are worded more formally, in all sixteen languages for the monitor form, and for a number of other texts in Chinese.
 
 **Removed**

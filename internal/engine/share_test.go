@@ -50,6 +50,11 @@ func TestSharedProbe(t *testing.T) {
 		{"own earlier check", spec("a", "10.0.0.5", true), 2 * time.Second},
 		{"other options", probe.Spec{Name: "c", Type: "PING", Target: "10.0.0.5", Timeout: time.Second, Opts: map[string]string{"count": "5"}, Share: true}, 2 * time.Second},
 		{"other target", spec("d", "10.0.0.6", true), 2 * time.Second},
+		{"another judgement of the same reply", func() probe.Spec {
+			d := spec("d2", "10.0.0.5", true)
+			d.Defaulted = []string{"count"}
+			return d
+		}(), 2 * time.Second},
 		{"without share", spec("e", "10.0.0.5", false), 2 * time.Second},
 		{"too old", spec("f", "10.0.0.5", true), 30 * time.Second},
 	} {
@@ -62,9 +67,10 @@ func TestSharedProbe(t *testing.T) {
 	// A check still running is waited for, not repeated.
 	var wg sync.WaitGroup
 	var lead, follow probe.Result
+	before := runs.Load()
 	wg.Add(1)
 	go func() { defer wg.Done(); lead = sh.probe(ctx, run, spec("g", "slow", false), false, win, now) }()
-	for runs.Load() < 7 {
+	for runs.Load() < before+1 {
 		time.Sleep(time.Millisecond)
 	}
 	wg.Add(1)
@@ -75,11 +81,11 @@ func TestSharedProbe(t *testing.T) {
 	time.Sleep(20 * time.Millisecond)
 	close(release)
 	wg.Wait()
-	if runs.Load() != 7 || follow.Detail != "g" || lead.Detail != "g" {
+	if runs.Load() != before+1 || follow.Detail != "g" || lead.Detail != "g" {
 		t.Fatalf("waiting follower: runs %d, %+v", runs.Load(), follow)
 	}
 	// Sharing off.
-	before := runs.Load()
+	before = runs.Load()
 	sh.probe(ctx, run, spec("i", "10.0.0.5", true), true, 0, now)
 	if runs.Load() != before+1 {
 		t.Error("window 0 shared")

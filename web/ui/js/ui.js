@@ -394,6 +394,10 @@ export function Copy({ text, label }) {
   return html`<button type="button" class="btn sm" onClick=${copy}>${done ? t('ui.copied') : (label || t('ui.copy'))}</button>`;
 }
 
+// expiryClass colours what expires as its check judges it: a monitor sets
+// when it warns and when it fails.
+export const expiryClass = (x) => (x.days < Math.max(x.critical_days, 0) ? 'err-text' : x.days < x.warn_days ? 'warn-text' : '');
+
 export function pct(r, digits = 2) {
   if (r == null) return '–';
   if (r >= 1) return '100%';
